@@ -1,164 +1,385 @@
 # Live test findings (2026-12)
 
 The live test of `PLAN-live-test.md`: the system played through the UI as a GC and players would, in a real Foundry
-sandbox on the real default settings. Record only: nothing here is fixed yet. Started 2026-12-11 on `develop` at
-`828ef0bf`.
+sandbox on the real default settings. Record only: the test changed no code. Started 2026-12-11 on `develop` at `828ef0bf`,
+closed 2026-12-13. Start with "Fix batches"; each finding's steps are in its own section.
 
 Severity: **S1** blocks play, loses data, or a player can't do what the game needs; **S2** a wrong number, rule or
 permission; **S3** confusing, misleading or wrong words; **S4** polish.
 
 ## Summary
 
-| Id | Sev | Kind | Area | Title |
-|---|---|---|---|---|
-| F-001 | S2 | smoke | Conditions | Five of M211's new round-length tests in `m155-conditions` fail, alone as in the full run |
-| F-002 | S2 | smoke | Security devices | `m53-gear`'s sensor Move test reads the moved area's `x` and finds none |
-| F-003 | S3 | bug | Premades | The premade agents pack is stale: rebuilt today, all 14 change, 7 with their armor now worn |
-| F-004 | S3 | compat | Packs, v13 | 21 core icons the packs use don't exist on Foundry 13: about 1,036 compendium entries show a broken picture |
-| F-005 | S3 | compat | Macros, v13 | Foundry 13's server rejects the 5 macros of the Macros compendium: no `author` |
-| F-006 | S4 | compat | Core API, v14 | 12 calls to `foundry.utils.objectsEqual` log v14's deprecation warning, on every page as it loads |
-| F-007 | S4 | ux | Builder, Gear Picker | With "Only what still fits" off, the Gear Picker takes a Possession too high for the picks without a word |
-| F-008 | S4 | compat | Builder, archetypes | Building Impossible Operative, Digital Ghost or Jungle Commando logs core's `flags.exportSource` deprecation 3 times |
-| F-009 | S3 | bug | Archetypes | 6 of 14 archetypes finish with steps left open; Crusading Analyst's agent starts with a warning (its Contacts feat's contact missing) |
-| F-010 | S2 | rules | Builder, Level 0 | A Level 0 agent with a home region can't be finished: the homeland Cultures focus is demanded, and can't be taken |
-| F-012 | S3 | bug | Sheets, Agent Sheet setting | Changing the "Agent Sheet" setting with a sheet open reopens every agent sheet closed earlier, and logs `offsetWidth` errors |
-| F-013 | S4 | text | Level window, Level 20 | The Level 20 window's Review ends "The next level needs — XP." |
-| F-014 | S3 | rules | Level window, vitality | A player may type the level's vitality (up to the die's maximum) instead of rolling, and no roll is shown to the GC |
-| F-016 | S4 | ux | Mission Ledger | An agent made while the Mission Ledger is open isn't on it until the ledger is closed and reopened |
-| F-017 | S3 | bug | Career, Undo this level | Undo this level keeps the class ability choice the level made, so its feat stays allowed and no warning names it |
-| F-018 | S4 | bug | Test macros | The "(TEST ONLY) Level 5 Agents" macro's 12 agents all start with sheet warnings (mission picks over, open class choices, missing feats) |
-| F-019 | S2 | rules | Career tab, vitality | A player can re-roll any past level's vitality from the Career tab, again and again, outside edit mode |
-| F-020 | S4 | ux | Agent file, Career tab | At 720 px the greyed "Level up" button covers the XP figures, and its words are near unreadable in both looks |
-| F-021 | S3 | rules | Agent file rail, vitality meter | The vitality meter goes below 0 ("-40" from 36 leaves -4) and nothing of p333 follows: no fatigued at 0, no overflow to wounds |
-| F-022 | S3 | bug | Weapons, dropped | Off the map, a dropped weapon's pick-up is refused ("it must lie in the character's square"), yet its Attack draws it and fires |
-| F-023 | S3 | bug | Agent file, permissions | At Limited ownership another player gets the whole agent file (every number, attack, skill, pin, the warnings banner), as at Observer |
-| F-024 | S2 | bug | NPC file, permissions | At Limited ownership a player gets the NPC's whole stat block: vitality and wounds, Defense, saves, attacks, attributes, skills, Threat Level and XP reward |
-| F-025 | S4 | text | Check dialog and card | The one-hand −4 is "Other −4" on the card and missing from the dialog's read-out; cards say "Takes 1 minutes", "1 half actions", "1 free actions" |
-| F-026 | S3 | bug | Initiative, player's sheet | From a page not on the fight's scene, a player's sheet Initiative button adds the agent to the combat a second time (two cards, two places in the order) |
-| F-027 | S1 | bug | Agent tokens | Agents' tokens have no vision and are Hostile by default: on a scene with token vision (v14's default) players see a black map |
-| F-028 | S1 | bug | Damage, cover | "Through the cover" makes the GC's selected token the cover: an NPC shooting a target behind a wall takes its own damage, and a standard NPC dies of it |
-| F-029 | S3 | text | Attack card, total cover | Against total cover the card says "Hit (it beat the target's Defense)" and "Missed only because of cover" together |
-| F-030 | S4 | ux | Turn panel | A player who reloads mid-turn doesn't get the turn panel back by itself (the combat window does come back) |
-| F-031 | S2 | rules | Grapple | A character holding someone can still draw, reload and fire a gun: an info line, no refusal |
-| F-032 | S3 | ux | Grapple | The grapple benefit is chosen on the GC's page, never by the winning player |
-| F-033 | S3 | rules | Damage, standard NPCs | A fire or blast hit's stress is added into the same Damage save: the DC rises and a failure kills |
-| F-034 | S3 | bug | Stand off | An unconscious agent's player is asked whether to spend a die on a Stand off |
-| F-035 | S3 | rules | Anticipate | Anticipate rolls against an opponent behind a wall with no penalty; Diversion is refused for the same target |
-| F-036 | S3 | bug | Cheat fate | A pinned NPC that cheats fate is hidden but stays in the grapple; its holder stays vulnerable |
-| F-037 | S3 | rules | Vehicles | Speed up works with no driver, or a dying one |
-| F-038 | S3 | bug | Medicine, concentration | A failed First Aid leaves the medic Concentrating; every later hit asks a Concentration check, even while dying |
-| F-039 | S3 | rules | Attacks, range | Past a weapon's maximum range the attack is warned about, then rolled and can hit |
-| F-040 | S4 | ux | Turn panel | The panel goes stale: new weapons missing, a dead target still aimed at, left open after the combat is deleted |
-| F-041 | S4 | bug | NPC stat block | Copy and import changes the NPC: a group type, 76 XP for 75, default Damage save grade, no source |
-| F-042 | S4 | text | Cards | A critical's forced failure, reeling's +20 and a load's shorter range go unexplained on the cards |
-| F-043 | S4 | ux | Chat | Each round's end is posted twice; a blast rolls saves for and "hurts" the dead |
-| F-044 | S3 | bug | Conflicts, new chase | A vehicle's stored driver joins the conflict unasked and rolls for the side |
-| F-045 | S3 | bug | Conflicts, check dialog | The read-out leaves out the conflict's modifier that the card adds |
-| F-046 | S4 | text | Conflicts | Words across the window and cards: "(s)" plurals, year-0 dates, raw minutes, grammar, a record that adds rounds |
-| F-047 | S3 | rules | Conflicts, hacking | "No computer", or Internal Access with none, leaves the computer-gated Strategies open and the round's length at 0 |
-| F-048 | S2 | bug | Conflicts, Intel | Nothing opens the Intel window since M199: a won hack's core commands, late returns, memories, reveals out of reach |
-| F-049 | S3 | bug | Conflicts, Lead buttons | The GC's Lead buttons can put the Lead at 0 or 10 without ending it; Next round runs on |
-| F-050 | S4 | bug | Check dialog | The odds ignore the result cap ("5% against DC 21" with a cap of 15) |
-| F-051 | S3 | text | Conflicts, mismatched chase | The card shows "spycraft.attributesAbbr.undefined" for both checks |
-| F-052 | S3 | rules | Conflicts, hacking | A back door opens every item-less system of the Prey's organization |
-| F-053 | S3 | bug | Conflicts, Undo | No Undo after a player's Advantages deal stress |
-| F-054 | S3 | bug | Conflicts, shared side | One player can roll the leader's check for another player's agent |
-| F-055 | S4 | ux | Conflicts, shared side | Teammates see only "Picked by …", not the side's card, and a second pick replaces the first silently |
-| F-056 | S3 | rules | Gear picks, restrictions | The gear picker and the Signature kit ignore the pick a mission's gear restriction takes: a pick past the total goes in, then the sheet warns |
-| F-057 | S4 | ux | Gear picker | A resource held at one Caliber shows as held ("Put it back") on its row at every Caliber; rows are out of Caliber order; above-Caliber rows say "No room" |
-| F-058 | S4 | text | Wealth, Move Wealth | The Move Wealth card prints the new numbers on both sides ("Lifestyle 1 → 1") |
-| F-059 | S3 | rules | Wealth, Cash in | Cash in pays $10,000 × the bought score, not the statistic's current score: a granted +1 Lifestyle is left out |
-| F-060 | S2 | rules | Wealth, Net Worth scale | At a 1/100 or 1/1,000 Net Worth scale, a pick bought with Net Worth still costs $100,000 a Caliber |
-| F-061 | S4 | ux | Gear picker | The Intel Phase's gear picker is see-through: the window behind shows through its title bar and lists |
-| F-062 | S2 | rules | Weapons, reach | A reach weapon takes the −5 "adjacent target" penalty at any distance |
-| F-063 | S3 | rules | Weapons, supplements | The nine Bag Full of Guns qualities have no rules: a two-round burst fires 3 and hits 3, punishing deals no subdual |
-| F-064 | S4 | ux | Attack dialog, finesse | The Finesse box comes ticked even when Dexterity is lower than Strength, cutting the damage |
-| F-065 | S3 | ux | Ammunition, upgrades | New ammunition can't be loaded until its edit form's "Not installed" names a weapon; Reload loads the old rounds without a word |
-| F-066 | S4 | ux | Gadgets | Heal goes to whoever the GC last targeted; a destroyed Mechanism keeps Use and Recharge buttons that do nothing |
-| F-067 | S4 | ux | Vehicle sheet | The stat line keeps the printed Acceleration and MPH after upgrades and a boost change them |
-| F-068 | S3 | bug | Intel files, briefings | Briefing times are core's "milliseconds since the world launched" shown as dates ("Dec 31, 4:08 PM"); a restart starts them again at 0 |
-| F-069 | S3 | text | Conflicts, quick version | A quick conflict won by passing its check ends "A failed check decides it" |
-| F-070 | S3 | bug | Level window, Review | The Review's Before column keeps the agent's conditions and After drops them: a sprawled agent's +1 Defense shows as 13 → 15, the sheet 14 |
-| F-071 | S4 | bug | Mission Ledger, Intel Phase | Clear turns the new mission's Intel Phase off without a word, and the warning that follows points to a Mission page tick that no longer exists |
-| F-072 | S4 | ux | Request a Roll | A player with three agents in a request gets three stacked popups, and an agent's stays offering Roll after they roll from the card |
-| F-073 | S4 | ux | Fight wrap-up, Rest | Rest opens a "lets time pass" dialog for every combatant in turn, NPCs too, each with its own "Move the game clock" tick |
-| F-074 | S4 | text | Initiative, dramatic scene | Opponents' doubled Initiative in a dramatic scene isn't on the card: the card says 11, the tracker 22 |
-| F-075 | S4 | rules | Request a Roll, villains | A GC-requested Notice check takes the player's leftover target and its mastermind rules ("Aimed at Crime Lord … 2 more action dice") |
-| F-076 | S4 | text | Game Control, cards | "1 GC dice", "+1 action dice", "1 square(s)", "1 hour(s)" across the qualities window, the ledger, Crossroads and the GC's cards |
-| F-077 | S4 | ux | Mission location globe | City labels overlap ("Algeciras" over "Gibraltar") |
-| F-078 | S4 | ux | Respec | The current level's button in the level strip shows no number |
-| F-079 | S4 | ux | New mission | A dramatic scene left on carries into the next mission's Intel Phase, the Mission page's tick still ticked |
-| F-080 | S4 | text | Agent file, Dossier | The Subplots panel says "1 of 1 active" for a Subplot the GC hasn't activated ("Not active this mission") |
-| F-081 | S3 | docs | Guides, Rules Quick Reference | Four rules are wrong: the GC's dice per Caliber rise, deafened, an organization's Security, the Table of Ouch's lost attributes |
-| F-082 | S3 | docs | Guides, GC's Guide | Instructions that no longer match: NPCs open on Modern, one Create button on the Conflicts page, no Intel Phase tick, no Testing group, no droplets |
-| F-083 | S3 | docs | Guides, Player's Guide | Written for the Classic sheet: agents open on the Modern file, no "Derived values" step, Strategies aren't in a header menu |
-| F-084 | S4 | bug | Test macros, McGunz | McGunz's two Attack Mechanism weapons can't fire ("no working Mechanism behind it"), so the laser and arc animations can't be tried |
-| F-011 | S2 | bug | Career, Level 0 → 1 | Level 0 to 1 is a bare "Gain level": no level window, and the Level 1 skill points, focuses, proficiencies and feat are left unchosen with no warning |
-| F-085 | S3 | ux | Driving Instincts, conflict auto-reveal | The call is cut off by the 5-second auto-reveal: the count runs on while the call dialog is open |
-| F-086 | S3 | bug | Check dialog, Maneuver checks | The dialog's DC and read-out disagree with the card when chase feats change the check (DC 55 and +49 shown, the card rolls +19 against DC 25) |
-| F-087 | S4 | ux | Check dialog, feat boxes | Boxes for Maneuver-only feats on every skill check, ticked or not to no effect; "One Hand on the Wheel: One Hand on the Wheel: …" |
-| F-088 | S3 | ux | Bail Out!, chase hand | Long Gone opened by Bail Out! still shows its unmet requirement, and nothing says that picking it costs a crash |
-| F-089 | S3 | text | Crash save card | The occupant's Reflex save card shows "spycraft.save.consequences.crash" on its failure line and its Apply button |
-| F-090 | S4 | rules | Crew Dog | Crew Dog's d6 stays after its holder leaves the vehicle; the card itself says it's lost then |
-| F-091 | S2 | rules | Feats | Bloodstain Resistant's Defense bonus never applies: not on the sheet, not offered when attacked |
-| F-092 | S2 | rules | Contacts feats | A Contacts feat's favored contact keeps error range 1 on a Contact check; the feat's −2 should bring an associate's 2 to 0 |
-| F-093 | S3 | rules | Silver Tongue | Silver Tongue's wider Sense Motive error range is missed when the NPC's Sense Motive resists the holder's Taunt |
-| F-094 | S3 | rules | Venomous Dialogue | Venomous Dialogue leaves the target Taunted, and the Taunt card still says it must attack the taunter |
-| F-095 | S3 | rules | Glint of Madness | Glint of Madness's free Threaten can be taken again and again from one drop |
-| F-096 | S3 | rules | Hard Core and Charmer | Hard Core (and Charmer) scale the disposition-adjusted time by 1/10, so a 1-minute Influence at an Unfriendly NPC takes 2 rounds |
-| F-097 | S4 | rules | Simply Irresistible | Simply Irresistible's cheaper error activation for opponents isn't encoded |
-| F-098 | S4 | text | Style feats | Style feat wording: "a academic/exotic/entertainment", "Contacts's", "partners" for a lieutenant, Glint's button names the feat twice |
-| F-099 | S3 | ux | Check and save dialogs | A ticked feat box never changes the read-out |
-| F-100 | S3 | rules | Swamp Training | Its hearing synergy is added to a passive Notice check |
-| F-101 | S3 | rules | Aquatic Training | Nothing of it works underwater outside aquatic terrain |
-| F-102 | S4 | text | Heat exposure card | Firefighter Training's slower doses are shown at the usual rate |
-| F-103 | S4 | text | Forensics card | Tracking Mastery's −1 Challenge is credited to "the campaign" |
-| F-104 | S3 | ux | Turn panel | No feat or class ability actions on it |
-| F-105 | S4 | ux | Agent file rail | A three-digit vitality is clipped |
-| F-106 | S3 | bug | Attack dialog | Autofire Mastery's teammate +2 is missing from the read-out |
-| F-107 | S3 | rules | Autofire Basics | Two-Shot Burst offered for hurled weapons and grenades |
-| F-108 | S4 | text | Attack dialog | Feat lines' words |
-| F-109 | S3 | bug | This… is my Boom Stick! | The club attack's read-out and card disagree |
-| F-110 | S3 | bug | Flamethrower Basics | Read-out keeps imprecise's melee penalties |
-| F-111 | S2 | rules | Follow-Up Shot, Hail of Fire | Repeatable on one count |
-| F-112 | S2 | rules | Feat final attacks | Snap Shot, Cleave, Remiss and Double Twirl attack unarmed, not with the weapon |
-| F-113 | S3 | rules | Snap Shot | Offered on any hit |
-| F-114 | S3 | bug | Snap Shot | Once a round beaten by an older card |
-| F-115 | S4 | ux | Bullseye | Trade-off offered where it can't apply |
-| F-116 | S4 | ux | Agent file, Field tab | Attacks table cramped |
-| F-117 | S3 | rules | Attack dialog, Melee Combat tricks | Every melee feat trick is offered for every melee weapon; with the wrong weapon it is rolled with no bonus |
-| F-118 | S3 | rules | Cleave Basics, Cleave Mastery | The cleave button is offered on every melee hit, before damage, the target unhurt |
-| F-119 | S3 | rules | Fencing Basics, Flail Basics | Remiss and Double Twirl are offered after a miss that is an error |
-| F-120 | S2 | bug | Sword Basics, player | From the player's page the far-side move posts "moves" but the token stays |
-| F-121 | S3 | bug | Spear Charge | The attack after the move keeps the distance from before it |
-| F-122 | S3 | rules | Dueling Basics | The attack 5 ft. beyond Reach is treated as without the feat; its miss doesn't leave the attacker flat-footed |
-| F-123 | S4 | ux | Trip card, gear bonuses | A gear bonus that doesn't count is listed as if it did |
-| F-124 | S4 | text | Knife Basics | The final-attack dialog says a stowed knife "isn't in hand" |
-| F-125 | S4 | text | Furious Stance | Its count entries carry no label |
-| F-126 | S4 | rules | Polearm Basics | Its +1 Defense isn't typed as a gear bonus |
-| F-127 | S2 | rules | Combat | Equilibrium Mastery's dodge bonus never reaches the check that resists a Trip |
-| F-128 | S3 | rules | Feat Tree | A sneak attack dice prerequisite is never unmet, so an agent with none takes Bludgeon, Crippling Strike, Whack… unwarned |
-| F-129 | S3 | rules | Check dialogs | Spider Basics: "Without it" in the kit choice brings back the −4 the feat waives, and the read-out counts a one-hand penalty the card drops |
-| F-130 | S3 | ux | Peculiar Dodge, Misfortune | Reaction buttons stay on cards they can't change |
-| F-131 | S3 | rules | Fortunate | The GC's die is a full GC die that outlasts the scene |
-| F-132 | S3 | text | Fortunate, Fortune's Fool | "d4" said when a d6 arrives |
-| F-133 | S3 | text | Attack card | A forced miss "fell short of the target's Defense" |
-| F-134 | S3 | rules | Marks | "Career Level 1 only" not enforced when added later |
-| F-135 | S4 | text | Chance feats on cards | Changes shown with no source |
-| F-136 | S4 | text | Black Cat, Fortunate | Card grammar |
-| F-137 | S3 | rules | The Dice are Hot | Synergy counts only the pool |
-| F-138 | S2 | rules | Combat Instincts | The strike back isn't aimed at the attacker who missed |
-| F-139 | S2 | bug | Combat Instincts, player | The card isn't marked used after a player's press |
-| F-140 | S3 | rules | Combat Expertise | Taken outside the Initiative Count, and −10 for +6 |
-| F-141 | S3 | rules | Mobile Defense, Mobile Offense | Pressed with no Standard Move |
-| F-142 | S3 | rules | Horde Supremacy | No +2 at Melee Range |
-| F-143 | S3 | rules | Snake Strike | The die needs its own draw, which comes last |
-| F-144 | S4 | text | Cards | A raw formula, a hidden die, a wrong reason |
-| F-145 | S4 | ux | Check card, Activate error | Spending fewer dice than an error's price does nothing and says nothing |
-| F-146 | S4 | ux | Item sheet, gear feats | A Possession's sheet shows the printed numbers, not the owner's |
-| F-147 | S4 | text | Attack card, Set Defense | The "Set Defense" button opens a dialog titled "Set DC" |
-| F-148 | S3 | rules | Attack dialog, Unarmed Combat tricks | Every trick offered for every action, a wrong pick rolled as no trick |
-| F-149 | S4 | text | Feat save cards | "the condition" in place of its name |
+By severity, then number. "Fixed, not re-tested" is the pull request of 2026-12-13 (`d5f8e1da`), whose notes are in each section;
+"held live" means this test met the fix in play.
+
+| Id | Sev | Kind | Area | Title | State |
+|---|---|---|---|---|---|
+| F-027 | S1 | bug | Agent tokens | Agents' tokens have no vision and are Hostile by default: on a scene with token vision (v14's default) players see a black map | fixed, held live |
+| F-028 | S1 | bug | Damage, cover | "Through the cover" makes the GC's selected token the cover: an NPC shooting a target behind a wall takes its own damage, and a standard NPC dies of it | fixed, not re-tested |
+| F-322 | S1 | compat | Conditions, v13 | On Foundry 13 nothing in the system can give a condition: no dying, stunned, prone, flat-footed or anything else | open |
+| F-001 | S2 | smoke | Conditions | Five of M211's new round-length tests in `m155-conditions` fail, alone as in the full run | fixed, not re-tested |
+| F-002 | S2 | smoke | Security devices | `m53-gear`'s sensor Move test reads the moved area's `x` and finds none | fixed, not re-tested |
+| F-010 | S2 | rules | Builder, Level 0 | A Level 0 agent with a home region can't be finished: the homeland Cultures focus is demanded, and can't be taken | fixed, held live |
+| F-011 | S2 | bug | Career, Level 0 → 1 | Level 0 to 1 is a bare "Gain level": no level window, and the Level 1 skill points, focuses, proficiencies and feat are left unchosen with no warning | fixed, not re-tested |
+| F-019 | S2 | rules | Career tab, vitality | A player can re-roll any past level's vitality from the Career tab, again and again, outside edit mode | fixed, not re-tested |
+| F-024 | S2 | bug | NPC file, permissions | At Limited ownership a player gets the NPC's whole stat block: vitality and wounds, Defense, saves, attacks, attributes, skills, Threat Level and XP reward | fixed, not re-tested |
+| F-031 | S2 | rules | Grapple | A character holding someone can still draw, reload and fire a gun: an info line, no refusal | fixed, not re-tested |
+| F-048 | S2 | bug | Conflicts, Intel | Nothing opens the Intel window since M199: a won hack's core commands, late returns, memories, reveals out of reach | fixed, not re-tested |
+| F-060 | S2 | rules | Wealth, Net Worth scale | At a 1/100 or 1/1,000 Net Worth scale, a pick bought with Net Worth still costs $100,000 a Caliber | fixed, not re-tested |
+| F-062 | S2 | rules | Weapons, reach | A reach weapon takes the −5 "adjacent target" penalty at any distance | fixed, not re-tested |
+| F-091 | S2 | rules | Feats | Bloodstain Resistant's Defense bonus never applies: not on the sheet, not offered when attacked | open |
+| F-092 | S2 | rules | Contacts feats | A Contacts feat's favored contact keeps error range 1 on a Contact check; the feat's −2 should bring an associate's 2 to 0 | open |
+| F-111 | S2 | rules | Follow-Up Shot, Hail of Fire | Repeatable on one count | open |
+| F-112 | S2 | rules | Feat final attacks | Snap Shot, Cleave, Remiss and Double Twirl attack unarmed, not with the weapon | open |
+| F-120 | S2 | bug | Sword Basics, player | From the player's page the far-side move posts "moves" but the token stays | open |
+| F-127 | S2 | rules | Combat | Equilibrium Mastery's dodge bonus never reaches the check that resists a Trip | open |
+| F-138 | S2 | rules | Combat Instincts | The strike back isn't aimed at the attacker who missed | open |
+| F-139 | S2 | bug | Combat Instincts, player | The card isn't marked used after a player's press | open |
+| F-150 | S2 | rules | Mother Hen | Its +4 never reaches a Possession's Damage save when a hit lands on the item | open |
+| F-151 | S2 | rules | Signature and Trademark Gear | Their damage bonuses add up to +3, where the book's total is +2 | open |
+| F-152 | S2 | rules | Signature Gear, critical miss | An attack's critical miss destroys the Signature Gear weapon | open |
+| F-158 | S2 | bug | Leap, player | The move through an opponent's square is refused and the attack goes off from the old square | open |
+| F-159 | S2 | rules | Mud in Your Eye | The +4 is never offered on the Feint it's for | open |
+| F-166 | S2 | rules | Candidate | The two lowest attributes are read before the Talent, so the wrong one rises | open |
+| F-172 | S2 | rules | Berserker rage, aftermath | A rage in a fight always counts as 1 round on v14 | open |
+| F-174 | S2 | bug | Snap! | The failed save breaks no limb | open |
+| F-183 | S2 | rules | Political Clout, Favors, Immunity | Each gives any item of its category, never the one thing it is for | open |
+| F-184 | S2 | rules | Mark of a Professional, Skill Mastery | They take the error range to 0: a natural 1 is no longer an error, where the book stops it at 1 | open |
+| F-197 | S2 | bug | Eye in the Sky | The button never hands out the spy satellite | open |
+| F-198 | S2 | rules | Evasion | It works only against blasts: a trap's damage is still halved on a made save | open |
+| F-216 | S2 | rules | Repair, vehicles | A broken vehicle in play can't be repaired with a Repair check | open |
+| F-220 | S2 | rules | Eye of the Storm | The dodge bonus stays while flat-footed or held | open |
+| F-236 | S2 | rules | No Fear, Iron Will | A raised stress or subdual threshold doesn't change when a save is due | open |
+| F-251 | S2 | rules | Takedown quality | A subdual hit on an agent never asks for the takedown save | open |
+| F-255 | S2 | rules | Armor Grace | The bonus only cancels the armor's penalty | open |
+| F-277 | S2 | bug | Cross-Class Ability | A picked ability with a button has none: the player can't use it | open |
+| F-278 | S2 | rules | Master Key | It doesn't lower the DC of software you write | open |
+| F-279 | S2 | bug | Synchronized | Whoever was backed in an earlier round stays backed in every later one | open |
+| F-286 | S2 | rules | Fortunes of War | The doubled DR ends with the round, not at the Soldier's next count | open |
+| F-308 | S2 | rules | Brainy | Its Knowledge bonus is treated as insight, so Photographic Memory's +2 adds nothing or 1 | open |
+| F-310 | S2 | rules | Armor Use, legacy abilities | Held from two classes, each class gives the full added-up stage again | open |
+| F-319 | S2 | rules | Assembly | A tank, a jet fighter or a hotel can be built out of 5 Common Items | open |
+| F-321 | S2 | compat | Organizations, v13 | No organization can be made, opened or imported on Foundry 13 | open |
+| F-325 | S2 | rules | Serviceman | Its Suppressive Fire bonus never reaches a roll | open |
+| F-326 | S2 | bug | Playboy | The free civilians are always refused | open |
+| F-327 | S2 | bug | Test Subject | Natural attack and Alternate identity have no button, so the natural attack can't be had | open |
+| F-003 | S3 | bug | Premades | The premade agents pack is stale: rebuilt today, all 14 change, 7 with their armor now worn | open |
+| F-004 | S3 | compat | Packs, v13 | 21 core icons the packs use don't exist on Foundry 13: about 1,036 compendium entries show a broken picture | open |
+| F-005 | S3 | compat | Macros, v13 | Foundry 13's server rejects the 5 macros of the Macros compendium: no `author` | fixed, held live |
+| F-009 | S3 | bug | Archetypes | 6 of 14 archetypes finish with steps left open; Crusading Analyst's agent starts with a warning (its Contacts feat's contact missing) | fixed, not re-tested |
+| F-012 | S3 | bug | Sheets, Agent Sheet setting | Changing the "Agent Sheet" setting with a sheet open reopens every agent sheet closed earlier, and logs `offsetWidth` errors | fixed, not re-tested |
+| F-014 | S3 | rules | Level window, vitality | A player may type the level's vitality (up to the die's maximum) instead of rolling, and no roll is shown to the GC | fixed, not re-tested |
+| F-017 | S3 | bug | Career, Undo this level | Undo this level keeps the class ability choice the level made, so its feat stays allowed and no warning names it | fixed, not re-tested |
+| F-021 | S3 | rules | Agent file rail, vitality meter | The vitality meter goes below 0 ("-40" from 36 leaves -4) and nothing of p333 follows: no fatigued at 0, no overflow to wounds | fixed, not re-tested |
+| F-022 | S3 | bug | Weapons, dropped | Off the map, a dropped weapon's pick-up is refused ("it must lie in the character's square"), yet its Attack draws it and fires | fixed, not re-tested |
+| F-023 | S3 | bug | Agent file, permissions | At Limited ownership another player gets the whole agent file (every number, attack, skill, pin, the warnings banner), as at Observer | fixed, not re-tested |
+| F-026 | S3 | bug | Initiative, player's sheet | From a page not on the fight's scene, a player's sheet Initiative button adds the agent to the combat a second time (two cards, two places in the order) | fixed, held live |
+| F-029 | S3 | text | Attack card, total cover | Against total cover the card says "Hit (it beat the target's Defense)" and "Missed only because of cover" together | fixed, not re-tested |
+| F-032 | S3 | ux | Grapple | The grapple benefit is chosen on the GC's page, never by the winning player | fixed, not re-tested |
+| F-033 | S3 | rules | Damage, standard NPCs | A fire or blast hit's stress is added into the same Damage save: the DC rises and a failure kills | fixed, not re-tested |
+| F-034 | S3 | bug | Stand off | An unconscious agent's player is asked whether to spend a die on a Stand off | fixed, not re-tested |
+| F-035 | S3 | rules | Anticipate | Anticipate rolls against an opponent behind a wall with no penalty; Diversion is refused for the same target | fixed, not re-tested |
+| F-036 | S3 | bug | Cheat fate | A pinned NPC that cheats fate is hidden but stays in the grapple; its holder stays vulnerable | fixed, not re-tested |
+| F-037 | S3 | rules | Vehicles | Speed up works with no driver, or a dying one | fixed, not re-tested |
+| F-038 | S3 | bug | Medicine, concentration | A failed First Aid leaves the medic Concentrating; every later hit asks a Concentration check, even while dying | fixed, not re-tested |
+| F-039 | S3 | rules | Attacks, range | Past a weapon's maximum range the attack is warned about, then rolled and can hit | fixed, not re-tested |
+| F-044 | S3 | bug | Conflicts, new chase | A vehicle's stored driver joins the conflict unasked and rolls for the side | fixed, not re-tested |
+| F-045 | S3 | bug | Conflicts, check dialog | The read-out leaves out the conflict's modifier that the card adds | fixed, not re-tested |
+| F-047 | S3 | rules | Conflicts, hacking | "No computer", or Internal Access with none, leaves the computer-gated Strategies open and the round's length at 0 | fixed, not re-tested |
+| F-049 | S3 | bug | Conflicts, Lead buttons | The GC's Lead buttons can put the Lead at 0 or 10 without ending it; Next round runs on | fixed, not re-tested |
+| F-051 | S3 | text | Conflicts, mismatched chase | The card shows "spycraft.attributesAbbr.undefined" for both checks | fixed, not re-tested |
+| F-052 | S3 | rules | Conflicts, hacking | A back door opens every item-less system of the Prey's organization | fixed, not re-tested |
+| F-053 | S3 | bug | Conflicts, Undo | No Undo after a player's Advantages deal stress | fixed, not re-tested |
+| F-054 | S3 | bug | Conflicts, shared side | One player can roll the leader's check for another player's agent | fixed, not re-tested |
+| F-056 | S3 | rules | Gear picks, restrictions | The gear picker and the Signature kit ignore the pick a mission's gear restriction takes: a pick past the total goes in, then the sheet warns | fixed, not re-tested |
+| F-059 | S3 | rules | Wealth, Cash in | Cash in pays $10,000 × the bought score, not the statistic's current score: a granted +1 Lifestyle is left out | fixed, not re-tested |
+| F-063 | S3 | rules | Weapons, supplements | The nine Bag Full of Guns qualities have no rules: a two-round burst fires 3 and hits 3, punishing deals no subdual | fixed, not re-tested |
+| F-065 | S3 | ux | Ammunition, upgrades | New ammunition can't be loaded until its edit form's "Not installed" names a weapon; Reload loads the old rounds without a word | fixed, not re-tested |
+| F-068 | S3 | bug | Intel files, briefings | Briefing times are core's "milliseconds since the world launched" shown as dates ("Dec 31, 4:08 PM"); a restart starts them again at 0 | fixed, not re-tested |
+| F-069 | S3 | text | Conflicts, quick version | A quick conflict won by passing its check ends "A failed check decides it" | fixed, not re-tested |
+| F-070 | S3 | bug | Level window, Review | The Review's Before column keeps the agent's conditions and After drops them: a sprawled agent's +1 Defense shows as 13 → 15, the sheet 14 | fixed, not re-tested |
+| F-081 | S3 | docs | Guides, Rules Quick Reference | Four rules are wrong: the GC's dice per Caliber rise, deafened, an organization's Security, the Table of Ouch's lost attributes | fixed, not re-tested |
+| F-082 | S3 | docs | Guides, GC's Guide | Instructions that no longer match: NPCs open on Modern, one Create button on the Conflicts page, no Intel Phase tick, no Testing group, no droplets | fixed, not re-tested |
+| F-083 | S3 | docs | Guides, Player's Guide | Written for the Classic sheet: agents open on the Modern file, no "Derived values" step, Strategies aren't in a header menu | fixed, not re-tested |
+| F-085 | S3 | ux | Driving Instincts, conflict auto-reveal | The call is cut off by the 5-second auto-reveal: the count runs on while the call dialog is open | open |
+| F-086 | S3 | bug | Check dialog, Maneuver checks | The dialog's DC and read-out disagree with the card when chase feats change the check (DC 55 and +49 shown, the card rolls +19 against DC 25) | open |
+| F-088 | S3 | ux | Bail Out!, chase hand | Long Gone opened by Bail Out! still shows its unmet requirement, and nothing says that picking it costs a crash | open |
+| F-089 | S3 | text | Crash save card | The occupant's Reflex save card shows "spycraft.save.consequences.crash" on its failure line and its Apply button | open |
+| F-093 | S3 | rules | Silver Tongue | Silver Tongue's wider Sense Motive error range is missed when the NPC's Sense Motive resists the holder's Taunt | open |
+| F-094 | S3 | rules | Venomous Dialogue | Venomous Dialogue leaves the target Taunted, and the Taunt card still says it must attack the taunter | open |
+| F-095 | S3 | rules | Glint of Madness | Glint of Madness's free Threaten can be taken again and again from one drop | open |
+| F-096 | S3 | rules | Hard Core and Charmer | Hard Core (and Charmer) scale the disposition-adjusted time by 1/10, so a 1-minute Influence at an Unfriendly NPC takes 2 rounds | open |
+| F-099 | S3 | ux | Check and save dialogs | A ticked feat box never changes the read-out | open |
+| F-100 | S3 | rules | Swamp Training | Its hearing synergy is added to a passive Notice check | open |
+| F-101 | S3 | rules | Aquatic Training | Nothing of it works underwater outside aquatic terrain | open |
+| F-104 | S3 | ux | Turn panel | No feat or class ability actions on it | open |
+| F-106 | S3 | bug | Attack dialog | Autofire Mastery's teammate +2 is missing from the read-out | open |
+| F-107 | S3 | rules | Autofire Basics | Two-Shot Burst offered for hurled weapons and grenades | open |
+| F-109 | S3 | bug | This… is my Boom Stick! | The club attack's read-out and card disagree | open |
+| F-110 | S3 | bug | Flamethrower Basics | Read-out keeps imprecise's melee penalties | open |
+| F-113 | S3 | rules | Snap Shot | Offered on any hit | open |
+| F-114 | S3 | bug | Snap Shot | Once a round beaten by an older card | open |
+| F-117 | S3 | rules | Attack dialog, Melee Combat tricks | Every melee feat trick is offered for every melee weapon; with the wrong weapon it is rolled with no bonus | open |
+| F-118 | S3 | rules | Cleave Basics, Cleave Mastery | The cleave button is offered on every melee hit, before damage, the target unhurt | open |
+| F-119 | S3 | rules | Fencing Basics, Flail Basics | Remiss and Double Twirl are offered after a miss that is an error | open |
+| F-121 | S3 | bug | Spear Charge | The attack after the move keeps the distance from before it | open |
+| F-122 | S3 | rules | Dueling Basics | The attack 5 ft. beyond Reach is treated as without the feat; its miss doesn't leave the attacker flat-footed | open |
+| F-128 | S3 | rules | Feat Tree | A sneak attack dice prerequisite is never unmet, so an agent with none takes Bludgeon, Crippling Strike, Whack… unwarned | open |
+| F-129 | S3 | rules | Check dialogs | Spider Basics: "Without it" in the kit choice brings back the −4 the feat waives, and the read-out counts a one-hand penalty the card drops | open |
+| F-130 | S3 | ux | Peculiar Dodge, Misfortune | Reaction buttons stay on cards they can't change | open |
+| F-131 | S3 | rules | Fortunate | The GC's die is a full GC die that outlasts the scene | open |
+| F-132 | S3 | text | Fortunate, Fortune's Fool | "d4" said when a d6 arrives | open |
+| F-133 | S3 | text | Attack card | A forced miss "fell short of the target's Defense" | open |
+| F-134 | S3 | rules | Marks | "Career Level 1 only" not enforced when added later | open |
+| F-137 | S3 | rules | The Dice are Hot | Synergy counts only the pool | open |
+| F-140 | S3 | rules | Combat Expertise | Taken outside the Initiative Count, and −10 for +6 | open |
+| F-141 | S3 | rules | Mobile Defense, Mobile Offense | Pressed with no Standard Move | open |
+| F-142 | S3 | rules | Horde Supremacy | No +2 at Melee Range | open |
+| F-143 | S3 | rules | Snake Strike | The die needs its own draw, which comes last | open |
+| F-148 | S3 | rules | Attack dialog, Unarmed Combat tricks | Every trick offered for every action, a wrong pick rolled as no trick | open |
+| F-153 | S3 | rules | Favored, Signature, Trademark Gear | The pick is a name, so a second item of the same name gets the bonuses and spends the favored die | open |
+| F-160 | S3 | rules | Head Butt | In place of the unarmed damage, not on top of it | open |
+| F-161 | S3 | rules | Movement, occupied squares | A player can end a move in a flat-footed character's square | open |
+| F-162 | S3 | bug | Brawling Basics, Initiative | The sheet's Initiative leaves out the +2 the roll adds | open |
+| F-173 | S3 | rules | Berserker rage, the fight's end | The bonus goes, the rage stays and can't be ended | open |
+| F-175 | S3 | rules | Free-action grapple tricks | Only as the benefit of a won grapple check | open |
+| F-177 | S3 | rules | Hand of God | A shot from 20 ft. away is turned back | open |
+| F-178 | S3 | rules | Driving Punch | Picked in the attack dialog, no move is needed | open |
+| F-179 | S3 | rules | Warrior's Grace | Its extra −2 ends with the round | open |
+| F-190 | S3 | bug | I Can Swim, check dialog | Buying a banked rank leaves the read-out and the odds at the old bonus; the card rolls the new one | open |
+| F-191 | S3 | bug | Well-Rounded, Field tab | The sheet's Cap stays at 15 for skills with 0 ranks; the card uses 20 | open |
+| F-193 | S3 | bug | Photographic Memory, Field tab | The sheet's Knowledge total leaves out the feat's +2, which every Knowledge check adds | open |
+| F-195 | S3 | ux | Training, level window | Nothing says the feat's 5 skill points are there to spend: "4 of 4 skill points spent", and nothing warns that they are left | open |
+| F-196 | S3 | rules | Talented, Well-Rounded | Taken after Level 1, they reach back: free ranks for those bought before, and refunded points | open |
+| F-199 | S3 | rules | Skill Mastery | Which skill it is for is never asked, and its box is on every skill | open |
+| F-200 | S3 | rules | Evasion III | Take 10 is offered only on the sheet's own save, never on a blast's or a trap's | open |
+| F-201 | S3 | rules | Procure | The 2 extra in Reserve may only be Common Items, never gear picks | open |
+| F-202 | S3 | ux | Gear Picker, Gear Prep | The pick a Caliber higher can't be made there | open |
+| F-203 | S3 | text | Master Thief | Refused on a check with no DC, in another ability's name | open |
+| F-204 | S3 | bug | Feat Tree, Intense Study | A feat the +2 career levels allow shows as locked | open |
+| F-205 | S3 | rules | Ph.D. | Every skill is offered, not only the class's | open |
+| F-206 | S3 | bug | Electronics Familiarity | The sheet's Electronics leaves out the +1 the roll adds | open |
+| F-207 | S3 | rules | Stash It, Wired for Sound | The card charges a half action for a full action | open |
+| F-208 | S3 | bug | Faculty | The helpers' token is Hostile | open |
+| F-217 | S3 | rules | Drivers Only, firmpoints | Gunnery, Most Lethal and Vehicular Instinct pass over a weapon mounted on a firmpoint | open |
+| F-218 | S3 | bug | Soup Her Up | The car's own unlinked token counts as another vehicle | open |
+| F-221 | S3 | rules | Trigger-Happy | The final attack can be taken on someone else's Initiative Count | open |
+| F-222 | S3 | rules | No Hard Feelings | Domination's aftermath and the GC's Shift disposition aren't softened | open |
+| F-223 | S3 | ux | Gun-Fu | The free final attack is only a line on the card | open |
+| F-224 | S3 | rules | Gun-Fu | A firearm somebody else dropped can't be picked up | open |
+| F-227 | S3 | bug | Cover identity | Given a name of its own it stops being a cover identity | open |
+| F-228 | S3 | rules | Perfect Cover | A second die replaces the first, and can lower the identity | open |
+| F-229 | S3 | rules | Perfect Cover | A Dramatic Conflict reads the printed Power Rating | open |
+| F-230 | S3 | rules | Plausible Deniability | Looking into his own cover identity errs no more than usual | open |
+| F-233 | S3 | rules | Circumstantial Evidence | The immunity is offered by a blown identity, and by one not in use | open |
+| F-234 | S3 | ux | Turn panel | It opens over the question a fight's start asks the player who goes first | open |
+| F-235 | S3 | text | Interpreter, Trust Me… | The team check's card names the wrong roller | open |
+| F-237 | S3 | rules | …I Know What I'm Doing | The bonus d10 is given at any DC | open |
+| F-238 | S3 | rules | Insane Stunt | "That's Impossible!" is open in any vehicle, not only a personal one | open |
+| F-241 | S3 | rules | Tempo, Surge of Speed | The extra half action is lost when nothing was spent yet, and a teammate may not take theirs on the Tactician's count | open |
+| F-242 | S3 | rules | Wily, budget dial | With the dial at Enforce, Regroup and Joint Action are refused before Wily can make them free | open |
+| F-243 | S3 | bug | Turn panel | It stays open after the fight ends, and still takes presses in the next fight | open |
+| F-244 | S3 | bug | Field of Expertise | The sheet leaves its bonus out, and so does the dialog when the key skill has focuses | open |
+| F-246 | S3 | rules | Breakthrough, Bamboozle | The key skill's total leaves out the field's own bonus, and Breakthrough misses checks it is for | open |
+| F-247 | S3 | bug | Directed check | One on "Other use" helps nobody and says "spycraft.checks.null" | open |
+| F-250 | S3 | bug | Attack card, Cheap Shot | Activating the threat after the damage roll wastes the die, and Cheap Shot's benefits stay | open |
+| F-253 | S3 | rules | Juggernaut | Half the damage is always converted, without asking | open |
+| F-256 | S3 | rules | Cyclone | The secret weapon's Signature and Trademark Gear damage is left out | open |
+| F-258 | S3 | rules | True Believer | The better disposition outlasts its minutes, willing special characters are left out, and "Other use" checks miss the +4 | open |
+| F-259 | S3 | rules | Crusade | Never offered when the Advocate resists, and not for a skill By Any Means made a class skill | open |
+| F-260 | S3 | rules | Cover-Up | Search checks can't be made harder | open |
+| F-261 | S3 | rules | Behind the Scenes | The city ability works from more than 500 miles away | open |
+| F-263 | S3 | rules | Convincing | Never offered against a Notice check, the one that spots a disguise | open |
+| F-264 | S3 | rules | Quick Change | It takes a disguise the dialog itself puts at 3d4 + 3d6 minutes | open |
+| F-265 | S3 | rules | 1,000 Faces | A persona is made with no disguise on | open |
+| F-270 | S3 | rules | Traceless | It bars trackers while its holder is still there | open |
+| F-271 | S3 | rules | Berserker Mastery | Its Intimidate checks are refused while raging | open |
+| F-272 | S3 | rules | Enraged, Berserker Basics | A second rage changes nothing, where it should make the agent frenzied | open |
+| F-273 | S3 | rules | Martial Arts, Kick | Only one of the Kick's two Strength modifiers is replaced | open |
+| F-274 | S3 | rules | Bounce, Grenade Basics | Grenades are never offered the Bounce trick | open |
+| F-275 | S3 | rules | CQB Supremacy, Sharpshooter Basics | Together they take 1/4 off cover, not 1/2 | open |
+| F-280 | S3 | rules | Complex Substitution | A requested code doesn't get the +5 | open |
+| F-282 | S3 | rules | Overrun | It can be declared in any round and in any terrain | open |
+| F-287 | S3 | rules | Mow Down | The extra final attack is allowed against a special character | open |
+| F-288 | S3 | rules | Big Stick | The pick a Caliber higher can be any weapon, not only one of the chosen proficiencies | open |
+| F-289 | S3 | rules | Weapon Specialist | A proficiency the agent doesn't have is offered and works | open |
+| F-290 | S3 | rules | Drained | Class ability choices of the drained levels stay | open |
+| F-292 | S3 | bug | Conditions in rounds, Mental Leap | Outside a fight they end as soon as the clock moves at all | open |
+| F-296 | S3 | bug | Protect the Package | Named by the player during a fight, the cargo's Initiative Count doesn't rise | open |
+| F-297 | S3 | rules | Protect the Package | An item can't be named as cargo | open |
+| F-300 | S3 | rules | The Getaway | A lost round doesn't spend its use | open |
+| F-301 | S3 | ux | Reliable, Retired | The lowest and highest attribute choices offer all six, a wrong one is accepted and named on the sheet though another attribute changed, and a tie is settled without a word | open |
+| F-302 | S3 | rules | Gifted | Its one skill is asked twice, so the class skill and the raised result cap can go to two different skills | open |
+| F-304 | S3 | rules | Clever, Vigilant | The surprise bonus can't be added to an Ambush, nor to the Notice or Search check that opposes one | open |
+| F-311 | S3 | rules | Shoot First | After a surprise round, the first standard round gives no doubled dice | open |
+| F-312 | S3 | rules | Armor Use | The free piece of armor can be taken in the field | open |
+| F-317 | S3 | rules | Sum Up | Intel Phase abilities used already this mission stay used | open |
+| F-320 | S3 | rules | Assembly | The armor table is split in five, and compendium folders count as gear tables | open |
+| F-323 | S3 | compat | Conditions in rounds, v13 | Outside a fight, and once the fight is over, they never end, however far the clock moves | open |
+| F-324 | S3 | compat | Second GC, v13 | Starting or playing a conflict and ending a round are refused to a second GC, in words that say something else | open |
+| F-328 | S3 | bug | Builder, Origin step | The focus a Specialty names stays ticked when another Specialty is chosen | open |
+| F-329 | S3 | rules | Test Subject, Seductive | The +4 counts on checks that don't shift disposition, and not on Slander | open |
+| F-006 | S4 | compat | Core API, v14 | 12 calls to `foundry.utils.objectsEqual` log v14's deprecation warning, on every page as it loads | fixed, not re-tested |
+| F-007 | S4 | ux | Builder, Gear Picker | With "Only what still fits" off, the Gear Picker takes a Possession too high for the picks without a word | fixed, not re-tested |
+| F-008 | S4 | compat | Builder, archetypes | Building Impossible Operative, Digital Ghost or Jungle Commando logs core's `flags.exportSource` deprecation 3 times | open |
+| F-013 | S4 | text | Level window, Level 20 | The Level 20 window's Review ends "The next level needs — XP." | fixed, not re-tested |
+| F-016 | S4 | ux | Mission Ledger | An agent made while the Mission Ledger is open isn't on it until the ledger is closed and reopened | fixed, not re-tested |
+| F-018 | S4 | bug | Test macros | The "(TEST ONLY) Level 5 Agents" macro's 12 agents all start with sheet warnings (mission picks over, open class choices, missing feats) | fixed, not re-tested |
+| F-020 | S4 | ux | Agent file, Career tab | At 720 px the greyed "Level up" button covers the XP figures, and its words are near unreadable in both looks | fixed, not re-tested |
+| F-025 | S4 | text | Check dialog and card | The one-hand −4 is "Other −4" on the card and missing from the dialog's read-out; cards say "Takes 1 minutes", "1 half actions", "1 free actions" | fixed, not re-tested |
+| F-030 | S4 | ux | Turn panel | A player who reloads mid-turn doesn't get the turn panel back by itself (the combat window does come back) | fixed, not re-tested |
+| F-040 | S4 | ux | Turn panel | The panel goes stale: new weapons missing, a dead target still aimed at, left open after the combat is deleted | fixed, not re-tested |
+| F-041 | S4 | bug | NPC stat block | Copy and import changes the NPC: a group type, 76 XP for 75, default Damage save grade, no source | fixed, not re-tested |
+| F-042 | S4 | text | Cards | A critical's forced failure, reeling's +20 and a load's shorter range go unexplained on the cards | fixed, not re-tested |
+| F-043 | S4 | ux | Chat | Each round's end is posted twice; a blast rolls saves for and "hurts" the dead | fixed, not re-tested |
+| F-046 | S4 | text | Conflicts | Words across the window and cards: "(s)" plurals, year-0 dates, raw minutes, grammar, a record that adds rounds | fixed, not re-tested |
+| F-050 | S4 | bug | Check dialog | The odds ignore the result cap ("5% against DC 21" with a cap of 15) | fixed, not re-tested |
+| F-055 | S4 | ux | Conflicts, shared side | Teammates see only "Picked by …", not the side's card, and a second pick replaces the first silently | fixed, held live |
+| F-057 | S4 | ux | Gear picker | A resource held at one Caliber shows as held ("Put it back") on its row at every Caliber; rows are out of Caliber order; above-Caliber rows say "No room" | fixed, not re-tested |
+| F-058 | S4 | text | Wealth, Move Wealth | The Move Wealth card prints the new numbers on both sides ("Lifestyle 1 → 1") | fixed, not re-tested |
+| F-061 | S4 | ux | Gear picker | The Intel Phase's gear picker is see-through: the window behind shows through its title bar and lists | fixed, not re-tested |
+| F-064 | S4 | ux | Attack dialog, finesse | The Finesse box comes ticked even when Dexterity is lower than Strength, cutting the damage | fixed, not re-tested |
+| F-066 | S4 | ux | Gadgets | Heal goes to whoever the GC last targeted; a destroyed Mechanism keeps Use and Recharge buttons that do nothing | fixed, not re-tested |
+| F-067 | S4 | ux | Vehicle sheet | The stat line keeps the printed Acceleration and MPH after upgrades and a boost change them | fixed, not re-tested |
+| F-071 | S4 | bug | Mission Ledger, Intel Phase | Clear turns the new mission's Intel Phase off without a word, and the warning that follows points to a Mission page tick that no longer exists | fixed, not re-tested |
+| F-072 | S4 | ux | Request a Roll | A player with three agents in a request gets three stacked popups, and an agent's stays offering Roll after they roll from the card | fixed, held live |
+| F-073 | S4 | ux | Fight wrap-up, Rest | Rest opens a "lets time pass" dialog for every combatant in turn, NPCs too, each with its own "Move the game clock" tick | fixed, not re-tested |
+| F-074 | S4 | text | Initiative, dramatic scene | Opponents' doubled Initiative in a dramatic scene isn't on the card: the card says 11, the tracker 22 | fixed, not re-tested |
+| F-075 | S4 | rules | Request a Roll, villains | A GC-requested Notice check takes the player's leftover target and its mastermind rules ("Aimed at Crime Lord … 2 more action dice") | fixed, not re-tested |
+| F-076 | S4 | text | Game Control, cards | "1 GC dice", "+1 action dice", "1 square(s)", "1 hour(s)" across the qualities window, the ledger, Crossroads and the GC's cards | fixed, not re-tested |
+| F-077 | S4 | ux | Mission location globe | City labels overlap ("Algeciras" over "Gibraltar") | fixed, not re-tested |
+| F-078 | S4 | ux | Respec | The current level's button in the level strip shows no number | fixed, not re-tested |
+| F-079 | S4 | ux | New mission | A dramatic scene left on carries into the next mission's Intel Phase, the Mission page's tick still ticked | fixed, not re-tested |
+| F-080 | S4 | text | Agent file, Dossier | The Subplots panel says "1 of 1 active" for a Subplot the GC hasn't activated ("Not active this mission") | fixed, not re-tested |
+| F-084 | S4 | bug | Test macros, McGunz | McGunz's two Attack Mechanism weapons can't fire ("no working Mechanism behind it"), so the laser and arc animations can't be tried | fixed, not re-tested |
+| F-087 | S4 | ux | Check dialog, feat boxes | Boxes for Maneuver-only feats on every skill check, ticked or not to no effect; "One Hand on the Wheel: One Hand on the Wheel: …" | open |
+| F-090 | S4 | rules | Crew Dog | Crew Dog's d6 stays after its holder leaves the vehicle; the card itself says it's lost then | open |
+| F-097 | S4 | rules | Simply Irresistible | Simply Irresistible's cheaper error activation for opponents isn't encoded | open |
+| F-098 | S4 | text | Style feats | Style feat wording: "a academic/exotic/entertainment", "Contacts's", "partners" for a lieutenant, Glint's button names the feat twice | open |
+| F-102 | S4 | text | Heat exposure card | Firefighter Training's slower doses are shown at the usual rate | open |
+| F-103 | S4 | text | Forensics card | Tracking Mastery's −1 Challenge is credited to "the campaign" | open |
+| F-105 | S4 | ux | Agent file rail | A three-digit vitality is clipped | open |
+| F-108 | S4 | text | Attack dialog | Feat lines' words | open |
+| F-115 | S4 | ux | Bullseye | Trade-off offered where it can't apply | open |
+| F-116 | S4 | ux | Agent file, Field tab | Attacks table cramped | open |
+| F-123 | S4 | ux | Trip card, gear bonuses | A gear bonus that doesn't count is listed as if it did | open |
+| F-124 | S4 | text | Knife Basics | The final-attack dialog says a stowed knife "isn't in hand" | open |
+| F-125 | S4 | text | Furious Stance | Its count entries carry no label | open |
+| F-126 | S4 | rules | Polearm Basics | Its +1 Defense isn't typed as a gear bonus | open |
+| F-135 | S4 | text | Chance feats on cards | Changes shown with no source | open |
+| F-136 | S4 | text | Black Cat, Fortunate | Card grammar | open |
+| F-144 | S4 | text | Cards | A raw formula, a hidden die, a wrong reason | open |
+| F-145 | S4 | ux | Check card, Activate error | Spending fewer dice than an error's price does nothing and says nothing | open |
+| F-146 | S4 | ux | Item sheet, gear feats | A Possession's sheet shows the printed numbers, not the owner's | open |
+| F-147 | S4 | text | Attack card, Set Defense | The "Set Defense" button opens a dialog titled "Set DC" | open |
+| F-149 | S4 | text | Feat save cards | "the condition" in place of its name | open |
+| F-154 | S4 | ux | Agent file, set-aside gear | A favored item set aside for the mission looks ready on the Field and Gear tabs | open |
+| F-155 | S4 | ux | Abilities tab, feat rows | A feat's chosen option or item isn't on its row, so two copies read the same | open |
+| F-156 | S4 | rules | Clean and Polished, Tool Shed | Their hour doesn't move the game clock, though other timed abilities' time does | open |
+| F-157 | S4 | text | Gear Check, Tool Shed and Favored Gear dialogs | A box with no amount and a stray colon, a cut-off title, a doubled Caliber | open |
+| F-163 | S4 | ux | Shatter Weapon | The Smash starts on scenery, the attacker's weapon last in the list | open |
+| F-164 | S4 | ux | Fling | The thrown character's token stays where it was | open |
+| F-165 | S4 | text | Atemi | "Someone's Vital Points Basics" | open |
+| F-167 | S4 | text | Check and save cards, insight | Every insight bonus is labelled "Origin", whatever feat gave it (all 15 Basic Skill feats, Career Agent) | open |
+| F-168 | S4 | text | Breaking Points, Hold Out | The round's pace line names both feats, whichever was used | open |
+| F-169 | S4 | rules | Safe House | It can be declared again and again in one scene, and where the agent is isn't asked | open |
+| F-170 | S4 | ux | Candidate | A tie is settled by itself, with no warning, and the feat always says "not chosen yet" | open |
+| F-171 | S4 | ux | Feat Tree window | A tree's count reads as "taken of total": "Basic Skill 15/0" once all 15 are taken | open |
+| F-176 | S4 | text | Prone Stance, Trip card | "is Sprawled" when the agent is made prone | open |
+| F-180 | S4 | ux | Master's Art | The attribute is asked twice | open |
+| F-181 | S4 | ux | Attack dialog, read-out | The words for other actions are cut off | open |
+| F-182 | S4 | text | Black Palm | "poisons" after the save shrugged it off | open |
+| F-185 | S4 | ux | Check card, Re-roll | On an older card the re-roll choice still lists, first, the feat with no uses left; picked, it is refused and nothing is re-rolled | open |
+| F-186 | S4 | text | Check dialog, taking 20 | With Attention to Detail the refusal still says an error range of 1–2 is too wide, the very range the feat allows | open |
+| F-187 | S4 | ux | Knowledge dialog | The Skill Masteries' boxes don't say which skills they are about, and two copies read the same | open |
+| F-188 | S4 | text | Agent file, ranks over the maximum | The warning names no skill and gives the wrong limit (4) for Unlocked Potential's skill, whose limit is 7 | open |
+| F-189 | S4 | ux | Depth of Study | Its extra fortes are shown nowhere: "Free focuses: 0 of 0 left", then "Cultures 4/2" | open |
+| F-192 | S4 | rules | Talented | Its +5 result cap stops at 60, a limit the book gives the origins and Well-Rounded but not Talented | open |
+| F-194 | S4 | text | Photographic Memory, Knowledge dialog | The dialog still says Knowledge checks are passive and seen by the GC, though the feat makes them active | open |
+| F-209 | S4 | ux | Subvert | A Strategy it bars gives no reason | open |
+| F-210 | S4 | ux | Flawless Search | The dialog says 0% for a check that can't fail but on an error | open |
+| F-211 | S4 | ux | Request Check, Procure | "In a city" is asked twice, and the refusal doesn't name the box | open |
+| F-212 | S4 | text | Flawless Search | "a Analysis" in its description | open |
+| F-213 | S4 | text | Uncanny Dodge IV | The save's card says the count drops 2 when it drops 1 | open |
+| F-214 | S4 | ux | Check dialog, class options | Ticks with only the ability's name, for rules that apply by themselves | open |
+| F-215 | S4 | text | Global Search | Its name says "2/session" at Level 20; the uses are per mission | open |
+| F-219 | S4 | text | Soup Her Up | The card charges 30 minutes for every improvement each time, not for those changed | open |
+| F-225 | S4 | ux | Executive Decision | At Caliber V its upgrades are shown nowhere | open |
+| F-226 | S4 | text | Gun-Fu | The Disarm and pick-up words contradict themselves | open |
+| F-231 | S4 | ux | Perfect Cover, Permanent Record | The item shows its printed Power Rating while it is raised | open |
+| F-232 | S4 | rules | Usual Suspects | The team's identities leave out what Perfect Cover adds | open |
+| F-239 | S4 | rules | Fall Guy | Collision and dealt falling damage is cut off the total, not off each die | open |
+| F-240 | S4 | text | Crash save card | It says the full damage was taken after Fall Guy cut it | open |
+| F-245 | S4 | ux | Field of Expertise, Re-roll | Two re-rolls with the same name | open |
+| F-248 | S4 | rules | Brain Trust | A key skill with focuses never stands in for a team check | open |
+| F-249 | S4 | ux | Versatility | It offers and takes skills that are class skills already | open |
+| F-252 | S4 | rules | Strut | It can be taken rounds later, not only with the next half action | open |
+| F-254 | S4 | ux | Nimble, Jump card | The die is spent when the Acrobatics check is closed, and two wrong words on its cards | open |
+| F-257 | S4 | rules | Secret Weapon, Cyclone | Before Level 5 any melee or hurled weapon will do | open |
+| F-262 | S4 | text | Behind the Scenes | Its row says DC 30 at most where it reaches 40 | open |
+| F-266 | S4 | text | Bald-Faced Lie | The card says the NPC believes it, also where a Will save is due, and after it's made | open |
+| F-267 | S4 | rules | Smooth Operator | Its feats go on working after End mission, until New mission | open |
+| F-268 | S4 | ux | Cold Read | Refused for a character with no token, where the Faceman's other abilities take a name | open |
+| F-269 | S4 | ux | Abilities tab | An ability with a button has its name cut short by its list of levels | open |
+| F-276 | S4 | rules | Bug Basics | Its Possession is a pack of four bugs, not one | open |
+| F-281 | S4 | rules | Synchronized | It can be declared late in the round, after the others have acted | open |
+| F-283 | S4 | rules | Serendipity | The Pointman can't turn the GC's 4 dice down and keep the use | open |
+| F-284 | S4 | ux | Orders | An order with no words closes without a word and nothing is given | open |
+| F-285 | S4 | text | Custom 'Ware, Request Check | Two warnings say the wrong thing | open |
+| F-291 | S4 | rules | Calculating | Each die spent on one roll is replaced, not only the lowest | open |
+| F-293 | S4 | rules | Bait and Switch | A teammate's check counts as an opponent's | open |
+| F-294 | S4 | ux | Bait and Switch, 100 Moves Ahead | The d4 waits on a card the player can't see, and a failed check doesn't say who decides what it tells | open |
+| F-295 | S4 | rules | Cool Customer | It can be used in the middle of a scene | open |
+| F-298 | S4 | rules | You Better Think Again | The free Stand Off doesn't lower the Initiative Count by 5 | open |
+| F-299 | S4 | rules | Protect the Package | A new cargo gets the matching cover identity of the old one | open |
+| F-303 | S4 | ux | Disciplined | A choice of focus skill that changes nothing, and the sheet goes on saying it isn't made | open |
+| F-305 | S4 | rules | Caustic | The free Cheap Shot works on any attribute or Speed, not only Charisma | open |
+| F-306 | S4 | rules | Persistent | Its use is spent on a retry that had no penalty to waive, when the GC hasn't applied the failed check | open |
+| F-307 | S4 | ux | Caustic, Persistent, Veteran | The once-a-session rule isn't on the Talent's row | open |
+| F-309 | S4 | ux | Classic sheet, Feat abilities | The feat tree icon is drawn over the count | open |
+| F-313 | S4 | rules | Safe Attack | The miss that hits an adjacent character can't be had at any price | open |
+| F-314 | S4 | ux | Crowd Control | The GC's reminder leaves out the instructed NPCs who aren't in the fight | open |
+| F-315 | S4 | ux | First Strike | The round after, without any action, is only a note | open |
+| F-316 | S4 | rules | Plan of Action | A Knowledge check's error still costs 1 die | open |
+| F-318 | S4 | rules | Sum Up | That it needs a city is said nowhere | open |
+| F-330 | S4 | rules | Contract Professional, Jack-of-all-Trades | The same skill can be chosen again at a later level | open |
+| F-331 | S4 | rules | Pilot, Sailor and others | The Specialty's forte can go in any focus | open |
+| F-332 | S4 | rules | Student | His own skills' synergy isn't raised, and the card promises more than counts | open |
+| F-333 | S4 | ux | Clergyman | The religion is never asked for, and the reminder to choose it never goes | open |
+
+## Fix batches
+
+The open findings, grouped so that one piece of work covers each group. A finding is in one batch only. The order is the one to
+fix them in: what stops play first, then shared causes, then single rules, then words.
+
+1. **Foundry 13 and the length of a round** (6). F-323 and F-292 are one cause, `CONFIG.time.roundTime` at 0. F-322 comes first: no condition lands on 13.
+   **S1** F-322 · **S2** F-321 · **S3** F-004, F-292, F-323, F-324
+2. **Things an agent has but can't use** (10). Actions, picks and uses with no button, a button that is always refused, or a row that doesn't say what it gives.
+   **S2** F-197, F-277, F-326, F-327 · **S3** F-104, F-202, F-223 · **S4** F-155, F-269, F-307
+3. **One total for the sheet, the read-out and the card** (15). Each works out the number by itself, so they disagree.
+   **S3** F-086, F-099, F-106, F-109, F-110, F-129, F-162, F-190, F-191, F-193, F-206, F-244, F-246 · **S4** F-181, F-210
+4. **Boxes, tricks and reactions offered where they can't apply** (18). The dialogs offer by name or kind, not by whether the rule applies.
+   **S3** F-107, F-113, F-117, F-118, F-119, F-130, F-141, F-148, F-178, F-199, F-203, F-259, F-263 · **S4** F-087, F-115, F-187, F-214, F-254
+5. **Moves and reactions on a player's page** (9). The player's client is refused the move, or the attack keeps the old place; and the turn panel.
+   **S2** F-120, F-138, F-139, F-158 · **S3** F-121, F-161, F-234, F-243 · **S4** F-164
+6. **When and how often in a fight** (15). Uses per round and Initiative Count, and actions taken out of turn.
+   **S2** F-111 · **S3** F-114, F-122, F-140, F-142, F-143, F-221, F-241, F-242, F-282, F-311 · **S4** F-252, F-281, F-298, F-315
+7. **Attack, defense and damage bonuses** (21). Wrong weapon, wrong amount, or a bonus that never arrives.
+   **S2** F-091, F-112, F-127, F-159, F-220, F-255, F-310, F-325 · **S3** F-160, F-177, F-217, F-250, F-253, F-256, F-273, F-274, F-275, F-287 · **S4** F-239, F-257, F-313
+8. **Conditions, saves and rage** (12). How long they last, and when the save is due.
+   **S2** F-172, F-174, F-198, F-236, F-251, F-286 · **S3** F-173, F-175, F-179, F-200, F-271, F-272
+9. **Error ranges, retries and dice** (15). Where the book stops a range at 1, and what a die or retry costs.
+   **S2** F-092, F-184 · **S3** F-093, F-131, F-137, F-237, F-247 · **S4** F-145, F-185, F-245, F-248, F-283, F-291, F-306, F-316
+10. **Attributes, skills and picks on an agent** (30). Origins, the builder, the level window and the Feat Tree. F-166, F-301 and F-170 share the highest and lowest attribute code.
+   **S2** F-166, F-308 · **S3** F-003, F-128, F-134, F-195, F-196, F-204, F-205, F-290, F-301, F-302, F-304, F-328, F-329 · **S4** F-008, F-126, F-170, F-171, F-180, F-188, F-189, F-192, F-249, F-303, F-305, F-330, F-331, F-332, F-333
+11. **Gear, requests and the Intel Phase** (25).
+   **S2** F-150, F-151, F-152, F-183, F-216, F-278, F-319 · **S3** F-153, F-201, F-218, F-224, F-280, F-288, F-289, F-312, F-317, F-320 · **S4** F-146, F-154, F-156, F-211, F-219, F-225, F-276, F-318
+12. **Identities, disguise and dealing with people** (29).
+   **S3** F-094, F-095, F-096, F-208, F-222, F-227, F-228, F-229, F-230, F-233, F-258, F-260, F-261, F-264, F-265, F-270, F-296, F-297 · **S4** F-097, F-169, F-231, F-232, F-267, F-268, F-293, F-294, F-295, F-299, F-314
+13. **Dramatic Conflicts, chases and vehicles** (9).
+   **S2** F-279 · **S3** F-085, F-088, F-100, F-101, F-238, F-300 · **S4** F-090, F-209
+14. **Words on cards, dialogs and sheets** (38). Text and layout alone; F-089 shows a raw key.
+   **S3** F-089, F-132, F-133, F-207, F-235 · **S4** F-098, F-102, F-103, F-105, F-108, F-116, F-123, F-124, F-125, F-135, F-136, F-144, F-147, F-149, F-157, F-163, F-165, F-167, F-168, F-176, F-182, F-186, F-194, F-212, F-213, F-215, F-226, F-240, F-262, F-266, F-284, F-285, F-309
 
 ## Coverage
 
@@ -174,8 +395,39 @@ permission; **S3** confusing, misleading or wrong words; **S4** polish.
 | 7 Gear, wealth, vehicles, gadgets | 8 | 3 | 5 | 0 | 0 |
 | 8 Game Control and a whole session | 10 | 2 | 8 | 0 | 0 |
 | 9 Importer, Guides, modules | 5 | 2 | 3 | 0 | 0 |
-| 10 Feats (paused: 228 of 314 run) | 228 | 151 | 76 | 1 | 0 |
-| 11–13 | not started | | | | |
+| 10 Feats | 314 | 188 | 126 | 0 | 0 |
+| 11 Class abilities, Talents, Specialties | 370 | 250 | 120 | 0 | 0 |
+| 12 Foundry 13, short | 7 | 4 | 3 | 0 | 0 |
+
+Status 2026-12-13 (closed): every phase is done, with 332 findings: 3 S1, 46 S2, 156 S3 and 127 S4. The fixes for F-001…F-084
+came into develop at 17:40 that day; 80 findings are fixed there and 252 are open: 1 S1, 36 S2, 120 S3 and 95 S4.
+
+Which code was tested: everything up to F-320 on `04462d7a` or earlier, before those fixes (the last repeats for F-310…F-320 on
+`d5f8e1da`); phase 12 (F-321…F-324) and the Specialties (F-325…F-333) on `d5f8e1da`. F-085 on are unfixed in both. Open rules
+questions were settled by the rules as written, and those that were faults are F-270…F-276.
+
+### Not covered
+
+What nobody played, and why. The notes on phases 2 to 9 below say what each of those left out.
+
+- **The fixes for F-001…F-084.** They arrived as the test was ending. Those met in play held: F-005, F-010, F-026, F-027, F-055
+  and F-072, and F-009 for the Retired Hitman alone. The rest, and their smoke tests, are still to be run.
+- **Foundry 13 past the short pass.** With F-322 worked round by hand only timed conditions were played: not stances, grapples,
+  dying, bleeding, stress or morale. Nothing that reads an organization (F-321), no conflict but a chase, no gas cloud or light, no
+  supplement's import and no module.
+- **Modules on Foundry 14** past Dice So Nice and Automated Animations.
+- **Level-ups for every class.** Class agents were made by data, and their choices mostly made in the class's window, not by the
+  level window.
+- **Weapon qualities and gear no pack entry has,** such as Splash, Minimum Range and Tripod-Mountable; ammunition other than JHP;
+  vehicle weapons; a gadget's Mechanisms other than Healing and Self-destruct.
+- **Feats, read in the code or by their numbers only:** Simulator Jockey, Mount Up and most of Wave Runner; Bombard's deviation;
+  Whirling's flanking; Containment Basics' ambush rounds; Horde Mastery's morale; Head Butt while pinned; Old School against NPCs; a
+  planted bug's range; Everyday Genius in a fight.
+- **Abilities, the same:** Evasion against acid; Outrider outside the Intel Phase; two Counter-Terrorists using First Strike in one
+  round; Hostile Negotiator off "Other use"; whether a search finds a Wildcard Gadget; Doppelganger of a character with implants.
+- **Origins:** 13 Talents were played on an agent but not carried through the builder to Finish; Privileged's pick wasn't seen to
+  come back in a new mission; Test Subject's burrow, fleet and hulking by their numbers only.
+- **The Classic sheet** for class abilities and origins, past a few rows.
 
 Status 2026-12-12 (night): phase 10 paused at Alex's request, 228 of 314 feats run, findings F-085…F-149 (and
 "Also seen" lines added to F-008, F-033, F-087, F-108 and F-112). Each tree ran in a sandbox of its own (`s/p10-<tree>`,
@@ -312,6 +564,7 @@ before it was written).
 - Evidence: `.smoke/foundry.log` and the batch output of 2026-12-11 16:11.
 - Suspect: pictures picked on v14 when the packs were made. Phase 12 looks at them in play.
 - Not fixed on claude/zealous-bohr-xgb60d: local: needs the v13 core icon list; the 21 come from scripts/parse/gear.js ICONS and documents.js (chase).
+- Also seen (v13, d5f8e1da): 12 of the 21 pictures met broken in play, on the agent's Wealth tab, the Classic record, vehicle sheets, the Actors sidebar and item sheets, each a 404 in the players' consoles too.
 
 ### F-005 · S3 · compat · Macros, v13 — Foundry 13's server rejects the Macros compendium's 5 macros
 - Core and client: v13, server log; the `boot` smoke batch
@@ -324,6 +577,7 @@ before it was written).
 - Suspect: the macro sources carry no `author`. The world's own New Agent and Game Control macros are made at run time
   (`module/apps/new-agent-macro.js`), so phase 12 checks whether a v13 world still gets them.
 - Fixed on claude/zealous-bohr-xgb60d (853da07): script macros carry author SpycraftMacros01; needs npm run pack locally; smoke: boot (v13), not yet run.
+- Also seen (v13, d5f8e1da): the fix holds: all 5 macros load, and the world's macros are in their slots.
 
 ### F-006 · S4 · compat · Core API, v14 — `foundry.utils.objectsEqual` logs v14's deprecation warning on every load
 - Core and client: v14, GC and player pages
@@ -339,6 +593,7 @@ before it was written).
 - Evidence: `.smoke/live/s/p1-driver/out/*-01-gc.json`, `*-02-player.json`.
 - Suspect: ESLint's raw-spelling rule for the compat module doesn't list `objectsEqual`.
 - Fixed on claude/zealous-bohr-xgb60d (7b7595d): all objectsEqual calls use deepEquals; ESLint rejects objectsEqual; smoke: boot, not yet run.
+- Also seen (v13): doesn't apply there; no warning is logged.
 
 ### F-007 · S4 · ux · Builder, Gear Picker — a Possession too high for the picks is taken without a word
 - Core and client: v14, player (building an agent; Possessions 2: picks 1 at Caliber II, 3 at Caliber I)
@@ -372,7 +627,15 @@ before it was written).
 - Also (phase 8): the same 3 warnings, 8 times each, when the "(TEST ONLY) Level 5 Agents" macro runs, and 3 each time
   the Intel Phase hands out a bundle entry dropped from a compendium (Lockpicking Kit II, Medical assistance). Evidence:
   `.smoke/live/s/p8-session/out/*-00-stage.json`, `*-30-gc-issue.json`, `*-31-gc-fill-pick.json`.
+- Also seen (tradecraft): adding a granted Request's item from a compendium logs it three times, on the player's page too.
+- Also seen (classesA): each time a Scientist's Faculty calls in its Academic.
+- Also seen (classesC): each time a Security Detail arrives.
+- Also seen (classesC2): each time a Security Detail arrives.
+- Also seen (classesD): each time a Backup friend is called.
+- Also seen (classesF): each time a Backup friend is called.
 - Not fixed on claude/zealous-bohr-xgb60d: not traced: needs a stack trace on Foundry; includedData/ownedCopy and fromCompendium pass plain data.
+- Also seen (classesJ): the `flags.exportSource` deprecation is logged three times for each item the Gear Picker and Assembly give too, on v14 (c/p11-classesJ/77-pick.js, 81-swap.js).
+- Also seen (v13): doesn't show there; Impossible Operative and the Level 5 agents macro log nothing.
 
 ### F-009 · S3 · bug · Archetypes — 6 of 14 finish with steps open; one starts with a warning
 - Core and client: v14, GC
@@ -391,6 +654,7 @@ before it was written).
   Each of those Finish presses asks "Finish the agent with these left as they are?".
 - Evidence: `.smoke/live/s/p2-create/out/*-60-archetypes.json` and `*-01.json`…`*-14.json`; `.smoke/live/c/p2/60-archetypes.js`.
 - Fixed on claude/zealous-bohr-xgb60d (1f9edd9): unbuyable points not asked; Common Items cover Wisdom; feat kind slots first; Contacts feats' contacts added (premades need npm run premades); smoke: archetypes, not yet run.
+- Also seen (specialties, d5f8e1da): the Retired Hitman finishes with nothing open; no other archetype was run.
 
 ### F-010 · S2 · rules · Builder, Level 0 — a Level 0 agent with a home region can't be finished
 - Core and client: v14, player (New Agent macro); world setting "Starting Career Level" 0
@@ -409,6 +673,7 @@ before it was written).
   Level 0 the Specialty's feat (p29) and no skill points, so this is the rules as written; only the GC's "finish anyway"
   gets past it.
 - Fixed on claude/zealous-bohr-xgb60d (b100600): The homeland Cultures warning waits for Career Level 1 (p29, p100); smoke: agent, not yet run.
+- Also seen (specialties, d5f8e1da): the fix holds: a Level 0 agent with a home region finishes with no warning.
 
 ### F-011 · S2 · bug · Career, Level 0 → 1 — a bare "Gain level" with no level window and no warnings
 - Core and client: v14, player
@@ -593,6 +858,12 @@ before it was written).
   "Takes 1 half actions", "Takes 1 free actions", "Takes 1 full actions" (plural with 1). Everything else in 23 skills'
   cards added up exactly (total = die + named modifiers).
 - Evidence: `.smoke/live/s/p4-sheets/out/*-80-check-look.json`, `*-82-medcard.json`, `*-83-all-skills.json`.
+- Also seen (classesA): "Takes 1 half actions", "3 bonus action die(s)", "Refuse (+3 die)".
+- Also seen (classesB): "Takes 1 free actions"; the free Smash of the Sleuth's Little Details still says it takes a half action.
+- Also seen (classesC): "Takes 1 days", "Takes 1 full actions".
+- Also seen (classesC2): "Takes 1 minutes", "Takes 1 half actions".
+- Also seen (classesD): "Takes 1 half actions", "at least 1 hours", "1 Common Items' worth".
+- Also seen (classesG): "1 full actions", "1 Challenges", "error range 1-1", "4 bonus action die(s)".
 - Fixed on claude/zealous-bohr-xgb60d (1e53fda): dialog parts' modifiers named in the read-out, Hands-On/Remote named on the card, singular time units; smoke: check-tags, not yet run.
 
 ### F-026 · S3 · bug · Initiative — a player's sheet button can add the agent to the fight twice
@@ -611,6 +882,7 @@ before it was written).
 - Suspect: the sheet calls `actor.rollInitiative({ createCombatants: true })` (`module/sheets/AgentSheet.js:1660`): on a
   client whose viewed scene holds none of the actor's tokens, core makes a new tokenless combatant and rolls both.
 - Fixed on claude/zealous-bohr-xgb60d (dbc1ed0): createCombatants only when the actor has no combatant in game.combat; smoke: agent, not yet run.
+- Also seen (v13, d5f8e1da): the fix holds.
 
 ### F-027 · S1 · bug · Agent tokens — no vision and Hostile by default, so players see a black map
 - Core and client: v14, players; any agent, from the builder (B1's prototype token) or the test macro
@@ -628,6 +900,8 @@ before it was written).
 - Evidence: `.smoke/live/s/p5-combat/shots/f01-sam-view.png`; `out/*-10-vision.json`; `.smoke/live/builds/B1-snoop.json`
   (`prototypeToken`).
 - Fixed on claude/zealous-bohr-xgb60d (aea5b05): New agents' tokens see and stand Friendly; premades pack edited; a once-per-world migration for old agents' untouched tokens; smoke: migrations, not yet run.
+- Also seen (v13, d5f8e1da): the fix holds: a new agent's token sees and stands Friendly.
+
 ### F-028 · S1 · bug · Damage, cover — the selected attacker becomes the cover and takes its own shot
 - Core and client: v14, GC; a fight on a scene with walls
 - Steps: 1. Select an NPC's token (as the GC does to act with it: here Thug 1, a standard NPC). 2. Target an agent
@@ -787,6 +1061,7 @@ before it was written).
   GC's page, one on each player's), still showing the gone fight's count; its buttons do nothing, silently.
 - Evidence: `.smoke/live/s/p5b-combat/out/*-17-riley-m4.json`, `*-18-riley-panel-weapons.json`, `*-148-casey-panel-items.json`,
   `*-83-riley-r2.json`, `*-139-gc-delete-combat.json`, `*-141-riley-stale-panel.json`, `shots/f05-stale-panel.png`
+- Also seen (classesD): (c) on ending a fight too, and in the next fight the player's old panel does take presses, which is F-243.
 - Fixed on claude/zealous-bohr-xgb60d (2238961): panel re-renders on create/deleteItem and any effect in its fight; aim at the dead hidden; closes on deleteCombat; smoke: m153-turn, not yet run.
 
 ### F-041 · S4 · bug · NPC stat block — the round trip changes the NPC
@@ -846,6 +1121,7 @@ before it was written).
   shows the conflict part only ("Strategy +2, Fastest vehicle +6, Total +8"), so no one place shows the whole bonus
   before the roll. Every conflict roll with a Strategy or situation modifier does this.
 - Evidence: `.smoke/live/s/p6-conflicts/shots/d01-gc-rolldialog.png`, `out/*-16-gc-roll.json`, `*-17-sam-roll.json`
+- Also seen (basicSkill): the conflict modifier is missing from a chase's Drive and an interrogation's Manipulate read-outs.
 - Fixed on claude/zealous-bohr-xgb60d (6f94a4c): the dialog's preview counts the conflict's modifier; smoke: conflict, not yet run.
 
 ### F-047 · S3 · rules · Conflicts, new hack — "No computer" leaves the computer-gated Strategies open
@@ -908,6 +1184,8 @@ before it was written).
   Strategies window opens on "On foot" for Hugo, who was driving the motorcycle.
 - (m) A parting Crisis card's line reads "Bodyguard: —, Waiting" before the roll and "Bodyguard: —, failed" after.
 - Evidence: `.smoke/live/s/p6-conflicts/out/` (the commands named in the ledger's D- lines)
+- Also seen (tradecraft): "hour(s)", "minute(s)", "second(s)" in the conflict facts and the pace card.
+- Also seen (classesF): "0000-01-01" on the Bald-Faced Lie card.
 - Fixed on claude/zealous-bohr-xgb60d (01336d8): (a)-(d), (f), (h), (j) fixed; (e), (g), (i), (k), (l), (m) left open; smoke: conflict, m161-start, m50-conflicts, layout, not yet run.
 - Fixed on claude/zealous-bohr-xgb60d (318b44d, 8681e9a, 00b4e56, 273a292, 99c6e4e, 2b2a874): (e) the vehicle's focus and a named untrained penalty; (g) each round's picks apart, Keep tabs' reset recorded; (i) the quick version's check called its own, on its own card; (k) a personal shift named for a player character or villain Prey; (l) a drone isn't its pilot's ride, and Strategies open on the agent's vehicle; (m) chase-check lines in words; smoke: m44-vehicles, m123-endings, m60-closing, m162-record, layout, not yet run.
 
@@ -976,6 +1254,7 @@ before it was written).
   disappears when Jordan picks. Players on one side can't agree a Strategy in the window.
 - Evidence: `.smoke/live/s/p6-conflicts/out/*-191-sam-pick16.json`, `*-192-jordan-pick16.json`, `*-193-jordan-look16.json`
 - Fixed on claude/zealous-bohr-xgb60d (d6ea088): teammates are sent the side's pick, marked 'Picked by {user}'; picking over it asks first; smoke: queries, layout, not yet run.
+- Also seen (v13, d5f8e1da): the fix holds: the teammate's page shows the card picked and by whom.
 
 ### F-056 · S3 · rules · Gear picks — the gear restriction's pick isn't held to by the picker or the Signature kit
 - Core and client: v14, player
@@ -1045,6 +1324,8 @@ before it was written).
 - Got: the Intel Phase's heading ("OPERATION GLASS HARBOR", "CALIBER I", "0 OF 13 READY") and its rows show through
   the picker's title bar and empty list area.
 - Evidence: `.smoke/live/s/p7-gear/shots/04-picker.png`, `47-rows.png`
+- Also seen (classesB): the Dramatic Conflicts window is see-through too.
+- Also seen (classesC2): item sheets and the turn panel are see-through too.
 - Fixed on claude/zealous-bohr-xgb60d (db68863): the picker's ground is opaque in the dark theme, with no backdrop blur; smoke: m127-intel-phase, layout, not yet run.
 
 ### F-062 · S2 · rules · Weapons — a reach weapon's −5 against an adjacent target applies at any distance
@@ -1171,6 +1452,7 @@ before it was written).
   after his card says "Rolled". On Jordan's page the three popups were still open minutes later.
 - Evidence: `.smoke/live/s/p8-session/out/*-38-sam-roll.json`, `*-40-sam-popups.json`; `shots/40-sam-popups.png`
 - Fixed on claude/zealous-bohr-xgb60d (7e510c0): one pop-up per player with a Roll per agent; closes/reopens as agents roll from the card; smoke: queries, not yet run.
+- Also seen (v13, d5f8e1da): the fix holds for one player on one agent: one pop-up.
 
 ### F-073 · S4 · ux · Fight wrap-up, Rest — a dialog for every combatant, one after another
 - Core and client: v14, GC
@@ -1210,6 +1492,7 @@ before it was written).
   free actions" (F-025's kind).
 - Evidence: `.smoke/live/s/p8-session/out/*-02-gc-campaign-set.json`, `*-89-gc-crossroads2.json`,
   `*-95-gc-subplot-activate.json`, `*-47-gc-repair-pay.json`, `*-63-gc-wrapup.json`
+- Also seen (gear): "Discard 1 dice" and "discards 1 action dice" for a favored item above the mission's Caliber (c/p10-gear2/08-pat-over.js).
 - Fixed on claude/zealous-bohr-xgb60d (c74c6a6): 1 die for a counted 1; template localize with values goes through t(); Repair/Rest lines reworded; smoke: gc, boot, not yet run.
 
 ### F-077 · S4 · ux · Mission location globe — city labels overlap
@@ -1359,6 +1642,10 @@ before it was written).
   A player sees a DC 30 too high and a bonus 30 too high on one check, and a bonus 4 too low on the other.
 - Evidence: c/p10-chase/28-drive-dialog.js, 29-dc-table.js, 30-table-roll.js, 31-table-ticked.js, 32-one-hand.js,
   70-pro-impress-los.js; shots/28-drive-dialog.png, 29-dc-table.png
+- Also seen (classesF): the Advocate's and Faceman's read-outs leave out Crusade, the rally's +4, Quick Change's waived kit and Cover-Up's +20 (75% shown against a real DC of 40).
+- Also seen (classesH): the read-outs leave out a ticked Nest and One in a Million.
+- Also seen (classesI): the attack read-out shows Defense 24 where the card has 26 with Bait and Switch, and Red Herrings' +15 isn't in the odds.
+- Also seen (specialties): the read-out of a team or directed check leaves out Instructor's bonus (+9 and 75% shown, +15 rolled; c/p11-specialties/72-group3-gc.js).
 
 ### F-087 · S4 · ux · Check dialog — boxes that do nothing, and doubled feat names
 - Core and client: v14, GC and player
@@ -1381,6 +1668,18 @@ before it was written).
   (`.smoke/live/s/p10-covert/shots/33-blend-dialog.png`).
 - Suspect: `module/actions/check.js:1773` early rules are worked out before the check is chosen, so every check-bound
   rule is "offered" (ruleToggles); `templates/dialogs/feat-toggles.hbs` prints name + ": " + a text that starts with the name
+- Also seen (gear): every Bureaucracy check shows two blank "Well-Funded" boxes; Bribe takes 10 whatever is ticked (c/p10-gear2/29-bribe.js).
+- Also seen (tradecraft): Old School's and Bug Basics' boxes are on every skill check (Search, Sneak, Impress…); Old School's is unticked while its +4 already counts.
+- Also seen (advancedSkill): Mark of a Professional's "half the time" box stands on every check of its skills; left unticked, a Cover Up takes its full minute (c/p10-advancedSkill/09-time.js).
+- Also seen (classesA): Bright Idea's and 10-Second Solution's boxes stand on Dexterity checks, with no effect. F-214 is kin.
+- Also seen (classesC): Behind Closed Doors' box stands on Intelligence and Wisdom checks, and does nothing there.
+- Also seen (classesC2): Behind Closed Doors' opposed-check box stands on an Acrobatics Challenge, and does nothing there.
+- Also seen (classesD): "Insane Stunt: Insane Stunt: succeed at…" names itself twice; an order's box says "(+2 synergy) (+2)".
+- Also seen (classesE): Provoke's "Ploy (+4)" box sits on every skill check, and "Whatever's Handy (+3)" on an unarmed attack.
+- Also seen (classesG): Master Cracker's box is on every Analysis use and Master Tracker's on every Sneak use, and does nothing outside its own.
+- Also seen (classesH): One in a Million's box stands on Notice (Wis) and Nest's on Stash Item, and do nothing there.
+- Also seen (classesJ): Bright Idea's box is on every check, Athletics too, where it does nothing. On Search, where Eye for Detail rolls twice anyway, ticking it spends a use for nothing (c/p11-classesJ/65-bright.js).
+- Also seen (specialties): Test Subject's Fearless, Seductive and Improved scent boxes are on every skill check (c/p11-specialties/86-ts-rolls.js).
 
 ### F-088 · S3 · ux · Bail Out! — Long Gone gives no word of the crash it costs
 - Core and client: v14, player (Pat)
@@ -1393,6 +1692,7 @@ before it was written).
   (Bail Out!)"), 11d6 = 43, and the Carrier's failed save costs 11, half of 43 less 1 a die at 1 a die minimum (p193).
 - Evidence: c/p10-chase/43-chase3-start.js, 44-longgone-card.js (shots/44-long-gone-card.png, 43-long-gone.png),
   45-pat-longgone.js, 46-chase3-play.js, 51-gc-apply-crash.js
+- Also seen (tradecraft): an unmet Strategy opened by Breaking Points or Hold Out can be picked, but its card still shows the unmet Lead in red with nothing naming the feat (s/p10-tradecraft/shots/35-conf.png).
 
 ### F-089 · S3 · text · Crash save card — a raw localization key
 - Core and client: v14, player and GC
@@ -1403,6 +1703,7 @@ before it was written).
   (Apply then works: "Carrier takes 11 from the crash.").
 - Evidence: c/p10-chase/50-pat-crash-save.js, 51-gc-apply-crash.js
 - Suspect: `languages/en.json` `spycraft.save.consequences` has no `crash` key
+- Also seen (classesD): the crash save card's raw "spycraft.save.consequences.crash".
 
 ### F-090 · S4 · rules · Crew Dog — the die stays after leaving the vehicle
 - Core and client: v14, player (Pat)
@@ -1515,6 +1816,16 @@ before it was written).
 - Suspect: module/actions/check.js rollKnowledgeCheck's `readout` (and the skill and save dialogs' twins) reads
   `early.modifiers` (rules that certainly apply) and never the ticked boxes.
 - Related: F-086's Professional Driver case (a ticked box's +1 on the card, not the read-out) is one instance of this.
+- Also seen (gear): picking a Trademark Gear item in "Made with" leaves the read-out at +3; the card rolls +5 (c/p10-gear2/44-readout-rows.js).
+- Also seen (tradecraft): Bug Basics' ticked +2 isn't in the read-out.
+- Also seen (basicSkill): picking the feat's own skill as a Knowledge check's synergy adds +2 on the card, but the read-out leaves it out and the feat's box stays unticked.
+- Also seen (classesA): the Knowledge dialog stays at +28 with a Ph.D. skill chosen; the card adds +3.
+- Also seen (classesB): a ticked Alertness box leaves the read-out at +12; the card rolls +16.
+- Also seen (classesE): the Virtuoso's Ph.D. and Bamboozle boxes don't change the read-out.
+- Also seen (classesF): Absolute Certainty's ticked +2 too.
+- Also seen (classesG): a ticked order never changes the read-out.
+- Also seen (talents): ticking "Caustic: Verbal Cheap Shot" leaves the read-out at −4; the card drops it (c/p11-talents/42-cheap2.js).
+- Also seen (classesJ): Hostile Negotiator's box leaves the check's read-out at the old bonus (c/p11-classesJ/30-hn-pat.js).
 
 ### F-100 · S3 · rules · Swamp Training — its hearing synergy is added to a passive Notice check
 - Core and client: v14, GC
@@ -1569,6 +1880,11 @@ before it was written).
   Special Actions (where the two feats' copies merge into one button, rightly). Shared with every tree's actions: the lead
   may merge it with the other trees'.
 - Evidence: .smoke/live/c/p10-terrain/21-panel-turf2.js, .smoke/live/s/p10-terrain/shots/21-turn-panel-carrier.png
+- Also seen (unarmedCombat): the eight unarmed stances aren't on the turn panel; they work from the Field tab (c/p10-unarmed2/03, 04).
+- Also seen (unarmedCombat): the rages, both combo attacks and Prone Stance aren't on the turn panel either.
+- Also seen (classesE): Cyclone, Quake Strike, Lend combat feat and Nimble Acrobatics aren't on it either.
+- Also seen (classesH): the Soldier's Double DR, Free armor and Mow down aren't on it either.
+- Also seen (talents): no Improve disposition, Ask for a hint or Free legal immunity on the turn panel; only the first's absence was seen on a drawn panel (c/p11-talents/68-move-pat.js).
 
 ### F-105 · S4 · ux · Agent file rail — a three-digit vitality is clipped
 - Core and client: v14, GC, 1280 × 900
@@ -1577,6 +1893,10 @@ before it was written).
 - Got: the current-vitality field is 34 px wide for 37 px of text (overflow clip): its last digit is cut ("22" and part of
   the 6).
 - Evidence: .smoke/live/s/p10-terrain/shots/22-field-actions.png, 23-vitality.png; .smoke/live/c/p10-terrain/23-vitality-clip.js
+- Also seen (classesA): the same with a vitality of 143.
+- Also seen (classesE): a Level 20 Virtuoso's 143 vitality is clipped too.
+- Also seen (classesF): "145" on the Level 20 Advocate's rail.
+- Also seen (classesH): "147" on a Level 20 rail.
 
 ### F-106 · S3 · bug · Attack dialog — Autofire Mastery's teammate +2 is missing from the read-out
 - Core and client: v14, GC
@@ -1640,6 +1960,8 @@ before it was written).
   Hail of Fire alone (no Follow-Up Shot) is refused rightly.
 - Evidence: c/p10-ranged/48-pat-followup.js, 49-pat-hail.js, 50-pat-again.js · out/134278694-49-pat-hail.json,
   134313412-50-pat-again.json
+- Also seen (unarmedCombat): Two-Hit Combo and Warrior's Grace gave Pat 5 final attacks on one count; the combo is still offered after the agent's ordinary attacks, though the choice is made at the start of the count, p190 (c/p10-unarmed3/58, 59, 61).
+- Also seen (classesA): the Intruder's Tricky button stays on the miss and posts a second Tire in the same round (uses 2 of 1).
 
 ### F-112 · S2 · rules · Feat final attacks — Snap Shot, Cleave, Remiss and Double Twirl attack unarmed, not with the weapon
 - Core and client: v14, player (Pat)
@@ -1675,6 +1997,7 @@ before it was written).
   button isn't re-checked when pressed).
 - Evidence: c/p10-ranged/58-pat-snap-round.js, 59-pat-snap-stale.js · out/134517921-59-pat-snap-stale.json
 - Suspect: module/actions/feat-rules.js reactionControls checks uses when the card draws; react() doesn't.
+- Also seen (unarmedCombat): a miss card from an earlier round still let Hand of God turn damage after the round's use was spent (c/p10-unarmed3/45).
 
 ### F-115 · S4 · ux · Bullseye — trade-off offered where it can't apply
 - Core and client: v14, GC
@@ -1682,6 +2005,7 @@ before it was written).
 - Expected: a ranged Standard Attack using 1 shot only (p182): the field hidden or off otherwise.
 - Got: the field stays open; the roll ignores it (no Bullseye line, no +4 damage) without a word.
 - Evidence: c/p10-ranged/62-checks.js, 63-bull-burst.js · out/134671157-63-bull-burst.json
+- Also seen (covert): No Quarter's field is open against a target who isn't vulnerable, where there is no sneak attack to give up; 2 dice given up change nothing, with no word (c/p10-covert/40-cheap-dmg.js F2).
 
 ### F-116 · S4 · ux · Agent file, Field tab — Attacks table cramped
 - Core and client: v14, GC
@@ -1737,6 +2061,7 @@ before it was written).
   token stays at 5,5; the button stays. Reproduced twice on Pat's page. The GC pressing the same button on a fresh card moves
   Carrier to 7,5.
 - Evidence: .smoke/live/c/p10-melee/19-react-pat.js, 21-setup-pat-far.js + 22-pat-far-cleave.js (Pat), 20-far-cleave-repro.js (GC)
+- Also seen (unarmedCombat): Shifting Stance's far-side move on the player's page posts "moves" and the token stays (c/p10-unarmed2/54). F-158 (Leap) is the same veto.
 
 ### F-121 · S3 · bug · Spear Charge — the attack after the move keeps the distance from before it
 - Core and client: v14, GC
@@ -1746,6 +2071,8 @@ before it was written).
 - Got: Carrier moves to 5,5, but the dialog's Distance is 14, the warning "Bodyguard stands 10 ft. beyond your Reach" shows,
   and the card says "CQB Range". The numbers are right (Spear Basics −2, threat 16–20). Seen three times.
 - Evidence: .smoke/live/c/p10-melee/37-knife-spear-duel.js, 39-spear-again.js, 42-spear-ff.js
+- Also seen (unarmedCombat): the attack after a Leap keeps the distance from before it (c/p10-unarmed2/46, 48).
+- Also seen (unarmedCombat): Driving Punch and Shadow Walk attack at the distance from before the move (c/p10-unarmed3/16, 48).
 
 ### F-122 · S3 · rules · Dueling Basics — the attack 5 ft. beyond Reach is treated as without the feat; its miss doesn't leave the attacker flat-footed
 - Core and client: v14, GC
@@ -1763,6 +2090,9 @@ before it was written).
 - Got: "Attribute +7 Armor check penalty −2 Axe Basics (Gear) +1 Hatchet (Gear) +2" and "10 +7 = 15" (capped): the bonus +7 is
   7 − 2 + 2, so the +1 is dropped from the sum but still listed.
 - Evidence: .smoke/live/c/p10-melee/28d-maneuvers-roll-pat.js (tripAxe)
+- Also seen (gear): Signature Gear +1 is listed beside Trademark Gear +2 on skill cards; only the +2 counts (c/p10-gear2/18-trademark.js).
+- Also seen (classesA): Ph.D.'s synergy line says +6 where +5, the maximum, counts.
+- Also seen (classesE): a Field of Expertise check lists its +2, +3, +4 and +5 as if all counted.
 
 ### F-124 · S4 · text · Knife Basics — the final-attack dialog says a stowed knife "isn't in hand"
 - Core and client: v14, GC
@@ -1801,6 +2131,9 @@ before it was written).
 - Suspect: packs/src/feats/equilibrium-mastery.json's `trip` rule is `when: {action: "trip", ask: true}`: an "ask" rule
   only applies through a dialog box, and the contest card's quick roll has no dialog; the resisting roll could know it's a
   Trip and apply it outright.
+- Also seen (unarmedCombat): the same cause keeps Mud in Your Eye's +4 off a Feint (F-159), there a choice the player must be asked.
+- Also seen (classesE): the Brawler's Still Standing (+4 against a Trip or Bull Rush) is never offered on the contest card; its box is on every Acrobatics check.
+- Also seen (classesI): a Stand Off's own card has the same fault: the Transporter's You Better Think Again (p85) adds half the class level to its Resolve checks, the only checks it is for, and the card rolls them with no dialog: +12 in two rounds where it should be +17 (c/p11-classesI/94-ta-pat2.js, 96-last.js). The contest card's fix won't reach it by itself. The system knows the cargo, the distance and the Stand Off, so it can apply it outright.
 
 ### F-128 · S3 · rules · Feat Tree — A sneak attack dice prerequisite is never unmet, so an agent with none takes Bludgeon, Crippling Strike, Whack… unwarned
 - Core and client: v14, GC
@@ -1843,6 +2176,8 @@ before it was written).
   42-misfortune-press.js · out/*-37-pat-after-threat.json, *-42-misfortune-press.json
 - Suspect: module/actions/feat-rules.js reactionControls (≈1084) checks only reactionTriggered and uses; it doesn't
   ask module/rules/chance.js forceMissDue(…, {beforeThreat}) for `dodgeRoll` or misfortuneDiscard for `discard`.
+- Also seen (unarmedCombat): Open Stance's Grapple and Trip are offered on a miss from beyond Reach, then refused when pressed (c/p10-unarmed2/37, 41).
+- Also seen (classesF): The Notebook's button stays on an open task's card with no uses left, and pressed does nothing and says nothing.
 
 ### F-131 · S3 · rules · Fortunate — the GC's die is a full GC die that outlasts the scene
 - Core and client: v14, player then GC
@@ -1885,6 +2220,8 @@ before it was written).
 - Evidence: .smoke/live/c/p10-chance/50-marks.js, 51-mark-panel.js; shots/51-mark-panel.png
 - Suspect: module/rules/prerequisites.js checkTerm `careerLevel` with `only` returns null above the level (by design
   for feats already held); the tree window's add and level-up picks could treat it as unmet.
+- Also seen (tradecraft): Candidate ("Career Level 1 only") is taken by a Level 20 agent with no warning.
+- Also seen (advancedSkill): Photographic Memory and Unlocked Potential are taken at Level 20 with no warning, and a player's Level 3 window lists Photographic Memory as one they can take (c/p10-advancedSkill/17-gates.js, 44-l3-feats.js).
 
 ### F-135 · S4 · text · Chance feats on cards — changes shown with no source
 - Core and client: v14, GC and player
@@ -1895,6 +2232,7 @@ before it was written).
   and the dialog's box reads "The Dice are Hot (+100)".
 - Evidence: .smoke/live/c/p10-chance/09-aon-skill.js, 21-card.js, 54-marks-damage-3.js, 46-gambling-card.js,
   45-dice-hot-pat.js
+- Also seen (advancedSkill): Practice Makes Perfect's floor shows as "9 +16 = 26" with no line saying why (c/p10-advancedSkill/12-cross-vis.js).
 
 ### F-136 · S4 · text · Black Cat, Fortunate — card grammar
 - Core and client: v14, player
@@ -1943,6 +2281,8 @@ before it was written).
   out/138348141-16-instincts-limits.json, 138386609-17-instincts-card.json, 138400500-18-instincts-pat-twice.json
 - Suspect: the reaction's card update runs on the player's client, which can't update the GC's message; the uses check
   happens only when the buttons are drawn (module/actions/feat-rules.js `reactionControls`), not on press.
+- Also seen (unarmedCombat): after Pat's presses Weather the Storm ran 3 times on one card (2 a round allowed) and Shatter Weapon twice (1 a round); Open Stance's buttons stay too (c/p10-unarmed2/17, 18, 19, 35).
+- Also seen (unarmedCombat): Pat pressed Hand of God twice on one card, two damage cards (c/p10-unarmed3/43).
 
 ### F-140 · S3 · rules · Combat Expertise — taken outside the Initiative Count, and −10 for +6
 - Core and client: v14, player (Pat) and GC
@@ -2022,6 +2362,7 @@ before it was written).
 - Got: Power Rating 7, Range 25 miles; "On this agent" lists only Came from, Counts against, Quantity, Carried. The numbers are right where they're used (Pick Up a Signal's dialog starts at 9 / 165,000 ft; Set it up's hint and the bear trap card say PR 6), but nowhere on the item. The lapsed Glock's sheet says nothing (its attacks quietly drop back to price 1).
 - Evidence: .smoke/live/c/p10-gear/04-ew-play.js, 06-tm-item.js, 18-cp-away.js · .smoke/live/s/p10-gear/out/*-04-ew-play.json, *-18-cp-away.json
 - Suspect: module/sheets/item-facts.js ownedFacts doesn't read item.system.owned (signal, device, saveBonus) or unpolished.
+- Also seen (tradecraft): a cover identity raised by Superior Documentation contradicts itself (5 Challenges at DC 35 in one line, 4 at DC 30 in "What it does"); a bug whose range Bug Basics doubles shows the printed 1,000 ft.
 
 ### F-147 · S4 · text · Attack card, Set Defense — The "Set Defense" button opens a dialog titled "Set DC"
 - Core and client: v14, GC
@@ -2048,6 +2389,7 @@ before it was written).
   action)", "std sweep (trip trick)")
 - Suspect: module/actions/attack/roll.js:531 builds `trickOptions` from every feat trick, with no action of its own; the
   roll (roll.js:684) keeps a trick only when `trickActionsOf(rule)` holds the action, so a wrong pick falls away unseen.
+- Also seen (classesI): the Fatal attack trick is offered, and named on the card, against a target that isn't vulnerable.
 
 ### F-149 · S4 · text · Feat save cards — "the condition" in place of its name
 - Core and client: v14, GC
@@ -2061,3 +2403,1626 @@ before it was written).
 - Evidence: .smoke/live/c/p10-unarmed/04-tricks-std.js, 05-wallop-probe.js, 06-apply-cond.js, 07-kicks.js, 14-maneuver-tricks.js
 - Suspect: languages/en.json `featCondition` / `condition` consequence labels ("the condition"), used without the
   condition's name.
+- Also seen (unarmedCombat): Sleeper Hold's and Bar the Gates' save cards say "the condition" too (c/p10-unarmed3/21, 50).
+
+### F-150 · S2 · rules · Mother Hen — its +4 never reaches a Possession's Damage save when a hit lands on the item
+- Core and client: v14, GC and player (Pat)
+- Steps: 1. Carrier holds Clean and Polished and Mother Hen; its Glock 17 is a Possession (save +10), its Tuxedo liner a worn Possession (save +8). 2. The Bodyguard's Glock attack, "Aim at" the carried item, hits; damage 10. 3. GC presses "Damage the Glock 17, 9mm P"; Pat answers Mother Hen's question.
+- Expected: each Possession's Damage save bonus is 4 higher (p199): the Glock saves at +14, the liner at +12.
+- Got: the saves roll 1d20 + 10 and 1d20 + 8. It changes results: shielded, the liner rolled 10 against DC 12 and broke (14 would have saved). The item's derived `owned.saveBonus` does say 4. The rest of the feat works: Pat is asked, Reflex DC = the damage, half goes to Carrier (DR 1 taken off for the Glock, none for the worn liner), "No" leaves the item all of it.
+- Evidence: .smoke/live/c/p10-gear2/31-mh-attack.js, 34-mh-apply.js, 37-mh-liner.js, 38-mh-apply2.js, 39-mh-no.js · .smoke/live/s/p10-gear2/out/*-36-mh-after.json (`rolls`)
+- Suspect: module/actions/repair.js `saveBonusOf` returns the printed save only; item-damage.js, item-defense.js, vehicle-damage.js, body-outcomes.js and repair.js `itemSave` all use it. Only module/actions/gadgets.js adds `owned.saveBonus`.
+
+### F-151 · S2 · rules · Signature and Trademark Gear — their damage bonuses add up to +3, where the book's total is +2
+- Core and client: v14, GC and player
+- Steps: 1. Carrier holds Favored, Signature and Trademark Gear, all on the SiG-Sauer P239 (printed damage 1d12). 2. Attack with it; roll damage. 3. Clear Trademark's pick, attack again; clear Signature's, again.
+- Expected: Signature Gear's morale bonus is +1, and Trademark Gear makes the total +2 (p199): 1d12 + 2.
+- Got: none 1d12, Signature alone 1d12 + 1, both 1d12 + 3 (a d12 of 5 deals 8). Skill checks are right: +3 attribute and +2 morale give 10 + 5 = 15, though the card lists both "Signature Gear (Morale) +1" and "Trademark Gear (Morale) +2" (F-123's kind).
+- Evidence: .smoke/live/c/p10-gear2/18-trademark.js, 19-stack-crit.js · .smoke/live/s/p10-gear2/out/*-18-trademark.json, *-19-stack-crit.json
+- Suspect: typed damage modifiers are summed without keeping only the best of a type; any two morale damage bonuses would add up.
+- Also seen (classesE): the Raptor's Secret Weapon grants both feats, so its damage is +3 too.
+
+### F-152 · S2 · rules · Signature Gear, critical miss — an attack's critical miss destroys the Signature Gear weapon
+- Core and client: v14, GC
+- Steps: 1. Signature Gear names Carrier's P239 (error range set to 1–3 on the item so Table 5.4's last row is open). 2. Attack, natural 1, Set Defense 60. 3. GC: Activate error with 4 dice (5 with Clean and Polished held), then "Apply: Chamber explosion".
+- Expected: the item can't be destroyed by a critical failure (p199); the 2d6 and the Fortitude save still happen (p332).
+- Got: "The SiG-Sauer P239, .40 S&W is destroyed." and the item's condition is Destroyed. Twice. A Repair check's critical failure (3 dice) is handled: "Signature Gear: a critical failure can't destroy …" and the item stays Broken.
+- Evidence: .smoke/live/c/p10-gear2/20-crit-destroy.js, 21-chamber.js, 22-repair.js (the one that works), 45-destroy-again.js · .smoke/live/s/p10-gear2/out/*-21-chamber.json, *-45-destroy-again.json
+- Suspect: module/actions/critical-miss.js applyMiss, case "destroyed", doesn't ask `unbreakableItem` (only repair.js does). The melee row (destroyed, and the blow lands on the wielder) goes through the same case.
+
+### F-153 · S3 · rules · Favored, Signature, Trademark Gear — the pick is a name, so a second item of the same name gets the bonuses and spends the favored die
+- Core and client: v14, GC and player
+- Steps: 1. All three feats name Carrier's Possession P239. 2. Add a second P239 as mission gear (a pair of pistols, as Two-Weapon fighters carry). 3. Attack with the second, natural 20; Activate threat.
+- Expected: the feats cover one specific item, and the favored dice only that item (p199).
+- Got: the mission copy's damage is 1d12 + 3 and its threat may be paid with "1 d10 (Favored Gear: SiG-Sauer P239…)"; the die was spent. The other way round, two Favored Gear copies can't name two pistols of one kind: "names … more than once. Each copy needs an item of its own".
+- Evidence: .smoke/live/c/p10-gear2/23-twin.js, 02-favored-choose.js · .smoke/live/s/p10-gear2/out/*-23-twin.json
+- Suspect: module/rules/own-gear.js matches by `name` (pickedPossession, cardDice), feat-conditions.js and gear-feats.js `unbreakableItem` by a name that holds the pick.
+
+### F-154 · S4 · ux · Agent file, set-aside gear — a favored item set aside for the mission looks ready on the Field and Gear tabs
+- Core and client: v14, player (Pat)
+- Steps: 1. Favored Gear names the Glock (Caliber II); mission Caliber I; Start session; "Set it aside" while it's drawn. 2. Open the agent's Field tab, then the Gear tab's Owned list.
+- Expected: the rows say it's out of reach for the mission (p199), or its attack button is off.
+- Got: the Field row reads "In hand", with its +27 attack, Drop and Reload buttons as before; the Gear row says "Carried". Only pressing the attack says "set aside for the rest of the mission", and only the item's own sheet shows it. A new mission brings it back, as it should.
+- Evidence: .smoke/live/c/p10-gear2/11-gc-aside.js, 12-pat-aside.js, 13-aside-look.js · .smoke/live/s/p10-gear2/shots/13-field.png, 13-owned.png
+
+### F-155 · S4 · ux · Abilities tab, feat rows — a feat's chosen option or item isn't on its row, so two copies read the same
+- Core and client: v14, GC and player
+- Steps: 1. Carrier takes Favored Gear twice (P239, Glock), or Extra Gear twice (Electronics, Gadgets), and makes the picks on the feats' sheets. 2. Open the Abilities tab.
+- Expected: the row names what was chosen, as a class ability's row names its option ("Gun-Fu (vengeance)").
+- Got: two rows "Favored Gear · Gear" with the same words; the pick shows only on each feat's own sheet. The same for Signature and Trademark Gear.
+- Evidence: .smoke/live/c/p10-gear2/44-readout-rows.js, 02-favored-choose.js; .smoke/live/c/p10-gear/02-extra-gear.js · .smoke/live/s/p10-gear2/out/*-44-readout-rows.json
+- Suspect: templates/actor/agent/modern/abilities.hbs and panels/feats.hbs draw neither `choice` nor `pick`.
+- Also seen (unarmedCombat): the Martial Arts row doesn't show the chosen attribute (c/p10-unarmed3/53).
+- Also seen (advancedSkill): all nine feats that ask a choice; two Advanced Skill Masteries read alike.
+- Also seen (classesA): the options chosen for Research Project, Spookshow, Criminal Mind and Ph.D. aren't on their rows either, and cards credit "Research Project" or "Criminal Mind", never the option.
+- Also seen (classesB): the rows of It's Elementary, Crash Course and Drivers Only don't name the options chosen, and cards credit the ability, not the option.
+- Also seen (classesC2): the Wheelman's box reads "Drivers Only: Your Skill Mastery skill".
+- Also seen (classesE): chosen ploys, the Virtuoso's key skill and Versatility's skills aren't on their rows.
+- Also seen (classesF): the options chosen for Networks, By Any Means, Small Steps and Masks aren't on their rows.
+- Also seen (classesG): the Mad Skillz and Huntsman rows don't name the options chosen, nor Cross-Class Ability's the abilities picked.
+- Also seen (classesH): Fight On's and Weapon Specialist's rows don't show what was chosen.
+- Also seen (classesI): the Cleaner's Skill Mastery rows don't name the feat they're for.
+- Also seen (specialties): Test Subject's row doesn't name the two NPC qualities chosen.
+
+### F-156 · S4 · rules · Clean and Polished, Tool Shed — their hour doesn't move the game clock, though other timed abilities' time does
+- Core and client: v14, GC and player
+- Steps: 1. The Glock away for 25 hours and picked up; Field tab, Clean a Possession. 2. Field tab, Turn up a kit (Tool Shed).
+- Expected: each takes 1 hour (p199). The system moves the clock for other abilities with a stated time (Assembly and the surveillance actions call `advanceClockFor`; read in code, not played), so these should too, or say the GC must.
+- Got: the first card says Carrier spends 1 hour, the second doesn't mention the hour at all; the world time is unchanged after both.
+- Evidence: .smoke/live/c/p10-gear2/41-clean-clock.js, 27-kits.js · .smoke/live/s/p10-gear2/out/*-41-clean-clock.json
+- Suspect: module/actions/own-gear.js runClean and the `freePick` action don't call class-dice.js `advanceClockFor`, as workbench.js and surveillance.js do.
+- Also seen (classesB): Sources' hour, Global Search's 80 hours and Soup Her Up's 30 minutes each don't move the clock either.
+- Also seen (classesC2): Global Search's 160 hours at Sleuth 10 don't move the clock either.
+- Also seen (classesF): Behind the Scenes' hour, Cover-Up's 4 hours and Connected's 1d6 move no clock either.
+- Also seen (classesJ): Sum Up's hour doesn't move the game clock either (c/p11-classesJ/72-sum-pat.js).
+
+### F-157 · S4 · text · Gear Check, Tool Shed and Favored Gear dialogs — a box with no amount and a stray colon, a cut-off title, a doubled Caliber
+- Core and client: v14, player (Pat)
+- Steps: 1. Gear tab, Gear check with Personal Stash. 2. Field tab, Turn up a kit. 3. A Level 1 agent's Favored Gear names a Caliber II Possession.
+- Expected: Personal Stash's box says what it adds (+10 with 10 Gear feats); clean words.
+- Got: the box reads "Personal Stash : At home: your Gear feats" with no number (the +10 shows only on the card), and the second box's words start on a new line with a colon (F-108's kind). The kit dialog's title is the rule's whole sentence, cut off ("…gone when the m…"), and its entries say "Appraisal Kit III (III)". The sheet's warning says "above Caliber 1" where everything else writes Caliber I. "Discard 1 dice" is F-076's.
+- Evidence: .smoke/live/s/p10-gear2/shots/25-gearcheck.png, 27-kit.png · .smoke/live/c/p10-gear2/14-mission2.js
+- Also seen (classesC): War Chest's and Trigger-Happy's dialogs have a whole sentence for a title too.
+
+### F-158 · S2 · bug · Leap, player — the move through an opponent's square is refused and the attack goes off from the old square
+- Core and client: v14, player (Pat); works on the GC's page
+- Steps: 1. Carrier (Pat's) with Rolling Moves at 12,9 in a fight, the Bodyguard (not flat-footed) at 14,9, 15,9 empty. 2. On
+  Pat's page target the Bodyguard, press the Field tab's "Leap" row, click 15,9 (15 ft., Speed 30). 3. Roll the attack.
+- Expected: Leap moves up to Speed, freely through squares beside or occupied by opponents, then attacks (p189): Carrier ends
+  at 15,9.
+- Got: the warning "Hitman Ten can't end a move in Bodyguard's square.", the token stays at 12,9, and the attack dialog opens
+  anyway: the unarmed attack is rolled at a target 10 ft. away ("5 ft. beyond your Reach", CQB Range) and the half action is
+  counted. Twice on Pat's page. The GC's same click moves the token to 15,9. A Leap to 14,10 (beside, not through) works for
+  Pat. The warning is also wrong: he wasn't ending there. After every Leap that does move, the attack keeps the distance from
+  before it (10 ft., CQB Range): F-121.
+- Evidence: .smoke/live/c/p10-unarmed2/44-setup-pat-flip.js, 46-leap-row-pat.js, 47-leap-repro-pat.js (Pat), 48-leap-gc.js (GC)
+- Suspect: module/actions/map-reading.js `passedThrough` vetoes a player's move unless `passOpponents` or a Tumble is there;
+  module/actions/style-moves.js `moveThenAttack` places the token as the player and doesn't look whether it moved. The same
+  veto as F-120 (Sword Basics' far side; here Shifting Stance's too); Shadow Walk (Spirit Supremacy) uses the same move.
+- Also seen (unarmedCombat): Shadow Walk through an opponent's square is refused for a player and the Pummel goes off from 15 ft. away (c/p10-unarmed3/49).
+
+### F-159 · S2 · rules · Mud in Your Eye — the +4 is never offered on the Feint it's for
+- Core and client: v14, player (Pat) and GC
+- Steps: 1. Carrier with Dirty Fighting Moves, in a fight next to the Bodyguard. 2. On Pat's turn panel press Feint. 3. On the
+  contest card press "Roll for Carrier" (d20 10).
+- Expected: once per opponent a combat the agent may take +4 on the Feint's skill checks (p187): a box or a question before the
+  roll.
+- Got: the check rolls at once, with no dialog: "Sleight of Hand … Feint against Bodyguard 10 +7 = 15". Nothing offers the +4.
+  Three times (twice in part 1 on the GC's page, once here by hand as Pat). Meanwhile every ordinary Sleight of Hand check's
+  dialog has the box "Dirty Fighting Moves: Mud in Your Eye (once per opponent a combat) (+4)" (F-087).
+- Evidence: .smoke/live/c/p10-unarmed2/52-mud-pat.js, 54-rolling-pat.js ("mud"); c/p10-unarmed/14, 15
+- Suspect: the same cause as F-127: packs/src/feats/dirty-fighting-moves.json's `mudInYourEye` is `when: {action: "feint",
+  ask: true}`, and a maneuver's contest card rolls without a dialog, so an "ask" rule can't be ticked. Great Sword Basics'
+  Trip-resist +2 is written the same way. Unlike Equilibrium Mastery's, this one is a choice, so it needs asking.
+
+### F-160 · S3 · rules · Head Butt — in place of the unarmed damage, not on top of it
+- Core and client: v14, GC
+- Steps: 1. Carrier with Brawling Basics holds the Bodyguard in a grapple and wins the next grapple check. 2. Resolve: the
+  benefit picker lists "Injure opponent" and "Head Butt (Brawling Basics)" apart, one benefit to pick. 3. Pick Head Butt.
+- Expected: when unarmed damage is dealt to a held or pinned opponent, the agent may also deal twice the same amount as flash
+  (p187): 7 lethal and 14 flash from one benefit, the flash following the damage rolled. It should also be open when an
+  ordinary unarmed attack hurts the held opponent.
+- Got: Head Butt deals only "(1d4 + 4) * 2" flash (14), with its own die and no unarmed damage; Injure deals only 1d4 + 4. With
+  one benefit the agent must choose between them. (The flash itself is right: Fortitude DC 14, blinded 3 rounds, 1 damage.)
+- Evidence: .smoke/live/c/p10-unarmed2/58-headbutt.js
+- Suspect: packs/src/feats/brawling-basics.json `headButt`: a trick with its own `damage`, not a rider on a damage card.
+
+### F-161 · S3 · rules · Movement, occupied squares — a player can end a move in a flat-footed character's square
+- Core and client: v14, player (Pat)
+- Steps: 1. A new fight; Carrier at 5,5, no stance, its turn; the Bodyguard at 6,5 hasn't acted (flat-footed). 2. Pat moves
+  Carrier to 6,5.
+- Expected: refused: only one character of Medium or greater Size may occupy a square; a flat-footed, stunned, bound, helpless
+  or dead occupant may only be moved *through* (p328).
+- Got: the move is allowed with no word, both tokens on 6,5. Once the Bodyguard isn't flat-footed the same move is refused
+  ("Hitman Ten can't end a move in Bodyguard's square."). So anyone may share a square with a flat-footed opponent at the start
+  of a fight, which only Closed Stance should allow (p186). Twice.
+- Evidence: .smoke/live/c/p10-unarmed2/24-closed-pat.js ("noStance"), 31a-occ-set.js + 31b-occ-pat.js, 29-occupy-pat.js (refused)
+- Suspect: module/actions/map-reading.js `onPreMoveToken` drops every `harmless` token from `others` before the occupancy test,
+  not only for passing through.
+
+### F-162 · S3 · bug · Brawling Basics, Initiative — the sheet's Initiative leaves out the +2 the roll adds
+- Core and client: v14, GC and player
+- Steps: 1. Carrier without feats: the sheet's Initiative reads +33. 2. Add Brawling Basics. 3. Roll Initiative (d20 10).
+- Expected: +2 with all Initiative checks (p187), so the sheet reads +35, as the card does.
+- Got: the sheet still reads +33; the card says "10 +35 = 45 · … · Brawling Basics +2".
+- Evidence: .smoke/live/c/p10-unarmed2/08-run-stances.js (init, initWithout, initWith, initCard); shots/stance-sheet.png
+- Suspect: packs/src/feats/brawling-basics.json: `roll: "initiative"` is read only by the roll; Martial Arts uses
+  `roll: "derived", target: "initiative"`, which the sheet counts.
+- Also seen (classesB): the sheet's Initiative leaves out Vehicle Familiarity's +5, which the roll adds.
+
+### F-163 · S4 · ux · Shatter Weapon — the Smash starts on scenery, the attacker's weapon last in the list
+- Core and client: v14, player (Pat)
+- Steps: 1. Carrier with Spirit Moves in Total Defense; the adjacent Bodyguard attacks with a switchblade. 2. Pat presses the
+  card's "Shatter Weapon: Smash the weapon this adjacent opponent attacked you with". 3. Confirm the dialogs as they open.
+- Expected: the Smash targets the weapon used in the attack (p189), with nothing to choose.
+- Got: first the general Athletics dialog, with every use in its Check list (Smash chosen); then "Smash", whose list opens on
+  "Scenery (a door, part of a wall)", then Carrier's own seven items, then "Knife, switchblade (Bodyguard)" last. Confirming
+  as it stands asks the scenery's material and posts "Smashing Hard plastic or wood". Three times.
+- Evidence: .smoke/live/c/p10-unarmed2/17-weather-again-pat.js, 18-shatter-pat.js; shots/shatter.png
+- Suspect: module/actions/body-outcomes.js `smashSituation` isn't told the weapon by the reaction.
+
+### F-164 · S4 · ux · Fling — the thrown character's token stays where it was
+- Core and client: v14, GC
+- Steps: 1. Carrier with Wrestling Moves holds the Bodyguard (both tokens on 6,5) and wins the next grapple check. 2. Resolve,
+  pick "Fling (Wrestling Moves)". 3. For comparison do the same with "Throw".
+- Expected: the opponent lands in an empty square up to 15 ft. away (p191), picked on the map as Throw's is.
+- Got: 14 damage ((1d4 + 4) * 2), sprawled and let go, all right; but the token stays on Carrier's square and nothing asks for
+  one. The card only repeats "throw them into an empty square up to 15 ft. away". Throw asks "Click the empty square beside the
+  grapple that Bodyguard lands in." Twice.
+- Evidence: .smoke/live/c/p10-unarmed2/37-fling.js to 40-fling-pick.js, 42-throw.js
+
+### F-165 · S4 · text · Atemi — "Someone's Vital Points Basics"
+- Core and client: v14, GC
+- Steps: 1. Carrier with Vital Points Basics scores a threat with Atemi on the Bodyguard (d20 20). 2. Roll and apply the damage.
+- Expected: the question which attribute loses a point names whose trick it is ("Carrier's Vital Points Basics"), so whoever
+  applies the damage can ask that player, whose choice it is (p190).
+- Got: the dialog is titled "Someone's Vital Points Basics". Three times. The loss itself is right (−1 until the scene ends, two
+  hits add up).
+- Evidence: .smoke/live/c/p10-unarmed2/32-vital.js, 33-atemi2.js
+- Suspect: module/actions/hit-triggers.js `attributeHit` falls back to "Someone" because the onHit entry's `attacker` is filled
+  only for a Cheap Shot.
+
+### F-166 · S2 · rules · Candidate — The two lowest attributes are read before the Talent, so the wrong one rises
+- Core and client: v14, GC
+- Steps: 1. A Level 1 agent with bought scores Str 14, Dex 12, Con 12, Int 12, Wis 13, Cha 9 takes the Fit Talent (+2 Str, −2 Int): Str 16, Dex 12, Con 12, Int 10, Wis 13, Cha 9. 2. Add Candidate from the Feat Tree window.
+- Expected: the two lowest attributes, Cha 9 and Int 10, rise to 10 and 11 (p210).
+- Got: Cha 10 and **Dex 13**; Int stays 10. The feat's form offers Dex, Con and Int as tied. Same on the Level 20 carrier: bought 18s, its Talent leaves Int at 16 (the lowest), and Candidate raises Str 18 → 19 and Dex 25 → 26.
+- Evidence: .smoke/live/c/p10-tradecraft/05-candidate3.js (repro), 03-candidate.js, 04-candidate2.js · .smoke/live/s/p10-tradecraft/shots/05-candidate.png
+- Suspect: module/sheets/SpycraftItemSheet.js `#attributeTies` and module/rules/grants.js `extremeTies` read the bought (`base`) scores, "before the Talent applies": right for a Talent's own "lowest" (p19), not for a feat's.
+- Also seen (specialties): Test Subject reads the highest and lowest before the Talent too: Str 15 and Dex 14 with Agile become 13 and 16, and then Strength is raised (c/p11-specialties/84-ts-order.js).
+
+### F-167 · S4 · text · Check and save cards, insight — Every insight bonus is labelled "Origin", whatever feat gave it (all 15 Basic Skill feats, Career Agent)
+- Core and client: v14, GC
+- Steps: 1. An agent with Career Agent rolls any save (a Will save from the sheet, a contagion's Fortitude save).
+- Expected: the +1 insight bonus is credited to Career Agent (p210).
+- Got: the dialog says "Origin +1" and the card "Origin (Insight) +1". With the feat removed the line goes. The number is right.
+- Evidence: .smoke/live/c/p10-tradecraft/41-rest.js, 10-saves2.js
+- Suspect: the save's insight part is always named by `languages/en.json`'s "insight": "Origin" label.
+- Also seen (basicSkill), and wider than the title: every Basic Skill feat's +2 insight is labelled "Origin" in the skill check dialog and "Origin (Insight)" on the card, for all 30 skills, agents and NPCs alike.
+- Also seen (advancedSkill): the Skill Masteries' and Unfair Advantage's bonuses are called "Origin (Insight)" too.
+- Also seen (classesC): the Politico's Statesman bonus on Profession is called "Origin" too.
+- Also seen (classesI): the Cleaner's Skill Mastery bonus too.
+- Also seen (talents): every Talent's insight bonus on saves and Initiative is "Origin (Insight)", never the Talent's name; Brainy's, which isn't insight (F-308), too (c/p11-talents/32-saves.js, 38-ini-pat.js).
+- Also seen (classesJ): the Field Analyst's Skill Mastery bonus too (c/p11-classesJ/50-fa-checks.js).
+- Also seen (specialties): every Specialty's insight bonus is "Origin (Insight)", and Jack-of-all-Trades' untyped Knowledge bonus too (c/p11-specialties/20-ins.js, 22-ins2.js).
+
+### F-168 · S4 · text · Breaking Points, Hold Out — The round's pace line names both feats, whichever was used
+- Core and client: v14, GC and player (Pat)
+- Steps: 1. In an interrogation, Carrier (Predator) presses "Halve the round". 2. Reveal and look at the Roll step. Again as Prey with "Double the round".
+- Expected: the +1 error range is credited to the feat that was used (p210, p211).
+- Got: both times the line reads "Round paced (Breaking Points, Hold Out) … error +1", and the check card's "Error 1–2" has no reason at all. The chat card about the move does name the right feat.
+- Evidence: .smoke/live/c/p10-tradecraft/36-npcpick.js, 37-pat-roll.js, 38-holdout.js
+- Suspect: languages/en.json, the conflict reasons' `paced`.
+
+### F-169 · S4 · rules · Safe House — It can be declared again and again in one scene, and where the agent is isn't asked
+- Core and client: v14, GC and player (Pat)
+- Steps: 1. In one scene, in the middle of play, press Safe House on the Field tab. 2. Press it again (and, with three uses, a third time).
+- Expected: a safe house is declared as a scene starts, so once a scene; in a city of 10,000 or more it's within 10 miles, otherwise in the nearest such city, where the GC says (p211).
+- Got: every press goes through, spends another of the mission's uses and posts the same card, with no word that this scene already has one. The card always says "nearby": it neither asks nor says which of the book's two cases it is, nor that the GC places it. Afterwards the sheet shows only the uses left, not the safe houses held.
+- Evidence: .smoke/live/c/p10-tradecraft/30-field.js, 39-gossip.js
+- Suspect: module/actions/scenery-stash.js `runSafeHouse` keeps the scene in its flag but never reads it.
+
+### F-170 · S4 · ux · Candidate — A tie is settled by itself, with no warning, and the feat always says "not chosen yet"
+- Core and client: v14, GC
+- Steps: 1. Add Candidate to an agent whose attributes are all 10.
+- Expected: the player picks which tied attributes rise (p210), and an open choice is flagged as the sheet flags others.
+- Got: Str and Dex rise at once, the first in sheet order. Neither the sheet's warnings nor the Abilities row says a choice is open; it's only on the feat's own form. That form says "+1 Lowest attribute (not chosen yet)" twice even where one of them has no tie to settle. Picking there works (Int instead of Dex).
+- Evidence: .smoke/live/c/p10-tradecraft/03-candidate.js, 04-candidate2.js · .smoke/live/s/p10-tradecraft/shots/05-candidate.png
+- Also seen (talents): the same silent tie for Reliable and Retired on the builder's Origin step (F-301).
+
+### F-171 · S4 · ux · Feat Tree window — A tree's count reads as "taken of total": "Basic Skill 15/0" once all 15 are taken
+- Core and client: v14, GC
+- Steps: 1. Open the Feat Tree window on an agent with no feats: the tab says "Basic Skill 0/15". 2. Take Actor: "1/14". 3. Take all 15: "15/0".
+- Expected: a count shaped "a/b" is taken of total, as the sheet's own "15 of 14" beside it is; or the second number says what it is.
+- Got: the second number is the feats still open to the agent, so it falls as feats are taken, and a tree whose feats are all locked reads "Style 0/0". Only the tab's hover hint says so ("1 taken, 14 you can take").
+- Evidence: .smoke/live/c/p10-basicSkill/22-tooltip.js, 21-contest-gc.js · .smoke/live/s/p10-basicSkill/shots/21-tree.png
+- Suspect: module/apps/feat-tree-view.js:142 (`${taken}/${open}`).
+
+### F-172 · S2 · rules · Berserker rage, aftermath — a rage in a fight always counts as 1 round on v14
+- Core and client: v14, GC and player
+- Steps: 1. Carrier with Berserker Basics in a fight, round 1: press the Field tab's "Berserker rage" (dice 3, 3: 8 rounds).
+  2. Play to round 3. 3. Press "End the rage". Or: a 4-round rage (dice 1, 1) left to run out at round 5.
+- Expected: exhausted for as many minutes as the rounds spent enraged (p185): 2 minutes (20 rounds); 4 minutes (40 rounds).
+- Got: "Carrier's Enraged ended after 1 rounds: Exhausted for 10 rounds." both times, also when the scene ended it after round 3,
+  and fatigued 10 rounds with Berserker Supremacy. Outside a fight it's right (24 seconds on the clock: "after 4 rounds:
+  Exhausted for 40 rounds").
+- Evidence: .smoke/live/c/p10-unarmed3/04-calm-pat.js, 05-rage-start.js, 06-held-probe.js, 07-rage-natural.js, 09-rage-fight-ends.js
+- Suspect: on v14 `effect.start.combat` is the Combat document, not its id (06: ctor SpycraftCombat), so
+  module/actions/endurance.js `heldFor`'s `game.combats.get(start.combat)` finds nothing and the count falls back on the world
+  clock, which stands still in a fight. Everything read through `heldSince`/`effectStart` (Mental Leap's aftermath, foundry-compat's
+  `effectDue`) compares the same field.
+- Also seen (classesH): the Schemer's Mental Leap too: after 2 rounds, and after its full 10, "after 1 rounds: Exhausted for 2 rounds". The rage that ended rightly outside a fight proves nothing: there any step of the clock ends a status in rounds, F-292.
+
+### F-173 · S3 · rules · Berserker rage, the fight's end — the bonus goes, the rage stays and can't be ended
+- Core and client: v14, GC
+- Steps: 1. Carrier rages (10 rounds) in a fight. 2. Two rounds on, end the fight. 3. Read the scores; press "End the rage".
+- Expected: the rage goes on with its Strength and Constitution bonus until its rounds are up or the agent calms down (p185); the
+  enraged condition itself ends with the scene (p343).
+- Got: Strength and Constitution drop back (21 → 18) at once, but the agent stays enraged with a length of "None" on the effect
+  and no exhaustion. "End the rage" is still shown and refuses: "Berserker Basics can't be used now: Calm down: end the
+  berserker rage". Only the wrap-up card's End scene (or the clock) ends it. The wrap-up then says "As the scene ends, Carrier
+  calm down." A rage begun outside a fight keeps its bonus and ends by the clock as it should.
+- Evidence: .smoke/live/c/p10-unarmed3/08-rage-count.js, 09-rage-fight-ends.js
+- Suspect: the feat's mark `berserk` has `duration: "combat"`, so it lapses with the combat's epoch, and every Berserker rule
+  is `when: {mark: "berserk"}`.
+
+### F-174 · S2 · bug · Snap! — the failed save breaks no limb
+- Core and client: v14, GC
+- Steps: 1. Carrier with Submission Basics pins the Bodyguard and wins the next grapple check; benefit "Snap! (Submission
+  Basics)". 2. Damage 8; the Bodyguard's Fortitude save rolls 5 against DC 14 (10 + half the damage). 3. Press the save card's
+  "Apply: the condition".
+- Expected: the player picks a limb, and the opponent takes a broken limb critical injury (p190, p332).
+- Got: nothing is asked; the card changes to "Applied: the condition"; the Bodyguard's injuries stay empty and no effect is added.
+  The DC, the damage (one benefit for both) and the trick's own line on the grapple card are right. Twice.
+- Evidence: .smoke/live/c/p10-unarmed3/31-snap-fail.js, 35-wrestle.js ("snap")
+- Suspect: packs/src/feats/submission-basics.json `snap.save` has `consequence: "featCondition"` and no `condition`, so
+  module/rules/feat-rules.js:2351's consequence has nothing to set, and the Apply still marks itself done.
+
+### F-175 · S3 · rules · Free-action grapple tricks — only as the benefit of a won grapple check
+- Core and client: v14, GC and player
+- Steps: 1. Carrier with Brawling Supremacy holds the Bodyguard (or with Submission or Wrestling Supremacy pins him). 2. Look for Sleeper
+  Hold, Breathtaking Hold or Back Breaker on the Field tab, the turn panel and the grapple card. 3. Win the next grapple check.
+- Expected: each is a free action against an opponent held or pinned now (p187, p190, p191), so it can be used on the agent's count
+  without the full-action check, and without giving up that check's benefit. (The other grapple tricks aren't free actions and belong
+  in the list.)
+- Got: none is offered anywhere until a full-action Athletics check is won, and then each takes the check's one benefit, so
+  Back Breaker's "free" Coup de Grace costs a full action and a benefit. The card itself says "(a free action)". (The Coup de Grace
+  it opens does cost no time, where Death Grip's counts its full action.)
+- Evidence: .smoke/live/c/p10-unarmed3/21-sleeper.js, 33-breath.js, 35-wrestle.js ("rowsFree", "bb"), 32-deathgrip-pat.js
+- Suspect: module/actions/grapple.js `takeBenefits` is the only place grapple tricks are offered.
+
+### F-176 · S4 · text · Prone Stance, Trip card — "is Sprawled" when the agent is made prone
+- Core and client: v14, GC
+- Steps: 1. Carrier in Prone Stance. 2. The Bodyguard trips them and wins.
+- Expected: the card says they're prone (p190: what would make them sprawled makes them prone).
+- Got: Carrier is prone and keeps the stance, which is right, but the card says "Bodyguard wins the check. Hitman Ten is Sprawled."
+- Evidence: .smoke/live/c/p10-unarmed3/28-prone-sprawl-set.js
+
+### F-177 · S3 · rules · Hand of God — a shot from 20 ft. away is turned back
+- Core and client: v14, GC
+- Steps: 1. Carrier with Spirit Supremacy in Total Defense at 10,9; the Bodyguard at 14,9 shoots with a Glock and misses. 2. Press the
+  attack card's "Hand of God: the adjacent attacker takes their own attack's damage".
+- Expected: not offered: only an adjacent opponent's attack can be turned (p189).
+- Got: the button is there, and pressed it posts the Glock's damage against the Bodyguard ("Hitman Ten turns Bodyguard's attack back
+  on them"). Shatter Weapon, also for adjacent opponents, is rightly missing from the same card. Twice.
+- Evidence: .smoke/live/c/p10-unarmed3/44-hand-after.js ("far"), 45-hand-ap.js ("far")
+- Suspect: packs/src/feats/spirit-supremacy.json `handOfGodTurn` is `when: {status: "totalDefense"}` with nothing on distance.
+
+### F-178 · S3 · rules · Driving Punch — picked in the attack dialog, no move is needed
+- Core and client: v14, GC
+- Steps: 1. Carrier with Boxing Supremacy beside the Bodyguard, not having moved. 2. Open the Field tab's unarmed attack, Trick "Driving
+  Punch", roll.
+- Expected: the agent must move at least 10 ft. toward the target right before the attack (p187): the trick refused, or the
+  player told to use the "Driving Punch" row, which does check it ("at least 10 ft. of the move must be toward the target").
+- Got: the attack rolls from where the agent stands with threat 18–20, with no word in the dialog or on the card. Twice.
+- Evidence: .smoke/live/c/p10-unarmed3/17-turning.js ("driveDialog"), 18-miss-onetwo.js ("miss"), 16-boxing.js (the row, "close")
+- Suspect: a trick with `moveFirst` is listed in module/actions/attack/roll.js `trickOptions` like any other; Leap and Shadow Walk
+  (where the move is the player's choice) and Spear Charge are listed the same way.
+
+### F-179 · S3 · rules · Warrior's Grace — its extra −2 ends with the round
+- Core and client: v14, GC
+- Steps: 1. Carrier with Two-Hit Combo and Warrior's Grace acts last in the round (count 10, the Bodyguard 20). 2. Take both final attacks.
+  3. Next turn: round 2 starts, on the Bodyguard's count; open an attack or check for Carrier.
+- Expected: −4 with attack and skill checks for 1 full round, to Carrier's next count (p190, p191), opposed checks on the
+  Bodyguard's count included.
+- Got: −4 in round 1; in round 2, before Carrier's count, only "Two-Hit Combo −2". Two-Hit Combo's own −2 does last to his count.
+- Evidence: .smoke/live/c/p10-unarmed3/62-grace-next.js ("l0" to "l2")
+- Suspect: packs/src/feats/warrior-s-grace.json's mark has `duration: "round"`, Two-Hit Combo's `"fullRound"`.
+- Also seen (classesH): the Soldier's Fortunes of War has the same wrong duration in its own data, F-286.
+
+### F-180 · S4 · ux · Master's Art — the attribute is asked twice
+- Core and client: v14, GC
+- Steps: 1. Carrier with Martial Arts (Dexterity) adds Master's Art. 2. Read the numbers before and after picking its own option.
+- Expected: it uses the attribute chosen for Martial Arts (p189), with nothing more to pick.
+- Got: it has its own "Option chosen" list of all six attributes. Until one is picked, Martial Arts' own swap is off as well (attack
+  +27 → +24, damage 2d6 + 4), so a new, better feat lowers the attack; the only hint is "1 feat(s) still need their option". With
+  another attribute picked the feat does nothing, its row saying "prerequisites are met again: Martial Arts (same)", which doesn't
+  say the attributes must match. Once they match, every number is right.
+- Evidence: .smoke/live/c/p10-unarmed3/54-martial-num.js, 55-masters.js, 56-masters-sheet.js; shots/masters-item.png
+
+### F-181 · S4 · ux · Attack dialog, read-out — the words for other actions are cut off
+- Core and client: v14, GC and player
+- Steps: 1. Open an unarmed attack, Action "Kick" (or Pummel, Coup de Grace). 2. Read the Roll bar.
+- Expected: the whole sentence, "Shown for a Standard Attack. This action is counted when you roll."
+- Got: "Shown for a Standard Attack. This action is cou", cut at the bar's edge, with no ellipsis or hint (the bar is 424 px, the
+  words need 554). The half that's lost is the one that says the numbers will change.
+- Evidence: .smoke/live/c/p10-unarmed3/65-readout.js; shots/hurricane-dialog.png, deathgrip.png, readout-kick.png
+- Suspect: `.spycraft-check-dialog__odds` is `white-space: nowrap` in `.spycraft-check-dialog__readout` (overflow hidden).
+
+### F-182 · S4 · text · Black Palm — "poisons" after the save shrugged it off
+- Core and client: v14, GC
+- Steps: 1. Carrier hits with Black Palm and spends the die. 2. The Bodyguard's save against DC 20 is made (d20 20).
+- Expected: a note that the target was exposed and resisted.
+- Got: "Bodyguard shrugs off Black Palm poison (exotic)." and then "Carrier's Black Palm poisons Bodyguard with Black Palm poison
+  (exotic)." Neither card shows the save or its DC.
+- Evidence: .smoke/live/c/p10-unarmed3/52-palm-save.js
+
+### F-183 · S2 · rules · Political Clout, Favors, Immunity — Each gives any item of its category, never the one thing it is for
+- Core and client: v14, GC
+- Steps: 1. Carrier with Bureaucracy 18 and the three feats, Reserve picks in Security and Resources, mission Caliber V.
+  2. Gear tab, Request check; choose the feat under the free Requests, its category, the highest Caliber offered (IV); roll.
+  3. On the card press "Add the Item". 4. The same at mission Caliber I.
+- Expected: Clout brings an invitation, Favors an extradition of Power Rating 6, Immunity a legal immunity of Power Rating 6,
+  each once a mission, at once, with no Request check, whatever the mission's Caliber (p206, p290).
+- Got: at Caliber V each grants a plain "Caliber IV Security/Resource pick", succeeding "by itself, whatever its DC", and the item
+  list is everything in the category: 115 Security items (Dragon Skin vest, riot gear) or 90 Resources (bag full of guns, body
+  double, manhunt, guided strike), so the feats are a free top-Caliber pick of anything. Legal immunity isn't in the Resource
+  list at all: the gear pack files it under Tradecraft. The pack has no extradition. At Caliber I the pick is Caliber I: no
+  invitation is on offer (the first is Caliber II), and a Power Rating 6 immunity is Caliber IV. Each also takes a Reserve pick
+  from the pool (2 → 1), which the feats don't mention, and can't be made without one.
+- Evidence: .smoke/live/c/p10-lead/11-political-cal5-pick.js, 12-political-cal1-pick.js, 07-political-cal1.js ·
+  .smoke/live/s/p10-lead/out/
+- Suspect: the three feats' `freeRequest` rules name only a category (`value: ["S"]`, `["R"]`); module/actions/gear.js:539 makes
+  the card's pick with no `kinds` or `uuid`, though pick-items.js `choicesFor` can hold a pick to either.
+
+### F-184 · S2 · rules · Mark of a Professional, Skill Mastery — They take the error range to 0: a natural 1 is no longer an error, where the book stops it at 1
+- Core and client: v14, GC and player
+- Steps: 1. Carrier (Bluff 10 ranks, error range 1) takes Actor, False Start (Actor) and Mark of a Professional (Actor). 2. Roll Bluff, "Other use", DC 70, natural 1.
+- Expected: the feat cuts the error range by 1, to 1 at the least (p202), so a natural 1 is still an error, and the GC can activate it.
+- Got: the card says "Error —"; natural 1 fails with no "Error" and no "Activate error" button, so no critical failure is possible with the feat's skills at 1 rank or more. At 0 ranks it's right: Impress goes from 1–3 to 1–2. Because the 1 isn't an error, Practice Makes Perfect then also counts it as a 10 (1 +19 = 29) and the Skill Masteries let it be re-rolled.
+- Evidence: .smoke/live/c/p10-advancedSkill/08-time-setup.js, 04-pat-rolls.js, 09-time.js, 10-appraise.js · .smoke/live/s/p10-advancedSkill/out/*-08-time-setup.json, *-04-pat-rolls.json
+- Also seen (classesA): Skill Mastery, the class option of the Scientist, Intruder, Snoop and Hacker (p39, p41, p44,
+  p49), does the same: "Error —" at 10 ranks, though its own box says "at least 1" (c/p11-classesA/12-sci-rest3.js,
+  11-sci-rest2.js).
+- Suspect: packs/src/feats/mark-of-a-professional.json's `error` modifiers are a plain −1; module/rules/core-tables.js `narrowedError` has the floor, but module/actions/check.js adds `featRules.error` without it (errorRange stops at 0).
+- Also seen (classesC2): the Wheelman's Skill Mastery gives "Error —" though its own box says "at least 1" (c/p11-classesC2/90, 91).
+- Also seen (classesF): By Any Means, and the Skill Mastery from Masks, too.
+- Also seen (classesG): the Skill Mastery from Mad Skillz and Huntsman too.
+- Also seen (classesI): A Sucker Born Every Minute takes a Bluff or Manipulate error range of 1 to 0.
+- Also seen (classesJ): the Inventor's Mark of a Professional (Techie) takes the Computers and Electronics error range from 1 to 0 (c/p11-classesJ/92-mark.js). Field Test and Breakdown may reach 0, by their own words.
+
+### F-185 · S4 · ux · Check card, Re-roll — On an older card the re-roll choice still lists, first, the feat with no uses left; picked, it is refused and nothing is re-rolled
+- Core and client: v14, player
+- Steps: 1. Pat's Carrier holds Advanced and Perfect Skill Mastery (Actor). Fail three Bluff checks. 2. Re-roll the first with Advanced Skill Mastery (its one use). 3. Press "Re-roll" on the second card and confirm the first choice.
+- Expected: the choice lists only feats with a use left, as a card posted afterwards does ("Re-roll: Perfect Skill Mastery").
+- Got: the list is "Advanced Skill Mastery, Perfect Skill Mastery" with the spent one chosen; Confirm warns "No uses of Advanced Skill Mastery are left this period." and the press is wasted. Likewise the button stays on older cards when every use is gone.
+- Evidence: .smoke/live/c/p10-advancedSkill/05-pat-reroll.js, 06-pat-reroll2.js, 07-pat-reroll3.js
+
+### F-186 · S4 · text · Check dialog, taking 20 — With Attention to Detail the refusal still says an error range of 1–2 is too wide, the very range the feat allows
+- Core and client: v14, GC
+- Steps: 1. Carrier (Analysis 0 ranks, error range 1–3) with Attention to Detail. 2. Analysis, Appraise, Take 20, Roll.
+- Expected: refused, as the feat reaches only 1–2 (p202), with a reason that fits: wider than 1–2.
+- Got: "You can't take 20 with an error range of 1–2 or wider."
+- Evidence: .smoke/live/c/p10-advancedSkill/10-appraise.js (e3atd)
+
+### F-187 · S4 · ux · Knowledge dialog — The Skill Masteries' boxes don't say which skills they are about, and two copies read the same
+- Core and client: v14, player
+- Steps: 1. Carrier with Actor and Observer, Advanced Skill Mastery twice (Actor, Observer) and Grand Skill Mastery (Observer). 2. Press Knowledge.
+- Expected: each box says when it counts, as the Basic Skill feats' do ("Actor: A Knowledge check about Bluff or Impress (+2)").
+- Got: "Advanced Skill Mastery (+3)" twice and "Grand Skill Mastery (+4)", nothing more, though they give their bonus only for the chosen feat's two skills. The player can't tell which to tick.
+- Evidence: .smoke/live/c/p10-advancedSkill/16-pat-after.js, 14-pat-two.js · .smoke/live/s/p10-advancedSkill/shots/16-knowledge.png
+- Suspect: the masteries' `…Knowledge` rules carry no `text`; the Basic Skill feats' do.
+- Also seen (classesJ): the Field Analyst's boxes in the Knowledge dialog don't say which skills they cover either (c/p11-classesJ/57-plan-know.js).
+
+### F-188 · S4 · text · Agent file, ranks over the maximum — The warning names no skill and gives the wrong limit (4) for Unlocked Potential's skill, whose limit is 7
+- Core and client: v14, GC
+- Steps: 1. A Level 1 agent takes Unlocked Potential and picks Computers on its form (maximum 7, p203). 2. Record 8 ranks in Computers.
+- Expected: the warning says which skill is over and its own limit, 7.
+- Got: "A skill has more ranks than allowed, now (4) or at the Career Level they were bought."
+- Evidence: .smoke/live/c/p10-advancedSkill/18-unlocked.js (max8)
+- Suspect: module/rules/agent.js passes `maxRanks`, the Career Level's plain maximum, to `spycraft.warnings.ranksOverMax`.
+
+### F-189 · S4 · ux · Depth of Study — Its extra fortes are shown nowhere: "Free focuses: 0 of 0 left", then "Cultures 4/2"
+- Core and client: v14, GC and player
+- Steps: 1. A Level 1 agent with Cultures 4 (2 focuses earned) takes Depth of Study and chooses "2 fortes". 2. Open the sheet's "Focuses and fortes". 3. Take 2 Cultures focuses and 2 fortes.
+- Expected: the panel says 2 free fortes are to be taken, as it says "Free focuses: 2 of 2 left" for the feat's other option, and counts them apart from the focuses.
+- Got: "Free focuses: 0 of 0 left" before and after, and "Cultures 4/2" once they are taken, which reads as 2 too many. The limit itself is right: 2 extra fortes pass, a third warns. An agent who never takes them isn't told.
+- Evidence: .smoke/live/c/p10-advancedSkill/22-depth.js, 23-pat-depth.js, 24-fortes.js
+
+### F-190 · S3 · bug · I Can Swim, check dialog — Buying a banked rank leaves the read-out and the odds at the old bonus; the card rolls the new one
+- Core and client: v14, player
+- Steps: 1. A Level 2 agent with I Can Swim and 3 banked points, Athletics 4. 2. Open Athletics from the Field tab; press "Buy a rank (1 pt)". 3. Set DC 15. 4. Roll.
+- Expected: the read-out follows at once: 1d20 + 5, 55% against DC 15.
+- Got: "1d20 + 4 · Ranks +4", still 4 after 5 seconds and after the DC is typed ("50% against DC 15"); the card rolls "10 +5 = 15 … Ranks +5". A dialog opened afresh says +5. Acrobatics 0 ranks to 1: the read-out stays at +1, synergy only. The notice then says "Acrobatics is now 1 ranks.", and the warning for points left over lacks a space ("I Can Swim:Career Level(s) 1").
+- Evidence: .smoke/live/c/p10-advancedSkill/30-uma-bank.js, 31-bank-readout.js · .smoke/live/s/p10-advancedSkill/shots/31-bank.png
+- Suspect: module/actions/skill-bank.js calls the dialog's `refresh`, which reads a bonus worked out when the dialog opened.
+
+### F-191 · S3 · bug · Well-Rounded, Field tab — The sheet's Cap stays at 15 for skills with 0 ranks; the card uses 20
+- Core and client: v14, player
+- Steps: 1. Carrier with Training and Well-Rounded, Impress 0 ranks. 2. Read the Field tab's Impress row. 3. Roll it: 18 +4.
+- Expected: the feat's +5 (p203) shows on the sheet as Talented's does: cap 20.
+- Got: the row says "Impress Cha 0 15 +4"; the card says "18 +4 = 20 … Cap 20 · capped".
+- Evidence: .smoke/live/c/p10-advancedSkill/36-wr-setup.js, 37-pat-wr.js
+- Suspect: the feat's cap is a check `modifier` (`when: ranks 0`), Talented's a `resultCap` grant.
+
+### F-192 · S4 · rules · Talented — Its +5 result cap stops at 60, a limit the book gives the origins and Well-Rounded but not Talented
+- Core and client: v14, GC
+- Steps: 1. Carrier with Talented (Actor) and Bluff at 15, 18 or 23 ranks (cap 60 without the feat).
+- Expected: cap 65: p203 raises both skills' caps by 5 with no maximum, where Well-Rounded on the same page and the origins' +5 (p21) each say 60 at most.
+- Got: 60. At 0, 5, 10 and 12 ranks the +5 is right (20, 35, 55, 55).
+- Evidence: .smoke/live/c/p10-advancedSkill/36-wr-setup.js (caps)
+- Suspect: module/rules/agent.js holds every cap increase to ORIGIN_RESULT_CAP_LIMIT.
+
+### F-193 · S3 · bug · Photographic Memory, Field tab — The sheet's Knowledge total leaves out the feat's +2, which every Knowledge check adds
+- Core and client: v14, player
+- Steps: 1. Carrier (Career Level 20, Int +3) with Photographic Memory. 2. Read the Field tab's Knowledge row. 3. Press it.
+- Expected: +25 in both places: the feat's +2 insight is on all Knowledge checks (p202).
+- Got: the row says "Knowledge Int +23"; the dialog "1d20 + 25 … Photographic Memory +2" and the card "18 +25 = 43".
+- Evidence: .smoke/live/c/p10-advancedSkill/43-pat-photo.js
+- Suspect: the bonus is a check `modifier` only, as Brawling Basics' Initiative +2 is (F-162).
+
+### F-194 · S4 · text · Photographic Memory, Knowledge dialog — The dialog still says Knowledge checks are passive and seen by the GC, though the feat makes them active
+- Core and client: v14, player
+- Steps: 1. Carrier with Photographic Memory. 2. Press Knowledge.
+- Expected: the line above the fields says the check is active, or is left out.
+- Got: "Knowledge checks are passive, so the GC sees the result." The card is then active, seen by the player, with Boost and Activate threat.
+- Evidence: .smoke/live/c/p10-advancedSkill/43-pat-photo.js (intro)
+
+### F-195 · S3 · ux · Training, level window — Nothing says the feat's 5 skill points are there to spend: "4 of 4 skill points spent", and nothing warns that they are left
+- Core and client: v14, player
+- Steps: 1. An agent takes Training (at Level 1, or in the level window's Feats step). 2. Open the level window's Skills step and spend the level's 4 points.
+- Expected: the step says the feat's 5 points are left, and what's left to do lists them, as it does other things left over.
+- Got: "Career Level 2: 4 of 4 skill points spent" and no note in the step or in what's left to do. Three cross-class ranks more and the line still says "4 of 4", as Training pays silently; past the 5 it says "5 of 4". The sheet only says "Skill points: 16 of 21 spent". The points themselves work: 1 rank each, cross-class too.
+- Evidence: .smoke/live/c/p10-advancedSkill/45-l3-train.js, 46-reg-l2.js · .smoke/live/s/p10-advancedSkill/shots/45-train.png, 46-reg.png
+- Suspect: module/apps/agent-builder/steps-skills-to-gear.js builds the line from the level's row alone, without `skillPoints.bonus`.
+
+### F-196 · S3 · rules · Talented, Well-Rounded — Taken after Level 1, they reach back: free ranks for those bought before, and refunded points
+- Core and client: v14, player and GC
+- Steps: (a) 1. Uma, Career Level 2, Computers 8, Electronics 0, opens the Level 3 window. 2. Feats: Talented, option Techie. (b) Carrier, Career Level 20, with many cross-class ranks, takes Training, then Well-Rounded.
+- Expected: Talented gives a rank in the other skill each time one is bought while the feat is held; Well-Rounded changes what ranks 1 to 3 cost when bought (p203). Neither changes ranks already bought.
+- Got: (a) Electronics goes from 0 to 6 at once, for nothing. (b) the points spent fall from 141 to 117, so 24 points bought at Levels 1 to 20 come back to spend.
+- Evidence: .smoke/live/c/p10-advancedSkill/44-l3-feats.js (sk), 17-gates.js (Well-Rounded)
+- Suspect: known to the code: docs/rules/feats.md says the system doesn't record the level a feat was taken at, so both count every rank held.
+
+### F-197 · S2 · bug · Eye in the Sky — The button never hands out the spy satellite
+- Core and client: v14, player
+- Steps: 1. A Snoop at Level 14 or more. 2. Field tab, Eye in the Sky, press Spy satellite.
+- Expected: permanent access to a Caliber V keyhole reconnaissance resource, p50
+- Got: "The compendium has no Reconnaissance, keyhole to hand out." Nothing is given, the use isn't spent. The pack does hold it.
+- Evidence: .smoke/live/c/p11-classesA/21-snoop-pat.js
+- Suspect: module/rules/requested-gear.js `freePickFits` returns false for any `reputationOnly` entry before it reads the pick's name; `packs/src/gear/reconnaissance-keyhole-rep.json` is one
+- Also seen (classesG): the Hacker's Trap Door never offers the cover identities of Power Rating 9-10 or the dossiers of 6-7, Reputation entries too, though from Level 11 he may take them.
+
+### F-198 · S2 · rules · Evasion — It works only against blasts: a trap's damage is still halved on a made save
+- Core and client: v14, GC
+- Steps: 1. Intruder 20, not flat-footed. 2. Place a Spring-loaded blade (Power Rating 4) on him and spring it, d20 = 10. 3. Apply the damage card.
+- Expected: any attack or event whose damage a Reflex save cuts does nothing on a made save, and half on a failed one from Level 11, p39
+- Got: the save is made (30 against DC 16), then 16 damage (half of 32) is posted and applied. A grenade works: 0 on a made save, half on a failed one at Level 20, all of it on a failed one at Level 2.
+- Evidence: .smoke/live/c/p11-classesA/85-trap.js, 86-ud.js; blasts 82-apply2.js
+- Suspect: module/actions/security.js `trapSaveDamage`; only module/actions/area.js's blasts read `featEffects.evasion`. By the code, acid's Reflex save (p335) has the same gap; not played
+
+### F-199 · S3 · rules · Skill Mastery — Which skill it is for is never asked, and its box is on every skill
+- Core and client: v14, player
+- Steps: 1. Choose Skill Mastery under Research Project on the class. 2. Open checks with Science, Drive and Bluff.
+- Expected: 1 class skill is chosen, and only it benefits, p44 (and p41, p49)
+- Got: no skill is asked or kept anywhere. The box is on every skill's check, Bluff (not a Scientist class skill) too, and works on each.
+- Evidence: .smoke/live/c/p11-classesA/10-sci-rest.js (mastery, mDrive, mBluff)
+- Also seen (classesB): the same for the Sleuth's It's Elementary and the Wheelman's Drivers Only.
+- Also seen (classesF): Masks' Skill Mastery is a box on every skill, Computers too.
+- Also seen (classesG): the Skill Mastery from Mad Skillz and Huntsman too.
+
+### F-200 · S3 · rules · Evasion III — Take 10 is offered only on the sheet's own save, never on a blast's or a trap's
+- Core and client: v14, GC
+- Steps: 1. Intruder 20. 2. Roll a Reflex save from the sheet: "Take 10" is there and works (26). 3. Catch him in a blast and press Roll saves, or spring a trap on him.
+- Expected: he may take 10 with any Reflex save, p39
+- Got: the d20 is rolled at once, with no way to take 10, on the saves Evasion is for.
+- Evidence: .smoke/live/c/p11-classesA/83-reflex.js, 81-saves2.js, 85-trap.js
+- Suspect: the `rollSave` calls in module/actions/area.js and security.js never pass `take10`
+
+### F-201 · S3 · rules · Procure — The 2 extra in Reserve may only be Common Items, never gear picks
+- Core and client: v14, player
+- Steps: 1. Intruder with Wisdom 14 and Procure. 2. Gear tab, Reserve.
+- Expected: 2 more Reserve gear picks and/or Common Items, p40
+- Got: "0 of 2 held back (Wisdom modifier), with 2 more Common Items from feats and abilities": held picks still stop at the Wisdom modifier.
+- Evidence: .smoke/live/c/p11-classesA/41-hat.js (gear), 40-mission.js
+- Suspect: module/rules/gear.js, `held` takes only Common Items off against `extraItems`
+
+### F-202 · S3 · ux · Gear Picker, Gear Prep — The pick a Caliber higher can't be made there
+- Core and client: v14, player
+- Steps: 1. Caliber III mission, Intel Phase, an Intruder with Gear Prep. 2. Pick gear, Weapons, Caliber IV.
+- Expected: 1 mission pick may be taken as if the Caliber were IV, p39
+- Got: with "Only what still fits" on, no row; with it off, every row says "No room" and "It's above Caliber III, the most this pick may reach". The only way is to drop the item on the sheet, set it as a mission pick, switch its own window to edit and choose "1 Caliber higher" under Pick; the warning then clears, and a second such pick is warned. Nothing points there. Spy vs. Spy (p50) uses the same rule.
+- Evidence: .smoke/live/c/p11-classesA/43-picker.js, 44-picker2.js, 45-trades.js, 49-up3.js
+- Also seen (classesB): Custom Ride and Heavily Armed use the same pick a Caliber higher (checked by data, the picker not opened).
+- Also seen (classesE): the Raptor's Cutting Edge uses the same pick (checked by data, the picker not opened).
+- Also seen (classesH): the Soldier's Big Stick uses the same pick (given by data, the picker not opened).
+
+### F-203 · S3 · text · Master Thief — Refused on a check with no DC, in another ability's name
+- Core and client: v14, player
+- Steps: 1. Intruder with Master Thief, Sneak 10 ranks. 2. Sneak, Hide check, no DC, tick Master Thief, roll.
+- Expected: the opposed result becomes 1 more than the opponent's, p40; or a refusal that says what to do
+- Got: "Long Con sets the result to the DC + 1, so the check needs its DC first." Long Con is the Con Artist's. In a contest (a Feint) it works: 47 against 46.
+- Evidence: .smoke/live/c/p11-classesA/52-thief.js; works: 58-feint2.js, 59-gc-roll.js
+- Suspect: module/actions/check.js, `longConNeedsDc` for every `declareResult` rule
+- Also seen (classesF): Crusade without a DC is refused in Long Con's name.
+
+### F-204 · S3 · bug · Feat Tree, Intense Study — A feat the +2 career levels allow shows as locked
+- Core and client: v14, GC
+- Steps: 1. Scientist 4 with Scholar. 2. Feat Tree, Advanced Skill Mastery (Career Level 6).
+- Expected: the prerequisites count the career level as up to 2 higher, p44
+- Got: the node is locked and the panel says "Prerequisites not met". Added anyway, the feat is met with no warning. At Level 20 the node is open.
+- Evidence: .smoke/live/c/p11-classesA/10-sci-rest.js (asm4), 11-sci-rest2.js (panel), 12-sci-rest3.js (panel20)
+
+### F-205 · S3 · rules · Ph.D. — Every skill is offered, not only the class's
+- Core and client: v14, player
+- Steps: 1. Scientist 2. 2. Open the class, Ph.D.'s choice.
+- Expected: 1 Scientist class skill, p44
+- Got: all 30 skills are offered (Acrobatics, Bluff, Sneak…), with no warning.
+- Evidence: .smoke/live/c/p11-classesA/02-pat-picks.js
+- Also seen (classesE): the Virtuoso's Ph.D. too.
+- Also seen (classesH): the Soldier's Weapon Specialist offers proficiencies the agent doesn't have, F-289.
+
+### F-206 · S3 · bug · Electronics Familiarity — The sheet's Electronics leaves out the +1 the roll adds
+- Core and client: v14, player
+- Steps: 1. Scientist with Electronics Familiarity, Electronics 10 ranks, Int +6. 2. Compare the Field tab with a check.
+- Expected: +1 with every Electronics check, so +17 in both, p44
+- Got: the sheet says Int +16; the dialog and card +17. F-162 is the same with Brawling Basics and Initiative.
+- Evidence: .smoke/live/c/p11-classesA/11-sci-rest2.js (row, fam)
+- Also seen (classesG): the Hacker's Electronics Familiarity, and his Hard-Wired: with Intelligence damage the sheet says Computers +11 and the roll is +13.
+
+### F-207 · S3 · rules · Stash It, Wired for Sound — The card charges a half action for a full action
+- Core and client: v14, player and GC
+- Steps: 1. Sleight of Hand, Stash Item (Person), tick Stash It (or Wired for Sound at a target), roll.
+- Expected: either takes a full action, p41, p50
+- Got: "Takes 1 half actions". The box's own words say "a full action".
+- Evidence: .smoke/live/c/p11-classesA/24-spook.js, 25-search.js
+
+### F-208 · S3 · bug · Faculty — The helpers' token is Hostile
+- Core and client: v14, player
+- Steps: 1. Scientist with Faculty presses its button.
+- Expected: assistants on the team's side, p44
+- Got: the Academic appears beside the caller with a Hostile token, so whatever reads sides counts them as opponents. F-027 is the same for agents' tokens.
+- Evidence: .smoke/live/c/p11-classesA/08-faculty.js
+- Suspect: module/actions/companions.js `makeSampleNpc` defaults to Hostile
+- Also seen (classesB): the Wheelman's Pit Crew's Tool-Pusher is Hostile too.
+- Also seen (classesC): the Politico's Security Detail is Hostile beside him too.
+- Also seen (classesD): the Guide's Backup friend is Hostile too.
+- Also seen (classesF): the Faceman's Backup friend is Hostile too.
+
+### F-209 · S4 · ux · Subvert — A Strategy it bars gives no reason
+- Core and client: v14, player and GC
+- Steps: 1. Brainwashing, round 2, the Snoop presses Change Strategies.
+- Expected: last round's card says why it can't be played, as one short of the Lead does ("Needs Lead 6–9")
+- Got: Fluster and Hold Fast are greyed with no word of it; only the chat card tells.
+- Evidence: .smoke/live/c/p11-classesA/37-subvert-gc.js, 38-subvert3.js (the card's whole words)
+- Also seen (classesB): after Change Strategies (The Game is Afoot, The Truth Will Set You Free) last round's card is greyed under "No requirements", and a second press posts the same card again; That's Impossible! with its uses gone reads "Needs No uses of the ability left" (c/p11-classesB/24-man-hands.js, 30-int-pat.js, 65-chase-r2.js).
+- Also seen (classesG): the Strategies Ghost in the Machine closes give no reason.
+- Also seen (classesI): the Strategy Shortest Way to the Heart bars gives no reason on its card.
+
+### F-210 · S4 · ux · Flawless Search — The dialog says 0% for a check that can't fail but on an error
+- Core and client: v14, GC
+- Steps: 1. Snoop 20, Search +13, DC 40.
+- Expected: odds that count the sure success, up to class level + 20, p49
+- Got: "0% against DC 40"; a 5 then succeeds. Kin to F-050 (odds that ignore the cap).
+- Evidence: .smoke/live/c/p11-classesA/20-snoop-skills.js
+- Also seen (classesB): the odds leave out the Sleuth's Human Nature ("5% against DC 35" where only an error fails).
+- Also seen (classesF): All Over the World's checks say 0% where only an error fails.
+- Also seen (classesG): 'L337 is left out of the odds ("0% against DC 40", then a 3 succeeds).
+- Also seen (classesH): the attack dialog's odds stay at 95% with One in a Million ticked.
+
+### F-211 · S4 · ux · Request Check, Procure — "In a city" is asked twice, and the refusal doesn't name the box
+- Core and client: v14, player
+- Steps: 1. Intruder with Procure, Caliber III. 2. Request a Caliber IV weapon, "Where the agent is: In a city" as it stands.
+- Expected: Procure counts in a city, p40
+- Got: the request is refused ("Only a free Request that ignores the mission's Caliber reaches it") until a second box, "Procure: you're in a city", is ticked too. Ticked, it's granted in half the time.
+- Evidence: .smoke/live/c/p11-classesA/47-req.js, 50-req2.js
+
+### F-212 · S4 · text · Flawless Search — "a Analysis" in its description
+- Core and client: v14
+- Steps: 1. Read the ability.
+- Got: "when you fail a Analysis or Search check"
+- Evidence: packs/src/classes/snoop.json
+
+### F-213 · S4 · text · Uncanny Dodge IV — The save's card says the count drops 2 when it drops 1
+- Core and client: v14, GC
+- Steps: 1. Intruder 20 in a fight. 2. Spring a trap on him, the Reflex save failed.
+- Expected: half of what the failed save costs his Initiative Count, rounded down, p40
+- Got: the fight takes 1 off, rightly (2 at Level 15), but the save's card says "Initiative at round end: Failed save −2."
+- Evidence: .smoke/live/c/p11-classesA/90-fluid.js
+- Also seen (classesF): the Explorer's Uncanny Dodge IV too: its card says -2 for -1.
+
+### F-214 · S4 · ux · Check dialog, class options — Ticks with only the ability's name, for rules that apply by themselves
+- Core and client: v14, player
+- Steps: 1. Intruder with Booby Trap, Mechanics, Sabotage. 2. Scientist with Elbow Grease, Mechanics, Repair.
+- Expected: no tick for what is already counted, or words that say what it does
+- Got: two ticks both named just "Criminal Mind", and one named "Research Project (+4)" that stands unticked beside a read-out that already adds the +4. Ticked or not, the roll is the same. Beside them, a long box breaks after the name, so its words start on the next line with a colon (": Master Thief: set…"). Kin to F-087.
+- Evidence: .smoke/live/c/p11-classesA/94-booby.js, 95-nameless.js, shots/booby-boxes.png
+- Also seen (classesB): Trail Signs' nameless box; Drivers Only's "(+4)" beside a read-out that counts Elbow Grease already; Vehicle Familiarity's Maneuver box on a Repair check.
+- Also seen (classesD): Friends in Low Places shows eight boxes with only its own name on a Canvass Area check; they apply by themselves.
+- Also seen (classesE): the nameless boxes of Ploy and Whatever's Handy.
+- Also seen (classesF): "Masks: …", "Crusade: Crusade: …" and "Quick Change: Quick Change: …".
+- Also seen (classesG): Trail Signs' box reads only "Huntsman".
+- Also seen (classesH): "Hyperconscious" is a bare box on every check.
+- Also seen (classesJ): Breakdown shows two boxes on a Disable check, though it applies by itself (c/p11-classesJ/91-break.js).
+
+### F-215 · S4 · text · Global Search — Its name says "2/session" at Level 20; the uses are per mission
+- Core and client: v14, GC
+- Steps: 1. A Level 20 Sleuth's Abilities tab, or the Field tab's Locate a target.
+- Expected: "2/mission": the ability is per mission at Level 20 as at Level 10 (p48; the printed class table's "session", p47, is its slip)
+- Got: "Global Search 2/session"; the rule counts per mission, as it should
+- Evidence: .smoke/live/c/p11-classesB/01-make.js · shots/slu-field.png
+- Suspect: the Sleuth's table row for Level 20 (packs/src/classes/sleuth.json)
+- Also seen (classesH): Cunning Plan's and Renaissance Man's rows say "/session" for uses that are a scene's and a mission's.
+
+### F-216 · S2 · rules · Repair, vehicles — A broken vehicle in play can't be repaired with a Repair check
+- Core and client: v14, player (Pat) and GC
+- Steps: 1. A car actor with three failed Damage saves ("broken"), its token on the scene, a Wheelman familiar with it. 2. Pat targets it and rolls Mechanics, Repair. The same with nothing targeted.
+- Expected: the check is rolled at the vehicle's Complexity and, won, repairs it (p143); Vehicle Familiarity's bonus and Driven's doubled dice are for just this (p52-53)
+- Got: "Whl has nothing broken to repair, and no one targeted with anything broken." and no roll. Only items are looked at, so a vehicle that is an actor can only be made whole by the Repair button on its own sheet, which asks no check. The player's way round is "Other use", which gets neither Driven's second die nor the Repair boxes (Vehicle Familiarity, Elbow Grease).
+- Evidence: .smoke/live/s/p11-classesB/done/191782867-42-whl-rep.js (the car targeted; c/p11-classesB/42-whl-rep.js is a later version with nothing targeted) · .smoke/live/s/p11-classesB/out/191782867-42-whl-rep.json · module/sheets/VehicleSheet.js #onRepair
+- Suspect: module/actions/repair.js `itemsFor` reads the target's items, never the target
+
+### F-217 · S3 · rules · Drivers Only, firmpoints — Gunnery, Most Lethal and Vehicular Instinct pass over a weapon mounted on a firmpoint
+- Core and client: v14, player and GC
+- Steps: 1. Wheelman 20 with the three options. 2. In a fight, fire a Machine gun, heavy (a vehicle weapon) at a target in range, then an M60 installed on a Truck, light tactical's firmpoint.
+- Expected: all three work with any vehicle-mounted weapon (p53-54), and a firmpoint is a vehicle's mount for an ordinary machine gun, grenade or missile launcher (p295)
+- Got: the vehicle weapon has them all (+1d4, a critical for 0 dice, a 75mm cannon fired in a half action). The M60, placed on the firmpoint by the sheet's own loadout, has none: 4d4+2 with no 1d4, a critical still 1 die.
+- Evidence: .smoke/live/c/p11-classesB/60-pat-gun.js, 61-gc-fmp.js
+- Suspect: the rules' `when: {weapon: {category: "vehicle"}}`; `isVehicleWeapon` and `onFirmpoint` already know an installed weapon
+
+### F-218 · S3 · bug · Soup Her Up — The car's own unlinked token counts as another vehicle
+- Core and client: v14, player and GC
+- Steps: 1. A Wheelman 20 drives a car, familiar with it; its token on the scene is unlinked, as a vehicle's is by default. 2. Soup her up with 18 improvements. 3. Press it again to add 2 to Top MPH.
+- Expected: 20 in all, the class level, is allowed (p54)
+- Got: the dialog says "18 of them on others" and Make the improvements is refused: "That's more improvements than your class level (20), with the 18 on your other familiar vehicles." With the token deleted the same entry goes through. So once made, the improvements can't be changed.
+- Evidence: .smoke/live/c/p11-classesB/54-pat-soup2.js, 55-soup3.js
+- Suspect: module/actions/vehicle-feats.js `improvementsElsewhere` compares actor objects (`other !== vehicle`); the token's actor is another object that carries the same flag
+
+### F-219 · S4 · text · Soup Her Up — The card charges 30 minutes for every improvement each time, not for those changed
+- Core and client: v14, player and GC
+- Steps: 1. Make 18 improvements (540 minutes). 2. Add 2 more.
+- Expected: 30 minutes for each one made or changed (p54): 60
+- Got: "It takes 600 minutes."
+- Evidence: .smoke/live/c/p11-classesB/55-soup3.js
+- Suspect: `soupUp` posts `soupTotal(counts) * 30`
+
+### F-220 · S2 · rules · Eye of the Storm — The dodge bonus stays while flat-footed or held
+- Core and client: v14, GC
+- Steps: 1. Triggerman 10 (Defense 24 with Dex +4, Uncanny Dodge). 2. Make him flat-footed, then held. 3. A Bodyguard attacks him from 5 ft. and from 20 ft.
+- Expected: a vulnerable character loses every dodge bonus to Defense, p344; Uncanny Dodge keeps only the Dexterity bonus, p86. So 24 at either distance while flat-footed, 20 while held
+- Got: flat-footed 30 adjacent and 27 at 20 ft.; held 26 adjacent. Seen in the attack dialog and, at 20 ft., on a card ("Hit (Defense 27)").
+- Evidence: .smoke/live/c/p11-classesC/50-storm.js, 56-venge4.js
+- Suspect: the rules in packs/src/classes/triggerman.json are plain `roll: "defense"` modifiers with nothing marking them as dodge (Dueling and Equilibrium Supremacy use `target: "dodge"`). By the code, attacks that ignore or halve dodge bonuses (laser p340, flechette p322) would miss them too; not played
+- Also seen (classesH): Foibles' +1 stays while flat-footed and while held too.
+
+### F-221 · S3 · rules · Trigger-Happy — The final attack can be taken on someone else's Initiative Count
+- Core and client: v14, player
+- Steps: 1. In a fight, on the Bodyguard's turn, press Trigger-happy shot on the Triggerman's Field tab.
+- Expected: only during his own Initiative Count, p85
+- Got: the shot is rolled and the die spent (5 to 4). The action's own words say "on your Initiative Count". Once a round and a readied handgun are enforced. Played once.
+- Evidence: .smoke/live/c/p11-classesC/34-trig2.js (notMine)
+- Suspect: the rule has no `ownCount: true`, which Two-Weapon Basics' action has. F-140 is the same gap in Combat Expertise
+- Also seen (classesC2): played a second time, the same: rolled on another agent's Initiative Count and the die spent (c/p11-classesC2/34-trig.js).
+
+### F-222 · S3 · rules · No Hard Feelings — Domination's aftermath and the GC's Shift disposition aren't softened
+- Core and client: v14, GC
+- Steps: 1. Politico 4 wins a quick Domination against a Neutral NPC, the result is applied, the scene is ended. 2. Politico 10: on an Influence card press Shift disposition, −2.
+- Expected: each worsening toward him is 1 grade less, and from Level 8 none is permanent, p79. Domination's drop of 1 below the start would be none; the GC's −2 would be −1, until the mission ends, or the dialog would mention it
+- Got: 1. Aloof, the same as at Level 3 without the ability. 2. Unfriendly, kept for good, with no word of the ability. A failed Domination, a Coercion and its critical success are softened rightly, and the last is undone at the next mission. Each played once.
+- Evidence: .smoke/live/c/p11-classesC/12-dom.js (domWinL3, domWinL4), 13-dispo8.js (shift), 20-undone.js
+- Suspect: module/rules/disposition.js `softenedShift` leaves a shift's `after` alone; module/actions/campaign-play.js `onShiftDisposition` never calls `softenedShifts`. By the code, module/actions/conflict/changes.js (a seduction's Disappoint, p389) doesn't either; not played
+- Also seen (classesC2): played again at Politico 3, 4 and 10, each Aloof for good, so the Level 8 half fails for Domination too; Shift disposition -2 stays Unfriendly (c/p11-classesC2/44-dispo.js).
+- Also seen (classesI): the Con Artist's No Hard Feelings too, and played for a seduction's Disappoint: Neutral to Aloof at Level 10, where nothing should change (c/p11-classesI/76-sed4.js, 77-sed4b.js).
+
+### F-223 · S3 · ux · Gun-Fu — The free final attack is only a line on the card
+- Core and client: v14, player and GC
+- Steps: 1. Triggerman with one pistol in hand and one hand free disarms an adjacent opponent's pistol; the GC presses Resolve.
+- Expected: a button for the free final attack with the taken weapon, p85, as the opponent gets for a Disarm's own follow-ups
+- Got: the card says he may fire it back, with no button. The player must open the Beretta's attack, pick Final attack, then "A feat or ability"; what the dialog offers first is "After Cover Fire (1 action die)". With a pistol in each hand the weapon simply falls and the card doesn't mention Gun-Fu or the full hands.
+- Evidence: .smoke/live/c/p11-classesC/41-disarm.js, 43-gcroll.js, 44-resolve.js, 45-gunfu-atk.js; two pistols: 46-rearm.js
+- Suspect: module/actions/disarm.js `resolveDisarm` (by the code, a critical Disarm, which takes the weapon by itself, loses the Gun-Fu line too; not played)
+
+### F-224 · S3 · rules · Gun-Fu — A firearm somebody else dropped can't be picked up
+- Core and client: v14, player
+- Steps: 1. Disarm a Bodyguard with both hands full: his Beretta is "dropped". 2. Look for a way to pick it up on the Triggerman's Field tab and turn panel.
+- Expected: any firearm within 5 ft. may be picked up and readied as a free action, p85
+- Got: no button: the weapon stays an item of the Bodyguard. Only the agent's own dropped weapons can be picked up (free for the Glock, a half action for the knife, rightly), and their hint says the weapon "must lie in the character's square".
+- Evidence: .smoke/live/c/p11-classesC/48-pickup.js, 49-pickup2.js
+- Suspect: module/actions/readiness.js `drawWeapon` reads only the actor's own items
+
+### F-225 · S4 · ux · Executive Decision — At Caliber V its upgrades are shown nowhere
+- Core and client: v14, player
+- Steps: 1. Mission at Caliber V, Politico 10. 2. Gear tab.
+- Expected: upgrades equal to his starting action dice (6) for his Resource picks, p79, or a word on why there are none
+- Got: no upgrades line at all. No Resource in the packs takes an upgrade, so nothing is lost but the explanation. At Caliber III one Resource pick a Caliber higher works, and a second is warned.
+- Evidence: .smoke/live/c/p11-classesC/21-calv.js, 10-exec-gear.js
+- Suspect: module/rules/gear.js `raisedPickUpgrades` drops a category outside S, V and W
+- Also seen (classesE): Cutting Edge says nothing of gadget upgrades at Caliber V either (read in the code).
+
+### F-226 · S4 · text · Gun-Fu — The Disarm and pick-up words contradict themselves
+- Core and client: v14
+- Steps: 1. Win a Disarm with Gun-Fu. 2. Pick up the agent's own dropped Glock in a fight without having moved.
+- Got: 1. The card says the Beretta falls and where to send it, then that the agent takes it. 2. "Tri picks up the Glock 17, 9mm P (free, beside a move)" when it is free by Gun-Fu, and the button's hint says "(half action)".
+- Evidence: .smoke/live/c/p11-classesC/44-resolve.js, 49-pickup2.js
+
+### F-227 · S3 · bug · Cover identity — Given a name of its own it stops being a cover identity
+- Core and client: v14, player and GC
+- Steps: 1. An Illuminatus's Cover identity item, Edit mode, Name "Dr. Anna Weiss". 2. Perfect cover, then Usual suspects on the Field tab. 3. Set its Works as to Cover identity, keep the name, and start an Infiltration with him as the Predator.
+- Expected: the player makes up the identity's details, p288, so a name is the first thing written on it; it stays a cover identity
+- Got: 2. "You have no cover identity to strengthen." for both; the sheet's immunity and Use this cover buttons go too. 3. The actions work again, but the conflict finds no cover identity at all (covers none, every Strategy that needs one blocked).
+- Evidence: 07-ill-rename2.js, 16-infil.js (named), 11-hunt.js (the Prey's, the same)
+- Suspect: module/rules/covert-gear.js `covertKind` reads the name, and the packs' items have no `gearKind`; module/actions/conflict/changes.js `coverItemsOf` tests the item's name and never `pickKind`
+
+### F-228 · S3 · rules · Perfect Cover — A second die replaces the first, and can lower the identity
+- Core and client: v14, player
+- Steps: 1. Illuminatus 10, a Power Rating 4 identity. Press Perfect cover, the die rolls 7: 10. 2. Press it again in the same scene, the die rolls 3.
+- Expected: each die's result is added, p76: still 10. Nothing limits it to one die a scene
+- Got: "Power Rating rises by 3 … (now 7, 10 at most)": the second die, paid for, takes it from 10 to 7. At 10 already it isn't refused either.
+- Evidence: 05-ill-rename.js (act), 06-ill-perfect.js (p1 to p3); again in a fresh sandbox, 9 to 6, 70-repro.js
+- Suspect: module/actions/gear-feats.js `runBoost` sets the flag's entry for the rule's key instead of adding to a live one
+
+### F-229 · S3 · rules · Perfect Cover — A Dramatic Conflict reads the printed Power Rating
+- Core and client: v14, GC
+- Steps: 1. Perfect cover raises a Power Rating 4 identity to 7. 2. Start an Infiltration with him as the Predator.
+- Expected: Murder Scheme and Rush Job (5+) and Rotten Apples (6+) are open, p378, as the identity is 7 until the scene ends, p76
+- Got: covers 4; the three are blocked, "Needs Cover identity Power Rating 5+" and "6+"
+- Evidence: 16-infil.js (boosted), 70-repro.js (inf)
+- Suspect: module/actions/conflict/changes.js `coverItemsOf` parses `system.powerRating`, not `powerValue`
+
+### F-230 · S3 · rules · Plausible Deniability — Looking into his own cover identity errs no more than usual
+- Core and client: v14, GC
+- Steps: 1. On the Illuminatus 10's cover identity press Look into it, the Politico looking. 2. On the card press Roll the Challenge, a natural 2.
+- Expected: any attempt to research him errs on 4 more, p76: error 1 to 5, as an Investigation check with him targeted does
+- Got: error range 1. Only a roller who happens to have his token targeted gets the 4 more (1-3 becomes 1-7 for an untrained one), and nothing says to target him.
+- Evidence: 19-ill-unmask.js, 70-repro.js (task, taskAimed); the aimed checks: 17-ill-deny.js, 18-ill-know.js
+- Suspect: module/actions/covert-gear.js `lookInto` posts the task without its target
+
+### F-231 · S4 · ux · Perfect Cover, Permanent Record — The item shows its printed Power Rating while it is raised
+- Core and client: v14, player
+- Steps: 1. Perfect cover on a Power Rating 4 identity: 10. Look at the Gear tab and the item's sheet. 2. An Illuminatus 7's Dossier of Power Rating 3.
+- Expected: 10 until the scene ends; 4 for the dossier, whose Power Rating goes up by 1, p76
+- Got: 1. "PR 4" and "Power Rating 4", beside "a Research Task of 10 Challenges at DC 60". 2. "Power Rating 3"; only Look into it and the conflict box add the 1.
+- Evidence: 06-ill-perfect.js, 09-ill-share3.js (dossier), shots/cover-sheet.png
+- Also seen (classesG): the Custom 'Ware laptop's sheet heads "Power Rating 5" while it counts as 10.
+
+### F-232 · S4 · rules · Usual Suspects — The team's identities leave out what Perfect Cover adds
+- Core and client: v14, player
+- Steps: 1. Perfect cover raises a Power Rating 4 identity to 10. 2. Usual suspects.
+- Expected: one less than his own, p76: 9 while his is 10
+- Got: 3 each, with nothing to say why. The code's own comment means it so, but the page gives no such exception.
+- Evidence: 08-ill-share.js
+- Suspect: module/actions/gear-feats.js `linkedPower` reads `basePower`
+
+### F-233 · S3 · rules · Circumstantial Evidence — The immunity is offered by a blown identity, and by one not in use
+- Core and client: v14, player and GC
+- Steps: 1. Illuminatus 10, a cover identity he isn't using: press Use the Immunity. 2. Mark it blown and open its sheet.
+- Expected: the immunity comes with using the identity, p77, and a blown one can't be used for any purpose, p288
+- Got: 1. Covered, treason at Power Rating 10, beside the line "Ill isn't using this cover identity now." 2. "Blown: it can't be used for anything." with Use the Immunity still under it, and "Ill is using this cover identity now."
+- Evidence: 09-ill-share3.js, 10-gc-look.js (blownSheet), 70-repro.js (blown: the button pressed, "Covered in advance")
+- Suspect: module/actions/resources.js `resourceKindOf` checks neither the blown flag nor the identity in use
+
+### F-234 · S3 · ux · Turn panel — It opens over the question a fight's start asks the player who goes first
+- Core and client: v14, player, 1280 × 900
+- Steps: 1. Every window closed on the player's page. 2. The GC starts a fight in which the player's Grunt goes first. The same with an Illuminatus who goes first.
+- Expected: "Pass a die (Hot-Blooded)", which the book allows only as the fight starts, p73, and "Terminally Harmless", asked before anyone acts, p76, can be seen and answered
+- Got: the Turn panel opens a moment later, in front and wider and taller on every side (200-1080 by 236-664, the dialog 258-1022 by 370-530), so nothing of the question shows. It times out, as a no, after 2 minutes. Nothing in the panel or a notice says one is waiting.
+- Evidence: 72-fight-again.js then 71-behind.js, shots/behind-full.png, hot-pass.png, harmless.png
+- Suspect: the panel's own opening on the first turn (M186) doesn't stay behind an open dialog
+
+### F-235 · S3 · text · Interpreter, Trust Me… — The team check's card names the wrong roller
+- Core and client: v14, GC and player
+- Steps: 1. Group Check, a team Survival check, "everyone must succeed", with a Guide 10 (+14), a Stuntman and a Tactician (+2 each). 2. The same with Acrobatics for the Stuntman.
+- Expected: the Guide's bonus may stand in for the lowest (p75, p83, p91–93), so the card says the Guide rolls
+- Got: "Everyone must succeed: Stu, Tac rolls for the team", while the only button is "Roll for Gui". Once Gui rolls, the line changes to "Gui rolls for the team". The same with Streetwise, Athletics and Drive.
+- Evidence: .smoke/live/c/p11-classesD/25-team.js, 27-team2.js, 28-team-roll2.js
+- Suspect: module/chat/group-card.js `postGroupCard` draws the first card from participants without `standIn` (only `participantsOf` sets it)
+- Also seen (classesE): with the Virtuoso's Brain Trust too.
+
+### F-236 · S2 · rules · No Fear, Iron Will — A raised stress or subdual threshold doesn't change when a save is due
+- Core and client: v14, GC
+- Steps: 1. Stuntman 10, Wisdom 14: the sheet's stress threshold is 24. 2. Deal 14 stress, then 4 more. 3. From nothing, deal 24, and 25. 4. Bare with Iron Will, Wisdom and Constitution 10 (both thresholds 13): deal 12 stress and 12 subdual.
+- Expected: No Fear counts Wisdom as 24 for the thresholds (p83), and a save comes only when the total exceeds a multiple of it (p341): none at 18 or 24, the first at 25. Iron Will: none at 12
+- Got: a Will save at 18 and at 24 against DC 12, as for Wisdom 14. Bare saves against both at 12 and fails both. The sheet stays at stress level 0 and shows the raised threshold. Two thresholds exceeded would also give too high a DC.
+- Evidence: .smoke/live/c/p11-classesD/33-stu-hits.js, 34-stress.js, 35-ironwill.js
+- Suspect: module/actions/damage.js `hitTarget` passes the bare Wisdom and Constitution scores, and module/rules/hits.js (`stressSaves`, and the subdual save) reads those, not `system.stressThreshold` and `subdualThreshold`. By the code, the Advocate's, Pointman's and Schemer's abilities and the Spiritualist and Stranger Specialties, with the same rule, are the same; not played
+- Also seen (classesE): the Brawler's Shrug It Off too, played: the sheet's subdual threshold is 25, but 18 subdual asks for a save at DC 12.
+- Also seen (classesF): the Advocate's Absolute Certainty too, played: its stress threshold shows 34, and the save came at 15 stress.
+- Also seen (specialties): played for the Specialties: Spiritualist and Stranger save at 15 stress with a threshold of 16, Hunter at 17 subdual with 18, all against DC 12 (c/p11-specialties/60-thr-gc.js, 61-thr2-gc.js).
+
+### F-237 · S3 · rules · …I Know What I'm Doing — The bonus d10 is given at any DC
+- Core and client: v14, player
+- Steps: 1. Stuntman 10, career level 20. 2. Acrobatics, Balance, type DC 15, tick the ability's box, roll.
+- Expected: only when the DC is more than 20 over the career level, so 41 or more, p83. With the DC in the dialog the system can tell, and Insane Stunt beside it does refuse a DC too high for it
+- Got: the d10 is rolled in (26 to 33) and the scene's use is spent
+- Evidence: .smoke/live/c/p11-classesD/43-iknow.js (dc15), 57-iknow2.js (DC 40)
+- Suspect: the rule in packs/src/classes/stuntman.json has only `ask: true`; nothing compares the DC
+
+### F-238 · S3 · rules · Insane Stunt — "That's Impossible!" is open in any vehicle, not only a personal one
+- Core and client: v14, GC
+- Steps: 1. Start a chase with the Stuntman 10 as Prey, driving a mid-size sedan (standard ground). 2. Look at his Strategies, pick "That's Impossible!", win the round.
+- Expected: blocked: the ability lets him choose it only on foot or driving a personal vehicle, p83. On foot and on a motorcycle it is rightly open
+- Got: open in the sedan, played, and the use spent. Blocked at Level 4, as it should be
+- Evidence: .smoke/live/c/p11-classesD/53-chase.js, 56-chase4.js
+- Suspect: module/rules/conflict-strategies.js gives the ability's term `onlyAs` for The Getaway but no condition on the vehicle for Insane Stunt
+
+### F-239 · S4 · rules · Fall Guy — Collision and dealt falling damage is cut off the total, not off each die
+- Core and client: v14, GC
+- Steps: 1. Stuntman 10. 2. Game Control, Deal damage, 5d6 collision rolled 1, 6, 2, 5, 3. 3. The same as falling. 4. A fall through the Fall tool, dice 1, 6, 2.
+- Expected: 2 less on each die, never under 1 a die, p83: 1+4+1+3+1 = 10
+- Got: 7 (17 less 10) before his DR, both types. The Fall tool does it by the die: 1+4+1 = 6, where the total's way would give 3. A crash takes the total's way too.
+- Evidence: .smoke/live/c/p11-classesD/59-coll.js, 31-stu-fall.js, 61-crash2.js
+- Suspect: module/rules/falling.js `cutTotal`, meant for a hit whose dice aren't known; Deal damage's card does know them
+
+### F-240 · S4 · text · Crash save card — It says the full damage was taken after Fall Guy cut it
+- Core and client: v14, GC
+- Steps: 1. Crash a sedan with the Stuntman and the Tactician aboard, both fail the Reflex save, press Apply.
+- Expected: the card names what he took, 11
+- Got: "Stu is hurt … 11 damage", then "Stu takes 19 from the crash."
+- Evidence: .smoke/live/c/p11-classesD/61-crash2.js
+
+### F-241 · S3 · rules · Tempo, Surge of Speed — The extra half action is lost when nothing was spent yet, and a teammate may not take theirs on the Tactician's count
+- Core and client: v14, player
+- Steps: 1. A fight, the budget dial at Enforce, the Tactician's turn. 2. Press Surge of Speed before acting, then Brace, Aim, Anticipate. 3. The next round press it after Brace and Aim. 4. Give the teammate's half action (Level 5 on) to the Stuntman, who acts later; also to him with both half actions spent, then press Anticipate and Brace on his turn panel.
+- Expected: a third half action whenever it is pressed, p177; the teammate's extra one taken on the Tactician's Initiative Count, right after his, p83
+- Got: 2. Anticipate is refused, no actions left, and the use is gone. After Brace and Aim it works. 4. A teammate who hasn't acted gains nothing, though the card says he did. One who has acted gets it back, but on the Tactician's count every action is refused: "That's for Stu's own turn", with the dial off too.
+- Evidence: .smoke/live/c/p11-classesD/84-lost.js, 80-halves2.js, 74-tac-team.js, 86-gift.js, 87-final.js (offturn)
+- Suspect: module/actions/feat-rules.js (`extraHalf`) and module/actions/strikes.js `onSurgeQuery` lower `system.spent` by 1, never under 0; nothing raises the round's budget or lets the teammate past `ownTurn`
+
+### F-242 · S3 · rules · Wily, budget dial — With the dial at Enforce, Regroup and Joint Action are refused before Wily can make them free
+- Core and client: v14, player
+- Steps: 1. The budget dial at Enforce. 2. The Tactician takes Anticipate (or Brace and Aim), then Regroup, or plans a Joint Action.
+- Expected: Wily asks to pay 1 action die and the action is free, p83
+- Got: "Tac has no actions left for that this round." Pressed before anything else is spent, Wily is asked and works, and with the dial Off too.
+- Evidence: .smoke/live/c/p11-classesD/78-after.js, 79-halves.js, 81-joint.js
+- Suspect: module/actions/combat-actions.js `actionRefusal` reads the action's own time; the `actionTime` rules are only read later, in `actionTimeFor`. By the code, every feat that makes an action cheaper is refused the same way; not played
+
+### F-243 · S3 · bug · Turn panel — It stays open after the fight ends, and still takes presses in the next fight
+- Core and client: v14, player
+- Steps: 1. A fight on the player's agent's turn: his turn panel opens. 2. The GC ends the combat, answers Yes. 3. The GC starts another: a second panel opens over the first. 4. Press Anticipate, Aim or Regroup on the old one.
+- Expected: the panel closes with its fight, or at least refuses
+- Got: one dead panel is left for every fight (14 after 14 fights). Pressing on it rolls the check or posts the note, but the new fight counts nothing: no half action spent, no Initiative change. So Seize the Moment, meant for a round's start, was still allowed after it. From the live panel all three are right.
+- Evidence: .smoke/live/c/p11-classesD/104-panels.js, 106-enddel.js, 100-acted4.js, 103-antic.js
+- Suspect: module/apps/FluidInitiativeApp.js closes panels on `deleteCombatant` only, and nothing listens for `deleteCombat`
+
+### F-244 · S3 · bug · Field of Expertise — The sheet leaves its bonus out, and so does the dialog when the key skill has focuses
+- Core and client: v14, player
+- Steps: 1. Virtuoso 10, key skill Science (Engineering), related focus Profession (Architect). 2. Read both skills on the Field tab. 3. Open each check with that focus, then roll. 4. The same with Computers as the key skill.
+- Expected: +5 insight and a threat range of 16–20 in all three places (p87; Meticulous takes 2 off the error range)
+- Got: the Field tab says Science +15 and Profession +10, as for a focus outside the field, with threat 20 and error 1. The dialog reads "1d20 + 15 … 0% against DC 40"; the card rolls +20, threat 16–20, no error. With Computers (no focuses) the dialog does show +20; the sheet still doesn't. So at every class level from 1.
+- Evidence: .smoke/live/c/p11-classesE/05-vir-checks.js, 06-vir-sci.js, 07-vir-levels.js, 13-false.js (`sk`, `row`)
+- Suspect: module/actions/check.js `wireCheckDialog` works out its rules (`quickRules`) without the chosen focus, so `when: {field}` stays undecided. F-206 and F-193 are the sheet half for other abilities.
+
+### F-245 · S4 · ux · Field of Expertise, Re-roll — Two re-rolls with the same name
+- Core and client: v14, player
+- Steps: 1. Virtuoso 10 fails a key skill check. 2. Press Re-roll.
+- Expected: the choice tells Advanced Skill Mastery's one a session from Perfect Skill Mastery's three (p201–202)
+- Got: the list reads "Field of Expertise", "Field of Expertise", "Meticulous (1 action die)". The card's modifiers also print four lines, +2, +3, +4 and +5, as if all counted (F-123's kind).
+- Evidence: .smoke/live/c/p11-classesE/08-vir-reroll.js
+
+### F-246 · S3 · rules · Breakthrough, Bamboozle — The key skill's total leaves out the field's own bonus, and Breakthrough misses checks it is for
+- Core and client: v14, player
+- Steps: 1. Virtuoso 10, key skill Science (Engineering), press Breakthrough. 2. Roll Notice or Search as "Other use". 3. Roll a Knowledge check. 4. Roll Search, Perception. 5. Press Lecture.
+- Expected: once a scene the total bonus with the key skill (+20) may replace the one of any Intelligence- or Wisdom-based skill check or Knowledge check; the lecture's DC is the Profession bonus (+15 with the related focus), p87
+- Got: the message offers "Science's bonus of 15", and Search, Perception gets 15, not 20. With Computers as the key skill it is 20. "Other use" checks and Knowledge checks never use it: Notice stays at +12 and the readied use isn't spent. The code says the GC adds it to Knowledge by hand, but nothing on screen does. The lecture's DC is 10, not 15.
+- Evidence: .smoke/live/c/p11-classesE/15-threat.js, 16-bt.js, 17-bt2.js, 23-bam.js
+- Suspect: module/actions/class-extras.js `keySkillBonus` and sweeps.js `professionBonus` ask for the bonus without the focus; `registerCheckSituation(ANY_CHECK, …)` lacks `untyped: true`
+- Also seen (classesF): the Advocate's True Believer misses "Other use" checks for the same want of `untyped`.
+
+### F-247 · S3 · bug · Directed check — One on "Other use" helps nobody and says "spycraft.checks.null"
+- Core and client: v14, GC and player
+- Steps: 1. Group Check, Directed, Computers (or Science) "Other use", Vir the tutor, Bra watching, DC 15. 2. Vir rolls and succeeds. 3. Bra makes the same check.
+- Expected: +2 synergy with the watcher's next identical check (p94), or with Brain Trust the tutor's bonus (p87); or no such choice in the list
+- Got: "Bra watched a directed spycraft.checks.null check and gains +2 synergy …", then Bra rolls with neither. With Analysis, Appraise it works: "Brain Trust: Vir's +16 in place of yours", once (that note still says "+2 synergy").
+- Evidence: .smoke/live/c/p11-classesE/18a-brain-comp.js, 19a.js, 18b-brain-sci.js, 19b.js, 18c.js, 19c.js
+
+### F-248 · S4 · rules · Brain Trust — A key skill with focuses never stands in for a team check
+- Core and client: v14, GC
+- Steps: 1. Group Check, Team, "everyone must succeed", Science, with Vir (key skill Science (Engineering)) and Bra.
+- Expected: the Virtuoso's bonus may be used when the check is in his field (p87), so the GC can say that it is
+- Got: only "Roll for Bra" (+2). With Computers as the key skill Vir rolls. A team check asks no focus, and the code leaves it to the GC, who has no way to say so.
+- Evidence: .smoke/live/c/p11-classesE/18b-brain-sci.js, 18a-brain-comp.js
+- Suspect: module/chat/group-card.js `standsIn`
+
+### F-249 · S4 · ux · Versatility — It offers and takes skills that are class skills already
+- Core and client: v14, player
+- Steps: 1. Virtuoso's class window, Versatility. 2. Pick Science and Analysis.
+- Expected: it is for cross-class skills (p87), so a class skill isn't offered, or is warned about
+- Got: every skill is in the list, and the two picks are taken with no warning, for nothing
+- Evidence: .smoke/live/c/p11-classesE/02-pat-picks.js, 23-bam.js (`vwarn`)
+- Also seen (classesG): the Pointman's Versatility too.
+
+### F-250 · S3 · bug · Attack card, Cheap Shot — Activating the threat after the damage roll wastes the die, and Cheap Shot's benefits stay
+- Core and client: v14, player
+- Steps: 1. Brawler 7 hits with a natural 20, unarmed. 2. Roll damage. 3. Press Activate threat on the attack card, spend 1 die. 4. Apply the damage.
+- Expected: no activation once the damage is rolled, or a critical hit with ordinary damage: Cheap Shot's maximum and the flat-footed condition are for a threat that isn't activated (p68)
+- Got: the attack card says "Critical success · dice spent: 1", but the damage card keeps 0 critical dice, so the hit lands as an ordinary one. It keeps the maximum 4 + 3, and the target is flat-footed. Twice.
+- Evidence: .smoke/live/c/p11-classesE/38-cheap2.js
+- Suspect: module/actions/attack/damage-roll.js settles the critical dice as the damage is rolled; the button stays. Any attack is open to it, not only a Brawler's.
+
+### F-251 · S2 · rules · Takedown quality — A subdual hit on an agent never asks for the takedown save
+- Core and client: v14, GC
+- Steps: 1. Carrier hits Bra with a massive club (takedown, subdual), 12 damage. 2. Apply. 3. The same with "Switch lethal and subdual". 4. Bra hits the Bodyguard with a subdual takedown attack.
+- Expected: each time a character suffers damage from a takedown weapon, a Fortitude save against the damage or sprawled (p304), lethal or not
+- Got: no save for the subdual hit (twice); with the same hit lethal, a Fortitude save against DC 12. The Bodyguard does save against a subdual one. So a massive club, or a Brawler's Backhand with Smack Down, never knocks an agent down.
+- Evidence: .smoke/live/c/p11-classesE/59a.js with 61-after.js, 103-tkd.js, 104-tkd.js, 64-sub-tkd.js
+- Suspect: module/rules/hits.js: for a special character the subdual branch ends with `continue` before `qualitySaves`
+
+### F-252 · S4 · rules · Strut — It can be taken rounds later, not only with the next half action
+- Core and client: v14, player
+- Steps: 1. Brawler with Strut scores an unarmed threat. 2. Attack again. 3. Press Strut on the first card, or in the next round.
+- Expected: the half action right after the threat or critical hit (p68)
+- Got: the bonus die is given in both cases
+- Evidence: .smoke/live/c/p11-classesE/52-strut2.js, 54-late.js
+
+### F-253 · S3 · rules · Juggernaut — Half the damage is always converted, without asking
+- Core and client: v14, GC
+- Steps: 1. Brawler 10 with DR 1 takes 12 lethal damage. 2. Apply.
+- Expected: the player may choose to convert, and how much, up to half (p68)
+- Got: "5 of it becomes subdual damage instead" at once. Nobody is asked, though near a subdual threshold it can knock the Brawler out.
+- Evidence: .smoke/live/c/p11-classesE/59b.js, 61b.js; 104-tkd.js (Level 9: none)
+- Suspect: module/rules/hits.js `lethalToSubdual`
+
+### F-254 · S4 · ux · Nimble, Jump card — The die is spent when the Acrobatics check is closed, and two wrong words on its cards
+- Core and client: v14, player
+- Steps: 1. Raptor, Nimble Acrobatics. 2. Close the check dialog. 3. Again, and roll. 4. Roll a Jump.
+- Expected: nothing spent for no check; the card says a free action (p79)
+- Got: 1 action die and the round's use are gone with no card. The rolled card says "Takes 1 half actions", though no time is counted. A Jump card with height limits lifted ends its list "backward 7 ft..".
+- Evidence: .smoke/live/c/p11-classesE/102-nim.js, 80-nimble2.js, 86-jump.js
+
+### F-255 · S2 · rules · Armor Grace — The bonus only cancels the armor's penalty
+- Core and client: v14, player
+- Steps: 1. Raptor 6, 6 starting action dice, wears a Class II duty vest (partial, Defense −1). 2. Compare with no armor. 3. The same at Level 10.
+- Expected: the armor's Defense modifier rises by the starting action dice (p80): −1 + 6 = +5, so 34 at Level 6 and 37 at Level 10
+- Got: 29 and 32, the same as unarmored. At Level 5 it is 1 less, as it should be.
+- Evidence: .smoke/live/c/p11-classesE/90-arm.js
+- Suspect: module/rules/agent.js `towardZero` stops the modifier at 0, on purpose. The book names no such limit here, so it goes, for this ability (the rules as written, Alex 2026-12-13).
+
+### F-256 · S3 · rules · Cyclone — The secret weapon's Signature and Trademark Gear damage is left out
+- Core and client: v14, player and GC
+- Steps: 1. Raptor 10, Str +2, a survival knife (1d6+1) named by Signature and Trademark Gear. 2. Attack with it, then Cyclone.
+- Expected: the standard damage with the weapon (p80), the feats' morale bonus of +2 in it: at its maximum 6 + 1 + 2 + 2 = 11
+- Got: 9, half of it 4, then 2. The ordinary attack rolls 1d6 + 1 + 5 (F-151's +3).
+- Evidence: .smoke/live/c/p11-classesE/75-sec.js, 92-cyc.js
+- Suspect: module/actions/attack/damage.js `standardDamage` reads no feat damage
+
+### F-257 · S4 · rules · Secret Weapon, Cyclone — Before Level 5 any melee or hurled weapon will do
+- Core and client: v14, player and GC
+- Steps: 1. Raptor 4 whose Favored Gear names a survival knife draws a short sword. 2. Cyclone. 3. Name a rifle in Favored Gear.
+- Expected: the secret weapon chosen at Level 1 (p80): the sword refused, the rifle warned about
+- Got: the sword's cyclone goes off, and the rifle passes without a word. Both are only checked against Signature and Trademark Gear, gained at 5 and 9.
+- Evidence: .smoke/live/c/p11-classesE/95-cyc-any.js, 73-pick2.js (`w3`)
+- Suspect: module/actions/sweeps.js `cycloneWeapons`; module/rules/gear-feats.js `SECRET_WEAPON_FEATS`
+
+### F-258 · S3 · rules · True Believer — The better disposition outlasts its minutes, willing special characters are left out, and "Other use" checks miss the +4
+- Core and client: v14, player and GC
+- Steps: 1. Advocate 20, Charisma 16, By Any Means with Bluff, Resolve and Sneak. 2. Target 12 Bystanders, a Spy (special) and press Rally a cause. 3. GC: Morale check on a Bystander and on the Spy. 4. Roll Bluff as Deception and as "Other use". 5. Move the clock 17 minutes.
+- Expected: p33: for 16 minutes the swayed standard characters are 2 grades friendlier; everyone affected, willing special characters too, is immune to Morale checks and has +4 synergy with every check made with those skills
+- Got: the Bystanders are still Friendly after 17 minutes, until the scene ends (the +4 does stop on time). The Spy can't be added and makes the Morale check. "Other use" of Bluff and Resolve gets no +4; Deception and Concentration do. The card keeps saying "10 standard characters" after 4 more are swayed.
+- Evidence: .smoke/live/c/p11-classesF/07-rally.js, 08-rally2.js, 09-rally3.js, 10-rally4.js
+- Suspect: module/actions/gc-asked-abilities.js: `swayTargets` shifts with `lasts: "scene"` and drops `special`; `rallySituation` is registered for ANY_CHECK without `untyped` (Breakthrough's the same, F-246)
+
+### F-259 · S3 · rules · Crusade — Never offered when the Advocate resists, and not for a skill By Any Means made a class skill
+- Core and client: v14, GC
+- Steps: 1. Advocate 20, By Any Means with Sneak and Analysis, Crusade unused. 2. A Spy coerces her, and the GC presses "Roll Ada's Resolve/Resist Intimidate". 3. Open a Sneak check.
+- Expected: p33: in place of an opposed check with any Advocate class skill, a result 1 over the opponent's. Resolve is one, and p32 makes a By Any Means skill one too
+- Got: the Resist is rolled at once (14 against 24) and nobody is asked. Sneak and Analysis have no Crusade box. A Bluff/Deception with the box ticked is refused without a DC, and the target's own roll comes only after hers (F-203); with the opponent's result typed as the DC it works (26 against 25, one use spent)
+- Evidence: .smoke/live/c/p11-classesF/15-cert3.js, 16-crusade.js, 17-crusade2.js, 07-rally.js
+- Suspect: module/actions/check.js `rollQuickCheck` asks `askDeclare` only for `extra.contest`, not for a social check's opposition (`opposed`); packs/src/classes/advocate.json lists the 12 class skills by name
+
+### F-260 · S3 · rules · Cover-Up — Search checks can't be made harder
+- Core and client: v14, player and GC
+- Steps: 1. Advocate 20 covers up an event. 2. Open Investigation, Analysis, Networking, Bureaucracy and Search checks.
+- Expected: p33: Analysis, Investigation, Search and Request checks about the event are 20 harder
+- Got: the event's box is on all but Search, and the Gear tab's Request check hasn't got it either
+- Evidence: .smoke/live/c/p11-classesF/11-cover.js, 21-req.js (its fields)
+- Suspect: module/actions/gc-asked-abilities.js `LEARNING_SKILLS` has no `search`
+
+### F-261 · S3 · rules · Behind the Scenes — The city ability works from more than 500 miles away
+- Core and client: v14, GC
+- Steps: Advocate, Gear tab, Request check, Free Request: Behind the Scenes, Where the agent is: More than 500 miles from a city, Roll.
+- Expected: refused: the ability is a city one (p32, p30), and the dialog has just been told there is none
+- Got: granted with no dice and a use spent, "It arrives in 20 hours"
+- Evidence: .smoke/live/c/p11-classesF/22-req2.js (remote)
+- Suspect: module/actions/gear.js reads the terrain off the map only, not the dialog's `location` (Procure asks twice instead, F-211)
+
+### F-262 · S4 · text · Behind the Scenes — Its row says DC 30 at most where it reaches 40
+- Core and client: v14, player
+- Steps: Advocate at Levels 2, 11 and 20, the Abilities tab.
+- Expected: DC 20, 30 and 40, by the book's text (p32), not its class table's 10, 20 and 30: Alex's ruling, 2026-12-13. The rolls
+  are right already; only the words on the row change
+- Got: the row reads "Behind the Scenes III (DC 30)", its description and the Request check say 40
+- Evidence: .smoke/live/c/p11-classesF/01-make.js, 22-req2.js
+- Suspect: the `abilities` cells of packs/src/classes/advocate.json
+
+### F-263 · S3 · rules · Convincing — Never offered against a Notice check, the one that spots a disguise
+- Core and client: v14, GC and player
+- Steps: 1. Faceman with Convincing, a Disguise check, the GC presses Keep the façade. 2. The Spy rolls Notice/Awareness aimed at him and succeeds (36 against 14). 3. The same with Search/Perception.
+- Expected: p36: 1 action die makes an opponent roll again any successful check that would see through the disguise or cover
+- Got: the Notice check is passive, so its card goes to the GC alone: the player sees "privately rolled some dice", has no button, and neither he nor the GC is told. On the Search card, which is public, Convincing works (16 rolled again as 3, one die and the use spent). Its question says "Use Masks?", not Convincing.
+- Evidence: .smoke/live/c/p11-classesF/62-conv2.js, 63-notice.js, 64-patconv.js; works: 65-search.js, 66-patconv2.js
+- Suspect: module/actions/sure-success.js puts the button only on the observer's card, and shows it only to the holder. Every secret or passive check against a façade is the same by the code (Detect Search, Authenticate, Detect Lie), not played
+
+### F-264 · S3 · rules · Quick Change — It takes a disguise the dialog itself puts at 3d4 + 3d6 minutes
+- Core and client: v14, player
+- Steps: 1. Faceman, Falsify, Disguise, From the table: Major changes, Sex. 2. Tick Quick Change, roll.
+- Expected: only a check that takes 2d4 minutes or less (p36); Table 2.29 (p131) gives this one 3d4 + 3d6
+- Got: "Takes a free action", the kit penalty gone and a use spent, on a card that ends "Time: 3d4 minutes +3d6 minutes"
+- Evidence: .smoke/live/c/p11-classesF/60-qc3.js, again in 79-more.js
+- Suspect: `checkTimeFree` in packs/src/classes/faceman.json has no time limit, and nothing compares the table's
+
+### F-265 · S3 · rules · 1,000 Faces — A persona is made with no disguise on
+- Core and client: v14, player
+- Steps: 1. Faceman who has made no Disguise check this mission. 2. Target the Spy, Add a persona.
+- Expected: p36: only a special character the Faceman has successfully disguised himself as. The system keeps the disguise he wears, so it can tell he has none
+- Got: "Fay adds Cover identity: Spy as an extra persona", with no question and no word to the GC. Who a disguise is of is asked nowhere, the Disguise dialog included.
+- Evidence: .smoke/live/c/p11-classesF/51-fay2.js, again in a new mission in 79-more.js
+- Suspect: module/actions/identities.js `prepareTargetPersona` checks only that the target is special and new
+
+### F-266 · S4 · text · Bald-Faced Lie — The card says the NPC believes it, also where a Will save is due, and after it's made
+- Core and client: v14, player
+- Steps: 1. Faceman at career level 10 lies to a Spy of career level 17. 2. The GC rolls the Will save the system asks for: 28 against DC 20.
+- Expected: with a success the Spy sees through the lie as it's told (p37), so the card waits for the save or changes after it
+- Got: everyone reads "Spy believes it for 10 minutes" at once, and the card still says so after the save
+- Evidence: .smoke/live/c/p11-classesF/55-lie.js, 56-liesave.js
+- Suspect: module/actions/class-play.js `runLie`
+
+### F-267 · S4 · rules · Smooth Operator — Its feats go on working after End mission, until New mission
+- Core and client: v14, player and GC
+- Steps: 1. In the Intel Phase take Card Shark and Charmer with Smooth Operator. 2. End mission. 3. New mission.
+- Expected: held until the end of the mission (p37), as the button and card say; 1,000 Faces' personas and the Doppelganger copy do go at End mission
+- Got: both feats are still held and working after End mission, and go at New mission
+- Evidence: .smoke/live/c/p11-classesF/75-so2.js, 76-end.js, 78-new.js
+- Suspect: module/actions/lent-feats.js clears them when the mission's number changes, which New mission does
+- Also seen (classesH): Renaissance Man's feats too.
+- Also seen (classesJ): SWAT's temporary feats also go on after End mission (c/p11-classesJ/97-end.js).
+
+### F-268 · S4 · ux · Cold Read — Refused for a character with no token, where the Faceman's other abilities take a name
+- Core and client: v14, player
+- Steps: Faceman, nothing targeted: Ask about a stranger, then Doublespeak and Sell a lie.
+- Expected: a way to say who, as Doublespeak's dialog gives
+- Got: "Target the character you've just met first."
+- Evidence: .smoke/live/c/p11-classesF/52-fay3.js (cr0), 51-fay2.js (dsNone)
+- Suspect: module/actions/gc-asked-abilities.js registers no `untargeted` part for `questions`
+
+### F-269 · S4 · ux · Abilities tab — An ability with a button has its name cut short by its list of levels
+- Core and client: v14, player
+- Steps: Advocate 20 with Networks and Small Steps picked, the agent file 1,000 px wide, Abilities tab.
+- Expected: the name whole: the column beside it is empty
+- Got: "Netw… New contact Level 3, 5, 7, 9, 11, 13, 15, 17, 19" and "Small S…"
+- Evidence: .smoke/live/s/p11-classesF/shots/F-Ada-abil.png (77-snap.js)
+- Also seen (classesH): "Fortunes of …" beside Double DR.
+- Also seen (classesI): "Protect the..." beside its button.
+- Also seen (classesJ): "Intercept Communication 2/session" is cut short beside its button.
+
+### F-270 · S3 · rules · Traceless — It bars trackers while its holder is still there
+- Core and client: v14, player
+- Steps: 1. Target a Traceless agent whose token is on the scene. 2. Bare rolls Survival/Tracking, DC 15, without Tracking Basics.
+- Expected: Tracking Basics is needed only once the agent is no longer present, and the DC is 20 or more (p198); until then the roll
+  goes ahead at the raised DC
+- Got: refused at once
+- Evidence: .smoke/live/c/p10-covert/34-against.js
+- Suspect: module/rules/hiding.js `tracelessBars` takes no presence; module/actions/hiding.js could read it from the quarry's token
+
+### F-271 · S3 · rules · Berserker Mastery — Its Intimidate checks are refused while raging
+- Core and client: v14, player
+- Steps: 1. Carrier with Berserker Mastery rages. 2. Intimidate/Coercion, with a demand that needs a weapon, nothing drawn.
+- Expected: the feat says its holder may make Intimidate checks in a rage, as if armed with a deadly weapon (p186). It is the narrower
+  rule, so it goes before the enraged condition's bar on Language checks (p343), which would leave it nothing to do
+- Got: Coercion is barred, as for any enraged character, so the benefit never counts
+- Evidence: .smoke/live/c/p10-unarmed3/15-armed.js
+- Suspect: the enraged condition's tag bar doesn't look at `armedIntimidate`
+
+### F-272 · S3 · rules · Enraged, Berserker Basics — A second rage changes nothing, where it should make the agent frenzied
+- Core and client: v14, player
+- Steps: 1. Carrier rages. 2. Press the rage again while it lasts.
+- Expected: a character enraged a second time becomes frenzied instead (p343), or the button is refused and nothing is spent
+- Got: a use and the full action are spent, and Carrier stays enraged
+- Evidence: .smoke/live/c/p10-unarmed3/07-rage-natural.js (again, againNow)
+
+### F-273 · S3 · rules · Martial Arts, Kick — Only one of the Kick's two Strength modifiers is replaced
+- Core and client: v14, player
+- Steps: 1. Carrier (Strength +4, Dexterity +7) takes Martial Arts with Dexterity. 2. Kick, and roll the damage.
+- Expected: a Kick adds the modifier twice (p360), and Martial Arts puts the chosen attribute's in place of the standard one in unarmed
+  damage rolls (p188): 1d6 + 14
+- Got: 1d6 + 11
+- Evidence: .smoke/live/c/p10-unarmed3/53-martial.js, 54-martial-num.js
+- Suspect: module/rules/combat.js `attributeDamage` doubles Strength, and the feat's change is added once after it
+
+### F-274 · S3 · rules · Bounce, Grenade Basics — Grenades are never offered the Bounce trick
+- Core and client: v14, GC
+- Steps: 1. Carrier with Grenade Basics readies a fragmentation grenade. 2. Open its attack and look at the tricks.
+- Expected: Bounce bars only hurled weapons that burst or explode on contact (p356). A grenade doesn't: one may be leapt on while live
+  (p345), and Grenade Basics takes 2 off Bounce's penalty (p183). A molotov cocktail still can't
+- Got: no Bounce for any hurled weapon with a blast
+- Evidence: .smoke/live/c/p10-ranged/41-misc-weapons.js and the FT-grenade-basics ledger line
+- Suspect: module/actions/attack/roll.js, the `bounce` filter reads the BLS quality for "on contact"
+
+### F-275 · S3 · rules · CQB Supremacy, Sharpshooter Basics — Together they take 1/4 off cover, not 1/2
+- Core and client: v14, GC
+- Steps: 1. Carrier with both feats shoots at 10 ft. at a target with 3/4 cover.
+- Expected: each takes 1/4 off (p183, p184), and neither replaces the other. Where one feat does replace another the book says so
+  (Marksmanship Supremacy, p184). So 1/4 cover is left
+- Got: 1/2 cover is left
+- Evidence: .smoke/live/c/p10-ranged/11-cover-init.js
+- Suspect: `withoutFeat` on the cover rule in packs/src/feats/cqb-supremacy.json
+
+### F-276 · S4 · rules · Bug Basics — Its Possession is a pack of four bugs, not one
+- Core and client: v14, player
+- Steps: 1. Carrier takes Bug Basics. 2. Choose the Possession it gives.
+- Expected: 1 bug (p210). Only bugs that are requested come in the standard number, doubled
+- Got: the pack's entry, four bugs
+- Evidence: .smoke/live/c/p10-tradecraft/20-signal.js, 02-gates2.js
+
+### F-277 · S2 · bug · Cross-Class Ability — A picked ability with a button has none: the player can't use it
+- Core and client: v14, player
+- Steps: 1. Pointman 20, pick Hacker: Trap Door (then Soldier: Fortunes of War, Sleuth: Sources, Faceman: 1,000 Faces, Snoop: Intuition). 2. Look for the button on the Field and Abilities tabs, and on the Classic sheet.
+- Expected: the ability works as it does for its own class, p42
+- Got: the actor's rules hold the actions ("Cover or dossier", "Double DR", "Ask your sources", "Add a persona", "Ask for a hint") with their uses, but no sheet shows them; only the Pointman's own three buttons are there. Nor does the Abilities tab say which abilities were picked: the row reads only "Cross-Class Ability". Bonuses, class skills and feat slots from picks do count.
+- Evidence: .smoke/live/c/p11-classesG/04-trapdoor.js, 05-cross-acts.js
+- Suspect: module/sheets/AgentSheet.js `#classesContext` gives a row only the rules whose ref starts with its own ability's key; a cross-class pick's ref is "ability:<class>:hacker: trap door/…". By the code the Schemer has the same gap (p81)
+- Also seen (classesH): the Schemer too, played: Hacker: Trap Door, once picked, has no button, and the row names no pick.
+
+### F-278 · S2 · rules · Master Key — It doesn't lower the DC of software you write
+- Core and client: v14, player
+- Steps: 1. Hacker 20. 2. Science, Programming, Write software, Software, Virus (Power Rating 8). 3. Start building.
+- Expected: software you create counts as 3 Power Ratings lower for the check's DC, so 8 as 5: DC 30, +2 error range, p38, p228
+- Got: the read-out and the task's card both say DC 45, +3 error range, as for anyone. Requests (Caliber III software at DC 10) and encrypted signals (power 8 at DC 25) do count it.
+- Evidence: .smoke/live/c/p11-classesG/12-hak-prog2.js, 13-hak-req.js (build), 14-hak-req2.js
+
+### F-279 · S2 · bug · Synchronized — Whoever was backed in an earlier round stays backed in every later one
+- Core and client: v14, player
+- Steps: 1. Hacker 10 in a fight with two teammates. 2. Round 1, back up the first. 3. Round 2, back up the second. 4. Each rolls a skill check.
+- Expected: 1 teammate at a time below Level 20, and only until the round ends, p39
+- Got: in round 2 both have a threat range of 18–20 (round 1: only the first). The Initiative Count rises for the right one alone. By the code the stale teammate is also refused to another Hacker's Synchronized.
+- Evidence: .smoke/live/c/p11-classesG/34-gc-new.js, 35-pat-one.js (twice), 33-pat-T.js (the combat's flag)
+- Suspect: module/actions/teamwork.js `answerSync` writes `{round, backed}` with setFlag, which merges into last round's `backed` and gives the old entries the new round
+
+### F-280 · S3 · rules · Complex Substitution — A requested code doesn't get the +5
+- Core and client: v14, player
+- Steps: 1. Hacker with Complex Substitution takes a Code from the compendium (Power Rating 8). 2. Read the item.
+- Expected: the Decipher DC of any code you create or request is 5 higher, p38
+- Got: the item keeps its printed Complexity and nothing says +5. A code made with Mathematics does get it (lowest result 27, DC 32).
+- Evidence: .smoke/live/c/p11-classesG/15-hak-code.js
+
+### F-281 · S4 · rules · Synchronized — It can be declared late in the round, after the others have acted
+- Core and client: v14, player
+- Steps: 1. A fight where the Hacker's Initiative Count is the lowest. 2. On his turn, with the others done, press Back up a teammate.
+- Expected: it's declared at the start of a round, p39
+- Got: it's taken; the teammate's count rises 5 after they acted.
+- Evidence: .smoke/live/c/p11-classesG/32-gc-mid.js, 31-pat-sync.js
+
+### F-282 · S3 · rules · Overrun — It can be declared in any round and in any terrain
+- Core and client: v14, player
+- Steps: 1. Scout 20 whose Terrain feats cover forest and mountain. 2. In a fight's second round, or in the first on ground with no terrain set, press Opening Overrun.
+- Expected: only at the start of a fight's first round, in terrain one of his Terrain feats covers, p46
+- Got: it is taken both times, with no warning, and the drops after it offer final attacks. The limits are only in the button's words, though the system reads both the round and the terrain (Silent Rush and Forest Training do).
+- Evidence: .smoke/live/c/p11-classesG/88-gc-late.js, 89-pat-late.js (round 2, outside the forest), 93-pat-out.js (round 1, outside it)
+
+### F-283 · S4 · rules · Serendipity — The Pointman can't turn the GC's 4 dice down and keep the use
+- Core and client: v14, player and GC
+- Steps: 1. Pointman 14 or more presses Lucky break. 2. The GC presses Refuse.
+- Expected: the GC offers 4 dice; the use counts as spent if the player accepts them, p43
+- Got: the dice are added at once and the use is spent as the proposal is posted ("the use is spent either way").
+- Evidence: .smoke/live/c/p11-classesG/60-ptm-lucky.js, 62-gc-refuse.js
+
+### F-284 · S4 · ux · Orders — An order with no words closes without a word and nothing is given
+- Core and client: v14, player
+- Steps: 1. Pointman, Give orders with two allies targeted. 2. Leave the order empty, press Give the order.
+- Expected: a word that the order must be written first
+- Got: the dialog closes; no card, no warning, no use spent.
+- Evidence: .smoke/live/c/p11-classesG/54-ptm-orders.js
+
+### F-285 · S4 · text · Custom 'Ware, Request Check — Two warnings say the wrong thing
+- Core and client: v14, player
+- Steps: 1. Press Custom 'ware outside the Intel Phase. 2. With Master Key, request an Electronic item with "A code" chosen.
+- Got: "Custom 'Ware is used only in the Intel Phase: In the Intel Phase: load a computer…" (said twice, then the whole description). "Codes and software are requested from Tradecraft gear.": only codes are; software is Electronic.
+- Evidence: .smoke/live/c/p11-classesG/41-pat-noware.js, 14-hak-req2.js (wrong)
+
+### F-286 · S2 · rules · Fortunes of War — The doubled DR ends with the round, not at the Soldier's next count
+- Core and client: v14, player (Pat) and GC
+- Steps: 1. A Level 20 Soldier (DR 3/—) and Carrier in a fight, Carrier at 30, the Soldier at 20. 2. On the Soldier's count press Double DR.
+  3. Carrier shoots him for 10 in round 1. 4. Next round; on Carrier's count, before the Soldier's, shoot him for 10 again.
+- Expected: doubled for 1 full round (p51), which p348 explains with this very ability: until the start of his Initiative Count in the
+  next round. So 6 stopped both times.
+- Got: "6 stopped" in round 1, "3 stopped" in round 2. Whoever acts last in the order gets nothing for the use: played a second time with the Soldier last at 10, the same.
+- Evidence: .smoke/live/c/p11-classesH/23-fight2.js, 21-dbl.js, 24-shoot.js (twice); 85-fow.js, nextround.js, next.js, 86-fow2.js · out/206434617-24-shoot.json, 206446841-24-shoot.json
+- Suspect: packs/src/classes/soldier.json's `fortunesOfWar` mark has `duration: "round"`, where Superior Cover's has `"fullRound"`. The cause of
+  F-179 (Warrior's Grace). The Pointman's and Schemer's data also hold a copy of this ability (cross-class).
+
+### F-287 · S3 · rules · Mow Down — The extra final attack is allowed against a special character
+- Core and client: v14, player (Pat)
+- Steps: 1. A Level 20 Soldier with Weapon Specialist (rifle; Mow Down) in a fight. 2. Target Carrier, a special character. 3. Press Mow down, roll.
+- Expected: refused: the final attack is against a standard character only (p52). Contempt (p176) refuses this way.
+- Got: the attack dialog opens on Carrier as a final attack, the card hits and the use is spent. A weapon outside the proficiencies is refused
+  rightly, and a second use in the round too.
+- Evidence: .smoke/live/c/p11-classesH/34-mow.js · out/206706237-34-mow.json
+- Suspect: packs/src/classes/soldier.json's `mowDown` has `when: {armed}` without Contempt's `targetSpecial: false`.
+
+### F-288 · S3 · rules · Big Stick — The pick a Caliber higher can be any weapon, not only one of the chosen proficiencies
+- Core and client: v14, GC
+- Steps: 1. Caliber III mission; a Soldier with Weapon Specialist (rifle, edged; Big Stick). 2. Give him a Caliber IV grenade launcher (then a rocket
+  launcher) as a mission Weapon pick, "1 Caliber higher".
+- Expected: only a weapon covered by the chosen proficiencies (p51); the launcher stays above its Caliber.
+- Got: the warning "above what their pick allows" clears, as it does for a Caliber IV rifle. A second raised pick is warned, rightly; at Caliber V
+  the pick gives 6 Weapon upgrades, rightly. The Gear Picker can't make the pick at all (F-202).
+- Evidence: .smoke/live/c/p11-classesH/37-big.js, 38-big2.js · out/206795838-37-big.json
+- Suspect: the rule's `caliberUpPicks` entry names only a category, and module/rules/gear.js `raisedPicksOver` compares nothing else.
+
+### F-289 · S3 · rules · Weapon Specialist — A proficiency the agent doesn't have is offered and works
+- Core and client: v14, player (Pat)
+- Steps: 1. A Soldier with no weapon proficiencies. 2. Career, the class, Weapon Specialist: open the proficiency list. 3. Choose Rifle with Killer
+  Instinct and No Worries. 4. Fire the M16.
+- Expected: a proficiency the agent possesses (p51): the others not offered, or a warning.
+- Got: all 16 proficiencies are in the list, "Rifle" is taken with no warning, and the untrained M16 (−6) gets +1d4 damage and error 1–4 in place of 1–6.
+- Evidence: .smoke/live/c/p11-classesH/02-look.js, 03-picks.js, 05-atk-pat.js · out/206090596-05-atk-pat.json
+- Kin: F-205 (Ph.D. offers every skill), F-249 (Versatility).
+
+### F-290 · S3 · rules · Drained — Class ability choices of the drained levels stay
+- Core and client: v14, GC
+- Steps: 1. A Level 20 Soldier with Fight On (8 feats, 2 × 2 proficiencies) and Weapon Specialist (4 options and a second proficiency). 2. Drain 14
+  levels (Level 6).
+- Expected: a drained level's benefits, its "other character options" included, are lost (p342): at Level 6 Fight On has 3 choices and Weapon
+  Specialist 1.
+- Got: the sheet says Level 6, but the class bonus feats allowed stay 8 and all four Weapon Specialist options keep working. "Feats forfeit with them: 0".
+  Second play, by dropping class levels: a Sniper back at Level 4 (1 Perfect Killer choice) keeps One Shot's error range, her second choice; a Schemer
+  at Level 7 keeps the bonus feat picked at Level 8.
+- Evidence: .smoke/live/c/p11-classesH/38-big2.js, 75-sn2.js (L4), 58-cross2.js (L7) · out/206805670-38-big2.json
+- Suspect: module/rules/feat-rules.js `heldAbilities` counts and applies every stored pick, whatever number of choices the level gives.
+
+### F-291 · S4 · rules · Calculating — Each die spent on one roll is replaced, not only the lowest
+- Core and client: v14, player (Pat)
+- Steps: 1. A Schemer with Intelligence 18 (+4) makes a Science check, 5 + 9. 2. Boost three times: the dice show 2, 1 and 9.
+- Expected: after the dice are rolled, the single lowest one counts as the modifier (p80): 2 + 4 + 9 = 15.
+- Got: the first two each count as 4: 4 + 4 + 9 = 17. With one press (Accurate's 2 dice, 1 and 2: 6) only the lowest is replaced, rightly, and a 9
+  stays 9. Saves, attacks, damage and Master Plan's d4s replace it too.
+- Evidence: .smoke/live/c/p11-classesH/40-calc.js, 55-mp.js
+- Suspect: module/actions/action-dice.js:201 asks `calculatedGain` of each boost's own roll, without the boosts already on the card.
+
+### F-292 · S3 · bug · Conditions in rounds, Mental Leap — Outside a fight they end as soon as the clock moves at all
+- Core and client: v14, GC
+- Steps: 1. No fight. The Schemer raises Dexterity (10 rounds). 2. Move the clock on 6 seconds. Again with 30 seconds. 3. The same with a status set for 5
+  rounds (stunned), 6 seconds.
+- Expected: 10 rounds are a minute (p81; a round is 6 seconds), so still raised after 6 or 30 seconds; stunned for 24 more seconds.
+- Got: gone each time: "ended after 1 rounds: Exhausted for 2 rounds" after 6 seconds, "after 5 rounds" after 30. Both scores drop at once.
+- Evidence: .smoke/live/c/p11-classesH/61-leapout2.js, 59-leapout.js, 62-time.js
+- Suspect: nothing sets `CONFIG.time.roundTime`, which is core's 0, so v14 counts a round as 0 seconds. The system falls back on 6 for its own sums
+  (module/actions/feat-rules.js `roundSeconds`), and docs/plans/m211-foundry-13.md takes it as set. F-172 saw one rage end rightly "by the clock", which
+  any step would have ended.
+- Also seen (v13): the same cause has the opposite result there, F-323: these conditions never end.
+
+### F-293 · S4 · rules · Bait and Switch — A teammate's check counts as an opponent's
+- Core and client: v14, GC
+- Steps: 1. Con (Con Artist 10) and Cle are agents of the same party. 2. Cle targets Con and rolls Sense Motive, then Investigation ("Other use"), DC 5, and succeeds.
+- Expected: the d4 and the −2 come from an opponent's success, p70
+- Got: "Cle took the bait", Cle's next Intimidate at Con has Bait and Switch −2, and the card offers Con a d4. A teammate can give one at will.
+- Evidence: .smoke/live/c/p11-classesI/55-bait-atk.js, 57-rep.js (ally, next)
+- Suspect: module/rules/bonus-dice.js `baitEarned` and module/actions/class-options.js ask only whom the check is aimed at, not the side
+
+### F-294 · S4 · ux · Bait and Switch, 100 Moves Ahead — The d4 waits on a card the player can't see, and a failed check doesn't say who decides what it tells
+- Core and client: v14, GC and player
+- Steps: 1. Con at Level 10. Spec (NPC) rolls Investigation at him, succeeds, then fails against DC 60.
+- Expected: he gains the d4, p70; on a failure he decides what is learned, p70, also when he doesn't know of the check
+- Got: the check is passive from Level 10, so its card is whispered to the GC, and with it the only "take a d4" button. The public note tells of the −2 and not of the die. The failed card has no word that the Con Artist decides: the ability's note is shown only on the Abilities tab.
+- Evidence: .smoke/live/c/p11-classesI/51-bait.js (fail10, ok10), 53-bait-pat.js, 54-bait-gc.js
+
+### F-295 · S4 · rules · Cool Customer — It can be used in the middle of a scene
+- Core and client: v14, GC and player
+- Steps: 1. Start a fight, with Con's turn under way. 2. Press "Mellow the scene".
+- Expected: once a session at the beginning of a scene, p70; the button's words or a question would say so
+- Got: it's taken at once, in round 1, and the scene turns standard and mellow from there. Neither the button nor its card says when it may be used. Played twice.
+- Evidence: .smoke/live/c/p11-classesI/44-cool-pat.js, 57-rep.js (mid)
+
+### F-296 · S3 · bug · Protect the Package — Named by the player during a fight, the cargo's Initiative Count doesn't rise
+- Core and client: v14, player
+- Steps: 1. Fight: Tra (Transporter 10) at 30, Cle at 20, adjacent. 2. From Pat's page press "Name your cargo" and pick Cle. 3. Wait 4 s.
+- Expected: Cle's count becomes 30, p85
+- Got: it stays 20. It rises only once a token of the fight moves or some count changes. Played twice; a cargo named before the fight rises rightly.
+- Evidence: .smoke/live/c/p11-classesI/84-ini-gc.js, 85-ini-pat.js, 86-ini-move.js; the right case 83-tra-ini.js
+- Suspect: module/actions/guarding.js `runCargo` asks `game.user.isActiveGM` on the client that pressed, and its updateActor hook only clears the index
+
+### F-297 · S3 · rules · Protect the Package — An item can't be named as cargo
+- Core and client: v14, player
+- Steps: 1. Press "Name your cargo".
+- Expected: any other character, animal, or item of Medium size or smaller, p85; from Level 5 an item gets false shipping papers
+- Got: the list holds only the scene's character tokens, with no item and nowhere to type a name, so a Transporter carrying a briefcase has no cargo and no papers. The description says an item may be named. The Switcheroo does ask for a name ("What was the cargo?") when none is kept.
+- Evidence: .smoke/live/c/p11-classesI/81-tra-name.js (d), 115-item.js
+- Suspect: module/actions/guarding.js `prepareCargo`; module/actions/identities.js `syncCargoCovers` takes only an actor
+
+### F-298 · S4 · rules · You Better Think Again — The free Stand Off doesn't lower the Initiative Count by 5
+- Core and client: v14, player and GC
+- Steps: 1. Fight: Bodyguard 30, Tra 20, Bare (cargo) 10. 2. Bodyguard attacks Bare; Pat answers Yes. 3. The round ends.
+- Expected: the ability makes the Stand Off free of its action die, p85; the action's other cost, 5 off the Initiative Count, p361, isn't waived
+- Got: Tra stays at 20, also in the rounds after. docs/rules/feats.md notes it as the system's reading (M80: no Reflex save, no Initiative); the page names only the die, and the cancelled attack
+- Evidence: .smoke/live/c/p11-classesI/92-ta-gc.js, 93-ta-pat.js, nextround.js
+
+### F-299 · S4 · rules · Protect the Package — A new cargo gets the matching cover identity of the old one
+- Core and client: v14, GC
+- Steps: 1. Tra receives a Cover identity with Cle as cargo: Cle gets the match. 2. Name Bare instead.
+- Expected: the cargo gains an identity whenever the Transporter receives one, and that benefit is lost when a new cargo is named, p85; Bare gets one with the next identity received
+- Got: Cle loses it, and Bare holds a match of the old identity at once
+- Evidence: .smoke/live/c/p11-classesI/87-cover.js (L10, newCargo)
+- Suspect: module/actions/identities.js `syncCargoCovers` matches every identity held
+
+### F-300 · S3 · rules · The Getaway — A lost round doesn't spend its use
+- Core and client: v14, GC
+- Steps: 1. Chase, Tra (Level 10, 2 uses a session) the Prey. 2. Pick "That's Impossible!" in rounds 1 to 4; Tra loses rounds 1 and 3 and wins 2 and 4.
+- Expected: a use is choosing the Strategy, once a session, twice from Level 8, p85; winning with it only adds Advantages
+- Got: rounds 1 and 3 spend nothing, so it's chosen four times in one session. It's barred only after the second win.
+- Evidence: .smoke/live/c/p11-classesI/111-get-round.js, 112-get2.js, 113-get3.js (uses)
+- Suspect: module/actions/conflict/actions-check.js `spendStrategyUse`, which runs for the winner. The "That's Impossible!" ability itself is spent on a win by p369; The Getaway has its own words
+
+### F-301 · S3 · ux · Reliable, Retired — The lowest and highest attribute choices offer all six, a wrong one is accepted and named on the sheet though another attribute changed, and a tie is settled without a word
+- Core and client: v14, player
+- Steps: (a) 1. New Agent, Str 13, Dex 14, Con 12, Int 12, Wis 12, Cha 11; Origin step: Reliable. 2. Pick Constitution for the lowest, Strength for the highest. (b) Cha 12 instead, so four attributes tie, and make no choice. (c) The Retired Hitman archetype (Cha 10 alone is lowest), its Talent changed to Reliable, Wisdom and Dexterity picked; Finish; open the Abilities tab.
+- Expected: only the lowest and the highest can be picked, the player choosing between them in a tie, p20, p22
+- Got: (a) the step reads "+2 Constitution", "−2 Strength", while Charisma goes to 13 and Dexterity to 12. The step's only open matter is the class skill. (b) Constitution rises, the first in sheet order; the step never says a tie is the player's to settle. (c) the finished agent's row says "+2 Wisdom"; Charisma rose. The Talent's own sheet does limit the choice to those tied (its select reads "—"), but still heads it "+2 Wisdom".
+- Evidence: .smoke/live/c/p11-talents/04-choices.js (rel1, tie0), 08-builds.js (Reliable), 10-rows.js · .smoke/live/s/p11-talents/shots/10-reliable-item.png, 10-reliable-row.png
+- Suspect: module/apps/agent-builder/steps-concept-to-class.js `originContext` offers grantChoiceOptions, not the ties the item sheet's `#attributeTies` gives; module/sheets/grant-labels.js `describeGrant` names the stored choice
+- Also seen (specialties): Test Subject's highest and lowest offer all six too, and a wrong pick is named while another attribute changes (c/p11-specialties/83-ts-opts.js).
+
+### F-302 · S3 · rules · Gifted — Its one skill is asked twice, so the class skill and the raised result cap can go to two different skills
+- Core and client: v14, player
+- Steps: 1. Origin step: Gifted. 2. Class skill Computers, result cap Medicine, threat range Sneak.
+- Expected: one skill is chosen, which is a class skill and has the result cap 5 higher; a second, for the threat range, p22
+- Got: the step asks three skills and takes these: Computers a class skill with cap 15, Medicine cross-class with cap 20, and the step is done. Nothing says the first two go together.
+- Evidence: .smoke/live/c/p11-talents/06-gifted.js (a), 04-choices.js (kept)
+- Suspect: packs/src/talents/gifted.json has two open grants with nothing tying them
+- Also seen (specialties): Gifted repeated with the same result. City Dweller's one skill is asked twice as well: Computers took the class skill and Medicine the cap (c/p11-specialties/08-builds2.js).
+
+### F-303 · S4 · ux · Disciplined — A choice of focus skill that changes nothing, and the sheet goes on saying it isn't made
+- Core and client: v14, player
+- Steps: 1. Origin step: Disciplined. 2. Pick Cultures beside "+1 focus or forte: Any (not chosen yet)", or leave it.
+- Expected: the focus or forte may go in any focus skill, p21, so there is nothing to choose here, or the choice counts
+- Got: with Cultures picked the row reads "+1 focus or forte: Cultures", yet the pool of free focuses holds it and Cultures earns none of its own. Left alone, the step calls itself done, and the finished agent's row says "Any (not chosen yet)" for good.
+- Evidence: .smoke/live/c/p11-talents/04-choices.js (disc, disc2), 10-rows.js (Disciplined)
+
+### F-304 · S3 · rules · Clever, Vigilant — The surprise bonus can't be added to an Ambush, nor to the Notice or Search check that opposes one
+- Core and client: v14, player
+- Steps: 1. Tal (Level 20, Vigilant, surprise +6). 2. Open Sneak/Hide, Blend/Stealth, Notice/Awareness, Search/Perception and Tactics/Ambush in turn. The same with Clever.
+- Expected: the bonus is for skill checks made to determine surprise, p20, p23. An Ambush is what makes a surprise round, p170, and p209 calls the checks of those ambushed, Notice/Awareness or Search/Perception, checks to determine surprise
+- Got: only Blend and Sneak have the box "Made to decide surprise" (there the +6 counts, +2 at Level 4, +1 at Level 1). The other three have none, so a watchful agent walking into an ambush gets nothing from the bonus unless it is typed in as a modifier.
+- Evidence: .smoke/live/c/p11-talents/33-surprise.js
+- Suspect: module/actions/check-side-rules.js `SURPRISE_SKILLS` holds only blend and sneak. Likely the same for other rules with a surprise bonus
+
+### F-305 · S4 · rules · Caustic — The free Cheap Shot works on any attribute or Speed, not only Charisma
+- Core and client: v14, player
+- Steps: 1. Tal (Caustic) attacks Guard with the Cheap Shot trick, Weakness Strength. 2. Tick "Caustic: Verbal Cheap Shot at Charisma". 3. Roll.
+- Expected: only a Cheap Shot aimed at Charisma is freed, p20; with another weakness chosen the box is missing or does nothing
+- Got: no −4, error range 1–3 in place of 1–4, and the session's use spent, as for Charisma. The dialog knows the weakness chosen.
+- Evidence: .smoke/live/c/p11-talents/42-cheap2.js (cha, str)
+- Suspect: packs/src/talents/caustic.json's `when` names the trick alone
+- Also seen (specialties): the Cheap Shot at Strength repeated with the same result.
+
+### F-306 · S4 · rules · Persistent — Its use is spent on a retry that had no penalty to waive, when the GC hasn't applied the failed check
+- Core and client: v14, player
+- Steps: 1. Tal (Persistent) fails Intimidate/Coercion at Guard; the GC doesn't press "Apply the result". 2. Retry without the box. 3. Retry with it.
+- Expected: each retry's error range is 2 wider, p136, and the Talent takes that away, p22; a use goes only when there was something to take away (as the code says it means to)
+- Got: (2) the card says "Retry after 1 failed try(s)" with Error 1–2, no wider. (3) Error 1–2 again, "free of its Retry penalties", and a use is gone. Once the GC applies a failure both are right (1–4, then 1–2). Security/Hotwire, which keeps no record, is right from the start.
+- Evidence: .smoke/live/c/p11-talents/43-retry.js (second, third), 47-retry-applied.js, 45-retry2.js
+- Suspect: module/actions/check.js: `freeRetry` asks `refused.errorIncrease` before `retryHandled` sets it aside
+
+### F-307 · S4 · ux · Caustic, Persistent, Veteran — The once-a-session rule isn't on the Talent's row
+- Core and client: v14, player
+- Steps: 1. Open the Abilities tab of an agent with one of these Talents.
+- Expected: the row names all the Talent gives, as it does for the Talents whose rule is a button
+- Got: attributes, skills and numbers only. The free Cheap Shot, the free retries and the free Request, with how many are left, show only in the dialog that can use them, or on the Talent's own sheet.
+- Evidence: .smoke/live/c/p11-talents/43-retry.js (row), 48-row-rules.js
+- Also seen (specialties): what a Specialty gives without a button isn't on its row either: the free Requests, the Financier's 20%, the free bribe, the thresholds, the attack bonuses, Instructor's, Student's and Tribesman's bonuses (c/p11-specialties/82-rows.js).
+
+### F-308 · S2 · rules · Brainy — Its Knowledge bonus is treated as insight, so Photographic Memory's +2 adds nothing or 1
+- Core and client: v14, player
+- Steps: 1. Tal (Int 14 with Brainy), Level 20, rolls Knowledge: 10 + 28. 2. Photographic Memory added (prerequisites cleared). 3. Roll again. 4. The same at Level 1.
+- Expected: Brainy's bonus has no type, p20, so it adds to the feat's +2 insight bonus, p202: 40 at Level 20, 16 at Level 1
+- Got: 38 and 15. The card lists "Origin (Insight) +6" and "Photographic Memory (Insight) +2" one under the other, but counts the higher alone. With another Talent the feat's +2 does count (33). The sheet's number is 28, with or without the feat (the feat's part of that is F-193).
+- Evidence: .smoke/live/c/p11-talents/72-brainy-stack.js, 73-brainy-l1.js
+- Suspect: packs/src/talents/brainy.json rightly uses the untyped `bonus` grant; module/rules/agent.js `ruleInsight("knowledge")` folds it into `knowledgeInsight`, which module/actions/check.js rolls as one insight modifier
+- Also seen (specialties): Jack-of-all-Trades' untyped Knowledge bonus too: 37 with Photographic Memory and without it (c/p11-specialties/125-jack.js).
+
+### F-309 · S4 · ux · Classic sheet, Feat abilities — The feat tree icon is drawn over the count
+- Core and client: v14, player
+- Steps: 1. Open any agent on the Classic sheet, back page, not in edit mode.
+- Expected: the heading reads "Feat abilities 0 of 7" with the tree icon beside it
+- Got: the icon stands on the count's first figure, so it reads "of 7". The count runs from 1017 to 1055 px, the icon's button from 1009 to 1037. The same on two agents.
+- Evidence: .smoke/live/c/p11-talents/74-classic-head.js · .smoke/live/s/p11-talents/shots/72-classic.png, 74-Tal.png
+
+### F-310 · S2 · rules · Armor Use, legacy abilities — Held from two classes, each class gives the full added-up stage again
+- Core and client: v14, GC and player
+- Steps: 1. Cnt is a Soldier 10/Counter-Terrorist 10: Armor Use II from each class. 2. Wear a Class IIA duty vest. 3. From Pat's page press both "Free armor" buttons.
+- Expected: the numerals of a legacy ability from two classes are added up to one stage, p31: Armor Use IV, so +4 Defense, 1 off the armor check penalty and one free piece of Caliber IV at most, p51, p71
+- Got: the stage is worked out right (IV) and then given once per class: Defense 21 to 29 (+8), an EOD suit's penalty of 6 is 4 in place of 5, and two free pieces, each with a use of its own. A Counter-Terrorist 10 over a Snoop gets the right +2, 1 and one piece. The same for the uses of Orders (Pointman 10/Tactician 10: two rows of 4 uses, so 8) and Backup (Faceman 10/Guide 10: 4 and 4). On the Abilities tab both rows still say II.
+- Evidence: .smoke/live/c/p11-classesJ/05-armor2.js, 43-legacy.js, 44-legacy-pat.js
+- Suspect: module/rules/feat-rules.js `heldAbilities` pushes a source with the legacy stage for each class that holds the ability
+
+### F-311 · S3 · rules · Shoot First — After a surprise round, the first standard round gives no doubled dice
+- Core and client: v14, player
+- Steps: 1. Cnt wins a surprise round; boost a Notice check and a Reflex save. 2. Next round (the first standard one): the same.
+- Expected: 2 dice for each die spent in the surprise round and in the first standard round, p71
+- Got: 2 dice in the surprise round, 1 in the round after it. With no surprise round, round 1 is right. Played twice.
+- Evidence: .smoke/live/c/p11-classesJ/20-sf-gc.js, 21-sf-pat.js, 41-sf-rep.js
+- Suspect: module/actions/feat-rules.js `firstRound` is `round <= 1`, and the surprise round is round 1
+
+### F-312 · S3 · rules · Armor Use — The free piece of armor can be taken in the field
+- Core and client: v14, player
+- Steps: 1. New mission; the GC ends the Intel Phase. 2. As Pat press "Free armor" and pick a tactical vest.
+- Expected: it comes as part of the mission gear during the Intel Phase, p71 (the Soldier's the same, p51)
+- Got: the vest is there at once, in the field. SWAT's and Field Test's buttons are refused at that moment ("used only in the Intel Phase").
+- Evidence: .smoke/live/c/p11-classesJ/09-endphase.js, 10-field-pat.js, r3-pat.js
+- Suspect: the rule `gear` of counter-terrorist.json and soldier.json has no `intelPhase`
+
+### F-313 · S4 · rules · Safe Attack — The miss that hits an adjacent character can't be had at any price
+- Core and client: v14, GC
+- Steps: 1. Cnt attacks with a firearm, error range 1–4, and rolls a 1. 2. The GC adds dice to the error one at a time, to 6.
+- Expected: hitting someone beside the target costs 2 dice more, so 4, p71, p332
+- Got: 1 die: dud; 2: jam; 3: broken; 4 and 5: only the chamber explosion; 6: the explosion or a hit within 30 ft. The hit on an adjacent character is never offered, since the card offers only the rows of the highest printed price the dice reach.
+- Evidence: .smoke/live/c/p11-classesJ/24-err-pat.js, 25-err-gc.js, 26-err-more.js, r4-know.js; at Level 3, without the ability, r6-ctl.js
+- Suspect: module/rules/combat.js `criticalMissOptions` filters by `row.dice`, not by the raised price
+
+### F-314 · S4 · ux · Crowd Control — The GC's reminder leaves out the instructed NPCs who aren't in the fight
+- Core and client: v14, GC
+- Steps: 1. Fight: Cnt, Civ1. Civ2, a bystander, is on the scene but not in the tracker. 2. Cnt instructs both. 3. Next round.
+- Expected: the note as the round starts names everyone who follows the instructions, p71
+- Got: "Civ1 follow Cnt's instructions this round", with no Civ2, though the card named both and the flag is on both. A crowd with nobody in the tracker gets no note. The words are plural for one name.
+- Evidence: .smoke/live/c/p11-classesJ/11-crowd-gc.js, 12-crowd-pat.js, 13-crowd-post.js, r2-pat.js, r4-know.js
+- Suspect: module/actions/class-extras.js `crowdRoundStarts` walks only the combatants
+
+### F-315 · S4 · ux · First Strike — The round after, without any action, is only a note
+- Core and client: v14, player, default settings
+- Steps: 1. Cnt uses First Strike. 2. The next round, on his turn, fire at Bodyguard from the sheet.
+- Expected: he may not act in any way in that round, p72; at least a warning, as for a character whose condition allows no actions
+- Got: the attack rolls, with no word. The round's two half actions are marked as spent, which shows nowhere while the half-action budget is off (the default); only a chat note says he can't act.
+- Evidence: .smoke/live/c/p11-classesJ/36-strike-pat.js, 38-strike-r2.js, r2-pat.js, r3-pat.js
+
+### F-316 · S4 · rules · Plan of Action — A Knowledge check's error still costs 1 die
+- Core and client: v14, player and GC
+- Steps: 1. As Pat, Fa presses "Pricier team errors". 2. Fa rolls a Knowledge check, a 1. 3. The GC presses "Activate error" and spends 1 die.
+- Expected: 1 more die to activate any error suffered by him or a teammate for the scene, p72; a Knowledge check errs on a 1, p101
+- Got: 1 die does it. Skill checks (a teammate's too), contests and attacks rightly cost 2.
+- Evidence: .smoke/live/c/p11-classesJ/55-plan-save.js, 57-plan-know.js, 59-know-act.js; the right ones 54-plan-pat.js, 64-cost.js
+- Suspect: the rule's `errorCost` isn't read by the Knowledge check in module/actions/check.js
+
+### F-317 · S3 · rules · Sum Up — Intel Phase abilities used already this mission stay used
+- Core and client: v14, player
+- Steps: 1. In the mission's Intel Phase Cnu takes both SWAT feats and Inv uses Field Test. 2. The GC ends the phase. 3. Fa presses "Extra Intel Phase".
+- Expected: abilities of the Intel Phase may be used in it, even if they were in the first one, p73
+- Got: the card says "Intel Phase abilities work again", yet SWAT stays at 0/2 and Field Test at 0/1, both buttons off.
+- Evidence: .smoke/live/c/p11-classesJ/80-sum2.js, 95-sum3.js
+- Suspect: module/actions/sum-up.js starts a new session and gives nothing back of the uses kept per mission
+
+### F-318 · S4 · rules · Sum Up — That it needs a city is said nowhere
+- Core and client: v14, player
+- Steps: 1. Read the ability on the Abilities tab. 2. Press "Extra Intel Phase".
+- Expected: it's marked as a city ability, p73: only in a city of 10,000 people or more, p30
+- Got: neither the description, the button nor the card names the city, and nothing asks. Behind the Scenes and its like say so.
+- Evidence: packs/src/classes/field-analyst.json; .smoke/live/c/p11-classesJ/72-sum-pat.js
+
+### F-319 · S2 · rules · Assembly — A tank, a jet fighter or a hotel can be built out of 5 Common Items
+- Core and client: v14, player
+- Steps: 1. Inv (Inventor 10) has 9 Reserve Common Items. 2. As Pat press "Build from Reserve", choose Heavy Ground Vehicles, then Tank, light. 3. The same with Performance Aircraft, Security and Resources.
+- Expected: any pick of Medium or smaller Size on the table, p77. A light tank is Large, p240
+- Got: "Inv assembles Tank, light … in 25 minutes. Reserve Common Items spent: 5", and the tank is the agent's for the mission; a Fighter, air superiority too. Every vehicle is offered, whatever its Size. So are things with no Size at all: a 5-star hotel, a cloned body, feat training, a manhunt. At Level 3 a double-decker bus (Huge) comes out of 2 items.
+- Evidence: .smoke/live/c/p11-classesJ/87-asm-set.js with 85-asm.js (out/212354999-85-asm.json), 98-asm2.js, 100-l3.js, 86-cat.js (no Size read for any of the vehicles)
+- Suspect: module/apps/pack-entries.js `assemblyCatalog` reads the Size with `parseSizeName`, which knows full names only and not a vehicle's "L (2×4)" (`itemSize` in module/rules/gear-codes.js does), and `assemblyRefusal` passes an unknown Size
+
+### F-320 · S3 · rules · Assembly — The armor table is split in five, and compendium folders count as gear tables
+- Core and client: v14, player
+- Steps: 1. As Pat press "Build from Reserve" and read the list of tables.
+- Expected: the gear tables of Table 4.7, p225; armor and protective gear is one of them
+- Got: armor is five tables, named only "Caliber I" to "Caliber V", so an Inventor who chooses it can build armor of one Caliber for each of the 4 tables he may ever choose. "Included Items" (the helmets and masks that come with other picks) and the four supplements ("Dragon's Fury", "Red Heat", "This Is My Gun", "This Is My Rifle", each a mix of weapon types) count as tables of their own too.
+- Evidence: .smoke/live/c/p11-classesJ/85-asm.js (tables), 86-cat.js, 98-asm2.js (Caliber III)
+- Suspect: `assemblyCatalog` names a table by the entry's top compendium folder; its comment takes the armor compendium to have none
+
+### F-321 · S2 · compat · Organizations, v13 — No organization can be made, opened or imported on Foundry 13
+- Core and client: v13 (13.351) only, GC
+- Steps: 1. Actors sidebar, Create Actor, Organization, name it, Create. Or: 2. Open the Organizations compendium and click any of its 4 entries.
+- Expected: the organization's sheet opens, as on v14 (p391–397)
+- Got: nothing is made and nothing opens. Creating one shows the raw error "Cannot assign to read only property 'parent' of object '#<OrganizationModel>'" as a notification; clicking a
+  compendium entry gives no word at all, only the same TypeError in the console. So the whole actor type (membership, Sites, tools, intel on organizations) is out of reach on v13; agents, NPCs,
+  fights and chases go on without it, hence S2 and not S1.
+- Evidence: .smoke/live/c/p12-v13/08-org-ui.js, 04-org.js; .smoke/live/s/p12-v13/shots/v01-org-create.png
+- Suspect: module/data-models/organization.js:101 gives the schema a field called `parent`, the name of DataModel's own read-only property. v14's `_initialize` skips a name the class or instance already
+  holds; v13's (`common/abstract/data.mjs`) assigns `this[name] = value` and throws. Reading already goes round it (`parentId`, l.113), so only the field's name is in the way.
+
+### F-322 · S1 · compat · Conditions, v13 — On Foundry 13 nothing in the system can give a condition: no dying, stunned, prone, flat-footed or anything else
+- Core and client: v13 (13.351) only, GC and player
+- Steps: any of these in a fight. 1. A player presses "Drop Prone" or "Crouch" on the turn panel. 2. "Add a condition" on the agent's sheet, pick Prone. 3. A hit takes an agent from 7 wounds to −3
+  and is applied. 4. A flash/bang's blast is placed and "Apply to everyone" pressed.
+- Expected: the condition lands, as on v14: prone, crouched; dying and unconscious below 0 wounds; blinded, stunned, deafened for the rounds the card names
+- Got: 1 and 2: nothing, no word. 3: vitality 0, wounds −3, the card "Bodyguard drops Lantern", but no status at all and not defeated: the agent goes on acting, defending and taking turns. A standard NPC that fails its Damage save ("1 failed, 0 shrugged off") isn't taken
+  down either (34-pat-attack.js); with the ids patched in, the same Thug went unconscious. 4: the card says
+  "Blinded for 3 rounds" and "Stunned for 6 rounds, and deafened for twice that", and the Thug has none of them. No error in any console. Only Foundry's own token HUD still gives conditions. Each was played
+  twice or on two characters.
+- Evidence: .smoke/live/c/p12-v13/47-pat-prone.js, 48-pat-add.js, 49-gc-kill.js, 50-gc-dying.js, 44-gc-saves.js, 45-fx.js, 46-why.js (addStatuses called by itself: no create hook, no status);
+  .smoke/live/s/p12-v13/shots/v03-vera-down.png
+- Suspect: module/actions/conditions.js:153 `if (!CONFIG.statusEffects[id]) return null;`. v14's `CONFIG.statusEffects` is a Proxy that also answers to ids (the comment at l.22 says so); v13's is a plain
+  array, so the line refuses every id. The same read is at module/apps/FluidInitiativeApp.js:382, 387 (the turn panel lists no conditions) and module/actions/condition-tips.js:243. Core v13 looks entries up
+  with `find((e) => e.id === id)`. Not in M211's list of differences. With the ids put on the array by hand on every page the conditions land; the rest of this phase was played that way, and says so.
+
+### F-323 · S3 · compat · Conditions in rounds, v13 — Outside a fight, and once the fight is over, they never end, however far the clock moves
+- Core and client: v13 only, GC (the other side of F-292: on v14 the same conditions end at the first step of the clock). Seen with F-322 worked round on the page
+- Steps: 1. No fight. Bare is stunned for 5 rounds and shaken for 10 (and blinded for 2 minutes). 2. Move the clock 6, 24, 36, 66, 126 seconds. Or: 1. In a fight a flash/bang stuns Thug 1 for 6 rounds in
+  round 2. 2. End the encounter in round 7. 3. Move the clock an hour.
+- Expected: 5 rounds are 30 seconds and 10 a minute (a round is 6 seconds, p81); the stun from the fight ends 6 seconds after it
+- Got: after 126 seconds still stunned and shaken; the 2-minute blindness ended rightly at 126. An hour after the fight Thug 1 is still stunned and deafened. In the fight the same lengths end at the right
+  count (p348).
+- Evidence: .smoke/live/c/p12-v13/71-gc-clock.js, 70-gc-end.js, 72-gc-clock2.js; the fight's side that works, 55-expiry.js
+- Suspect: F-292's: `CONFIG.time.roundTime` is core's 0 on both cores. foundry-compat.js `effectDue` hands it to `dueByTime` (module/rules/core-compat.js:145), where a round of 0 seconds gives no length, so
+  nothing is ever due. module/actions/effect-expiry.js's own comment says the clock half covers these effects (it's F-001's fix), so on v14 too it adds nothing while the round is 0 seconds.
+
+### F-324 · S3 · compat · Second GC, v13 — Starting or playing a conflict and ending a round are refused to a second GC, in words that say something else
+- Core and client: v13 only, a second GC (role 4) while the first GC is logged in. The refusal itself is M211's known limit (a claimed GC id is never believed); this is what they see
+- Steps: 1. Log in as the second GC. 2. Game Control, Conflicts, create a chase and press Start. Or pick a Strategy in a running one. 3. In a fight, press Next Turn on the round's last combatant, or Next Round.
+- Expected: it works, as on v14, where the asker's role is known; or at least words that say why not and who can do it
+- Got: 2: after the whole dialog is filled in, "The GC's client didn't answer. Nothing was changed; try again, or ask the GC.", said to a GC, though the first GC's client did answer, and trying again never
+  helps; the console holds "Cannot read properties of null (reading 'isGM')". 3: "Only the GC, or the player whose turn it is, can end the round.", said to a GC; the round stays where it is. Conflicts twice
+  (start and pick), the round three times and again later.
+- Evidence: .smoke/live/c/p12-v13/91-gc2-conflict.js, 93-gc2-play.js, 97-gc2-hit3.js; what does work for them, 94-gc2-hit.js, 99b-gc2-after.js
+- Suspect: foundry-compat.js `queryAsker` gives null for a claimed GC, and module/actions/conflict/run.js `runAction`/`runQueuedAction` read `user.isGM` with no check for null; documents/combat.js
+  `onRoundQuery` answers false. The sender could say "only the first GC logged in can do this on Foundry 13" before asking.
+
+### F-325 · S2 · rules · Serviceman — Its Suppressive Fire bonus never reaches a roll
+- Core and client: v14, player and GC
+- Steps: 1. Spec (Soldier 20, Serviceman, M16) lays Suppressive Fire into an empty square. 2. The GC moves Guard through it. 3. Pat answers Yes to the final attack and rolls. 4. The same final attack picked in the attack dialog, at Levels 20, 5 and 1.
+- Expected: +5 (+2, +1) on the attack, p27. The action's only attack checks are those final attacks, p363
+- Got: 10 +14: base attack, attribute, out of melee, final attack −4, and no Serviceman line; the same total as without the Specialty but for the proficiency. The matching bonuses of Soldier of Fortune (Autofire +5, +2, +1) and Warrior (Pummel +5, +2, +1) do count.
+- Evidence: .smoke/live/c/p11-specialties/51-supp-pat.js, 52-move-gc.js, 53-supp-ans.js (the whole chain), 50-attack.js (supp20, supp5, supp1)
+- Suspect: packs/src/specialties/serviceman.json's `when: {action: "suppressiveFire"}`: laying the fire rolls nothing, and the attack it opens has the action "finalAttack" (`finalFrom` "suppressiveFire"), which no `when` key reads. By the data, the Military Commander NPC has the same rule; not played
+
+### F-326 · S2 · bug · Playboy — The free civilians are always refused
+- Core and client: v14, player
+- Steps: 1. Pat opens a finished Playboy. 2. Field tab, Free civilians, Use.
+- Expected: one gaggle of civilians a mission, with no die and no Request check, p26
+- Got: "The compendium has no Civilians, gaggle to hand out." Nothing arrives; the use isn't spent, and each press says the same. The other free picks (Celebrity, Clergyman, Rescuer, Tribesman) arrive.
+- Evidence: .smoke/live/c/p11-specialties/30-picks.js (Playboy), 120-repro-pat.js (play)
+- Suspect: the entry exists but is marked `reputationOnly`, and module/rules/requested-gear.js `freePickFits` turns every such entry away, also one the rule names
+
+### F-327 · S2 · bug · Test Subject — Natural attack and Alternate identity have no button, so the natural attack can't be had
+- Core and client: v14, player and GC
+- Steps: 1. Builder: Test Subject with Fleet and Natural attack (claw); Finish. 2. Look at the Field tab, the Specialty's row on the Abilities tab, both agent sheets and the Specialty's own sheet.
+- Expected: a button for each, as other Specialties' actions have, p27
+- Got: none anywhere; no warning either. The natural attack's weapon is made by its action alone, so the quality gives nothing. Alternate identity can only be switched with the condition tick "In alternate identity". Run by code the two actions do work (a Caliber II claw, 1d6; the identity, with +10 to the DC to see through it).
+- Evidence: .smoke/live/c/p11-specialties/120-repro-pat.js (ts), 87-ts-act.js, 89-ts-nobtn.js, 97-identity-gc.js · .smoke/live/s/p11-specialties/shots/89-field.png
+- Suspect: module/sheets/AgentSheet.js `#originRows` keeps the rules whose ref starts "origin:<id>/", but a picked option's ref is "origin:<id>:<option>/…". F-277 (a cross-class ability's missing button) looks like its sister
+
+### F-328 · S3 · bug · Builder, Origin step — The focus a Specialty names stays ticked when another Specialty is chosen
+- Core and client: v14, player
+- Steps: 1. New Agent, Origin step: Financier. 2. Change to Grifter, Tradesman, Outdoorsman, Hot Rodder, then Criminal. 3. Open the Skills step.
+- Expected: switching takes back all the old one gave, as it does with its proficiencies, numbers and feat
+- Got: Science (Economy), Science (Fabrication), Drive (Mounts and Animal-Drawn Vehicles) and Drive (Standard Ground Vehicles) stay ticked. With an archetype the step then says "More focuses and fortes are taken than earned" and doesn't name them. On a fresh build they fill the Level 1 and free focuses without a word, so the player can finish with a focus never picked. Unselecting the Specialty leaves them too.
+- Evidence: .smoke/live/c/p11-specialties/04-stale.js, 02-sweep.js (left) · .smoke/live/s/p11-specialties/shots/04-stale-skills.png
+- Suspect: module/apps/agent-builder/actions.js `onChooseOrigin` ticks the named focus but nothing unticks the last one's
+
+### F-329 · S3 · rules · Test Subject, Seductive — The +4 counts on checks that don't shift disposition, and not on Slander
+- Core and client: v14, player
+- Steps: 1. Test Subject with Seductive, an NPC targeted. 2. Roll Streetwise/Haggle, Intimidate/Coercion and Domination, Bluff/Deception, Impress/Influence and Persuasion, Manipulate/Slander.
+- Expected: +4 on checks made to shift disposition (Influence, Domination, Slander, Endorsement) and in a seduction, p452
+- Got: +4 on all of them but Slander: the bonus goes by the Disposition tag, which marks checks that a disposition influences, p103
+- Evidence: .smoke/live/c/p11-specialties/91-ts-more.js (Persuasion, Deception), 92-seductive.js (Haggle, Coercion, Slander)
+- Suspect: packs/src/specialties/test-subject.json's `when: {tags: "DSP"}`; module/rules/npc-qualities.js gives the NPC quality the same tag
+
+### F-330 · S4 · rules · Contract Professional, Jack-of-all-Trades — The same skill can be chosen again at a later level
+- Core and client: v14, player
+- Steps: 1. A Contract Professional with Notice as the first skill opens the Level 4 window. 2. Choose Notice again.
+- Expected: a different skill each time, p24, p26: Notice isn't offered, or a warning
+- Got: Notice is in the list, is taken, and the step is done; its maximum stays 8 and the benefit is lost. Nothing warns on the finished agent. The later class skills of Reliable (p22) take the same skill twice as well.
+- Evidence: .smoke/live/c/p11-specialties/100-level4.js (same), 99-maxrank.js (twice), 125-jack.js (twice); c/p11-talents/06-gifted.js (b)
+
+### F-331 · S4 · rules · Pilot, Sailor and others — The Specialty's forte can go in any focus
+- Core and client: v14, player
+- Steps: 1. Builder: Pilot, the Personal Aircraft focus ticked. 2. Put the Specialty's forte on Standard Ground Vehicles. 3. Finish. The same for Sailor, with Personal Watercraft and the forte on Personal Ground Vehicles.
+- Expected: the forte is for the focus the Specialty gives, p26
+- Got: the Skills step is done and the finished agent has no warning. The limit on the focus itself is held ("The origin grants a focus you don't hold yet"). The forte's is only a line of text on the step. Hot Rodder (forte on Personal Ground Vehicles) and Thrill-Seeker (on Standard Ground Vehicles) leave the step done too. Authority has the same limit; not played wrong.
+- Evidence: .smoke/live/c/p11-specialties/08-builds2.js (Pilot), 08-builds9.js (Sailor), 08-builds10.js, 120-repro-pat.js (pilot, sail)
+
+### F-332 · S4 · rules · Student — His own skills' synergy isn't raised, and the card promises more than counts
+- Core and client: v14, GC
+- Steps: 1. Stu (Level 20, Student, Falsify 10) leads, then helps with, a cooperative Analysis/Authenticate check, and tutors an Appraise check. 2. He watches a directed Appraise check and makes the next one.
+- Expected: each synergy bonus gained during a cooperative or directed check is 4 higher, p27, within the +5 that synergy stops at, p98
+- Got: (1) "Synergy from Falsify +2" as for anyone, leading, helping and tutoring. What helpers give him is raised (1 helper: +5). (2) The cards say he "gains +6 synergy" and list +6; the sum counts +5.
+- Evidence: .smoke/live/c/p11-specialties/73-student-gc.js, 74-student2-gc.js, 76-helper-gc.js; 75-next-gc.js (the +6)
+
+### F-333 · S4 · ux · Clergyman — The religion is never asked for, and the reminder to choose it never goes
+- Core and client: v14, player
+- Steps: 1. Builder: Clergyman; Finish. 2. Open the Abilities tab and the Specialty's sheet.
+- Expected: the player names a religion before play, p23, and the agent shows it
+- Got: the step lists "Choose 1 organized religion (GC approval required)" with no field, and calls itself done. The finished agent's row says the same words twice for good, and the Specialty's sheet has no field for it.
+- Evidence: .smoke/live/c/p11-specialties/02-sweep.js (Clergyman), 82-rows.js, 120-repro-pat.js (clerg)
