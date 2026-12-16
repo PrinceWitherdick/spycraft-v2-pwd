@@ -2363,6 +2363,7 @@ before it was written).
 - Evidence: .smoke/live/c/p10-gear/04-ew-play.js, 06-tm-item.js, 18-cp-away.js · .smoke/live/s/p10-gear/out/*-04-ew-play.json, *-18-cp-away.json
 - Suspect: module/sheets/item-facts.js ownedFacts doesn't read item.system.owned (signal, device, saveBonus) or unpolished.
 - Also seen (tradecraft): a cover identity raised by Superior Documentation contradicts itself (5 Challenges at DC 35 in one line, 4 at DC 30 in "What it does"); a bug whose range Bug Basics doubles shows the printed 1,000 ft.
+- Fixed on claude/nifty-hopper-asl2ut (d177f64): an owned item's read sheet lists its owner's Signal Rating and range, security device Power Rating, Mother Hen save and lapsed Clean and Polished (ownerNumberFacts); smoke: m92-own-gear, layout, not yet run.
 
 ### F-147 · S4 · text · Attack card, Set Defense — The "Set Defense" button opens a dialog titled "Set DC"
 - Core and client: v14, GC
@@ -2412,6 +2413,7 @@ before it was written).
 - Got: the saves roll 1d20 + 10 and 1d20 + 8. It changes results: shielded, the liner rolled 10 against DC 12 and broke (14 would have saved). The item's derived `owned.saveBonus` does say 4. The rest of the feat works: Pat is asked, Reflex DC = the damage, half goes to Carrier (DR 1 taken off for the Glock, none for the worn liner), "No" leaves the item all of it.
 - Evidence: .smoke/live/c/p10-gear2/31-mh-attack.js, 34-mh-apply.js, 37-mh-liner.js, 38-mh-apply2.js, 39-mh-no.js · .smoke/live/s/p10-gear2/out/*-36-mh-after.json (`rolls`)
 - Suspect: module/actions/repair.js `saveBonusOf` returns the printed save only; item-damage.js, item-defense.js, vehicle-damage.js, body-outcomes.js and repair.js `itemSave` all use it. Only module/actions/gadgets.js adds `owned.saveBonus`.
+- Fixed on claude/nifty-hopper-asl2ut (b19d2c0): saveBonusOf adds the owner's owned.saveBonus, so Mother Hen's +4 reaches every Damage save, acid on armor and carried explosives too; smoke: m92-own-gear, not yet run.
 
 ### F-151 · S2 · rules · Signature and Trademark Gear — their damage bonuses add up to +3, where the book's total is +2
 - Core and client: v14, GC and player
@@ -2421,6 +2423,7 @@ before it was written).
 - Evidence: .smoke/live/c/p10-gear2/18-trademark.js, 19-stack-crit.js · .smoke/live/s/p10-gear2/out/*-18-trademark.json, *-19-stack-crit.json
 - Suspect: typed damage modifiers are summed without keeping only the best of a type; any two morale damage bonuses would add up.
 - Also seen (classesE): the Raptor's Secret Weapon grants both feats, so its damage is +3 too.
+- Fixed on claude/nifty-hopper-asl2ut (b19d2c0): feat damage bonuses stack by type (stackModifiers), so Signature and Trademark Gear's morale bonuses make +2; smoke: m92-own-gear, not yet run.
 
 ### F-152 · S2 · rules · Signature Gear, critical miss — an attack's critical miss destroys the Signature Gear weapon
 - Core and client: v14, GC
@@ -2429,6 +2432,7 @@ before it was written).
 - Got: "The SiG-Sauer P239, .40 S&W is destroyed." and the item's condition is Destroyed. Twice. A Repair check's critical failure (3 dice) is handled: "Signature Gear: a critical failure can't destroy …" and the item stays Broken.
 - Evidence: .smoke/live/c/p10-gear2/20-crit-destroy.js, 21-chamber.js, 22-repair.js (the one that works), 45-destroy-again.js · .smoke/live/s/p10-gear2/out/*-21-chamber.json, *-45-destroy-again.json
 - Suspect: module/actions/critical-miss.js applyMiss, case "destroyed", doesn't ask `unbreakableItem` (only repair.js does). The melee row (destroyed, and the blow lands on the wielder) goes through the same case.
+- Fixed on claude/nifty-hopper-asl2ut (b19d2c0): a chamber explosion leaves a Signature Gear item broken, not destroyed; the 2d6 and Fortitude save still come; smoke: m113-costs, not yet run.
 
 ### F-153 · S3 · rules · Favored, Signature, Trademark Gear — the pick is a name, so a second item of the same name gets the bonuses and spends the favored die
 - Core and client: v14, GC and player
@@ -2437,6 +2441,7 @@ before it was written).
 - Got: the mission copy's damage is 1d12 + 3 and its threat may be paid with "1 d10 (Favored Gear: SiG-Sauer P239…)"; the die was spent. The other way round, two Favored Gear copies can't name two pistols of one kind: "names … more than once. Each copy needs an item of its own".
 - Evidence: .smoke/live/c/p10-gear2/23-twin.js, 02-favored-choose.js · .smoke/live/s/p10-gear2/out/*-23-twin.json
 - Suspect: module/rules/own-gear.js matches by `name` (pickedPossession, cardDice), feat-conditions.js and gear-feats.js `unbreakableItem` by a name that holds the pick.
+- Fixed on claude/nifty-hopper-asl2ut (b19d2c0): the gear feats' bonuses, favored dice and critical-failure shield cover only a Possession (possession condition, madeWithSource), so mission gear of the same name gets none; two Possessions of one name still share the name; smoke: m92-own-gear, not yet run.
 
 ### F-154 · S4 · ux · Agent file, set-aside gear — a favored item set aside for the mission looks ready on the Field and Gear tabs
 - Core and client: v14, player (Pat)
@@ -2444,6 +2449,7 @@ before it was written).
 - Expected: the rows say it's out of reach for the mission (p199), or its attack button is off.
 - Got: the Field row reads "In hand", with its +27 attack, Drop and Reload buttons as before; the Gear row says "Carried". Only pressing the attack says "set aside for the rest of the mission", and only the item's own sheet shows it. A new mission brings it back, as it should.
 - Evidence: .smoke/live/c/p10-gear2/11-gc-aside.js, 12-pat-aside.js, 13-aside-look.js · .smoke/live/s/p10-gear2/shots/13-field.png, 13-owned.png
+- Fixed on claude/nifty-hopper-asl2ut (d177f64): a weapon set aside reads "Set aside" on the agent file's Field and Gear rows, with no In hand, draw, drop, carried button or attack; smoke: m92-own-gear, layout, not yet run.
 
 ### F-155 · S4 · ux · Abilities tab, feat rows — a feat's chosen option or item isn't on its row, so two copies read the same
 - Core and client: v14, GC and player
@@ -2475,6 +2481,7 @@ before it was written).
 - Also seen (classesC2): Global Search's 160 hours at Sleuth 10 don't move the clock either.
 - Also seen (classesF): Behind the Scenes' hour, Cover-Up's 4 hours and Connected's 1d6 move no clock either.
 - Also seen (classesJ): Sum Up's hour doesn't move the game clock either (c/p11-classesJ/72-sum-pat.js).
+- Fixed on claude/nifty-hopper-asl2ut (3dce7c0): Clean and Polished's, Tool Shed's and Sum Up's hour move the game clock and their cards say so; the other abilities in "Also seen" (Sources, Global Search, Soup Her Up, Behind the Scenes, Cover-Up, Connected) are left; smoke: m92-own-gear, m127-intel-phase, not yet run.
 
 ### F-157 · S4 · text · Gear Check, Tool Shed and Favored Gear dialogs — a box with no amount and a stray colon, a cut-off title, a doubled Caliber
 - Core and client: v14, player (Pat)
@@ -2774,6 +2781,7 @@ before it was written).
   .smoke/live/s/p10-lead/out/
 - Suspect: the three feats' `freeRequest` rules name only a category (`value: ["S"]`, `["R"]`); module/actions/gear.js:539 makes
   the card's pick with no `kinds` or `uuid`, though pick-items.js `choicesFor` can hold a pick to either.
+- Fixed on claude/nifty-hopper-asl2ut (ad974bd): the feats' freeRequest rules name their item (grant): Clout the invitations, Immunity the Power Rating 6 legal immunity, Favors a made extradition of Power Rating 6; at once, any Caliber, no check, dice or Reserve pick; smoke: m106-actions, not yet run.
 
 ### F-184 · S2 · rules · Mark of a Professional, Skill Mastery — They take the error range to 0: a natural 1 is no longer an error, where the book stops it at 1
 - Core and client: v14, GC and player
@@ -2926,6 +2934,7 @@ before it was written).
 - Got: "0 of 2 held back (Wisdom modifier), with 2 more Common Items from feats and abilities": held picks still stop at the Wisdom modifier.
 - Evidence: .smoke/live/c/p11-classesA/41-hat.js (gear), 40-mission.js
 - Suspect: module/rules/gear.js, `held` takes only Common Items off against `extraItems`
+- Fixed on claude/nifty-hopper-asl2ut (286fc63): Procure's rule is extraReserveHeld: 2 more Reserve picks and/or Common Items held past the Wisdom modifier, with a line on the Gear tab; smoke: m44-wiring, not yet run.
 
 ### F-202 · S3 · ux · Gear Picker, Gear Prep — The pick a Caliber higher can't be made there
 - Core and client: v14, player
@@ -3016,6 +3025,7 @@ before it was written).
 - Expected: Procure counts in a city, p40
 - Got: the request is refused ("Only a free Request that ignores the mission's Caliber reaches it") until a second box, "Procure: you're in a city", is ticked too. Ticked, it's granted in half the time.
 - Evidence: .smoke/live/c/p11-classesA/47-req.js, 50-req2.js
+- Fixed on claude/nifty-hopper-asl2ut (286fc63): the Request reads Procure's city from "Where the agent is" where the map doesn't say, with no Procure box, and a refusal for want of a city says so; smoke: m106-actions, not yet run.
 
 ### F-212 · S4 · text · Flawless Search — "a Analysis" in its description
 - Core and client: v14
@@ -3061,6 +3071,7 @@ before it was written).
 - Got: "Whl has nothing broken to repair, and no one targeted with anything broken." and no roll. Only items are looked at, so a vehicle that is an actor can only be made whole by the Repair button on its own sheet, which asks no check. The player's way round is "Other use", which gets neither Driven's second die nor the Repair boxes (Vehicle Familiarity, Elbow Grease).
 - Evidence: .smoke/live/s/p11-classesB/done/191782867-42-whl-rep.js (the car targeted; c/p11-classesB/42-whl-rep.js is a later version with nothing targeted) · .smoke/live/s/p11-classesB/out/191782867-42-whl-rep.json · module/sheets/VehicleSheet.js #onRepair
 - Suspect: module/actions/repair.js `itemsFor` reads the target's items, never the target
+- Fixed on claude/nifty-hopper-asl2ut (41677a3): a Mechanics/Repair check offers a broken or harmed vehicle targeted or the one the roller is aboard, at its Complexity; success clears failed saves, harm and critical hits; smoke: repair, not yet run.
 
 ### F-217 · S3 · rules · Drivers Only, firmpoints — Gunnery, Most Lethal and Vehicular Instinct pass over a weapon mounted on a firmpoint
 - Core and client: v14, player and GC
@@ -3077,6 +3088,7 @@ before it was written).
 - Got: the dialog says "18 of them on others" and Make the improvements is refused: "That's more improvements than your class level (20), with the 18 on your other familiar vehicles." With the token deleted the same entry goes through. So once made, the improvements can't be changed.
 - Evidence: .smoke/live/c/p11-classesB/54-pat-soup2.js, 55-soup3.js
 - Suspect: module/actions/vehicle-feats.js `improvementsElsewhere` compares actor objects (`other !== vehicle`); the token's actor is another object that carries the same flag
+- Fixed on claude/nifty-hopper-asl2ut (d8a174b): improvementsElsewhere counts a vehicle and its unlinked token as one vehicle; smoke: m76-drivers, not yet run.
 
 ### F-219 · S4 · text · Soup Her Up — The card charges 30 minutes for every improvement each time, not for those changed
 - Core and client: v14, player and GC
@@ -3085,6 +3097,7 @@ before it was written).
 - Got: "It takes 600 minutes."
 - Evidence: .smoke/live/c/p11-classesB/55-soup3.js
 - Suspect: `soupUp` posts `soupTotal(counts) * 30`
+- Fixed on claude/nifty-hopper-asl2ut (d8a174b): the card charges 30 minutes for each improvement made or changed (soupMinutes); smoke: m44-vehicles, not yet run.
 
 ### F-220 · S2 · rules · Eye of the Storm — The dodge bonus stays while flat-footed or held
 - Core and client: v14, GC
@@ -3129,6 +3142,7 @@ before it was written).
 - Got: no button: the weapon stays an item of the Bodyguard. Only the agent's own dropped weapons can be picked up (free for the Glock, a half action for the knife, rightly), and their hint says the weapon "must lie in the character's square".
 - Evidence: .smoke/live/c/p11-classesC/48-pickup.js, 49-pickup2.js
 - Suspect: module/actions/readiness.js `drawWeapon` reads only the actor's own items
+- Fixed on claude/nifty-hopper-asl2ut (d92fee4): Gun-Fu has a "Pick up a firearm" action for a firearm someone else dropped within 5 ft.: the GC's client moves it to the Triggerman, readied, free; smoke: m67-weapons-in-hand, not yet run.
 
 ### F-225 · S4 · ux · Executive Decision — At Caliber V its upgrades are shown nowhere
 - Core and client: v14, player
@@ -3138,6 +3152,7 @@ before it was written).
 - Evidence: .smoke/live/c/p11-classesC/21-calv.js, 10-exec-gear.js
 - Suspect: module/rules/gear.js `raisedPickUpgrades` drops a category outside S, V and W
 - Also seen (classesE): Cutting Edge says nothing of gadget upgrades at Caliber V either (read in the code).
+- Fixed on claude/nifty-hopper-asl2ut (286fc63): at Caliber V the Gear tab says what each raised pick gives instead, nothing for Executive Decision's Resources (raisedPickNotes); smoke: layout, not yet run.
 
 ### F-226 · S4 · text · Gun-Fu — The Disarm and pick-up words contradict themselves
 - Core and client: v14
@@ -3552,6 +3567,7 @@ before it was written).
 - Expected: 1 bug (p210). Only bugs that are requested come in the standard number, doubled
 - Got: the pack's entry, four bugs
 - Evidence: .smoke/live/c/p10-tradecraft/20-signal.js, 02-gates2.js
+- Fixed on claude/nifty-hopper-asl2ut (286fc63): Bug Basics' Possession slot holds 1 bug (fitPossessions), and the builder takes a bug for that slot singly; smoke: m44-wiring, not yet run.
 
 ### F-277 · S2 · bug · Cross-Class Ability — A picked ability with a button has none: the player can't use it
 - Core and client: v14, player
@@ -3568,6 +3584,7 @@ before it was written).
 - Expected: software you create counts as 3 Power Ratings lower for the check's DC, so 8 as 5: DC 30, +2 error range, p38, p228
 - Got: the read-out and the task's card both say DC 45, +3 error range, as for anyone. Requests (Caliber III software at DC 10) and encrypted signals (power 8 at DC 25) do count it.
 - Evidence: .smoke/live/c/p11-classesG/12-hak-prog2.js, 13-hak-req.js (build), 14-hak-req2.js
+- Fixed on claude/nifty-hopper-asl2ut (bfba0e0): a Programming build counts software's Power Rating lower by Master Key's stage for its DC (softwareDc), time and error range as printed; smoke: building, not yet run.
 
 ### F-279 · S2 · bug · Synchronized — Whoever was backed in an earlier round stays backed in every later one
 - Core and client: v14, player
@@ -3583,6 +3600,7 @@ before it was written).
 - Expected: the Decipher DC of any code you create or request is 5 higher, p38
 - Got: the item keeps its printed Complexity and nothing says +5. A code made with Mathematics does get it (lowest result 27, DC 32).
 - Evidence: .smoke/live/c/p11-classesG/15-hak-code.js
+- Fixed on claude/nifty-hopper-asl2ut (d177f64): an owned code's read sheet gives its Decipher DC with Complex Substitution's +5; a requested code item still isn't one of the world's codes a Decipher check offers; smoke: item-read (unit-tested), m93-workbench, not yet run.
 
 ### F-281 · S4 · rules · Synchronized — It can be declared late in the round, after the others have acted
 - Core and client: v14, player
@@ -3647,6 +3665,7 @@ before it was written).
   the pick gives 6 Weapon upgrades, rightly. The Gear Picker can't make the pick at all (F-202).
 - Evidence: .smoke/live/c/p11-classesH/37-big.js, 38-big2.js · out/206795838-37-big.json
 - Suspect: the rule's `caliberUpPicks` entry names only a category, and module/rules/gear.js `raisedPicksOver` compares nothing else.
+- Fixed on claude/nifty-hopper-asl2ut (286fc63): Big Stick's caliberUpPicks names the chosen proficiencies, and raisedPicksOver holds a raised pick to a weapon of one of them; smoke: m44-wiring, not yet run.
 
 ### F-289 · S3 · rules · Weapon Specialist — A proficiency the agent doesn't have is offered and works
 - Core and client: v14, player (Pat)
@@ -3656,6 +3675,7 @@ before it was written).
 - Got: all 16 proficiencies are in the list, "Rifle" is taken with no warning, and the untrained M16 (−6) gets +1d4 damage and error 1–4 in place of 1–6.
 - Evidence: .smoke/live/c/p11-classesH/02-look.js, 03-picks.js, 05-atk-pat.js · out/206090596-05-atk-pat.json
 - Kin: F-205 (Ph.D. offers every skill), F-249 (Versatility).
+- Fixed on claude/nifty-hopper-asl2ut (286fc63): Weapon Specialist's proficiency picks offer only those the agent holds (any off an agent), a picked one not held counts for nothing, and the agent is warned; smoke: m44-wiring, not yet run.
 
 ### F-290 · S3 · rules · Drained — Class ability choices of the drained levels stay
 - Core and client: v14, GC
@@ -3848,6 +3868,7 @@ before it was written).
 - Got: the vest is there at once, in the field. SWAT's and Field Test's buttons are refused at that moment ("used only in the Intel Phase").
 - Evidence: .smoke/live/c/p11-classesJ/09-endphase.js, 10-field-pat.js, r3-pat.js
 - Suspect: the rule `gear` of counter-terrorist.json and soldier.json has no `intelPhase`
+- Fixed on claude/nifty-hopper-asl2ut (3dce7c0): Armor Use's Free armor (Soldier, Counter-Terrorist) is an Intel Phase action; the premades' Soldier copies follow; smoke: m93-workbench, not yet run.
 
 ### F-313 · S4 · rules · Safe Attack — The miss that hits an adjacent character can't be had at any price
 - Core and client: v14, GC
@@ -3887,6 +3908,7 @@ before it was written).
 - Got: the card says "Intel Phase abilities work again", yet SWAT stays at 0/2 and Field Test at 0/1, both buttons off.
 - Evidence: .smoke/live/c/p11-classesJ/80-sum2.js, 95-sum3.js
 - Suspect: module/actions/sum-up.js starts a new session and gives nothing back of the uses kept per mission
+- Fixed on claude/nifty-hopper-asl2ut (3dce7c0): Sum Up gives back the uses of the Intel Phase's abilities spent this mission (freshIntelPhaseUses); smoke: m127-intel-phase, not yet run.
 
 ### F-318 · S4 · rules · Sum Up — That it needs a city is said nowhere
 - Core and client: v14, player
@@ -3894,6 +3916,7 @@ before it was written).
 - Expected: it's marked as a city ability, p73: only in a city of 10,000 people or more, p30
 - Got: neither the description, the button nor the card names the city, and nothing asks. Behind the Scenes and its like say so.
 - Evidence: packs/src/classes/field-analyst.json; .smoke/live/c/p11-classesJ/72-sum-pat.js
+- Fixed on claude/nifty-hopper-asl2ut (3dce7c0): Sum Up's description and rule mark it a city ability (when terrain urban), refused where the map shows none; smoke: m127-intel-phase, not yet run.
 
 ### F-319 · S2 · rules · Assembly — A tank, a jet fighter or a hotel can be built out of 5 Common Items
 - Core and client: v14, player
@@ -3902,6 +3925,7 @@ before it was written).
 - Got: "Inv assembles Tank, light … in 25 minutes. Reserve Common Items spent: 5", and the tank is the agent's for the mission; a Fighter, air superiority too. Every vehicle is offered, whatever its Size. So are things with no Size at all: a 5-star hotel, a cloned body, feat training, a manhunt. At Level 3 a double-decker bus (Huge) comes out of 2 items.
 - Evidence: .smoke/live/c/p11-classesJ/87-asm-set.js with 85-asm.js (out/212354999-85-asm.json), 98-asm2.js, 100-l3.js, 86-cat.js (no Size read for any of the vehicles)
 - Suspect: module/apps/pack-entries.js `assemblyCatalog` reads the Size with `parseSizeName`, which knows full names only and not a vehicle's "L (2×4)" (`itemSize` in module/rules/gear-codes.js does), and `assemblyRefusal` passes an unknown Size
+- Fixed on claude/nifty-hopper-asl2ut (8bf8e94): Assembly reads a vehicle's Size from its "L (2×4)" and refuses a pick with no Size that is a service or a place (Resources, lodging, detention, cover identity, legal help); smoke: m93-workbench, not yet run.
 
 ### F-320 · S3 · rules · Assembly — The armor table is split in five, and compendium folders count as gear tables
 - Core and client: v14, player
@@ -3910,6 +3934,7 @@ before it was written).
 - Got: armor is five tables, named only "Caliber I" to "Caliber V", so an Inventor who chooses it can build armor of one Caliber for each of the 4 tables he may ever choose. "Included Items" (the helmets and masks that come with other picks) and the four supplements ("Dragon's Fury", "Red Heat", "This Is My Gun", "This Is My Rifle", each a mix of weapon types) count as tables of their own too.
 - Evidence: .smoke/live/c/p11-classesJ/85-asm.js (tables), 86-cat.js, 98-asm2.js (Caliber III)
 - Suspect: `assemblyCatalog` names a table by the entry's top compendium folder; its comment takes the armor compendium to have none
+- Fixed on claude/nifty-hopper-asl2ut (8bf8e94): Assembly's tables are named by the first folder that isn't a Caliber's, Grade's, the Reputation list's or a supplement's (assemblyTable): armor is one table, a supplement's weapons join their category's, included items are on none; smoke: m93-workbench, not yet run.
 
 ### F-321 · S2 · compat · Organizations, v13 — No organization can be made, opened or imported on Foundry 13
 - Core and client: v13 (13.351) only, GC
