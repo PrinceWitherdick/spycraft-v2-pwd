@@ -20,8 +20,8 @@ import { cardOutcome } from "../../module/rules/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, dialogLog, expect, giveItems, importFromPack, it, makeActor, messagesSince, stage, waitFor } from "./harness.js";
 import {
-	agentWithGear, clickCard, everyDie, fight, fillNext, flagOf, loc, newMessage, pause, PISTOL, RIFLE, setSetting, setting, SLOW, tokenOf, viewScene,
-	withDice
+	agentWithGear, clickCard, everyDie, fight, fillNext, flagOf, loc, newMessage, pause, PISTOL, refusedWith, RIFLE, setSetting, setting, SLOW, tokenOf,
+	viewScene, withDice
 } from "./helpers.js";
 import { PLAYER_ID, asPlayer, expectPlayerClean, givePlayer, playerUser } from "./player.js";
 
@@ -1108,5 +1108,35 @@ describe("queries", () => {
 		expect(save.author.id).toBe(PLAYER_ID);
 		// The hidden DC reaches the card through the GC's client.
 		await waitFor(() => cardState(game.messages.get(save.id)).dc === 12, { message: "the hidden DC on the save" });
+	});
+
+	it("a second GC on Foundry 13 is told who can start a conflict or end the round, before anything is asked (F-324)", async () => {
+		const { askerUnheard } = await import("../../module/foundry-compat.js");
+		if (game.release.generation >= 14) {
+			// v14 names the asker, so a second GC is asked as one.
+			expect(askerUnheard(), "never on v14").toBe(false);
+			return;
+		}
+		const agent = await agentWithGear();
+		const thug = await importFromPack("npcs", "Thug");
+		await viewScene([{ actor: agent, x: 5, y: 5 }, { actor: thug, x: 7, y: 5 }]);
+		const combat = await fight(canvas.tokens.placeables.filter((token) => [agent.id, thug.id].includes(token.document.actorId)), [20, 10]);
+		await combat.startCombat();
+		// This client stands as a second GC: another GC's client runs the game.
+		const first = await CONFIG.User.documentClass.create({ name: "Smoke first GC", role: CONST.USER_ROLES.GAMEMASTER });
+		Object.defineProperty(game.users, "activeGM", { configurable: true, get: () => first });
+		try {
+			expect(askerUnheard(), "a second GC on v13").toBe(true);
+			const { askNewConflict } = await import("../../module/apps/conflict-start.js");
+			const before = dialogLog.length;
+			await refusedWith("spycraft.conflict.secondGc", { name: first.name }, () => askNewConflict());
+			expect(dialogLog.length, "no start dialog to fill in").toBe(before);
+			await refusedWith("spycraft.conflict.secondGc", { name: first.name }, () => conflictAction("create", { type: "chase", name: "Smoke second GC" }));
+			await refusedWith("spycraft.combat.secondGcRound", { name: first.name }, () => combat.nextRound());
+			expect(combat.round, "the round stays").toBe(1);
+		} finally {
+			delete game.users.activeGM;
+			await first.delete();
+		}
 	});
 });

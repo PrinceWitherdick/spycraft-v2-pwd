@@ -5,11 +5,11 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-	applyChatMode, askerData, changedKeys, chatMode, chatModeIsPublic, codeChatMode, contextMenuEntry, coreGeneration,
-	currentChatMode, deepEquals, deletedIn, deletionEntry, deletionTarget, deletionUpdate, effectDue, effectDuration,
-	effectRegistry, effectStart, effectTiming, hasCoreExpiry, isForcedDeletion, isTimed, optionsChatMode, placeRegion,
-	promptedStart, queryAsker, regionData, regionShape, replacementEntry, replacementUpdate, rollMessageOptions, statusConfig,
-	touches, withAsker
+	applyChatMode, askerData, askerUnheard, changedKeys, chatMode, chatModeIsPublic, codeChatMode, contextMenuEntry,
+	coreGeneration, currentChatMode, deepEquals, deletedIn, deletionEntry, deletionTarget, deletionUpdate, effectDue,
+	effectDuration, effectRegistry, effectStart, effectTiming, hasCoreExpiry, isForcedDeletion, isTimed,
+	optionsChatMode, placeRegion, promptedStart, queryAsker, regionData, regionShape, replacementEntry,
+	replacementUpdate, rollMessageOptions, statusConfig, touches, withAsker
 } from "../module/foundry-compat.js";
 import { SYSTEM_ID } from "../module/system-id.js";
 
@@ -152,6 +152,21 @@ describe("who sent a query (row E)", () => {
 		expect(wrapped({ userId: "g1" }, {})).toBeNull();
 		expect(wrapped.withAsker).toBe(true);
 		expect(askerData({ scene: "s" })).toEqual({ scene: "s", userId: "p1" });
+	});
+
+	it("knows a second GC on v13 is answered as nobody, so it is told before asking (F-324)", () => {
+		const second = { id: "g2", isGM: true };
+		const onCoreAs = (generation, user, activeGM = gm) => onCore(generation, { game: { user, users: { activeGM } } });
+		onCoreAs(13, second);
+		expect(askerUnheard(), "a second GC on v13").toBe(true);
+		onCoreAs(13, gm);
+		expect(askerUnheard(), "the active GC").toBe(false);
+		onCoreAs(13, player);
+		expect(askerUnheard(), "a player, whose id is believed").toBe(false);
+		onCoreAs(13, second, null);
+		expect(askerUnheard(), "no active GC to ask").toBe(false);
+		onCoreAs(14, second);
+		expect(askerUnheard(), "v14 names the asker").toBe(false);
 	});
 });
 

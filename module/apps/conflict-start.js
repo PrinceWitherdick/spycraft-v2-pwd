@@ -1,5 +1,5 @@
 import { formDialog } from "../actions/check.js";
-import { startConflict } from "../actions/conflict.js";
+import { secondGcRefused, startConflict } from "../actions/conflict.js";
 import { SETUP } from "../actions/conflict/constants.js";
 import { keyOptions, t } from "../i18n.js";
 import { PURSUITS, PURSUIT_TYPES } from "../rules/conflict-play.js";
@@ -155,7 +155,8 @@ function wireDialog(root) {
  * @returns {Promise<{id: string, quick: boolean}|null>}
  */
 export async function askNewConflict(preset = {}) {
-	if (!game.user.isGM) return null;
+	// A second GC on Foundry 13 is told before filling it in that it can't start one (F-324).
+	if (!game.user.isGM || secondGcRefused()) return null;
 	const candidates = candidatesFor(preset.sides ?? {});
 	const memory = getSetting(SETTINGS.conflictLastStart) ?? {};
 	const combat = preset.combat ? game.combats.get(preset.combat) : null;

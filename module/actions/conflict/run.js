@@ -3,6 +3,7 @@ import { localizeMessage, t, warn } from "../../i18n.js";
 import { advantageMessage, leadText } from "../../rules/conflict-view.js";
 import { SIDES, clampLead, durationMessage, otherSide, roleOf } from "../../rules/conflicts.js";
 import { askActiveGm, serialQueue } from "../../queries.js";
+import { askerUnheard } from "../../foundry-compat.js";
 import { SETTINGS, getSetting, setSetting } from "../../settings.js";
 import { SYSTEM_ID } from "../../system-id.js";
 import { withSection } from "../../rules/conflict-table.js";
@@ -58,9 +59,22 @@ export const refundCommand = (id, side, grant) => runAction("refundCommand", { i
  */
 export async function conflictAction(action, data) {
 	if (game.users.activeGM === game.user) return runAction(action, data, game.user);
+	// A second GC on Foundry 13 would be answered as nobody (F-324): say so, and who can.
+	if (secondGcRefused()) return null;
 	const answer = await askActiveGm(QUERY, { ...data, action }, "spycraft.conflict.needsGM");
 	if (answer?.warning) warn(answer.warning);
 	return answer;
+}
+
+/**
+ * Whether this client is a second GC on Foundry 13, whose conflict actions the active GM's client can't take as a GC's
+ * (askerUnheard): if so, it is told so, naming the GC who can, and nothing is asked (F-324).
+ * @returns {boolean}
+ */
+export function secondGcRefused() {
+	if (!askerUnheard()) return false;
+	warn("spycraft.conflict.secondGc", { name: game.users.activeGM?.name ?? "" });
+	return true;
 }
 
 /**
@@ -80,6 +94,8 @@ export const conflictsSettled = async () => void await queued(() => undefined);
  */
 export async function runAction(action, data, user) {
 	const handler = HANDLERS[action];
+	// An asker Foundry 13 can't name (a second GC's claimed id, F-324) may do nothing.
+	if (!user) return { warning: "spycraft.conflict.askerUnknown" };
 	// What a handler asks the GC comes from its own `ask`, never from the request (M157).
 	const { asked: _sent, ...input } = data ?? {};
 	if (!handler?.ask || (handler.gm && !user.isGM)) return queued(() => runQueuedAction(action, input, user));
@@ -104,6 +120,7 @@ export async function runAction(action, data, user) {
 async function runQueuedAction(action, data, user) {
 	const handler = HANDLERS[action];
 	if (!handler) return null;
+	if (!user) return { warning: "spycraft.conflict.askerUnknown" };
 	if (handler.gm && !user.isGM) return { warning: "spycraft.conflict.gmOnly" };
 	const conflict = handler.create ? null : getConflict(data.id);
 	if (!handler.create && !conflict) return { warning: "spycraft.conflict.gone" };

@@ -196,6 +196,19 @@ export function queryAsker(data, context = {}, users = globalThis.game?.users, {
 }
 
 /**
+ * Whether the active GM's client answers this client's asks as nobody's: a GC other than the active GM on Foundry 13,
+ * whose claimed id is never believed for a GM's (queryAsker). Such a GC is told so before asking (F-324). Never on v14,
+ * which names the asker.
+ * @returns {boolean}
+ */
+export function askerUnheard() {
+	const { game } = globalThis;
+	if (isV14() || !game?.user?.isGM) return false;
+	const active = game.users?.activeGM;
+	return Boolean(active) && active.id !== game.user.id;
+}
+
+/**
  * A query handler that is told who asked on both cores: its context's `user` from queryAsker.
  * @param {(data: object, context: object) => unknown} handler
  * @returns {(data: object, context: object) => unknown}

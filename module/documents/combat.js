@@ -28,7 +28,7 @@ import { fullRoundMarksKept } from "../rules/strikes.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { spycraftDialog, styleCoreDialog } from "../dialogs.js";
 import { systemFields } from "../data-models/fields.js";
-import { deletionEntry, optionsChatMode } from "../foundry-compat.js";
+import { askerUnheard, deletionEntry, optionsChatMode } from "../foundry-compat.js";
 import { expireAtTurnStart } from "../actions/effect-expiry.js";
 
 /** GM query that ends a round for a player whose turn was the last. */
@@ -386,6 +386,11 @@ export class SpycraftCombat extends foundry.documents.Combat {
 		// The round's end runs on the active GM's client, where the turn events run too; a player, or a second GC, asks
 		// it (M149).
 		if (!game.users.activeGM?.isSelf) {
+			// A second GC on Foundry 13 would be answered as nobody (F-324): say so, and who can.
+			if (askerUnheard()) {
+				warn("spycraft.combat.secondGcRound", { name: game.users.activeGM.name });
+				return this;
+			}
 			// askActiveGm warns of a GC that doesn't answer itself.
 			if (await askActiveGm(ROUND_QUERY, { combat: this.id }) === false) warn("spycraft.combat.notYourRound");
 			return this;

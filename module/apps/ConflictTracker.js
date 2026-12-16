@@ -35,6 +35,7 @@ import {
 	rollForPrompt,
 	bribeFloor,
 	rollForSide,
+	secondGcRefused,
 	sideAdvantages,
 	sideCheck,
 	sideFacts,
@@ -1509,7 +1510,7 @@ export class ConflictTracker extends SingletonApp {
 	/** A manhunt's chase: what each side travels in is asked first (M200). */
 	static async #onStartChase() {
 		const conflict = getConflict(this.selected);
-		if (!conflict) return;
+		if (!conflict || secondGcRefused()) return;
 		const using = await askUsing("chase", { sides: chaseInputs(conflict) });
 		if (!using) return;
 		const answer = await conflictAction("startChase", { id: conflict.id, using: using.sides });
