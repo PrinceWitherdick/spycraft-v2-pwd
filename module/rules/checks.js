@@ -393,8 +393,9 @@ export function assembleCheck({ skill, attributeMod, check = {}, ranksBySkill = 
 		// An Interest shared with the NPC the check would win over (p55).
 		{ label: "interest", value: choices.interest ?? 0 },
 		// Feats' and class abilities' modifiers, each with its source's name (module/rules/feat-rules.js), every insight bonus
-		// among them raised by Unfair Advantage (p203; M111).
-		...raisedInsight(choices.featModifiers ?? [], choices.insightUp)
+		// among them raised by Unfair Advantage (p203; M111). A synergy bonus is never granted to a passive check (p94),
+		// a feat's no more than a skill's (F-100).
+		...raisedInsight((choices.featModifiers ?? []).filter((modifier) => !(mode === "passive" && modifier.type === "synergy" && modifier.value > 0)), choices.insightUp)
 	].map(halve), synergyRanges(choices.synergyMax));
 	// Incompetent and baffled act on the whole bonus, after everything else (p342, p344).
 	let bonus = stacked.total;

@@ -237,6 +237,15 @@ describe("assembleCheck", () => {
 		expect(check.boostable).toBe(false);
 	});
 
+	it("gives a passive check no feat's synergy bonus either, but keeps its other bonuses (p94; F-100)", () => {
+		const featModifiers = [{ name: "Swamp Training", type: "synergy", value: 3 }, { name: "Keen", type: "insight", value: 2 }];
+		const passive = assembleCheck({ skill, attributeMod: 0, choices: { mode: "passive", featModifiers } });
+		const active = assembleCheck({ skill, attributeMod: 0, choices: { mode: "active", featModifiers } });
+		expect(active.bonus - passive.bonus).toBe(3);
+		expect(passive.modifiers.some((modifier) => modifier.name === "Swamp Training")).toBe(false);
+		expect(passive.modifiers.some((modifier) => modifier.name === "Keen")).toBe(true);
+	});
+
 	it("makes a passive check active for 4 dice, and prices every Hail Mary (p65)", () => {
 		const check = assembleCheck({ skill: { ...skill, ranks: 0 }, attributeMod: 0, choices: { mode: "passive", hailMary: { active: true, noCap: true, untrained: true } } });
 		expect(check).toMatchObject({ mode: "active", cap: null, hailMaryCost: 8, boostable: true });
