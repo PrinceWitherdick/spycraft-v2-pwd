@@ -5,15 +5,17 @@
 import { addStatus } from "../../module/actions/conditions.js";
 import { rollQuickCheck, rollSkillCheck } from "../../module/actions/check.js";
 import { fluidList } from "../../module/actions/initiative.js";
+import { startExposure } from "../../module/actions/environment.js";
 import { useFeatAction } from "../../module/actions/feat-rules.js";
 import { drawWeapon, dropWeapon } from "../../module/actions/readiness.js";
 import { rollSave } from "../../module/actions/save.js";
 import { endScene } from "../../module/actions/scene.js";
 import { cardState, commitCheckChange } from "../../module/chat/check-card.js";
+import { exposureInterval } from "../../module/rules/attribute-damage.js";
 import { crashOccupantDamage } from "../../module/rules/vehicles.js";
 import { answerDialog, describe, expect, it, makeActor, waitFor } from "./harness.js";
 import {
-	PISTOL, SLOW, agentWithGear, attackFromSheet, cardElement, clickCard, fight, fill, freshAgent, giveFeats, linked, loc, newMessage, rendered,
+	PISTOL, SLOW, agentWithGear, rollGcCheck, attackFromSheet, cardElement, clickCard, fight, fill, freshAgent, giveFeats, linked, loc, newMessage, rendered,
 	setSetting, tokensDrawn, viewScene, withDice, withSetting
 } from "./helpers.js";
 
@@ -236,5 +238,33 @@ describe("B14 dialogs' words", () => {
 		await withDice([[15, 20]], () => rollSkillCheck(agent, "sleightOfHand", { check: "stashItemPerson" }));
 		const card = await newMessage(count, (message) => cardState(message)?.check === "stashItemPerson", "the stash's card");
 		expect(cardState(card).time).toMatchObject({ count: 1, unit: "full" });
+	});
+});
+
+describe("B14 environment cards", () => {
+	it("F-102: the heat card says Firefighter Training's doses come half as often (p208)", async () => {
+		const firefighter = await makeActor("agent", { name: "Smoke Firefighter" });
+		await giveFeats(firefighter, ["Firefighter Training"]);
+		await waitFor(() => (firefighter.system.featEffects?.exposureHalfOften ?? []).includes("heat"), { message: "the slower doses" });
+		const bare = await makeActor("agent", { name: "Smoke Bare" });
+		const count = game.messages.size;
+		await startExposure([firefighter, bare], { kind: "heat", medium: "air", degrees: 110, dice: "1d6" });
+		const minutes = exposureInterval("heat", "air", 110) / 60;
+		const said = (actor) => newMessage(count, (message) => message.content.includes(actor.name), `${actor.name}'s card`);
+		expect((await said(firefighter)).content).toContain(`${minutes * 2} minutes`);
+		expect((await said(bare)).content).toContain(`${minutes} minutes`);
+	});
+});
+
+describe("B14 Complex Task cards", () => {
+	it("F-103: a feat's change to a Complex Task's Challenges is credited to the feat, not the campaign (p209)", async () => {
+		const agent = await makeActor("agent");
+		await giveFeats(agent, ["Tracking Mastery"]);
+		await waitFor(() => agent.system.rules?.some((rule) => rule.key === "taskChallenges"), { message: "the feat's rule" });
+		const card = await rollGcCheck(agent, "analysis", "forensics", { natural: 10 });
+		await rendered(card);
+		const text = cardElement(card).textContent;
+		expect(text).toContain(loc("spycraft.campaign.complexRuleShift", { names: "Tracking Mastery", change: "−1" }));
+		expect(text).not.toContain(loc("spycraft.campaign.complexShift", { change: "−1" }));
 	});
 });

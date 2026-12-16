@@ -1823,9 +1823,11 @@ draws a shared panel's spycraft-button a step shorter than Foundry's field. */
  * mockup's table (agent-file-tabs.html, .tbl): 12px between columns, a 26px caption line in 11px capitals at 0.1em, a
  * 36px line a weapon and a 26px ammunition line under it, the rule under both.
  */
+/* The name's column is never narrower than its longest word or the caption, so "Weapon" stands apart from "Attack" and
+a name wraps at its spaces, not mid-word (F-116). */
 .spycraft-file-sheet.spycraft-ops .spycraft-weapons {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) repeat(4, auto);
+	grid-template-columns: minmax(min-content, 1fr) repeat(4, auto);
 	column-gap: 0.75rem;
 }
 

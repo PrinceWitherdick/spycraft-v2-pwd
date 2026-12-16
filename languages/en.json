@@ -9062,6 +9062,7 @@
       "criticalDeclined": "The attacker paid to hold back bloodbath's critical.",
       "cardDcShift": "The campaign moves the DC {change} (typed: {typed}).",
       "complexShift": "The campaign changes this Complex Task's Challenges by {change}.",
+      "complexRuleShift": "{names}: this Complex Task's Challenges change by {change}.",
       "honorable": "Make the target honorable ({dice} GC dice)",
       "honorableApplied": "The target is honorable: the DC is 15 higher and the error range 2 wider.",
       "honorableNpc": "Honorable (can't be bribed easily)",

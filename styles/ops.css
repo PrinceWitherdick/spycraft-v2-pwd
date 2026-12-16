@@ -749,8 +749,9 @@ stamp is struck askew (agent-file.css). */
 	line-height: 1;
 }
 
+/* Wide enough for three figures, its padding and border besides, so a Level 20 agent's 226 vitality reads whole (F-105). */
 .spycraft-ops .spycraft-ops__meter-value > input {
-	width: 3.5ch;
+	width: calc(3.2ch + 0.4rem + 2px);
 	height: 1.5rem;
 	padding: 0 0.2rem;
 	border-color: transparent;

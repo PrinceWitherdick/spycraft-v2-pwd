@@ -147,7 +147,8 @@ export async function startExposure(actors, { kind, medium, degrees, dice }) {
 		const exposure = { kind, medium, degrees, dice, last: now, next: nextExposure(now, every, { slower: slowerFor(actor, kind) }), doses: 0 };
 		await actor.setFlag(SYSTEM_ID, EXPOSURE_FLAG, exposure);
 		await postEnvironmentCard(actor, t(`spycraft.environment.exposure.title.${kind}`), [t("spycraft.environment.exposure.started", {
-			name: actor.name, degrees, medium: t(`spycraft.environment.exposure.mediums.${medium}`), every: intervalLabel(every), dice
+			// Firefighter Training's doses come half as often, and the card says so (p208; F-102).
+			name: actor.name, degrees, medium: t(`spycraft.environment.exposure.mediums.${medium}`), every: intervalLabel(nextExposure(0, every, { slower: slowerFor(actor, kind) })), dice
 		})], { kind: "exposure" });
 	}
 }

@@ -439,6 +439,7 @@ function campaignNotes(state, outcome) {
 	if (state.honorable?.waived) notes.push(t("spycraft.dealings.favorWaived"));
 	else if (state.honorable?.applied) notes.push(t("spycraft.campaign.honorableApplied"));
 	if (state.complexShift) notes.push(t("spycraft.campaign.complexShift", { change: signed(state.complexShift) }));
+	if (state.complexRuleShift?.change) notes.push(t("spycraft.campaign.complexRuleShift", { names: state.complexRuleShift.names, change: signed(state.complexRuleShift.change) }));
 	if (state.target?.name) notes.push(t("spycraft.disposition.cardTarget", { name: state.target.name }));
 	if (state.rollRequest) notes.push(t("spycraft.rollRequest.cardNote"));
 	// The GC's dice on the DC, or on an NPC's Defense against this attack (p399, p426).

@@ -208,6 +208,25 @@ with more room under them than over. */
 	translate: 0 -50%;
 }
 
+/* A tool beside the add icon (the feat tree's): pinned to the banner's right end too, left of the add icon while it
+shows, so it never stands on the count beside the title (F-309). */
+.spycraft-classic .spycraft-panel > .spycraft-heading > .spycraft-heading__tool {
+	position: absolute;
+	top: 50%;
+	right: 0.35rem;
+	margin: 0;
+	color: inherit;
+	translate: 0 -50%;
+}
+
+.spycraft-classic.spycraft-editing .spycraft-panel > .spycraft-heading:has(> .spycraft-icon.spycraft-edit-only:last-child) > .spycraft-heading__tool {
+	right: 2rem;
+}
+
+.spycraft-classic.spycraft-editing .spycraft-panel > .spycraft-heading:has(> .spycraft-heading__tool) > .spycraft-muted {
+	margin-right: 3.75rem;
+}
+
 .spycraft-classic .spycraft-panel > .spycraft-heading .spycraft-hint--bad {
 	color: var(--color-level-error, #ff8a7a);
 }
