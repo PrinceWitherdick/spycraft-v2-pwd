@@ -4608,7 +4608,7 @@
 											"max": "@startingDice"
 										},
 										"mark": "fortunesOfWar",
-										"duration": "round"
+										"duration": "fullRound"
 									},
 									{
 										"id": "doubledMelee",
@@ -4943,7 +4943,7 @@
 						"crossClass": []
 					}
 				],
-				"rulesVersion": 27,
+				"rulesVersion": 28,
 				"picks": [
 					{
 						"ability": "versatility",

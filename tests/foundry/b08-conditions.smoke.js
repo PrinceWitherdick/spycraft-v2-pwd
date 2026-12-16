@@ -4,7 +4,7 @@
  */
 import { rollQuickCheck } from "../../module/actions/check.js";
 import { statusEffectsOf } from "../../module/actions/conditions.js";
-import { ruleButtons, useFeatAction } from "../../module/actions/feat-rules.js";
+import { activeMarks, ruleButtons, useFeatAction } from "../../module/actions/feat-rules.js";
 import { effectDuration, effectStart } from "../../module/foundry-compat.js";
 import { describe, expect, importFromPack, it, waitFor } from "./harness.js";
 import { SLOW, agentWithGear, fight, giveFeats, loc, newMessage, tokensDrawn, viewScene, withDice } from "./helpers.js";
@@ -96,5 +96,28 @@ describe("B8 conditions, saves and rage", () => {
 		expect(card, "Coercion rolled while raging").toBeTruthy();
 		// Other Language checks stay barred (p343).
 		expect(await rollQuickCheck(agent, { skill: "bluff", check: "deception", attribute: "cha" }), "Bluff barred").toBeFalsy();
+	}, SLOW);
+
+	it("F-286, F-179: Fortunes of War's doubled DR lasts to the Soldier's next count, past the round's end (p51, p348)", async () => {
+		// The Soldier acts last in the round: the Thug's count in round 2 still falls within the full round.
+		const { agent, combat } = await fightWith([], [10, 20]);
+		const rule = await actionKeyed(agent, "fortunesOfWar");
+		expect(rule.duration).toBe("fullRound");
+		await combat.nextTurn();
+		await waitFor(() => combat.combatant?.actor === agent, { message: "the Soldier's count" });
+		expect(await useFeatAction(agent, rule.ref)).toBe(true);
+		await waitFor(() => activeMarks(agent).includes("fortunesOfWar"), { message: "the doubled DR" });
+		await combat.nextTurn();
+		await waitFor(() => combat.round === 2, { message: "round 2" });
+		expect(activeMarks(agent), "still doubled on the Thug's count in round 2").toContain("fortunesOfWar");
+		await combat.nextTurn();
+		await waitFor(() => !activeMarks(agent).includes("fortunesOfWar"), { message: "the doubling ends at the Soldier's count" });
+		await combat.delete();
+	}, SLOW);
+
+	it("F-179: Warrior's Grace's −2 and its fellow masteries' last 1 full round, as Two-Hit Combo's does (p178–190)", async () => {
+		const agent = await agentWithGear([]);
+		await giveFeats(agent, ["Two-Hit Combo", "Warrior's Grace", "Combat Expertise"]);
+		for (const key of ["twoHitCombo", "warriorsGrace", "expertise"]) expect((await actionKeyed(agent, key)).duration, key).toBe("fullRound");
 	}, SLOW);
 });

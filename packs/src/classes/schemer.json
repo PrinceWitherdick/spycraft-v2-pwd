@@ -2862,7 +2862,7 @@
 									"max": "@startingDice"
 								},
 								"mark": "fortunesOfWar",
-								"duration": "round"
+								"duration": "fullRound"
 							},
 							{
 								"id": "doubledMelee",
@@ -3212,7 +3212,7 @@
 				]
 			}
 		],
-		"rulesVersion": 26
+		"rulesVersion": 27
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

@@ -19,7 +19,7 @@
 				"label": "Trade for dodge",
 				"time": "free",
 				"mark": "expertise",
-				"duration": "round",
+				"duration": "fullRound",
 				"input": {
 					"max": "@bdb",
 					"text": "Penalty to take (up to your base Defense bonus)"
@@ -54,7 +54,7 @@
 				}
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",
