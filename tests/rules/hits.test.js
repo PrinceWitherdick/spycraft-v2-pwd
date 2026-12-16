@@ -16,6 +16,7 @@ import {
 } from "../../module/rules/hits.js";
 import { hitSaves } from "../../module/rules/feat-rules.js";
 import { ruleProblems } from "../../module/rules/rule-problems.js";
+import { rulesOf } from "./feats/feat-data.js";
 
 const SCORES = { str: 10, dex: 10, con: 12, int: 10, wis: 12, cha: 10 };
 
@@ -167,6 +168,15 @@ describe("planSpecialHit", () => {
 		const npc = await planNamedInjury({ ...standard(), injuries: [] }, "brokenLimb", dice(2), { standard: true });
 		expect(npc.update.injuries).toEqual([{ key: "brokenLimb", missions: 2, attribute: "", limb: "" }]);
 		expect((await planNamedInjury(special(), "nothing", dice())).update).toEqual({});
+	});
+
+	it("leaves Snap!'s limb to the attacker, \"a limb of your choice\" (p190; F-174)", () => {
+		const snap = rulesOf(["submission-basics"]).find((rule) => rule.key === "snap");
+		expect(snap.save).toMatchObject({ consequence: "injury", injury: "brokenLimb", limbBy: "attacker" });
+		expect(ruleProblems(snap)).toEqual([]);
+		const [save] = hitSaves([snap], 8);
+		expect(save.consequence).toMatchObject({ type: "injury", key: "brokenLimb", limbBy: "attacker" });
+		expect(ruleProblems({ ...snap, save: { ...snap.save, limbBy: "target" } })).toContain("limbBy is \"attacker\", on an injury save");
 	});
 
 	it("asks for the takedown save after subdual damage too (p304; F-251)", async () => {

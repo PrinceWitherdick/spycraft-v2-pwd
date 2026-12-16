@@ -5948,6 +5948,8 @@
       "noItems": "{name} carries nothing that can save.",
       "nowConditionRounds": "Now {condition} for {rounds} rounds",
       "limbTitle": "{injury}: which limb? (the GC picks)",
+      "limbTitleYours": "{injury}: which limb do you break?",
+      "limbWaiting": "Asking {name}'s player which limb they break.",
       "limbs": {
         "arm": "arm",
         "leg": "leg"

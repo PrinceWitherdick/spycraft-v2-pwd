@@ -10,8 +10,8 @@ import { cardState } from "../../module/chat/check-card.js";
 import { statusEffectsOf } from "../../module/actions/conditions.js";
 import { activeMarks, ruleButtons, useFeatAction } from "../../module/actions/feat-rules.js";
 import { effectDuration, effectStart } from "../../module/foundry-compat.js";
-import { describe, expect, giveItems, importFromPack, it, makeActor, waitFor } from "./harness.js";
-import { SLOW, agentWithGear, clickCard, everyDie, fight, fillNext, flagOf, giveFeats, loc, makePlayer, newMessage, tokenOf, tokensDrawn, viewScene, withDice } from "./helpers.js";
+import { answerDialog, describe, expect, giveItems, importFromPack, it, makeActor, waitFor } from "./harness.js";
+import { SLOW, agentWithGear, clickCard, everyDie, fight, fill, fillNext, flagOf, giveFeats, loc, makePlayer, newMessage, tokenOf, tokensDrawn, viewScene, withDice } from "./helpers.js";
 
 /** The agent's action rule with this key, once their rules hold it. */
 const actionKeyed = (agent, key) => waitFor(() => agent.system.rules?.find((rule) => rule.kind === "action" && rule.key === key), { message: `the ${key} action` });
@@ -201,5 +201,26 @@ describe("B8 conditions, saves and rage", () => {
 		await withDice(everyDie(2, 4), () => clickCard(card, "[data-check-action=resolve]"));
 		await waitFor(() => (thug.system.injuries ?? []).some((injury) => injury.key === "brokenLimb"), { message: "the broken limb" });
 		expect(thug.system.injuries.find((injury) => injury.key === "brokenLimb").limb).toBe("arm");
+	}, SLOW);
+
+	it("F-174 (rules as written): Snap!'s limb is the attacker's choice, asked as theirs (p190)", async () => {
+		const agent = await agentWithGear([]);
+		await giveFeats(agent, ["Submission Basics"]);
+		const snap = await waitFor(() => agent.system.rules?.find((rule) => rule.kind === "trick" && rule.key === "snap"), { message: "Snap!" });
+		expect(snap.save.limbBy).toBe("attacker");
+		const thug = await importFromPack("npcs", "Thug");
+		const count = game.messages.size;
+		await withDice(everyDie(1), () => rollHitSaves(thug, [snap], 8, agent.uuid));
+		const card = await newMessage(count, (message) => cardState(message)?.save?.consequence?.type === "injury", "the Fortitude save");
+		expect(cardState(card).save.consequence.limbBy).toBe("attacker");
+		let title = null;
+		answerDialog((dialog, element) => {
+			title = dialog.title;
+			fill(element, { choice: "leg" });
+		});
+		await withDice(everyDie(2, 4), () => clickCard(card, "[data-check-action=resolve]"));
+		await waitFor(() => (thug.system.injuries ?? []).some((injury) => injury.key === "brokenLimb"), { message: "the broken limb" });
+		expect(title, "asked as the attacker's own pick").toBe(loc("spycraft.damage.limbTitleYours", { injury: loc("spycraft.injuries.brokenLimb") }));
+		expect(thug.system.injuries.find((injury) => injury.key === "brokenLimb").limb).toBe("leg");
 	}, SLOW);
 });

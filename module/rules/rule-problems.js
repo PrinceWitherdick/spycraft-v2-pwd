@@ -176,6 +176,8 @@ function saveConsequenceProblems(rule) {
 	// An onHit's save may stand for what its own fields do (an attributeHit's), so only a trick's must name a condition.
 	if (type === "featCondition" && !save.condition && rule.kind === "trick") return ["a save's condition consequence names a condition"];
 	if (type === "injury" && !TABLE_OF_OUCH.some((row) => row.key === save.injury)) return [`unknown injury ${save.injury}`];
+	// Who picks a limb the injury breaks: the attacker, where the rule says "of your choice" (Snap!, p190; F-174).
+	if (save.limbBy !== undefined && (save.limbBy !== "attacker" || type !== "injury")) return ["limbBy is \"attacker\", on an injury save"];
 	return [];
 }
 

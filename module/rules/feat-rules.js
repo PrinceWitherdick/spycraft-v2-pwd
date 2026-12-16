@@ -2445,8 +2445,9 @@ export function hitSaves(onHit, damage) {
 		save: rule.save.key,
 		dc: Number(resolveValue(rule.save.dc ?? "10 + @damage", { damage })) || 10,
 		consequence: rule.save.consequence
-			// A named critical injury goes with its key (Snap!'s broken limb, p190; F-174).
-			? { type: rule.save.consequence, name: rule.name, ...(rule.save.injury ? { key: rule.save.injury } : {}) }
+			// A named critical injury goes with its key, and who picks its limb (Snap!'s broken limb of the attacker's
+			// choice, p190; F-174).
+			? { type: rule.save.consequence, name: rule.name, ...(rule.save.injury ? { key: rule.save.injury } : {}), ...(rule.save.limbBy ? { limbBy: rule.save.limbBy } : {}) }
 			: { type: "featCondition", condition: rule.save.condition, rounds: rule.save.rounds ?? "", name: rule.name }
 	}));
 }
