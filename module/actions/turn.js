@@ -155,7 +155,7 @@ async function onTurnChange(combat, { joined = false } = {}) {
 	auto = step.state;
 	if (step.action === "open") {
 		if (game.user.isGM) App.openFollow(combatant);
-		else App.open(combatant);
+		else App.open(combatant, { behindDialogs: true });
 	} else if (step.action === "follow" && game.user.isGM) App.follow(combatant);
 	if (step.cue && !game.user.isGM) {
 		ui.notifications.info(t("spycraft.turnPanel.yourTurn", { name: combatant.name }));
