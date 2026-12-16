@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { abilityLevels, legacyAbilities } from "../../../module/rules/classes.js";
 import { contagion } from "../../../module/rules/contagions.js";
-import { matchWhen } from "../../../module/rules/feat-conditions.js";
+import { likelyWhen, matchWhen } from "../../../module/rules/feat-conditions.js";
 import { heldAbilities, ruleEffects, sourceRules } from "../../../module/rules/feat-rules.js";
 import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import { spendUses, spentRecords, usesLeft } from "../../../module/rules/feat-uses.js";
@@ -143,7 +143,10 @@ describe("M74 special strikes", () => {
 		expect(reachGap(0, 5)).toBe(0);
 		expect(reachGap(undefined, 5)).toBeUndefined();
 		const melee = { weapon: { kind: "melee" } };
-		expect(matchWhen(rule.when, { ...melee, target: { reachGap: 5 } })).toBe(true);
+		// Asked, its box ticked to start with where the target stands 5 ft. past Reach (F-122).
+		expect(matchWhen(rule.when, { ...melee, target: { reachGap: 5 } })).toBeUndefined();
+		expect(likelyWhen(rule.when, { ...melee, target: { reachGap: 5 } })).toBe(true);
+		expect(likelyWhen(rule.when, { ...melee, target: { reachGap: 0 } })).toBe(false);
 		expect(matchWhen(rule.when, { ...melee, target: { reachGap: 0 } })).toBe(false);
 		expect(matchWhen(rule.when, { ...melee, target: { reachGap: 10 } })).toBe(false);
 		expect(matchWhen(rule.when, { weapon: { kind: "firearm" }, target: { reachGap: 5 } })).toBe(false);

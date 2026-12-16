@@ -54,7 +54,8 @@
 					"weapon": {
 						"kind": "melee"
 					},
-					"beyondReach": 5
+					"beyondReach": 5,
+					"likely": true
 				},
 				"uses": {
 					"per": "round",
@@ -63,7 +64,7 @@
 				"text": "A melee attack up to 5 ft. beyond your Reach (a miss leaves you flat-footed)"
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",
