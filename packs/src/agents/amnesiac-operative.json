@@ -1716,7 +1716,7 @@
 		{
 			"name": "Knife, survival (dagger)",
 			"type": "weapon",
-			"img": "icons/weapons/swords/machete.webp",
+			"img": "icons/weapons/swords/sword-machete-white.webp",
 			"system": {
 				"description": "<p>A standard fighting knife, also covering daggers, bayonets and similar field blades.</p>",
 				"source": "Spycraft 2.0 Rulebook p253",
@@ -1852,7 +1852,7 @@
 		{
 			"name": "Car, compact",
 			"type": "vehicle",
-			"img": "icons/environment/vehicles/car-automobile-classic.webp",
+			"img": "icons/commodities/tech/wheel.webp",
 			"system": {
 				"description": "<p>A Caliber I standard ground vehicle.</p>",
 				"source": "Spycraft 2.0 Rulebook p239",

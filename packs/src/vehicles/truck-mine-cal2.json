@@ -3,7 +3,7 @@
 	"_key": "!items!f6d960cd963b9aac",
 	"name": "Truck, mine",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>A huge dump truck for hauling tons of rock and ore. It isn't legal to drive on public roads.</p>",
 		"source": "Spycraft 2.0 Rulebook p240",

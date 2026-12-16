@@ -3,7 +3,7 @@
 	"_key": "!items!6a75e3d9efe7e4ab",
 	"name": "TEMPEST interceptor",
 	"type": "gear",
-	"img": "icons/tools/tech/badge-communicator.webp",
+	"img": "icons/commodities/tech/antenna-powered-purple.webp",
 	"system": {
 		"description": "<p>Shows the live screen contents of any 1 computer in range. Locking onto a machine takes a 1-minute Electronics (Int) check (DC 30) with the Concentration and Gear (TEMPEST Interceptor) tags. It can't target an EMP-hardened device or vehicle.</p>",
 		"source": "Spycraft 2.0 Rulebook p229",

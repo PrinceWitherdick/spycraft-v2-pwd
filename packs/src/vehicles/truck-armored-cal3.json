@@ -3,7 +3,7 @@
 	"_key": "!items!9ddc347ffd6cca27",
 	"name": "Truck, armored",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>A commercial truck chassis fitted out to carry cash and valuables. Its engine is far more powerful than its weight needs, so it can escape trouble relatively quickly.</p>",
 		"source": "Spycraft 2.0 Rulebook p239",

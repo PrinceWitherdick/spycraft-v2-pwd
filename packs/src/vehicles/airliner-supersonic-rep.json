@@ -3,7 +3,7 @@
 	"_key": "!items!6362ea568bfe7f98",
 	"name": "Airliner, supersonic",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/plane.webp",
+	"img": "icons/svg/wing.svg",
 	"system": {
 		"description": "<p>A service aircraft bought only with Reputation or Net Worth.</p>",
 		"source": "Spycraft 2.0 Rulebook p243",

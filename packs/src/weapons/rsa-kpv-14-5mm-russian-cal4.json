@@ -3,7 +3,7 @@
 	"_key": "!items!ad1a65a81dc6a3d9",
 	"name": "RSA KPV, 14.5mm Russian",
 	"type": "weapon",
-	"img": "icons/weapons/guns/machine-gun-drum.webp",
+	"img": "icons/containers/ammunition/bullets-belt.webp",
 	"system": {
 		"description": "<p>A heavy machine gun permanently mounted on a low two-wheeled cart with a seat for the gunner. It has no special rules beyond its statistics.</p><h3>Heavy Machine Guns</h3><p>Heavy machine guns are meant for vehicles and fixed defenses. You can't fire one unless it's mounted on a tripod or a vehicle. Each weapon's listed weight includes an integral tripod.</p>",
 		"source": "Spycraft 2.0 Rulebook p270",

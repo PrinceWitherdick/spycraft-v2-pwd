@@ -3,7 +3,7 @@
 	"_key": "!items!88c80e8bf5b2eaf8",
 	"name": "Vertical foregrip",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>Gives better leverage than an ordinary foregrip, lowering the weapon's Recoil by 1.</p>",
 		"source": "Spycraft 2.0 Rulebook p275",

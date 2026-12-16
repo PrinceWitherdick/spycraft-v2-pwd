@@ -3,7 +3,7 @@
 	"_key": "!items!b7e1791a481a97df",
 	"name": "Full auto, kit",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>The semi-automatic weapon is converted so it can fire in Burst and Full Auto modes. Its error range increases by 2.</p>",
 		"source": "Spycraft 2.0 Rulebook p274",

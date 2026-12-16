@@ -3,7 +3,7 @@
 	"_key": "!items!84f3e76b38a0a566",
 	"name": "Regeneration",
 	"type": "mechanism",
-	"img": "icons/tools/tech/mouse-computer.webp",
+	"img": "icons/commodities/tech/cog-steel.webp",
 	"system": {
 		"description": "<p>1 person recovers from 1 critical injury. Using it takes 1 full minute and concentration.</p>",
 		"source": "Spycraft 2.0 Rulebook p231",

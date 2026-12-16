@@ -3,7 +3,7 @@
 	"_key": "!items!4f56e73b54ed5722",
 	"name": "Recon plane, high-altitude",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/plane.webp",
+	"img": "icons/svg/wing.svg",
 	"system": {
 		"description": "<p>A Caliber V service aircraft.</p>",
 		"source": "Spycraft 2.0 Rulebook p243",

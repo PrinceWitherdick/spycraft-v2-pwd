@@ -3,7 +3,7 @@
 	"_key": "!items!3b5b66ca4bc80fd4",
 	"name": "Bofors Carl Gustav",
 	"type": "weapon",
-	"img": "icons/weapons/guns/launcher-rocket-bazooka.webp",
+	"img": "icons/skills/ranged/cannon-barrel-gray.webp",
 	"system": {
 		"description": "<p>Tough enough to be air-dropped or carried underwater. You may spend 1 extra half action to set a loaded HE rocket to airburst, letting you target any 5-ft. square within the weapon's maximum range. On a hit, the DC of Reflex saves to avoid the damage increases by 5.</p><h3>Rocket Launchers</h3><p>Rocket launchers are shoulder-fired with little recoil, but their backblast (exhaust from the rear of the tube) can reveal your position.</p><p>Each Standard Attack with a rocket launcher takes 1 full action, and the range penalty is –3 per increment beyond the first. A miss deviates (see Deviation), and the deviation distance is doubled. Every rocket launcher attack has hang time (see Hang Time).</p>",
 		"source": "Spycraft 2.0 Rulebook p273",

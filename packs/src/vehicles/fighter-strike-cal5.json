@@ -3,7 +3,7 @@
 	"_key": "!items!673e22a3179511c1",
 	"name": "Fighter, strike",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/plane.webp",
+	"img": "icons/svg/wing.svg",
 	"system": {
 		"description": "<p>A larger, heavier counterpart to the light multi-role fighter, equally suited to air-to-air and air-to-ground work, such as the Tornado or F/A-18C/D Hornet. It has no special rules beyond its statistics.</p>",
 		"source": "Spycraft 2.0 Rulebook p242",

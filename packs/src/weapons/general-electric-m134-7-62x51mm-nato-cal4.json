@@ -3,7 +3,7 @@
 	"_key": "!items!a9948fb6b509fb94",
 	"name": "General Electric M134, 7.62×51mm NATO",
 	"type": "weapon",
-	"img": "icons/weapons/guns/machine-gun-drum.webp",
+	"img": "icons/containers/ammunition/bullets-belt.webp",
 	"system": {
 		"description": "<p>An electrically driven six-barrel rotary machine gun capable of up to 6,000 rounds per minute, usually mounted in a helicopter door. It has no special rules beyond its statistics.</p><h3>Heavy Machine Guns</h3><p>Heavy machine guns are meant for vehicles and fixed defenses. You can't fire one unless it's mounted on a tripod or a vehicle. Each weapon's listed weight includes an integral tripod.</p>",
 		"source": "Spycraft 2.0 Rulebook p270",

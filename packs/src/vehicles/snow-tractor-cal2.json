@@ -3,7 +3,7 @@
 	"_key": "!items!a53cff4bc8012bc8",
 	"name": "Snow tractor",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>A truck-sized tracked vehicle for snowy regions. Many are articulated: the front section holds the driver, the engine and half the passengers, and the rear holds the cargo and the other passengers.</p>",
 		"source": "Spycraft 2.0 Rulebook p239",

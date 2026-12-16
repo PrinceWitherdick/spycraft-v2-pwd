@@ -1527,7 +1527,7 @@
 		{
 			"name": "Computer, laptop",
 			"type": "gear",
-			"img": "icons/tools/tech/badge-communicator.webp",
+			"img": "icons/commodities/tech/antenna-powered-purple.webp",
 			"system": {
 				"description": "<p>Each computer has a Power Rating from 0 to 10 that measures how capable and versatile it is. Ordinary civilian machines rate 1–4, a strong corporate network can reach 7, and Ratings of 8 or more belong only to the world's most powerful supercomputers.</p><p>Power Rating is never added to a skill check result, but many activities use it, hacking among them (see Hacking). The computer's result cap modifier applies to skill checks you make with the machine, not to checks that target it.</p><p>A computer whose Power Rating falls to 0 or less is broken and can't be used until it's repaired.</p>",
 				"source": "Spycraft 2.0 Rulebook p228",
@@ -1670,7 +1670,7 @@
 		{
 			"name": "Computer software",
 			"type": "gear",
-			"img": "icons/tools/tech/badge-communicator.webp",
+			"img": "icons/commodities/tech/antenna-powered-purple.webp",
 			"system": {
 				"description": "<p>You gain 1 piece of software (see Software). Choose from:</p><ul><li><strong>Anti-Virus:</strong> Any Virus software attacking the system loses Power Rating equal to this program's Power Rating before it does harm (a Power Rating 6 Virus facing Power Rating 3 Anti-Virus attacks at Power Rating 3).</li><li><strong>CAD/CAM:</strong> Science (Engineering) and Science (Fabrication) checks gain a +1 gear bonus.</li><li><strong>Code Cracker:</strong> Analysis/Decipher and Science (Mathematics) checks gain a +1 gear bonus.</li><li><strong>Cultures Database:</strong> +1 gear bonus with Knowledge and Cultures checks concerning 1 focus region, chosen when you request the software.</li><li><strong>Image Processing:</strong> Analysis/Examine Media and Investigation/Detect Search checks gain a +1 gear bonus.</li><li><strong>Information Database:</strong> +1 gear bonus with Knowledge and Investigation/Research checks concerning 1 topic, chosen when you request the software.</li><li><strong>Probe:</strong> Used when hacking (see Hacking).</li><li><strong>Security:</strong> The computer gains a Security Power Rating equal to this program's Power Rating.</li><li><strong>Trace:</strong> Used when hacking (see Hacking).</li><li><strong>Virus:</strong> Lowers a target computer's Power Rating by the Virus's own Power Rating (a Power Rating 6 Virus drops a Power Rating 8 system to 2). You can deliver it only if you can perform core commands on the target system. Removing it takes hours equal to the Virus's Power Rating plus a successful Computers (Int) check (DC 5 × the Virus's Power Rating) with the Hands-On tag. Virus software is Restricted.</li></ul><h3>Software</h3><p>A computer can run several programs at once, but the total Power Rating of all software running on it at the same time can't exceed twice the computer's Power Rating.</p><p>A software pick runs on only 1 computer at a time. Starting or stopping a program takes 1 half action.</p>",
 				"source": "Spycraft 2.0 Rulebook p228",
@@ -1917,7 +1917,7 @@
 		{
 			"name": "Bug, video (×4)",
 			"type": "gear",
-			"img": "icons/tools/tech/badge-communicator.webp",
+			"img": "icons/commodities/tech/antenna-powered-purple.webp",
 			"system": {
 				"description": "<p>A bug's Power Rating is also its Signal Power Rating (see Signals and Jamming). When an audio or video bug's Signal Power Rating is 4 or less, its transmissions are grainy, and a video bug at that level sends only black-and-white images. Tracer bugs send nothing but a locator signal.</p>",
 				"source": "Spycraft 2.0 Rulebook p228",
@@ -1993,7 +1993,7 @@
 		{
 			"name": "Motorcycle, racing",
 			"type": "vehicle",
-			"img": "icons/environment/vehicles/car-automobile-classic.webp",
+			"img": "icons/commodities/tech/wheel.webp",
 			"system": {
 				"description": "<p>A Caliber I personal ground vehicle.</p>",
 				"source": "Spycraft 2.0 Rulebook p238",
@@ -2202,7 +2202,7 @@
 		{
 			"name": "Voice modulator",
 			"type": "gear",
-			"img": "icons/tools/tech/badge-communicator.webp",
+			"img": "icons/commodities/tech/antenna-powered-purple.webp",
 			"system": {
 				"description": "<p>Disguises your voice. Anyone trying to unmask it must gain 3 clues with Analysis/Examine Media checks.</p>",
 				"source": "Spycraft 2.0 Rulebook p228",

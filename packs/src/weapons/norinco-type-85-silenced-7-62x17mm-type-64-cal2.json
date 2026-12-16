@@ -3,7 +3,7 @@
 	"_key": "!items!b3ee7dcc58babca9",
 	"name": "NORINCO Type 85 Silenced, 7.62×17mm Type 64",
 	"type": "weapon",
-	"img": "icons/weapons/guns/gun-submachine-drum-magazine.webp",
+	"img": "icons/weapons/guns/gun-topbarrel.webp",
 	"system": {
 		"description": "<p>The suppressed Type 85, which replaced the silenced Type 64 and fires the subsonic 7.62×17mm round made for it. Like every silenced Chinese design, its suppressor is fixed to the body and cannot be removed.</p>",
 		"source": "Bag Full of Guns: Dragon's Fury p8",

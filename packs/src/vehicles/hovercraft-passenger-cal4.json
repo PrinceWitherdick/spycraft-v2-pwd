@@ -3,7 +3,7 @@
 	"_key": "!items!c6399f3881c7077e",
 	"name": "Hovercraft, passenger",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"img": "icons/skills/trades/profession-sailing-ship.webp",
 	"system": {
 		"description": "<p>A Caliber IV ship.</p>",
 		"source": "Spycraft 2.0 Rulebook p245",

@@ -3,7 +3,7 @@
 	"_key": "!items!c1fcb6e890ef4d63",
 	"name": "Rescue sub",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"img": "icons/skills/trades/profession-sailing-ship.webp",
 	"system": {
 		"description": "<p>A Caliber IV submarine.</p>",
 		"source": "Spycraft 2.0 Rulebook p246",

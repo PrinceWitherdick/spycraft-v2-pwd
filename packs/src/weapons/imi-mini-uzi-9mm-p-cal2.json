@@ -3,7 +3,7 @@
 	"_key": "!items!ccdf2da21e331b35",
 	"name": "IMI Mini-Uzi, 9mm P",
 	"type": "weapon",
-	"img": "icons/weapons/guns/gun-submachine-drum-magazine.webp",
+	"img": "icons/weapons/guns/gun-topbarrel.webp",
 	"system": {
 		"description": "<p>A smaller Uzi that gives up range for easier concealment. It has no special rules beyond its statistics.</p>",
 		"source": "Spycraft 2.0 Rulebook p260",

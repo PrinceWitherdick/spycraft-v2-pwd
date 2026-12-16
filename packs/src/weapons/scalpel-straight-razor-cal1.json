@@ -3,7 +3,7 @@
 	"_key": "!items!0499594dc8e0e892",
 	"name": "Scalpel/straight razor",
 	"type": "weapon",
-	"img": "icons/weapons/swords/machete.webp",
+	"img": "icons/weapons/swords/sword-machete-white.webp",
 	"system": {
 		"description": "<p>A small, razor-sharp cutting tool that works well as a melee weapon.</p>",
 		"source": "Spycraft 2.0 Rulebook p253",

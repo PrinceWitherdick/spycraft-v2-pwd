@@ -3,7 +3,7 @@
 	"_key": "!items!4434b44328fc8efb",
 	"name": "Holster, tactical",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>A thigh holster strapped to the belt. Readying a weapon from it takes 1 half action. Its retaining strap or snap imposes a –4 penalty on any skill check to take the weapon from you without your consent.</p>",
 		"source": "Spycraft 2.0 Rulebook p274",

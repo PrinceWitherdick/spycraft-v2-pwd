@@ -1,4 +1,5 @@
 ﻿import { AGENT_IMAGE, NPC_IMAGE } from "../../module/documents/actor.js";
+import { V14_ONLY_ICONS } from "../../module/rules/core-icons.js";
 import { describe, expect, it, makeActor, stage, waitFor } from "./harness.js";
 import { change } from "./helpers.js";
 import { checkSheet } from "./sheet-checks.js";
@@ -99,5 +100,17 @@ describe("documents", () => {
 		expect(input, "name input").toBeTruthy();
 		change(input, "Renamed NPC");
 		await waitFor(() => actor.name === "Renamed NPC", { message: "the name to save" });
+	});
+
+	it("a core icon Foundry 13 hasn't got is read as one both cores have, on an actor, its token and its items (F-004)", async () => {
+		const old = "icons/environment/vehicles/car-automobile-classic.webp";
+		const now = V14_ONLY_ICONS[old];
+		const vehicle = await makeActor("vehicle", { img: old, prototypeToken: { texture: { src: old } } });
+		expect(vehicle.img, "the actor's picture").toBe(now);
+		expect(vehicle.prototypeToken.texture.src, "its token's").toBe(now);
+		const [item] = await vehicle.createEmbeddedDocuments("Item", [{ name: "Smoke machete", type: "weapon", img: "icons/weapons/swords/machete.webp" }]);
+		expect(item.img, "an item's").toBe(V14_ONLY_ICONS["icons/weapons/swords/machete.webp"]);
+		const response = await fetch(foundry.utils.getRoute(now), { method: "HEAD" });
+		expect(response.ok, `${now} exists on this core`).toBe(true);
 	});
 });

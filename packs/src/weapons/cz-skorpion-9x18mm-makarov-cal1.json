@@ -3,7 +3,7 @@
 	"_key": "!items!1cf7dc646895e899",
 	"name": "CZ Skorpion, 9×18mm Makarov",
 	"type": "weapon",
-	"img": "icons/weapons/guns/gun-submachine-drum-magazine.webp",
+	"img": "icons/weapons/guns/gun-topbarrel.webp",
 	"system": {
 		"description": "<p>A small, dependable submachine gun. It has no special rules beyond its statistics.</p><h3>Light Submachine Guns</h3><p>Light submachine guns are compact and can be used one-handed. In most countries they're sold only to police and military buyers.</p>",
 		"source": "Spycraft 2.0 Rulebook p259",

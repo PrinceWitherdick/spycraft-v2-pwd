@@ -3,7 +3,7 @@
 	"_key": "!items!c56548e2118b5a17",
 	"name": "Invitation, international gathering",
 	"type": "gear",
-	"img": "icons/equipment/head/gas-mask.webp",
+	"img": "icons/equipment/head/goggles-leather-grey.webp",
 	"system": {
 		"description": "<p>Every character on the team receives 1 invitation to an exclusive event, made out to the character, to one of his cover identities or to a name he invents. The gathering may be local (a record launch party, a mayor's ball, a film premiere), regional (a celebrity benefit, a governor's ball, a major awards night) or international (a tour of a missile silo, a papal audience, a presidential inauguration).</p>",
 		"source": "Spycraft 2.0 Rulebook p233",

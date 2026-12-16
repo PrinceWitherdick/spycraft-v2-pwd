@@ -3,7 +3,7 @@
 	"_key": "!items!f96997aae4893e4a",
 	"name": "FN EGLM",
 	"type": "weapon",
-	"img": "icons/weapons/ammunition/ammunition-grenade.webp",
+	"img": "icons/skills/ranged/bomb-grenade-thrown-gray.webp",
 	"system": {
 		"description": "<p>FN's 40mm grenade launcher module, built as the SCAR's companion and a step up from the M203, with a side-opening breech, ambidextrous controls and a laser-ranging sight whose reticle shows whether the shot will land high, low or on target.</p><p>It mounts under any M4, M16 or SCAR as an underbarrel grenade launcher, or takes its included stock and fires on its own; used standalone it gains the CLS quality and weighs 2 lbs. more.</p>",
 		"source": "Bag Full of Guns: This Is My Rifle p6",

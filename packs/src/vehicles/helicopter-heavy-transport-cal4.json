@@ -3,7 +3,7 @@
 	"_key": "!items!cf976eeeb3a9cb9c",
 	"name": "Helicopter, heavy transport",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/plane.webp",
+	"img": "icons/svg/wing.svg",
 	"system": {
 		"description": "<p>A Caliber IV rotary-wing aircraft.</p>",
 		"source": "Spycraft 2.0 Rulebook p241",

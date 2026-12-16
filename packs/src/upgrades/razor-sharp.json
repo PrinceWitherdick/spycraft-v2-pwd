@@ -3,7 +3,7 @@
 	"_key": "!items!53ec1039e1148d79",
 	"name": "Razor Sharp",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>The weapon gains keen (5), or its existing keen quality rises by 5. With a Caliber III–IV weapon pick the figure is 6 instead, and with a Caliber V weapon pick it's 7.</p>",
 		"source": "Spycraft 2.0 Rulebook p274",

@@ -3,7 +3,7 @@
 	"_key": "!items!cd5ff1117e5ac96c",
 	"name": "APDS ammo (Gatling gun, 25mm)",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"img": "icons/weapons/ammunition/shot-round-lead.webp",
 	"system": {
 		"description": "<p>A dense penetrator dart wrapped in a light sabot that falls away shortly after it leaves the muzzle. Attacks gain the armor-piercing quality at the rating shown in parentheses in the ammunition's listing.</p>",
 		"source": "Spycraft 2.0 Rulebook p249",

@@ -3,7 +3,7 @@
 	"_key": "!items!ba27c3f775d736cf",
 	"name": "Barrel, extended/ported",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>The firearm's range increment rises by 5 ft., but the longer barrel is easier to spot: Notice and Search checks to detect the weapon have their DCs reduced by 2.</p>",
 		"source": "Spycraft 2.0 Rulebook p274",

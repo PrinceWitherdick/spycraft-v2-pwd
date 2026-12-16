@@ -3,7 +3,7 @@
 	"_key": "!items!67d165c309ccfd7c",
 	"name": "Rock salt",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"img": "icons/weapons/ammunition/bullets-cartridge-shell-gray.webp",
 	"system": {
 		"description": "<p>Shotgun shells loaded with salt instead of pellets. Within 10 ft., a hit deals lethal damage plus 1d10 stress damage; farther away, it deals subdual damage plus 1d6 stress damage.</p>",
 		"source": "Spycraft 2.0 Rulebook p276",

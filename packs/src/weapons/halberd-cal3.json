@@ -3,7 +3,7 @@
 	"_key": "!items!d7a5666d943e9061",
 	"name": "Halberd",
 	"type": "weapon",
-	"img": "icons/weapons/swords/machete.webp",
+	"img": "icons/weapons/swords/sword-machete-white.webp",
 	"system": {
 		"description": "<p>A Caliber III exotic edged melee weapon.</p>",
 		"source": "Spycraft 2.0 Rulebook p253",

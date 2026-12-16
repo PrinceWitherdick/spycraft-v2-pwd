@@ -3,7 +3,7 @@
 	"_key": "!items!a7fde4ff7478ba80",
 	"name": "High explosive ammo (Rocket launcher, 220mm)",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"img": "icons/weapons/ammunition/shot-round-lead.webp",
 	"system": {
 		"description": "<p>An explosive charge in a metal casing whose fragments add to the damage, or a fragmentation warhead that relies on shrapnel. It uses the damage and qualities in its weapon's listing, with no further rules.</p>",
 		"source": "Spycraft 2.0 Rulebook p251",

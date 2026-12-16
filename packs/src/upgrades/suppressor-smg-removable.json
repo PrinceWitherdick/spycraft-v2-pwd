@@ -3,7 +3,7 @@
 	"_key": "!items!db827ab9e7560723",
 	"name": "Suppressor, SMG (removable)",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>For detection, a suppressed weapon is only as loud as a character speaking normally, or a whisper if it fires subsonic ammunition (see Character Detection). While the suppressor is fitted, Notice and Search checks to find the weapon have their DCs reduced by 4.</p>",
 		"source": "Spycraft 2.0 Rulebook p275",

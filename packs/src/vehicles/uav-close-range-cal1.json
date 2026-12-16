@@ -3,7 +3,7 @@
 	"_key": "!items!013a2ac48f903fb9",
 	"name": "UAV, close-range",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/plane.webp",
+	"img": "icons/svg/wing.svg",
 	"system": {
 		"description": "<p>A short-range fixed-wing drone. It is radio-controlled with a Signal Rating of 3 and a maximum range of 15 miles.</p>",
 		"source": "Spycraft 2.0 Rulebook p243",

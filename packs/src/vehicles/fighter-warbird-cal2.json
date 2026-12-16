@@ -3,7 +3,7 @@
 	"_key": "!items!ede6b18cd0a4d45c",
 	"name": "Fighter, warbird",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/plane.webp",
+	"img": "icons/svg/wing.svg",
 	"system": {
 		"description": "<p>A restored propeller-driven World War II fighter, such as the Spitfire or P-51. Its street value is for a modern restoration with no working weapons. These aircraft usually have mounts for up to 8 GPMGs or HMGs, but arming a civilian aircraft is illegal everywhere.</p>",
 		"source": "Spycraft 2.0 Rulebook p242",

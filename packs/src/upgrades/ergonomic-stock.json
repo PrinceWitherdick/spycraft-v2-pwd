@@ -3,7 +3,7 @@
 	"_key": "!items!9f9eb4d7cd57fd9a",
 	"name": "Ergonomic stock",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>The stock is measured and fitted to one character's build and shooting stance; it's most common on sniper rifles and competition shotguns. That character gains a +1 bonus with aimed attack checks using the firearm, and its Recoil drops by 3 when he fires it. Anyone else using the weapon suffers a –1 gear penalty with attack checks.</p>",
 		"source": "Spycraft 2.0 Rulebook p274",

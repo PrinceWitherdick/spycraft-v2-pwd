@@ -3,7 +3,7 @@
 	"_key": "!items!32c787874b55064a",
 	"name": "38mm tear gas",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"img": "icons/weapons/ammunition/bullets-cartridge-shell-gray.webp",
 	"system": {
 		"description": "<p>A canister round for the 38mm riot guns that fills its blast area with 1 sample of basic blister poison (see Gas Spread and Dispersal). It may be chosen as a weapon's first stockpile.</p>",
 		"source": "Bag Full of Guns: Dragon's Fury p10",

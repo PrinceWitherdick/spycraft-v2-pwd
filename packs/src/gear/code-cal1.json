@@ -3,7 +3,7 @@
 	"_key": "!items!6eecb60207d1334b",
 	"name": "Code",
 	"type": "gear",
-	"img": "icons/tools/tech/camera.webp",
+	"img": "icons/tools/navigation/spyglass-telescope-brass.webp",
 	"system": {
 		"description": "<p>Your team gains 1 code. Its Power Rating and Complexity are given in the pick's table entry. You also receive your choice of up to 3 coder mechanisms and up to 3 decoder mechanisms.</p>",
 		"source": "Spycraft 2.0 Rulebook p236",

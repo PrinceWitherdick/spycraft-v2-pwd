@@ -3,7 +3,7 @@
 	"_key": "!items!e01e33526aff2731",
 	"name": "Attack submarine, nuclear",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"img": "icons/skills/trades/profession-sailing-ship.webp",
 	"system": {
 		"description": "<p>A submarine bought only with Reputation or Net Worth.</p>",
 		"source": "Spycraft 2.0 Rulebook p246",

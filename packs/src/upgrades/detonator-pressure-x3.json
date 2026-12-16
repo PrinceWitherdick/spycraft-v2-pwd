@@ -3,7 +3,7 @@
 	"_key": "!items!3646be41bbe916a6",
 	"name": "Detonator, pressure (×3)",
 	"type": "upgrade",
-	"img": "icons/weapons/ammunition/explosive-charge-timer.webp",
+	"img": "icons/commodities/tech/detonator-timer.webp",
 	"system": {
 		"description": "<p>Usually found in land mines. It fires a non-electric blasting cap under a preset weight, from 1 to 10 lbs. in 1-lb. steps or from 10 to 500 lbs. in 10-lb. steps.</p>",
 		"source": "Spycraft 2.0 Rulebook p276",

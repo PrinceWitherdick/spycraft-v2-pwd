@@ -3,7 +3,7 @@
 	"_key": "!items!8fa8856c936bbe2f",
 	"name": "Demolition Derby",
 	"type": "feat",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>A vehicle you're operating gains a +2 bonus with Damage saves. Collision damage suffered by a vehicle you're operating decreases by 1 point per die (minimum 1 point per die).</p>",
 		"source": "Spycraft 2.0 Rulebook p194",

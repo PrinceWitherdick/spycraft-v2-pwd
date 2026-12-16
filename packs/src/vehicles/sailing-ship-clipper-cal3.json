@@ -3,7 +3,7 @@
 	"_key": "!items!7ecb4c8f5a2fdc95",
 	"name": "Sailing ship, clipper",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"img": "icons/skills/trades/profession-sailing-ship.webp",
 	"system": {
 		"description": "<p>A Caliber III ship.</p>",
 		"source": "Spycraft 2.0 Rulebook p245",

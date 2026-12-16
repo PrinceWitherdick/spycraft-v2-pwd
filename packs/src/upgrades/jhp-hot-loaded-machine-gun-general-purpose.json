@@ -3,7 +3,7 @@
 	"_key": "!items!fc51d25eb6c253f4",
 	"name": "JHP, hot-loaded (Machine gun, general purpose)",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"img": "icons/weapons/ammunition/shot-round-lead.webp",
 	"system": {
 		"description": "<p>A bullet with a hollow nose that expands in the target. A hit deals +1d4 damage, but the target's damage reduction is doubled, and the attack always loses the armor-piercing quality.</p>",
 		"source": "Spycraft 2.0 Rulebook p249",

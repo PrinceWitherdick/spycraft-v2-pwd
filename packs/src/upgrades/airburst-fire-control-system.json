@@ -3,7 +3,7 @@
 	"_key": "!items!47ebb428cf7f66bf",
 	"name": "Airburst Fire Control System",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>A bulky package of ballistic computer, laser range finder and transmitter that programs airburst ammunition, which works with nothing else. When the target is in the shooter's line of sight, 1 half action spent ranging it with the laser halves (rounded up) the penalty the weapon's inaccurate (INA) quality puts on its next attack.</p>",
 		"source": "Bag Full of Guns: This Is My Rifle p6",

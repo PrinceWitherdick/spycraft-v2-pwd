@@ -3,7 +3,7 @@
 	"_key": "!items!aae0e7d46cf8b851",
 	"name": "German State Arsenal MG-42, 7.62×51mm NATO",
 	"type": "weapon",
-	"img": "icons/weapons/guns/machine-gun-drum.webp",
+	"img": "icons/containers/ammunition/bullets-belt.webp",
 	"system": {
 		"description": "<p>A dirt-resistant general purpose machine gun whose design still shapes modern ones. It has no special rules beyond its statistics.</p><h3>General Purpose Machine Guns</h3><p>General purpose machine guns are heavy, large-caliber weapons often fired from a fixed position. Each time you attack with one while you're not braced, you take a –2 penalty.</p>",
 		"source": "Spycraft 2.0 Rulebook p269",

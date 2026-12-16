@@ -3,7 +3,7 @@
 	"_key": "!items!196f3bf2c3bfd2fe",
 	"name": "SATCOM Terminal (×2, encrypted)",
 	"type": "gear",
-	"img": "icons/tools/tech/badge-communicator.webp",
+	"img": "icons/commodities/tech/antenna-powered-purple.webp",
 	"system": {
 		"description": "<p>A pair of relay stations that send audio, video and data anywhere in the world. Their traffic is encrypted, and cracking it takes a successful Analysis/Decipher check (DC 40). Each terminal includes a relay post that doubles as a transceiver for your electronic gear, with a 1-mile range increment.</p>",
 		"source": "Spycraft 2.0 Rulebook p229",

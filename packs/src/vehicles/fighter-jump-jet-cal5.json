@@ -3,7 +3,7 @@
 	"_key": "!items!d36f92464ad04d8e",
 	"name": "Fighter, jump jet",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/plane.webp",
+	"img": "icons/svg/wing.svg",
 	"system": {
 		"description": "<p>A vectored-thrust fighter that can take off and land vertically or on very short runways, such as the AV-8B Harrier or Yak-38. It has no special rules beyond its statistics.</p>",
 		"source": "Spycraft 2.0 Rulebook p242",

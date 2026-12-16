@@ -3,7 +3,7 @@
 	"_key": "!items!9bd6643d5df9582e",
 	"name": "RSA PK, 7.62×54mm Russian",
 	"type": "weapon",
-	"img": "icons/weapons/guns/machine-gun-drum.webp",
+	"img": "icons/containers/ammunition/bullets-belt.webp",
 	"system": {
 		"description": "<p>A widely exported and copied general purpose machine gun. It has no special rules beyond its statistics.</p><h3>General Purpose Machine Guns</h3><p>General purpose machine guns are heavy, large-caliber weapons often fired from a fixed position. Each time you attack with one while you're not braced, you take a –2 penalty.</p>",
 		"source": "Spycraft 2.0 Rulebook p269",

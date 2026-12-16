@@ -3,7 +3,7 @@
 	"_key": "!items!61630246fefcce51",
 	"name": "Hang glider (×2)",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/plane.webp",
+	"img": "icons/svg/wing.svg",
 	"system": {
 		"description": "<p>A Caliber I personal aircraft.</p>",
 		"source": "Spycraft 2.0 Rulebook p241",

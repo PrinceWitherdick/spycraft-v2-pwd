@@ -3,7 +3,7 @@
 	"_key": "!items!2b49032d2a16be05",
 	"name": "Cellular interceptor",
 	"type": "gear",
-	"img": "icons/tools/tech/badge-communicator.webp",
+	"img": "icons/commodities/tech/antenna-powered-purple.webp",
 	"system": {
 		"description": "<p>Works like a wireless tap, with three differences: setting it up takes 10 minutes, it can only tap a cell phone call while the call is being placed, and the tap can't be detected.</p>",
 		"source": "Spycraft 2.0 Rulebook p229",

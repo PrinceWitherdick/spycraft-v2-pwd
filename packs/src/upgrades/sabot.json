@@ -3,7 +3,7 @@
 	"_key": "!items!9b1e2881581b9e49",
 	"name": "Sabot",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"img": "icons/weapons/ammunition/bullets-cartridge-shell-gray.webp",
 	"system": {
 		"description": "<p>A dense penetrator dart in a sabot that drops away after firing. Attacks gain the armor-piercing (10) quality, or an existing armor-piercing rating rises by 5 (AP (4) becomes AP (9), for example).</p>",
 		"source": "Spycraft 2.0 Rulebook p276",

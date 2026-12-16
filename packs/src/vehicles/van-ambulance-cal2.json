@@ -3,7 +3,7 @@
 	"_key": "!items!cc7089547ba36d71",
 	"name": "Van, ambulance",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>Comes with the basic emergency service package already installed; its effects are included in the vehicle's statistics (see Emergency Service Package). Most ambulances also carry a Grade III first aid kit.</p>",
 		"source": "Spycraft 2.0 Rulebook p239",

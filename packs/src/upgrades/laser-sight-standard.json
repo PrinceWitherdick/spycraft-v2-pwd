@@ -3,7 +3,7 @@
 	"_key": "!items!ed70a881a185823f",
 	"name": "Laser sight, standard",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>Projects a visible laser dot, usually red, along the line of the barrel. You gain a +2 gear bonus with attack checks against targets within 50 ft., and a +1 gear bonus with Threaten actions against targets in that range who can see the dot.</p>",
 		"source": "Spycraft 2.0 Rulebook p274",

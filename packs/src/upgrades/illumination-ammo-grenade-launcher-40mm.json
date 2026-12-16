@@ -3,7 +3,7 @@
 	"_key": "!items!42fb80c60f37086f",
 	"name": "Illumination ammo (Grenade launcher, 40mm)",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"img": "icons/weapons/ammunition/shot-round-lead.webp",
 	"system": {
 		"description": "<p>Deals no damage. Its “damage” result is how many rounds it burns and its “blast increment” is the radius it lights; inside that area it counts as daylight for visual range (see Lighting).</p><p>If you attack with it, the weapon's range increment is halved (rounded down), and a hit deals fire damage equal to twice the burn duration, with the armor-piercing (30) quality.</p>",
 		"source": "Spycraft 2.0 Rulebook p249",

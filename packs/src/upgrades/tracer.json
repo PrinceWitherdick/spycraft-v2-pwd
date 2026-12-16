@@ -3,7 +3,7 @@
 	"_key": "!items!c10cd9734b966a4d",
 	"name": "Tracer",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"img": "icons/weapons/ammunition/bullets-cartridge-shell-gray.webp",
 	"system": {
 		"description": "<p>When you take an Autofire action, your attack checks gain a +2 gear bonus, but Notice or Search checks to locate you as the shooter succeed automatically.</p>",
 		"source": "Spycraft 2.0 Rulebook p276",

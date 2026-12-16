@@ -3,7 +3,7 @@
 	"_key": "!items!81413b43c3f96520",
 	"name": "Watervliet Arsenal M224, 60mm",
 	"type": "weapon",
-	"img": "icons/weapons/ammunition/explosive-mortar.webp",
+	"img": "icons/weapons/artillery/cannon-banded.webp",
 	"system": {
 		"description": "<p>Breaks down into a 14.4-lb. tube, a 14.4-lb. base plate and a 15.2-lb. bipod. Assembling or disassembling it takes 6 half actions, and it can't be fired while disassembled.</p><h3>Mortars</h3><p>A mortar needs open sky or a very large indoor space to fire. Every mortar attack is indirect, so you don't need line of sight to the target (see Indirect Fire). The range penalty is –3 per increment beyond the first.</p><p>A missed mortar attack deviates (see Deviation), and the deviation distance is doubled. Every mortar attack has hang time (see Hang Time).</p>",
 		"source": "Spycraft 2.0 Rulebook p271",

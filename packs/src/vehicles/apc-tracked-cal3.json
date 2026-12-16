@@ -3,7 +3,7 @@
 	"_key": "!items!a5f85f1184dfaacf",
 	"name": "APC, tracked",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>A lightly armored military vehicle built to carry infantry into combat. It has no special rules beyond its statistics.</p>",
 		"source": "Spycraft 2.0 Rulebook p240",

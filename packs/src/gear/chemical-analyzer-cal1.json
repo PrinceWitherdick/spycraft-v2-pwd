@@ -3,7 +3,7 @@
 	"_key": "!items!24b7d72179cc4733",
 	"name": "Chemical analyzer",
 	"type": "gear",
-	"img": "icons/tools/tech/badge-communicator.webp",
+	"img": "icons/commodities/tech/antenna-powered-purple.webp",
 	"system": {
 		"description": "<p>You gain a +1 gear bonus with Analysis/Forensics checks.</p>",
 		"source": "Spycraft 2.0 Rulebook p228",

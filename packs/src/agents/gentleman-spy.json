@@ -1789,7 +1789,7 @@
 		{
 			"name": "Grapple gun, standard",
 			"type": "gear",
-			"img": "icons/equipment/head/gas-mask.webp",
+			"img": "icons/equipment/head/goggles-leather-grey.webp",
 			"system": {
 				"description": "<p>Aim the grapple at a ledge or other protrusion it can catch on. Firing takes 1 full action and a standard ranged attack against DC 20. Once it's anchored, the rope gives you a vertical surface to climb (Athletics/Climb DC 15) or a horizontal line you can cross by climbing (Climb DC 20) or balancing (Acrobatics/Balance DC 25). Reeling the rope back in takes 2 full actions.</p><p><strong>Advanced winch model:</strong> activating the winch is a free action, and it hauls 1 character toward the grapple at 25 ft. per round. Retracting this model's rope takes just 1 full action.</p>",
 				"source": "Spycraft 2.0 Rulebook p233",
@@ -1870,7 +1870,7 @@
 		{
 			"name": "Car, sports (luxury)",
 			"type": "vehicle",
-			"img": "icons/environment/vehicles/car-automobile-classic.webp",
+			"img": "icons/commodities/tech/wheel.webp",
 			"system": {
 				"description": "<p>A Caliber II standard ground vehicle.</p>",
 				"source": "Spycraft 2.0 Rulebook p239",
@@ -1985,7 +1985,7 @@
 		{
 			"name": "Cover identity",
 			"type": "gear",
-			"img": "icons/tools/tech/camera.webp",
+			"img": "icons/tools/navigation/spyglass-telescope-brass.webp",
 			"system": {
 				"description": "<p>You gain 1 cover identity that no one else can use. You invent its details, but it must belong to one of these communities: blue collar, white collar, academic, research, high-tech, media, medical, government, military, police, criminal, grifter, street, local or wilderness. The identity gives you 2 benefits.</p><ul><li>While you're operating under it, your Lifestyle within its community equals the identity's Power Rating. This only provides a home and wardrobe that fit the community; it gives you no extra gear, spending cash or vehicles, and no separate Appearance modifier.</li><li>Anyone who digs into the identity's past finds full supporting paperwork and evidence through the usual channels. Proving it's fake takes a successful Complex Investigation/Research Task at DC 10 + (5 × the identity's Power Rating), with Challenges equal to its Power Rating.</li></ul><p>The identity is <em>blown</em> if its Power Rating ever falls below 0, or once someone completes a Complex Investigation/Research Task at DC 5 × its Power Rating with Challenges equal to its Power Rating. A blown identity can't be used for anything.</p>",
 				"source": "Spycraft 2.0 Rulebook p236",
@@ -2070,7 +2070,7 @@
 		{
 			"name": "Car, sports (modern)",
 			"type": "vehicle",
-			"img": "icons/environment/vehicles/car-automobile-classic.webp",
+			"img": "icons/commodities/tech/wheel.webp",
 			"system": {
 				"description": "<p>A Caliber I standard ground vehicle.</p>",
 				"source": "Spycraft 2.0 Rulebook p239",
@@ -2136,7 +2136,7 @@
 		{
 			"name": "Fiberscope",
 			"type": "gear",
-			"img": "icons/tools/tech/camera.webp",
+			"img": "icons/tools/navigation/spyglass-telescope-brass.webp",
 			"system": {
 				"description": "<p>Thread this device's 10-ft. fiber-optic cable through a hole as narrow as 1/4 in. to look into the space on the other side. While you're looking through it, you suffer the result cap penalty and the Notice/Awareness and Search/Perception range penalties listed in the pick's table entry.</p>",
 				"source": "Spycraft 2.0 Rulebook p236",

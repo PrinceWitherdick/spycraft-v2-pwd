@@ -3,7 +3,7 @@
 	"_key": "!items!5a14f725bd7a9851",
 	"name": "Aircraft carrier, pocket",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"img": "icons/skills/trades/profession-sailing-ship.webp",
 	"system": {
 		"description": "<p>A ship bought only with Reputation or Net Worth.</p>",
 		"source": "Spycraft 2.0 Rulebook p245",

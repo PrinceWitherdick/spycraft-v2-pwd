@@ -3,7 +3,7 @@
 	"_key": "!items!54ce9621218d90e4",
 	"name": "Fighter, multi-role",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/plane.webp",
+	"img": "icons/svg/wing.svg",
 	"system": {
 		"description": "<p>A comparatively cheap combat jet suited to many kinds of mission, such as the F-16C Fighting Falcon or Jaguar. It has no special rules beyond its statistics.</p>",
 		"source": "Spycraft 2.0 Rulebook p242",

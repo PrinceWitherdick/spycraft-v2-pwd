@@ -3,7 +3,7 @@
 	"_key": "!items!67b909f6b7e2da9d",
 	"name": "Grenade launcher, 40mm",
 	"type": "weapon",
-	"img": "icons/weapons/artillery/mount-weapon-cannon-steel.webp",
+	"img": "icons/weapons/artillery/cannon-simple.webp",
 	"system": {
 		"description": "<p>Vehicle grenade launcher attacks use the Vehicle Weapons proficiency with Dexterity. In every other way, follow the special rules for personal grenade launchers.</p>",
 		"source": "Spycraft 2.0 Rulebook p249",

@@ -3,7 +3,7 @@
 	"_key": "!items!9154b7773eda8a27",
 	"name": "Practice weapon",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>The weapon is replaced by a wooden or blunted copy that deals its normal damage as subdual damage.</p>",
 		"source": "Spycraft 2.0 Rulebook p274",

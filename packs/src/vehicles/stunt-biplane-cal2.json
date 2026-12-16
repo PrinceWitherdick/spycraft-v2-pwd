@@ -3,7 +3,7 @@
 	"_key": "!items!e43f2265c88a73f9",
 	"name": "Stunt biplane",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/plane.webp",
+	"img": "icons/svg/wing.svg",
 	"system": {
 		"description": "<p>A Caliber II performance aircraft.</p>",
 		"source": "Spycraft 2.0 Rulebook p242",

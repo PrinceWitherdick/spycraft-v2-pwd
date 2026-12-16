@@ -3,7 +3,7 @@
 	"_key": "!items!97006ad1a141109e",
 	"name": "Low-explosive (×4)",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"img": "icons/weapons/ammunition/bullets-cartridge-shell-gray.webp",
 	"system": {
 		"description": "<p>Its damage is explosive, with a blast increment set by its blast quality. It can never make a target fail more than 1 Damage save, even when the target fails by 10 or more.</p>",
 		"source": "Spycraft 2.0 Rulebook p276",

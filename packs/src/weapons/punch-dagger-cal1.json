@@ -3,7 +3,7 @@
 	"_key": "!items!6c2ac52165dff9cd",
 	"name": "Punch dagger",
 	"type": "weapon",
-	"img": "icons/weapons/swords/machete.webp",
+	"img": "icons/weapons/swords/sword-machete-white.webp",
 	"system": {
 		"description": "<p>A blade that projects straight out from your fist, in line with your arm.</p>",
 		"source": "Spycraft 2.0 Rulebook p253",

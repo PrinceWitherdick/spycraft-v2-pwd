@@ -3,7 +3,7 @@
 	"_key": "!items!9d055a894e0ae7e9",
 	"name": "Beehive ammo (Rocket launcher, 70mm)",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"img": "icons/weapons/ammunition/shot-round-lead.webp",
 	"system": {
 		"description": "<p>Fires a swarm of small projectiles that is devastating against people. It works like a directional mine, spreading in a cone from the weapon (see Directional Mines).</p>",
 		"source": "Spycraft 2.0 Rulebook p250",

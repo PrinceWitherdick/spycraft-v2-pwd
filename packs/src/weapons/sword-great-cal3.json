@@ -3,7 +3,7 @@
 	"_key": "!items!c8007646dca4c376",
 	"name": "Sword, great",
 	"type": "weapon",
-	"img": "icons/weapons/swords/machete.webp",
+	"img": "icons/weapons/swords/sword-machete-white.webp",
 	"system": {
 		"description": "<p>A massive 2-handed sword, such as a zweihander.</p>",
 		"source": "Spycraft 2.0 Rulebook p253",

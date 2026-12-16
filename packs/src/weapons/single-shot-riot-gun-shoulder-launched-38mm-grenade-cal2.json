@@ -3,7 +3,7 @@
 	"_key": "!items!e8158ff2f911325b",
 	"name": "Single-Shot Riot Gun, Shoulder-Launched, 38mm grenade",
 	"type": "weapon",
-	"img": "icons/weapons/ammunition/ammunition-grenade.webp",
+	"img": "icons/skills/ranged/bomb-grenade-thrown-gray.webp",
 	"system": {
 		"description": "<p>The long-barrelled, shoulder-fired form of the 38mm riot gun, a break-action smoothbore for low-velocity non-lethal riot rounds, carried by Chinese police and paramilitary troops.</p>",
 		"source": "Bag Full of Guns: Dragon's Fury p9",

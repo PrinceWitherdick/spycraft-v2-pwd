@@ -3,7 +3,7 @@
 	"_key": "!items!857433a48c6d01e5",
 	"name": "Helicopter, gunship",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/plane.webp",
+	"img": "icons/svg/wing.svg",
 	"system": {
 		"description": "<p>A military helicopter that combines a transport's troop space with an attack helicopter's ground-attack weapons, carrying an infantry squad, such as the Mi-24 Hind. It has no special rules beyond its statistics.</p>",
 		"source": "Spycraft 2.0 Rulebook p241",

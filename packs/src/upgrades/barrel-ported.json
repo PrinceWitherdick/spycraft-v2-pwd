@@ -3,7 +3,7 @@
 	"_key": "!items!79afbbaa1e2952d0",
 	"name": "Barrel, ported",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>Vents cut into the barrel tip bleed off muzzle blast, lowering the firearm's Recoil by 3.</p>",
 		"source": "Spycraft 2.0 Rulebook p274",

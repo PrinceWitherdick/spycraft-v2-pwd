@@ -3,7 +3,7 @@
 	"_key": "!items!f050d8113f7672ba",
 	"name": "Sword, short",
 	"type": "weapon",
-	"img": "icons/weapons/swords/machete.webp",
+	"img": "icons/weapons/swords/sword-machete-white.webp",
 	"system": {
 		"description": "<p>A short, hilt-heavy sword used mainly for thrusting, such as a wakizashi.</p>",
 		"source": "Spycraft 2.0 Rulebook p253",

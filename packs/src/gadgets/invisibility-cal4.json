@@ -3,7 +3,7 @@
 	"_key": "!items!9efeb36de4663fa2",
 	"name": "Invisibility",
 	"type": "mechanism",
-	"img": "icons/tools/tech/mouse-computer.webp",
+	"img": "icons/commodities/tech/cog-steel.webp",
 	"system": {
 		"description": "<p>You, or 1 item of up to Medium Size, become invisible.</p>",
 		"source": "Spycraft 2.0 Rulebook p231",

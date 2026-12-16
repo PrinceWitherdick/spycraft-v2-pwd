@@ -3,7 +3,7 @@
 	"_key": "!items!b0e498f3f9cedbfa",
 	"name": "Amphib. assault ship",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"img": "icons/skills/trades/profession-sailing-ship.webp",
 	"system": {
 		"description": "<p>A Caliber III ship.</p>",
 		"source": "Spycraft 2.0 Rulebook p245",

@@ -3,7 +3,7 @@
 	"_key": "!items!f580995f20595a14",
 	"name": "Ballistic knife",
 	"type": "weapon",
-	"img": "icons/weapons/swords/machete.webp",
+	"img": "icons/weapons/swords/sword-machete-white.webp",
 	"system": {
 		"description": "<p>A survival knife whose blade can be shot off the handle by a hidden spring once a pin in the pommel is pulled and a stud in the handguard flicked, a last-ditch surprise from a fighter who seemed to hold only a knife; short range and poor accuracy keep it from being more. In melee it uses the Edged proficiency; fired, it uses Hurled instead.</p>",
 		"source": "Bag Full of Guns: Red Heat p6",

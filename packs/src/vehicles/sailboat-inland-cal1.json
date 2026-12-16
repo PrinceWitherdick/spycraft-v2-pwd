@@ -3,7 +3,7 @@
 	"_key": "!items!3c89c8cb28c43455",
 	"name": "Sailboat, inland",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"img": "icons/skills/trades/profession-sailing-ship.webp",
 	"system": {
 		"description": "<p>A Caliber I standard watercraft.</p>",
 		"source": "Spycraft 2.0 Rulebook p244",

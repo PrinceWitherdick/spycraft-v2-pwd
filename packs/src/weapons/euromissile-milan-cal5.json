@@ -3,7 +3,7 @@
 	"_key": "!items!f8866db1fc65708a",
 	"name": "Euromissile Milan",
 	"type": "weapon",
-	"img": "icons/weapons/artillery/missile.webp",
+	"img": "icons/weapons/thrown/rocket.webp",
 	"system": {
 		"description": "<p>A wire-guided anti-tank missile launcher.</p><h3>Missile Launchers</h3><p>Each Standard Attack with a personal missile launcher takes 1 full action. Every missile launcher attack has hang time (see Hang Time), and every miss deviates (see Deviation).</p>",
 		"source": "Spycraft 2.0 Rulebook p273",

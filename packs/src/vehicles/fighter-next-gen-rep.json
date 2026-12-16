@@ -3,7 +3,7 @@
 	"_key": "!items!c856f8d3bbfcfa4f",
 	"name": "Fighter, next-gen",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/plane.webp",
+	"img": "icons/svg/wing.svg",
 	"system": {
 		"description": "<p>A top-of-the-line early 21st-century air combat jet, such as the F-22 Raptor or EF-2000 Eurofighter. It has no special rules beyond its statistics.</p>",
 		"source": "Spycraft 2.0 Rulebook p242",

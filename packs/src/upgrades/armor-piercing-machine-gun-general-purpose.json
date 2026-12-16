@@ -3,7 +3,7 @@
 	"_key": "!items!6bb45f0a1d596e29",
 	"name": "Armor-piercing (Machine gun, general purpose)",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"img": "icons/weapons/ammunition/shot-round-lead.webp",
 	"system": {
 		"description": "<p>Attacks with this ammunition gain the armor-piercing (3) quality. If the attack is already armor-piercing, its rating rises by 2 instead (AP (4) becomes AP (6), for example).</p>",
 		"source": "Spycraft 2.0 Rulebook p249",

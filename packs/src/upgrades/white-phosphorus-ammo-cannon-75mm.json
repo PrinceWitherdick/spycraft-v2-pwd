@@ -3,7 +3,7 @@
 	"_key": "!items!4bdc3e09ac266e9e",
 	"name": "White phosphorus ammo (Cannon, 75mm)",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"img": "icons/weapons/ammunition/shot-round-lead.webp",
 	"system": {
 		"description": "<p>Burns at about 2,000° C and can't be put out while it's exposed to oxygen. Besides its damage, it also works like smoke ammunition of the same size.</p>",
 		"source": "Spycraft 2.0 Rulebook p248",

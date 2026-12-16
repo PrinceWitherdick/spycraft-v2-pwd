@@ -3,7 +3,7 @@
 	"_key": "!items!2e4140b6799a3e0a",
 	"name": "Detonator, blasting cap (electric) (×3)",
 	"type": "upgrade",
-	"img": "icons/weapons/ammunition/explosive-charge-timer.webp",
+	"img": "icons/commodities/tech/detonator-timer.webp",
 	"system": {
 		"description": "<p>Triggered by direct current. Whenever you take electrical damage while carrying one, the cap makes a Damage save; on a failure it explodes with you at Ground Zero (see Blast).</p>",
 		"source": "Spycraft 2.0 Rulebook p276",

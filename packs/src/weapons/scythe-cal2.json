@@ -3,7 +3,7 @@
 	"_key": "!items!b1a6b693e9135b06",
 	"name": "Scythe",
 	"type": "weapon",
-	"img": "icons/weapons/swords/machete.webp",
+	"img": "icons/weapons/swords/sword-machete-white.webp",
 	"system": {
 		"description": "<p>A Caliber II edged melee weapon.</p>",
 		"source": "Spycraft 2.0 Rulebook p253",

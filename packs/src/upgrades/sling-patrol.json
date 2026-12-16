@@ -3,7 +3,7 @@
 	"_key": "!items!1078d22d47977922",
 	"name": "Sling, patrol",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>Lets you carry the weapon hanging from your shoulder. Readying it from the sling takes 1 half action.</p>",
 		"source": "Spycraft 2.0 Rulebook p275",

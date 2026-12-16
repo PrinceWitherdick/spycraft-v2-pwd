@@ -3,7 +3,7 @@
 	"_key": "!items!51f2f533e2775401",
 	"name": "Car, classic",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>A mid-century car, from Depression-era sedans such as the Packard to 1950s touring cars such as the Studebaker Hawk. It has no special rules beyond its statistics.</p>",
 		"source": "Spycraft 2.0 Rulebook p239",

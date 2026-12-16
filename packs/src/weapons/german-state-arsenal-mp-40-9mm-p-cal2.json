@@ -3,7 +3,7 @@
 	"_key": "!items!f66495eaa201322d",
 	"name": "German State Arsenal MP-40, 9mm P",
 	"type": "weapon",
-	"img": "icons/weapons/guns/gun-submachine-drum-magazine.webp",
+	"img": "icons/weapons/guns/gun-topbarrel.webp",
 	"system": {
 		"description": "<p>A World War II-era military submachine gun still found among mercenaries. It has no special rules beyond its statistics.</p>",
 		"source": "Spycraft 2.0 Rulebook p260",

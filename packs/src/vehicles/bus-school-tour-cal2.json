@@ -3,7 +3,7 @@
 	"_key": "!items!8e7451297c2a64e9",
 	"name": "Bus, school/tour",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>A Caliber II standard ground vehicle.</p>",
 		"source": "Spycraft 2.0 Rulebook p239",

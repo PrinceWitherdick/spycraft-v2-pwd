@@ -3,7 +3,7 @@
 	"_key": "!items!b63988ab9e9a18e0",
 	"name": "Stock kit, folding",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>The firearm gains the collapsible stock quality and its Recoil rises by 1.</p>",
 		"source": "Spycraft 2.0 Rulebook p275",

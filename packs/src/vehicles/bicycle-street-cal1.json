@@ -3,7 +3,7 @@
 	"_key": "!items!7d57e2a1b3843f5d",
 	"name": "Bicycle, street",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>A Caliber I personal ground vehicle.</p>",
 		"source": "Spycraft 2.0 Rulebook p238",

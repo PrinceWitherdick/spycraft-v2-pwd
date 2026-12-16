@@ -3,7 +3,7 @@
 	"_key": "!items!3f90b31b97ff6250",
 	"name": "Fork/trident",
 	"type": "weapon",
-	"img": "icons/weapons/swords/machete.webp",
+	"img": "icons/weapons/swords/sword-machete-white.webp",
 	"system": {
 		"description": "<p>A Caliber III exotic edged melee weapon.</p>",
 		"source": "Spycraft 2.0 Rulebook p253",

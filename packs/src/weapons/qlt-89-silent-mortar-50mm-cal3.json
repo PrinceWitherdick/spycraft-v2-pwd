@@ -3,7 +3,7 @@
 	"_key": "!items!6296acf6911c3b1f",
 	"name": "QLT-89 silent mortar, 50mm",
 	"type": "weapon",
-	"img": "icons/weapons/ammunition/explosive-mortar.webp",
+	"img": "icons/weapons/artillery/cannon-banded.webp",
 	"system": {
 		"description": "<p>A one-man spigot mortar derived from the French Fly-K: the hollow round sits over a solid rod, which keeps the weapon small for its range and traps its flash and report inside the tube so the firer stays hidden, and its 50mm rounds are smokeless and flashless. Aiming uses iron sights or range marks printed on the carrying sling, and either takes practice with this weapon in particular.</p>",
 		"source": "Bag Full of Guns: Dragon's Fury p9",

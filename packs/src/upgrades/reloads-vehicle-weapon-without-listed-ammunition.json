@@ -3,7 +3,7 @@
 	"_key": "!items!0f9c410d2d85a14c",
 	"name": "Reloads (vehicle weapon without listed ammunition)",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"img": "icons/weapons/ammunition/bullets-cartridge-shell-gray.webp",
 	"system": {
 		"description": "<p>More shots for a vehicle weapon whose table lists no ammunition of its own, such as a missile launcher or a torpedo. Each extra stockpile costs 1 upgrade, or 10% of the weapon's street value (rounded up) when it's bought with money. Link it to the weapon it's for.</p>",
 		"source": "Spycraft 2.0 Rulebook p251",

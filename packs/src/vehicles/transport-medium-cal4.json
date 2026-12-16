@@ -3,7 +3,7 @@
 	"_key": "!items!d0212dcecfbbdc58",
 	"name": "Transport, medium",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/plane.webp",
+	"img": "icons/svg/wing.svg",
 	"system": {
 		"description": "<p>A Caliber IV service aircraft.</p>",
 		"source": "Spycraft 2.0 Rulebook p243",

@@ -3,7 +3,7 @@
 	"_key": "!items!f88b5314affcd9c9",
 	"name": "Sprint",
 	"type": "feat",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>Your Speed increases by 10 ft.</p>",
 		"source": "Spycraft 2.0 Rulebook p195",

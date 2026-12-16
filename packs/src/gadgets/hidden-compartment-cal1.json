@@ -3,7 +3,7 @@
 	"_key": "!items!89a9b2592b46f8d4",
 	"name": "Hidden compartment",
 	"type": "mechanism",
-	"img": "icons/tools/tech/mouse-computer.webp",
+	"img": "icons/commodities/tech/cog-steel.webp",
 	"system": {
 		"description": "<p>Adds a secret compartment to the Housing that holds 1 item up to 1 Size category smaller than the Housing. Finding it takes a successful Notice/Awareness or Search/Perception check (DC 25) with the Vision tag.</p>",
 		"source": "Spycraft 2.0 Rulebook p230",

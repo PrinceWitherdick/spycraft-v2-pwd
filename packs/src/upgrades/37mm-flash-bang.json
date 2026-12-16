@@ -3,7 +3,7 @@
 	"_key": "!items!31c3cbff89dfbe3e",
 	"name": "37mm flash/bang",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"img": "icons/weapons/ammunition/bullets-cartridge-shell-gray.webp",
 	"system": {
 		"description": "<p>Works like a flash-bang hand grenade.</p>",
 		"source": "Spycraft 2.0 Rulebook p277",

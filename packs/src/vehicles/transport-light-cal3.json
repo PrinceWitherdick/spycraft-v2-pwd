@@ -3,7 +3,7 @@
 	"_key": "!items!a7dc66c4f2ddcb16",
 	"name": "Transport, light",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/plane.webp",
+	"img": "icons/svg/wing.svg",
 	"system": {
 		"description": "<p>A Caliber III service aircraft.</p>",
 		"source": "Spycraft 2.0 Rulebook p243",

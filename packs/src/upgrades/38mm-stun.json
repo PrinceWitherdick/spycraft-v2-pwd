@@ -3,7 +3,7 @@
 	"_key": "!items!9e9a8eafc41ecf5d",
 	"name": "38mm stun",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"img": "icons/weapons/ammunition/bullets-cartridge-shell-gray.webp",
 	"system": {
 		"description": "<p>A 38mm flash-bang round for the riot guns that bursts with a deafening, stunning bang.</p>",
 		"source": "Bag Full of Guns: Dragon's Fury p10",

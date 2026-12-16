@@ -3,7 +3,7 @@
 	"_key": "!items!bd43e9f7ebf6d965",
 	"name": "Axe, broad",
 	"type": "weapon",
-	"img": "icons/weapons/swords/machete.webp",
+	"img": "icons/weapons/swords/sword-machete-white.webp",
 	"system": {
 		"description": "<p>A heavy single-bladed axe made for chopping.</p>",
 		"source": "Spycraft 2.0 Rulebook p253",

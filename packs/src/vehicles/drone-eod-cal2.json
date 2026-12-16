@@ -3,7 +3,7 @@
 	"_key": "!items!fbf10d99b5ec69d0",
 	"name": "Drone, EOD",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>A police bomb-disposal robot used to inspect and sometimes defuse explosives. Its gripping arm has Strength 10 and Dexterity 8. It is controlled by cable, with a maximum range of 500 ft.</p>",
 		"source": "Spycraft 2.0 Rulebook p238",

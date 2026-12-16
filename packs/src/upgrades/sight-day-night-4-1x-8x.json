@@ -3,7 +3,7 @@
 	"_key": "!items!2c5516b071f734cb",
 	"name": "Sight, day/night (4.1×–8×)",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>This optic gives you the benefits of both a night vision sight and a telescopic sight. Changing between day and night modes means swapping eyepieces, which takes 2 half actions.</p>",
 		"source": "Spycraft 2.0 Rulebook p275",

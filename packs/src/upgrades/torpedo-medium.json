@@ -3,7 +3,7 @@
 	"_key": "!items!7e1fd7bf1a881a14",
 	"name": "Torpedo, medium",
 	"type": "weapon",
-	"img": "icons/weapons/artillery/mount-weapon-cannon-steel.webp",
+	"img": "icons/weapons/artillery/cannon-simple.webp",
 	"system": {
 		"description": "<p>Torpedo attacks use the Guided proficiency with Intelligence; the untrained penalty is –14.</p><p>Each Standard Attack takes 1 full action. A torpedo fires only in Single-Shot mode, and no ability or other effect can change that. A miss deviates (see Deviation), and every torpedo attack is subject to hang time (see Hang Time).</p>",
 		"source": "Spycraft 2.0 Rulebook p251",

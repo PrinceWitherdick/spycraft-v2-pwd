@@ -3,7 +3,7 @@
 	"_key": "!items!aae7e40b9b2eefb0",
 	"name": "Bomb sniffer, military",
 	"type": "gear",
-	"img": "icons/tools/tech/badge-communicator.webp",
+	"img": "icons/commodities/tech/antenna-powered-purple.webp",
 	"system": {
 		"description": "<p>A handheld explosives detector. While you use it, Search/Perception checks to find explosives lose the Vision tag, and their result cap is modified as shown in the pick's table entry.</p>",
 		"source": "Spycraft 2.0 Rulebook p229",

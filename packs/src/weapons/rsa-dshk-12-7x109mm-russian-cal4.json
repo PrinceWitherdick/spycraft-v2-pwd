@@ -3,7 +3,7 @@
 	"_key": "!items!6db7809038635cc8",
 	"name": "RSA DShK, 12.7×109mm Russian",
 	"type": "weapon",
-	"img": "icons/weapons/guns/machine-gun-drum.webp",
+	"img": "icons/containers/ammunition/bullets-belt.webp",
 	"system": {
 		"description": "<p>This gun sits on a Small wheeled carriage. You can push it at up to 1/2 your Speed (rounded down).</p><h3>Heavy Machine Guns</h3><p>Heavy machine guns are meant for vehicles and fixed defenses. You can't fire one unless it's mounted on a tripod or a vehicle. Each weapon's listed weight includes an integral tripod.</p>",
 		"source": "Spycraft 2.0 Rulebook p270",

@@ -3,7 +3,7 @@
 	"_key": "!items!bf721f895c256f84",
 	"name": "Healing",
 	"type": "mechanism",
-	"img": "icons/tools/tech/mouse-computer.webp",
+	"img": "icons/commodities/tech/cog-steel.webp",
 	"system": {
 		"description": "<p>1 person recovers wound points equal to the Mechanism's Power Rating, plus 1d8 vitality points per Power Rating. Using it takes 1 full minute and has the Concentration tag.</p>",
 		"source": "Spycraft 2.0 Rulebook p231",

@@ -3,7 +3,7 @@
 	"_key": "!items!2113fe614b9f4750",
 	"name": "Flash-bang ammo (Grenade launcher, 40mm)",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"img": "icons/weapons/ammunition/shot-round-lead.webp",
 	"system": {
 		"description": "<p>Works like a flash-bang hand grenade.</p>",
 		"source": "Spycraft 2.0 Rulebook p249",

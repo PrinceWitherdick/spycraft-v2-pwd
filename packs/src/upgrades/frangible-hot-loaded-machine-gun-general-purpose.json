@@ -3,7 +3,7 @@
 	"_key": "!items!1fc17486773f522f",
 	"name": "Frangible, hot-loaded (Machine gun, general purpose)",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"img": "icons/weapons/ammunition/shot-round-lead.webp",
 	"system": {
 		"description": "<p>Built to break up rather than punch through hard surfaces. The weapon's maximum range drops by 2 increments, anything hit has its damage reduction doubled, and the attack always loses the armor-piercing quality.</p>",
 		"source": "Spycraft 2.0 Rulebook p249",

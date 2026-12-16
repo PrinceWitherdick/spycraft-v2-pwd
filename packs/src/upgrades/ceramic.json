@@ -3,7 +3,7 @@
 	"_key": "!items!90af5f5bf1fca2d4",
 	"name": "Ceramic",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>The weapon gains the composite quality.</p>",
 		"source": "Spycraft 2.0 Rulebook p274",

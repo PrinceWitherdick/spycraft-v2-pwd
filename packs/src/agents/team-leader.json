@@ -5375,7 +5375,7 @@
 		{
 			"name": "Radio, tactical or headset",
 			"type": "gear",
-			"img": "icons/tools/tech/badge-communicator.webp",
+			"img": "icons/commodities/tech/antenna-powered-purple.webp",
 			"system": {
 				"description": "<p>Radios follow the standard rules for signals and jamming (see Signals and Jamming). Translating an encrypted radio's signal requires a successful Analysis/Decipher check (DC 5 × the radio's Power Rating).</p>",
 				"source": "Spycraft 2.0 Rulebook p228",
@@ -5458,7 +5458,7 @@
 		{
 			"name": "Van, delivery",
 			"type": "vehicle",
-			"img": "icons/environment/vehicles/car-automobile-classic.webp",
+			"img": "icons/commodities/tech/wheel.webp",
 			"system": {
 				"description": "<p>A Caliber I standard ground vehicle.</p>",
 				"source": "Spycraft 2.0 Rulebook p239",
@@ -5649,7 +5649,7 @@
 		{
 			"name": "Medical gear, liquid skin patch (×3)",
 			"type": "gear",
-			"img": "icons/equipment/head/gas-mask.webp",
+			"img": "icons/equipment/head/goggles-leather-grey.webp",
 			"system": {
 				"description": "<p>Each item takes 1 half action to apply.</p><ul><li><strong>Blood Expander:</strong> ends the bleeding condition.</li><li><strong>Liquid Skin Patch:</strong> heals 1d6 vitality the first time one is applied to a given character in a scene, and 1d4 vitality for each later patch on that character in the same scene. It doesn't heal wounds or stabilize a dying character.</li><li><strong>Shot, Antibiotic:</strong> +2 gear bonus with Fortitude saves against disease for 1d4 days.</li><li><strong>Shot, Antivenin:</strong> +2 gear bonus with Fortitude saves against poison for 1d4 days.</li><li><strong>Shot, Atropine:</strong> stabilizes a dying character.</li><li><strong>Shot, Stimulant:</strong> for 4 hours, the character can't become fatigued or exhausted and gains a +2 gear bonus with Fortitude saves against sleep deprivation. When it wears off he becomes fatigued at once, and at the start of every 4-hour period he goes without sleep he makes a Fortitude save (DC 15 + 1 per earlier save); on a failure he falls unconscious for 2d4+4 hours. A character can benefit from at most 2 stimulant shots in a row; a third or later shot before he sleeps properly does nothing.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p233",
@@ -5780,7 +5780,7 @@
 		{
 			"name": "Cover identity",
 			"type": "gear",
-			"img": "icons/tools/tech/camera.webp",
+			"img": "icons/tools/navigation/spyglass-telescope-brass.webp",
 			"system": {
 				"description": "<p>You gain 1 cover identity that no one else can use. You invent its details, but it must belong to one of these communities: blue collar, white collar, academic, research, high-tech, media, medical, government, military, police, criminal, grifter, street, local or wilderness. The identity gives you 2 benefits.</p><ul><li>While you're operating under it, your Lifestyle within its community equals the identity's Power Rating. This only provides a home and wardrobe that fit the community; it gives you no extra gear, spending cash or vehicles, and no separate Appearance modifier.</li><li>Anyone who digs into the identity's past finds full supporting paperwork and evidence through the usual channels. Proving it's fake takes a successful Complex Investigation/Research Task at DC 10 + (5 × the identity's Power Rating), with Challenges equal to its Power Rating.</li></ul><p>The identity is <em>blown</em> if its Power Rating ever falls below 0, or once someone completes a Complex Investigation/Research Task at DC 5 × its Power Rating with Challenges equal to its Power Rating. A blown identity can't be used for anything.</p>",
 				"source": "Spycraft 2.0 Rulebook p236",

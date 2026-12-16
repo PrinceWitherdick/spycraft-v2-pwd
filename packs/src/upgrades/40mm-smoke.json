@@ -3,7 +3,7 @@
 	"_key": "!items!feefccb562b0c966",
 	"name": "40mm smoke",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"img": "icons/weapons/ammunition/bullets-cartridge-shell-gray.webp",
 	"system": {
 		"description": "<p>Releases smoke for concealment or signaling, with the blast increment given in its qualities (see Gas Spread and Dispersal).</p>",
 		"source": "Spycraft 2.0 Rulebook p277",

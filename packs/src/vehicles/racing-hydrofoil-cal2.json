@@ -3,7 +3,7 @@
 	"_key": "!items!a34dc3d621cd2fac",
 	"name": "Racing hydrofoil",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"img": "icons/skills/trades/profession-sailing-ship.webp",
 	"system": {
 		"description": "<p>A Caliber II standard watercraft.</p>",
 		"source": "Spycraft 2.0 Rulebook p244",

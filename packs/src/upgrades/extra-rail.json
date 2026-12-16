@@ -3,7 +3,7 @@
 	"_key": "!items!af656ee03ee7d93d",
 	"name": "Extra rail",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>The firearm gains 1 more rail upgrade location, along with the matching non-standard upgrade locations quality. A firearm can never have more than 3 rail and underbarrel locations combined.</p>",
 		"source": "Spycraft 2.0 Rulebook p274",

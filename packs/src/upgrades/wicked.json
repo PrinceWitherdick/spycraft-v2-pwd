@@ -3,7 +3,7 @@
 	"_key": "!items!02201f7ef610e951",
 	"name": "Wicked",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>The weapon gains the bleed quality.</p>",
 		"source": "Spycraft 2.0 Rulebook p274",

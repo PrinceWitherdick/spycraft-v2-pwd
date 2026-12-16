@@ -3,7 +3,7 @@
 	"_key": "!items!97f395898b462898",
 	"name": "Remote control",
 	"type": "mechanism",
-	"img": "icons/tools/tech/mouse-computer.webp",
+	"img": "icons/commodities/tech/cog-steel.webp",
 	"system": {
 		"description": "<p>You can activate and operate the Housing and its Mechanisms from a remote with the Signal Power Rating and range increment shown in its table entry. At Caliber III the Housing also gains a walking Speed of 20 ft.</p>",
 		"source": "Spycraft 2.0 Rulebook p230",

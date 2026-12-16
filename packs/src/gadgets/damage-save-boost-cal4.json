@@ -3,7 +3,7 @@
 	"_key": "!items!9264fbe3b4580827",
 	"name": "Damage save boost",
 	"type": "mechanism",
-	"img": "icons/tools/tech/mouse-computer.webp",
+	"img": "icons/commodities/tech/cog-steel.webp",
 	"system": {
 		"description": "<p>Raises the Housing's Damage save bonus as shown in its table entry.</p>",
 		"source": "Spycraft 2.0 Rulebook p231",

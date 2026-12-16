@@ -3,7 +3,7 @@
 	"_key": "!items!74eb2341ead82ef5",
 	"name": "EMP",
 	"type": "mechanism",
-	"img": "icons/tools/tech/mouse-computer.webp",
+	"img": "icons/commodities/tech/cog-steel.webp",
 	"system": {
 		"description": "<p>Every electronic device or piece of magnetic media in range that has no Power Rating shorts out automatically. For each device that does have a Power Rating, roll 1d10; if the roll equals or beats that Power Rating, the device shorts out too.</p>",
 		"source": "Spycraft 2.0 Rulebook p230",

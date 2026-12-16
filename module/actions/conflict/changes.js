@@ -570,7 +570,7 @@ export async function applyChange(entry) {
 				const owner = actorOf(entry.owner);
 				if (!owner) return false;
 				await owner.createEmbeddedDocuments("Item", [{
-					name: t("spycraft.conflict.coverName"), type: "gear", img: "icons/tools/tech/camera.webp",
+					name: t("spycraft.conflict.coverName"), type: "gear", img: "icons/tools/navigation/spyglass-telescope-brass.webp",
 					system: { category: "T", powerRating: String(entry.to), source: sourceFor(236) }
 				}]);
 				return true;

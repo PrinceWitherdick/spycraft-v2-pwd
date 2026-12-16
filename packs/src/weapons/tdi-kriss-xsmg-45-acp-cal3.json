@@ -3,7 +3,7 @@
 	"_key": "!items!eade2e857e95cb48",
 	"name": "TDI KRISS XSMG, .45 ACP",
 	"type": "weapon",
-	"img": "icons/weapons/guns/gun-submachine-drum-magazine.webp",
+	"img": "icons/weapons/guns/gun-topbarrel.webp",
 	"system": {
 		"description": "<p>A .45 ACP submachine gun whose in-line barrel and downward-venting action tame recoil so well that it can be fired one-handed with fair accuracy, a strong candidate to take over from the MP5 as the standard American SMG. A two-round burst limiter (2RB) manages its very high cyclic rate, four rails take standard accessories, and its weak point is the small pistol magazine it inherits.</p>",
 		"source": "Bag Full of Guns: This Is My Gun p9",

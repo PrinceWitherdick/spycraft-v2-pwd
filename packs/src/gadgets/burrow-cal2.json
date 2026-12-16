@@ -3,7 +3,7 @@
 	"_key": "!items!1700a61238ffe697",
 	"name": "Burrow",
 	"type": "mechanism",
-	"img": "icons/tools/tech/mouse-computer.webp",
+	"img": "icons/commodities/tech/cog-steel.webp",
 	"system": {
 		"description": "<p>You or the gadget's Housing gain the burrow NPC quality. For this purpose the Housing counts as having a Strength score equal to its Damage save bonus.</p>",
 		"source": "Spycraft 2.0 Rulebook p230",

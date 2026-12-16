@@ -3,7 +3,7 @@
 	"_key": "!items!021f2c8a41382517",
 	"name": "Mancatcher",
 	"type": "weapon",
-	"img": "icons/weapons/swords/machete.webp",
+	"img": "icons/weapons/swords/sword-machete-white.webp",
 	"system": {
 		"description": "<p>A long pole ending in spring-loaded or spiked jaws, used to seize and control an opponent from a safe distance.</p>",
 		"source": "Spycraft 2.0 Rulebook p253",

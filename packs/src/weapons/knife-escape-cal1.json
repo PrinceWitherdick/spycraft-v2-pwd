@@ -3,7 +3,7 @@
 	"_key": "!items!127f32e66c7eb1ab",
 	"name": "Knife, escape",
 	"type": "weapon",
-	"img": "icons/weapons/swords/machete.webp",
+	"img": "icons/weapons/swords/sword-machete-white.webp",
 	"system": {
 		"description": "<p>A tiny, easily hidden blade. It grants a +2 gear bonus with Acrobatics/Escape checks against rope bindings.</p>",
 		"source": "Spycraft 2.0 Rulebook p253",

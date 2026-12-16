@@ -3,7 +3,7 @@
 	"_key": "!items!0e6bd67c93dc5563",
 	"name": "Towboat, river",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"img": "icons/skills/trades/profession-sailing-ship.webp",
 	"system": {
 		"description": "<p>A Caliber II ship.</p>",
 		"source": "Spycraft 2.0 Rulebook p245",

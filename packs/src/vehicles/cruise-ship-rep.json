@@ -3,7 +3,7 @@
 	"_key": "!items!8917fa8c7ec33c78",
 	"name": "Cruise ship",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"img": "icons/skills/trades/profession-sailing-ship.webp",
 	"system": {
 		"description": "<p>A ship bought only with Reputation or Net Worth.</p>",
 		"source": "Spycraft 2.0 Rulebook p245",

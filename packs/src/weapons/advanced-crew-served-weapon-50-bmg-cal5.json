@@ -3,7 +3,7 @@
 	"_key": "!items!cdc548d82ab26d1b",
 	"name": "Advanced Crew Served Weapon, .50 BMG",
 	"type": "weapon",
-	"img": "icons/weapons/guns/machine-gun-drum.webp",
+	"img": "icons/containers/ammunition/bullets-belt.webp",
 	"system": {
 		"description": "<p>A modular crew weapon meant to replace the M2HB heavy machine gun and the Mk. 19 automatic grenade launcher alike: in minutes it converts between a 25mm airburst autocannon (the XM307) and a .50 BMG heavy machine gun (the XM312), on an integral tripod with an airburst fire control system. Its two stat lines are its two configurations (MOD). Half the M2HB's rate of fire and a 25mm round nobody else uses have kept it to limited trials.</p>",
 		"source": "Bag Full of Guns: This Is My Gun p10",

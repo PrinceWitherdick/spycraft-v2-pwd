@@ -3,7 +3,7 @@
 	"_key": "!items!cc9524fcf63d9cd9",
 	"name": "Knife, kukri",
 	"type": "weapon",
-	"img": "icons/weapons/swords/machete.webp",
+	"img": "icons/weapons/swords/sword-machete-white.webp",
 	"system": {
 		"description": "<p>A Caliber II exotic edged melee weapon.</p>",
 		"source": "Spycraft 2.0 Rulebook p253",

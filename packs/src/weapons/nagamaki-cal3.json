@@ -3,7 +3,7 @@
 	"_key": "!items!deaa347be6f12a54",
 	"name": "Nagamaki",
 	"type": "weapon",
-	"img": "icons/weapons/swords/machete.webp",
+	"img": "icons/weapons/swords/sword-machete-white.webp",
 	"system": {
 		"description": "<p>A heavy curved blade on a very long handle.</p>",
 		"source": "Spycraft 2.0 Rulebook p253",

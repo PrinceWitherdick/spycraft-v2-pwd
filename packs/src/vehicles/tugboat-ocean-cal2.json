@@ -3,7 +3,7 @@
 	"_key": "!items!69b4f0e723e85e46",
 	"name": "Tugboat, ocean",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"img": "icons/skills/trades/profession-sailing-ship.webp",
 	"system": {
 		"description": "<p>A Caliber II ship.</p>",
 		"source": "Spycraft 2.0 Rulebook p245",

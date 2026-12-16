@@ -3,7 +3,7 @@
 	"_key": "!items!50fb292416d39e22",
 	"name": "Tracer (Machine gun, general purpose)",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"img": "icons/weapons/ammunition/shot-round-lead.webp",
 	"system": {
 		"description": "<p>When you take an Autofire action, your attack checks gain a +2 gear bonus, but Notice or Search checks to locate you as the shooter succeed automatically.</p>",
 		"source": "Spycraft 2.0 Rulebook p249",

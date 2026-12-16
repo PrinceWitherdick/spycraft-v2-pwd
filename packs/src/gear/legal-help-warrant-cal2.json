@@ -3,7 +3,7 @@
 	"_key": "!items!6a34d1395149c7df",
 	"name": "Legal help, warrant",
 	"type": "gear",
-	"img": "icons/tools/tech/camera.webp",
+	"img": "icons/tools/navigation/spyglass-telescope-brass.webp",
 	"system": {
 		"description": "<p>Your team gains legal access to 1 private residence or organization, including its records. At the GC's discretion, the target may have to be tied to a known crime before this pick can be chosen.</p><p>The pick's result cap modifier applies to Analysis and Investigation checks that target the individual or organization. If the pick's Power Rating is higher than the target individual's Lifestyle or the target organization's Image Rating, you have full access, which adds a further +10 to that modifier.</p>",
 		"source": "Spycraft 2.0 Rulebook p236",

@@ -3,7 +3,7 @@
 	"_key": "!items!397e8b9f6697affe",
 	"name": "X-ray vision",
 	"type": "mechanism",
-	"img": "icons/tools/tech/mouse-computer.webp",
+	"img": "icons/commodities/tech/cog-steel.webp",
 	"system": {
 		"description": "<p>You can see through scenery and people whose combined Damage save bonus is no more than the Mechanism's Power Rating × 8, choosing which of them within that limit to see through.</p>",
 		"source": "Spycraft 2.0 Rulebook p231",

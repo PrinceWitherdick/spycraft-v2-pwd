@@ -3,7 +3,7 @@
 	"_key": "!items!4a80fcd3703bef1a",
 	"name": "Deep-sea research sub",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"img": "icons/skills/trades/profession-sailing-ship.webp",
 	"system": {
 		"description": "<p>A Caliber IV submarine.</p>",
 		"source": "Spycraft 2.0 Rulebook p246",

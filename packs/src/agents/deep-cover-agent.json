@@ -1649,7 +1649,7 @@
 		{
 			"name": "Cover identity",
 			"type": "gear",
-			"img": "icons/tools/tech/camera.webp",
+			"img": "icons/tools/navigation/spyglass-telescope-brass.webp",
 			"system": {
 				"description": "<p>You gain 1 cover identity that no one else can use. You invent its details, but it must belong to one of these communities: blue collar, white collar, academic, research, high-tech, media, medical, government, military, police, criminal, grifter, street, local or wilderness. The identity gives you 2 benefits.</p><ul><li>While you're operating under it, your Lifestyle within its community equals the identity's Power Rating. This only provides a home and wardrobe that fit the community; it gives you no extra gear, spending cash or vehicles, and no separate Appearance modifier.</li><li>Anyone who digs into the identity's past finds full supporting paperwork and evidence through the usual channels. Proving it's fake takes a successful Complex Investigation/Research Task at DC 10 + (5 × the identity's Power Rating), with Challenges equal to its Power Rating.</li></ul><p>The identity is <em>blown</em> if its Power Rating ever falls below 0, or once someone completes a Complex Investigation/Research Task at DC 5 × its Power Rating with Challenges equal to its Power Rating. A blown identity can't be used for anything.</p>",
 				"source": "Spycraft 2.0 Rulebook p236",
@@ -1970,7 +1970,7 @@
 		{
 			"name": "Bug, audio (×4)",
 			"type": "gear",
-			"img": "icons/tools/tech/badge-communicator.webp",
+			"img": "icons/commodities/tech/antenna-powered-purple.webp",
 			"system": {
 				"description": "<p>A bug's Power Rating is also its Signal Power Rating (see Signals and Jamming). When an audio or video bug's Signal Power Rating is 4 or less, its transmissions are grainy, and a video bug at that level sends only black-and-white images. Tracer bugs send nothing but a locator signal.</p>",
 				"source": "Spycraft 2.0 Rulebook p228",
@@ -2046,7 +2046,7 @@
 		{
 			"name": "Car, sports coupe",
 			"type": "vehicle",
-			"img": "icons/environment/vehicles/car-automobile-classic.webp",
+			"img": "icons/commodities/tech/wheel.webp",
 			"system": {
 				"description": "<p>A Caliber I standard ground vehicle.</p>",
 				"source": "Spycraft 2.0 Rulebook p239",
@@ -2161,7 +2161,7 @@
 		{
 			"name": "Dossier",
 			"type": "gear",
-			"img": "icons/tools/tech/camera.webp",
+			"img": "icons/tools/navigation/spyglass-telescope-brass.webp",
 			"system": {
 				"description": "<p>Your team gains a dossier on 1 NPC whose career level is no more than 3 × the pick's Power Rating. It collects every biographical record that city, state and national authorities hold without special clearance, such as a birth certificate, credit history, driving records, criminal records, adult psychiatric records, public financial data and military service (except black operations). A dossier also gives 2 benefits.</p><ul><li>If the target uses a cover identity against whoever holds the dossier, the identity's Power Rating is reduced by the dossier's Power Rating for every related purpose.</li><li>When the Predator in a brainwashing, interrogation or manhunt holds a dossier on the Prey, the result cap of the Predator's Conflict skill checks rises by 4 × the dossier's Power Rating.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p236",
@@ -2258,7 +2258,7 @@
 		{
 			"name": "Fiberscope",
 			"type": "gear",
-			"img": "icons/tools/tech/camera.webp",
+			"img": "icons/tools/navigation/spyglass-telescope-brass.webp",
 			"system": {
 				"description": "<p>Thread this device's 10-ft. fiber-optic cable through a hole as narrow as 1/4 in. to look into the space on the other side. While you're looking through it, you suffer the result cap penalty and the Notice/Awareness and Search/Perception range penalties listed in the pick's table entry.</p>",
 				"source": "Spycraft 2.0 Rulebook p236",
@@ -2366,7 +2366,7 @@
 		{
 			"name": "Camera, still (consumer-grade)",
 			"type": "gear",
-			"img": "icons/tools/tech/camera.webp",
+			"img": "icons/tools/navigation/spyglass-telescope-brass.webp",
 			"system": {
 				"description": "<p>The listed battery life is 1 load of film. Extra loads cost 1 Common Item each, and the camera's own batteries last long enough to shoot 4 loads.</p><p>A camera of commercial grade or better can take any of the following upgrades. Each is acquired separately, and a single camera can carry all three.</p><ul><li><strong>Night vision:</strong> the camera works as a standalone night vision sight.</li><li><strong>Telescopic vision:</strong> the camera works as a standalone telescopic sight.</li><li><strong>Thermal imaging:</strong> the camera works as a standalone thermal sight.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p236",

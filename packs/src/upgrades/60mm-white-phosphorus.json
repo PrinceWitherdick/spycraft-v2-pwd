@@ -3,7 +3,7 @@
 	"_key": "!items!ccde176f9f182ef5",
 	"name": "60mm white phosphorus",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"img": "icons/weapons/ammunition/bullets-cartridge-shell-gray.webp",
 	"system": {
 		"description": "<p>Burns at about 2,000° C and can't be put out while it's exposed to oxygen. Besides its damage, it also works like smoke ammunition of the same size.</p>",
 		"source": "Spycraft 2.0 Rulebook p277",

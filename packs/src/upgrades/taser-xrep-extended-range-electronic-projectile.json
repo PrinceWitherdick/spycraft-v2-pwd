@@ -3,7 +3,7 @@
 	"_key": "!items!d713fbd929822081",
 	"name": "Taser XREP (Extended Range Electronic Projectile)",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"img": "icons/weapons/ammunition/bullets-cartridge-shell-gray.webp",
 	"system": {
 		"description": "<p>A self-contained, wireless 12-gauge projectile that delivers the same incapacitating shock as a hand-held Taser at shotgun ranges. Barbed electrodes grip on impact, more spring from the body to pierce clothing, and a live hand-trap wire shocks a target who grabs at the tether. Its low charge cycles semi-automatic and automatic shotguns badly, so it can only be fired in Single-Shot mode.</p>",
 		"source": "Bag Full of Guns: This Is My Gun p11",

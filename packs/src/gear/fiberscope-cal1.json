@@ -3,7 +3,7 @@
 	"_key": "!items!c9b1dd6a291bf44d",
 	"name": "Fiberscope",
 	"type": "gear",
-	"img": "icons/tools/tech/camera.webp",
+	"img": "icons/tools/navigation/spyglass-telescope-brass.webp",
 	"system": {
 		"description": "<p>Thread this device's 10-ft. fiber-optic cable through a hole as narrow as 1/4 in. to look into the space on the other side. While you're looking through it, you suffer the result cap penalty and the Notice/Awareness and Search/Perception range penalties listed in the pick's table entry.</p>",
 		"source": "Spycraft 2.0 Rulebook p236",

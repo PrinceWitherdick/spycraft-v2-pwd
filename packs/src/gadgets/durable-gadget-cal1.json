@@ -3,7 +3,7 @@
 	"_key": "!items!eeac52a8e3906582",
 	"name": "Durable gadget",
 	"type": "mechanism",
-	"img": "icons/tools/tech/mouse-computer.webp",
+	"img": "icons/commodities/tech/cog-steel.webp",
 	"system": {
 		"description": "<p>Adds the Mechanism's Power Rating to the gadget's Damage save bonus.</p>",
 		"source": "Spycraft 2.0 Rulebook p230",

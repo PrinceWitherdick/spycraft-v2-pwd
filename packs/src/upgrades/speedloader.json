@@ -3,7 +3,7 @@
 	"_key": "!items!68cdc0aba316f366",
 	"name": "Speedloader",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>Holds 1 full reload for a revolver, letting you fully Reload it with 1 half action. Refilling a speedloader takes the same time as reloading an ordinary revolver.</p>",
 		"source": "Spycraft 2.0 Rulebook p275",

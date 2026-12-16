@@ -3,7 +3,7 @@
 	"_key": "!items!4edf67ecb8f1ed15",
 	"name": "Reworked action II",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>Each of these upgrades improves the weapon's internal mechanism one step:</p><ul><li>With the unreliable quality, it loses it.</li><li>With the dependable quality, it loses it and its error range drops by 1.</li><li>With neither, it gains dependable.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p274",

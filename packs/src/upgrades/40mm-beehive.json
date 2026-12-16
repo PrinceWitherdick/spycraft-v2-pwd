@@ -3,7 +3,7 @@
 	"_key": "!items!d1301931b871681b",
 	"name": "40mm beehive",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"img": "icons/weapons/ammunition/bullets-cartridge-shell-gray.webp",
 	"system": {
 		"description": "<p>Fires a swarm of small projectiles that is devastating against people. It works like a directional mine, spreading in a cone from the weapon (see Directional Mines).</p>",
 		"source": "Spycraft 2.0 Rulebook p277",

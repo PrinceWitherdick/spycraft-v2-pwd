@@ -3,7 +3,7 @@
 	"_key": "!items!71d2b22fa746b0ae",
 	"name": "Ninja-to",
 	"type": "weapon",
-	"img": "icons/weapons/swords/machete.webp",
+	"img": "icons/weapons/swords/sword-machete-white.webp",
 	"system": {
 		"description": "<p>A straight sword with a heavy, hollow scabbard that doubles as a breathing tube or light club. Used as a climbing aid, it grants a +1 gear bonus with Athletics/Climb checks.</p>",
 		"source": "Spycraft 2.0 Rulebook p253",

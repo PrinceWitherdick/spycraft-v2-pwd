@@ -3,7 +3,7 @@
 	"_key": "!items!be8a97422581d218",
 	"name": "Bayonet lug + bayonet",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>The weapon can take a bayonet. Fixing or removing it takes 1 half action, and while it's fixed you suffer a –1 gear penalty with attack checks using the weapon.</p>",
 		"source": "Spycraft 2.0 Rulebook p274",

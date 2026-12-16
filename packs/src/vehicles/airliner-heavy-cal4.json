@@ -3,7 +3,7 @@
 	"_key": "!items!3c19b8e4417ce406",
 	"name": "Airliner, heavy",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/plane.webp",
+	"img": "icons/svg/wing.svg",
 	"system": {
 		"description": "<p>A Caliber IV service aircraft.</p>",
 		"source": "Spycraft 2.0 Rulebook p243",

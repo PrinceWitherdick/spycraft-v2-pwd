@@ -3,7 +3,7 @@
 	"_key": "!items!534ea40c2a6f9077",
 	"name": "Barge",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"img": "icons/skills/trades/profession-sailing-ship.webp",
 	"system": {
 		"description": "<p>A Caliber I ship.</p>",
 		"source": "Spycraft 2.0 Rulebook p245",

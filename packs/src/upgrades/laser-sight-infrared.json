@@ -3,7 +3,7 @@
 	"_key": "!items!2a554658005e6a93",
 	"name": "Laser sight, infrared",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>Works like a standard laser sight, except that the dot is infrared and shows up only through night vision equipment. It grants no gear bonus with Threaten actions.</p>",
 		"source": "Spycraft 2.0 Rulebook p274",

@@ -3,7 +3,7 @@
 	"_key": "!items!fa48295566818e20",
 	"name": "Stock kit, synthetic",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>The firearm's weight drops by 20% (rounded up), but its Recoil rises by 10% (rounded up, minimum 1).</p>",
 		"source": "Spycraft 2.0 Rulebook p275",

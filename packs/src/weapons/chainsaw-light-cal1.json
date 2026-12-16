@@ -3,7 +3,7 @@
 	"_key": "!items!9c65e0092af5ac55",
 	"name": "Chainsaw, light",
 	"type": "weapon",
-	"img": "icons/weapons/swords/machete.webp",
+	"img": "icons/weapons/swords/sword-machete-white.webp",
 	"system": {
 		"description": "<p>A Caliber I edged melee weapon.</p>",
 		"source": "Spycraft 2.0 Rulebook p253",

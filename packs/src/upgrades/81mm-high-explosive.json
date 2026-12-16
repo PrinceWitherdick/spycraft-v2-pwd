@@ -3,7 +3,7 @@
 	"_key": "!items!359840cc4dac8f57",
 	"name": "81mm high explosive",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"img": "icons/weapons/ammunition/bullets-cartridge-shell-gray.webp",
 	"system": {
 		"description": "<p>An explosive charge in a metal casing whose fragments add to the damage, or a fragmentation warhead that relies on shrapnel. It uses the damage and qualities in its weapon's listing, with no further rules.</p>",
 		"source": "Spycraft 2.0 Rulebook p277",

@@ -3,7 +3,7 @@
 	"_key": "!items!574e77f0832bf153",
 	"name": "Photo Finish",
 	"type": "feat",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>During a chase, you may choose to lower your own Acceleration and Turning (or your vehicle's) by 2. When you do, the Acceleration and Turning of every other participant also drop by 2.</p>",
 		"source": "Spycraft 2.0 Rulebook p195",

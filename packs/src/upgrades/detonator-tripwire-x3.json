@@ -3,7 +3,7 @@
 	"_key": "!items!e257f8748c20da5b",
 	"name": "Detonator, tripwire (×3)",
 	"type": "upgrade",
-	"img": "icons/weapons/ammunition/explosive-charge-timer.webp",
+	"img": "icons/commodities/tech/detonator-timer.webp",
 	"system": {
 		"description": "<p>Up to 3 taut hair-thin wires, each no longer than 50 ft., can be attached. Any pull over 2 lbs. fires it.</p>",
 		"source": "Spycraft 2.0 Rulebook p276",

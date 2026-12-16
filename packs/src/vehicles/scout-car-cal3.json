@@ -3,7 +3,7 @@
 	"_key": "!items!323088aa824a42f4",
 	"name": "Scout car",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>A Caliber III heavy ground vehicle.</p>",
 		"source": "Spycraft 2.0 Rulebook p240",

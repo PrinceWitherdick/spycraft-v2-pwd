@@ -3,7 +3,7 @@
 	"_key": "!items!4d2c04c4f011b8cb",
 	"name": "Knife, switchblade",
 	"type": "weapon",
-	"img": "icons/weapons/swords/machete.webp",
+	"img": "icons/weapons/swords/sword-machete-white.webp",
 	"system": {
 		"description": "<p>A 3- to 6-in. stabbing blade with the retractable weapon quality. It's illegal in many places.</p>",
 		"source": "Spycraft 2.0 Rulebook p253",

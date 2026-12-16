@@ -3,7 +3,7 @@
 	"_key": "!items!cafddff36c88dce0",
 	"name": "UAV, high-endurance",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/plane.webp",
+	"img": "icons/svg/wing.svg",
 	"system": {
 		"description": "<p>A fixed-wing drone hardened against harsh weather. It is radio-controlled with a Signal Rating of 5 and a maximum range of 100 miles.</p>",
 		"source": "Spycraft 2.0 Rulebook p243",

@@ -3,7 +3,7 @@
 	"_key": "!items!117f53c928c1f8b0",
 	"name": "Stock kit, fixed",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>The firearm loses the collapsible stock quality and its Recoil drops by 1.</p>",
 		"source": "Spycraft 2.0 Rulebook p275",

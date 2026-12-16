@@ -3,7 +3,7 @@
 	"_key": "!items!b8cd2d6182bde922",
 	"name": "Media-safe (gadget)",
 	"type": "mechanism",
-	"img": "icons/tools/tech/mouse-computer.webp",
+	"img": "icons/commodities/tech/cog-steel.webp",
 	"system": {
 		"description": "<p>Hides the Housing and Mechanisms, or the gadget's user, from audio, video and photographic recording, reducing the result cap of all recording skill checks.</p>",
 		"source": "Spycraft 2.0 Rulebook p230",

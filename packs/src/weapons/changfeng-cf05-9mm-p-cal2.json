@@ -3,7 +3,7 @@
 	"_key": "!items!60c3280159341ff6",
 	"name": "Changfeng CF05, 9mm P",
 	"type": "weapon",
-	"img": "icons/weapons/guns/gun-submachine-drum-magazine.webp",
+	"img": "icons/weapons/guns/gun-topbarrel.webp",
 	"system": {
 		"description": "<p>A polymer-bodied submachine gun fed from a helical magazine above the barrel, adopted by the People's Armed Police for Beijing's special police after it lost the army's trials to the QCW05, and fielded during the 2008 Olympics. It has no rails, a fixed foregrip and no provision for left-handed use, and its copied helical magazine and cheap polymers make it prone to jams and damage (UNR, FRG).</p>",
 		"source": "Bag Full of Guns: Dragon's Fury p8",

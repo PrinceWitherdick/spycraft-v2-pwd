@@ -3,7 +3,7 @@
 	"_key": "!items!50db6a5932cff942",
 	"name": "ATV, sport (×2)",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>A three-, four- or six-wheeled vehicle for sport and off-road travel. It has no special rules beyond its statistics.</p>",
 		"source": "Spycraft 2.0 Rulebook p238",

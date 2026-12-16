@@ -3,7 +3,7 @@
 	"_key": "!items!0aaf30ece9d13e51",
 	"name": "Helicopter, service",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/plane.webp",
+	"img": "icons/svg/wing.svg",
 	"system": {
 		"description": "<p>A Caliber III rotary-wing aircraft.</p>",
 		"source": "Spycraft 2.0 Rulebook p241",

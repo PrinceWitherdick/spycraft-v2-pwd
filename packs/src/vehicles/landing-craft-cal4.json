@@ -3,7 +3,7 @@
 	"_key": "!items!a6faf85c6606617f",
 	"name": "Landing craft",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"img": "icons/skills/trades/profession-sailing-ship.webp",
 	"system": {
 		"description": "<p>A Caliber IV ship.</p>",
 		"source": "Spycraft 2.0 Rulebook p245",

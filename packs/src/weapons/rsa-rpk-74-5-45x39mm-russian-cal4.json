@@ -3,7 +3,7 @@
 	"_key": "!items!9da3eade0bc06eb1",
 	"name": "RSA RPK-74, 5.45×39mm Russian",
 	"type": "weapon",
-	"img": "icons/weapons/guns/machine-gun-drum.webp",
+	"img": "icons/containers/ammunition/bullets-belt.webp",
 	"system": {
 		"description": "<p>Heavy-barreled squad weapon versions of the AK-47 (RPK) and AK-74 (RPK-74). They have no special rules beyond their statistics.</p>",
 		"source": "Spycraft 2.0 Rulebook p269",

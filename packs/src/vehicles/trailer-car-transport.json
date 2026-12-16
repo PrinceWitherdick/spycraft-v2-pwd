@@ -3,7 +3,7 @@
 	"_key": "!items!68d0a45fe11a7453",
 	"name": "Trailer, car transport",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>The cab of a semi truck. It can tow up to 3 semi-trailers, each of which adjusts its statistics as shown in the trailer's table entry. Every attack on the vehicle must target either the cab or 1 trailer.</p>",
 		"source": "Spycraft 2.0 Rulebook p240",

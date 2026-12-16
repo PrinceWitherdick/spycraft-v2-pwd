@@ -3,7 +3,7 @@
 	"_key": "!items!c60abc240e29ee99",
 	"name": "QLB06 Automatic Grenade Launcher, 35mm grenade",
 	"type": "weapon",
-	"img": "icons/weapons/ammunition/ammunition-grenade.webp",
+	"img": "icons/skills/ranged/bomb-grenade-thrown-gray.webp",
 	"system": {
 		"description": "<p>A man-portable semi-automatic 35mm grenade launcher that looks like an oversized rifle, with a muzzle brake, folding bipod, rifle-style grip and trigger, sights on the carrying handle and a side rail for a scope. Gas impingement and a recoil buffer tame its kick; it feeds HE, HE-DP, HE-I and marking rounds from a drum, giving an infantry squad a direct-fire anti-materiel weapon that one trooper can work.</p>",
 		"source": "Bag Full of Guns: Dragon's Fury p9",

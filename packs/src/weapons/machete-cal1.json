@@ -3,7 +3,7 @@
 	"_key": "!items!b2948c016d218b96",
 	"name": "Machete",
 	"type": "weapon",
-	"img": "icons/weapons/swords/machete.webp",
+	"img": "icons/weapons/swords/sword-machete-white.webp",
 	"system": {
 		"description": "<p>A long chopping blade used to clear undergrowth.</p>",
 		"source": "Spycraft 2.0 Rulebook p253",

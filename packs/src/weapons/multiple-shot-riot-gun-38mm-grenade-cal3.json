@@ -3,7 +3,7 @@
 	"_key": "!items!e007a403a8c5fb2a",
 	"name": "Multiple-Shot Riot Gun, 38mm grenade",
 	"type": "weapon",
-	"img": "icons/weapons/ammunition/ammunition-grenade.webp",
+	"img": "icons/skills/ranged/bomb-grenade-thrown-gray.webp",
 	"system": {
 		"description": "<p>A six-chambered revolver-style 38mm riot launcher in the manner of the M32, with an aluminium body and a removable stock for a slimmer profile; the forward grip is pulled after each shot to turn the cylinder. Certified in 2006, it is still under evaluation.</p>",
 		"source": "Bag Full of Guns: Dragon's Fury p9",

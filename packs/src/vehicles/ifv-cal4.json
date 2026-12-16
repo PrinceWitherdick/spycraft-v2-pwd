@@ -3,7 +3,7 @@
 	"_key": "!items!b2724c914526e462",
 	"name": "IFV",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>A military troop carrier with firing ports. Passengers can shoot their personal weapons from inside while still keeping near-total cover.</p>",
 		"source": "Spycraft 2.0 Rulebook p240",

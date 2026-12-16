@@ -3,7 +3,7 @@
 	"_key": "!items!027f5b6bbfb33a12",
 	"name": "Ski boat/speedboat",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"img": "icons/skills/trades/profession-sailing-ship.webp",
 	"system": {
 		"description": "<p>A Caliber I standard watercraft.</p>",
 		"source": "Spycraft 2.0 Rulebook p244",

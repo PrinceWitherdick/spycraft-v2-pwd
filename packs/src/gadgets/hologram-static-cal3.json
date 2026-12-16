@@ -3,7 +3,7 @@
 	"_key": "!items!67278b74ea818cf2",
 	"name": "Hologram, static",
 	"type": "mechanism",
-	"img": "icons/tools/tech/mouse-computer.webp",
+	"img": "icons/commodities/tech/cog-steel.webp",
 	"system": {
 		"description": "<p>Projects an incorporeal image. When requested it holds 1 ready image of your choice (up to Large Size) and includes a commercial-grade camera: a still camera for the static model, a video camera for the moving model. Every image recorded after the first lowers the Mechanism's Power Rating by 1. Realizing the image is a hologram takes a Notice/Awareness or Search/Perception check against DC 5 × the Mechanism's Power Rating.</p>",
 		"source": "Spycraft 2.0 Rulebook p230",

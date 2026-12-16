@@ -3,7 +3,7 @@
 	"_key": "!items!ff5ddbbb8ae298c1",
 	"name": "Browning M1918 BAR, .30-06",
 	"type": "weapon",
-	"img": "icons/weapons/guns/machine-gun-drum.webp",
+	"img": "icons/containers/ammunition/bullets-belt.webp",
 	"system": {
 		"description": "<p>An early, relatively light squad automatic weapon. It has no special rules beyond its statistics.</p>",
 		"source": "Spycraft 2.0 Rulebook p269",

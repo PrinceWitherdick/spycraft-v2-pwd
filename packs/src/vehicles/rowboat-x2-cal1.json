@@ -3,7 +3,7 @@
 	"_key": "!items!e2ccfe4caa81b5c4",
 	"name": "Rowboat (×2)",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"img": "icons/skills/trades/profession-sailing-ship.webp",
 	"system": {
 		"description": "<p>A Caliber I personal watercraft.</p>",
 		"source": "Spycraft 2.0 Rulebook p244",

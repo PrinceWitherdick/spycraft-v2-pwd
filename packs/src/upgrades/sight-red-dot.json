@@ -3,7 +3,7 @@
 	"_key": "!items!9bacbdd9d28144d3",
 	"name": "Sight, red dot",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>Shows an illuminated dot on a lens in your line of sight; nothing is projected downrange. You gain a +1 gear bonus with attack checks within the gun's first 5 range increments.</p>",
 		"source": "Spycraft 2.0 Rulebook p275",

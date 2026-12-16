@@ -3,7 +3,7 @@
 	"_key": "!items!a3c7774151361e6f",
 	"name": "Bicycle, mountain",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>A Caliber I personal ground vehicle.</p>",
 		"source": "Spycraft 2.0 Rulebook p238",

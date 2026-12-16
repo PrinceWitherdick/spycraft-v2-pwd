@@ -3,7 +3,7 @@
 	"_key": "!items!2d908e194f455969",
 	"name": "MAC M11, .380 ACP",
 	"type": "weapon",
-	"img": "icons/weapons/guns/gun-submachine-drum-magazine.webp",
+	"img": "icons/weapons/guns/gun-topbarrel.webp",
 	"system": {
 		"description": "<p>A slightly smaller M10 that fires even faster, emptying its magazine in moments. It has no special rules beyond its statistics.</p><h3>Light Submachine Guns</h3><p>Light submachine guns are compact and can be used one-handed. In most countries they're sold only to police and military buyers.</p>",
 		"source": "Spycraft 2.0 Rulebook p259",

@@ -3,7 +3,7 @@
 	"_key": "!items!2a8da8db1f543ca1",
 	"name": "Tripod",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>As a half action, you may set up so that you count as Braced. You keep the benefits of the Brace action until you or the weapon moves.</p>",
 		"source": "Spycraft 2.0 Rulebook p275",

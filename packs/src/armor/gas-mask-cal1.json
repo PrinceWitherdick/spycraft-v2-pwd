@@ -3,7 +3,7 @@
 	"_key": "!items!b1f22c28cfaf830f",
 	"name": "Gas mask",
 	"type": "armor",
-	"img": "icons/equipment/head/gas-mask.webp",
+	"img": "icons/equipment/head/goggles-leather-grey.webp",
 	"system": {
 		"description": "<p>A gas mask isn't sealed, but it gives you a +4 bonus with Fortitude saves against contagion.</p>",
 		"source": "Spycraft 2.0 Rulebook p234",

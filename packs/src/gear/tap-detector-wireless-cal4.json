@@ -3,7 +3,7 @@
 	"_key": "!items!ad7fbeaf1950ec34",
 	"name": "Tap detector, wireless",
 	"type": "gear",
-	"img": "icons/tools/tech/badge-communicator.webp",
+	"img": "icons/commodities/tech/antenna-powered-purple.webp",
 	"system": {
 		"description": "<p>Attached to a phone, a tap detector reduces by 5 the DC to realize that the line is tapped.</p>",
 		"source": "Spycraft 2.0 Rulebook p229",

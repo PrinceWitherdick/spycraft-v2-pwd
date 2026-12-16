@@ -3,7 +3,7 @@
 	"_key": "!items!4e7e81fb1b4234f3",
 	"name": "Machine gun, heavy",
 	"type": "weapon",
-	"img": "icons/weapons/artillery/mount-weapon-cannon-steel.webp",
+	"img": "icons/weapons/artillery/cannon-simple.webp",
 	"system": {
 		"description": "<p>Vehicle machine gun attacks use the Vehicle Weapons proficiency with Dexterity. In every other way, follow the special rules for heavy machine guns.</p>",
 		"source": "Spycraft 2.0 Rulebook p249",

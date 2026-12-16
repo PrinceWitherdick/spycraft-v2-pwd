@@ -3,7 +3,7 @@
 	"_key": "!items!3a16a1233954fa39",
 	"name": "Combat vehicle, tracked",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>Military vehicles on a tracked chassis that aren't meant for front-line fighting, such as mobile artillery and combat engineering vehicles. They have no special rules beyond their statistics.</p>",
 		"source": "Spycraft 2.0 Rulebook p240",

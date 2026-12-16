@@ -3,7 +3,7 @@
 	"_key": "!items!33a54e7c8b15a06e",
 	"name": "H&K MP5SD6, 9mm P",
 	"type": "weapon",
-	"img": "icons/weapons/guns/gun-submachine-drum-magazine.webp",
+	"img": "icons/weapons/guns/gun-topbarrel.webp",
 	"system": {
 		"description": "<p>This MP5 has an integral silencer and fires standard 9mm ammunition, slowing each round to subsonic speed before it leaves the barrel. The SD6 has a collapsible stock.</p>",
 		"source": "Spycraft 2.0 Rulebook p260",

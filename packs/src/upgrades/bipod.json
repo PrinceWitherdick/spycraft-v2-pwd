@@ -3,7 +3,7 @@
 	"_key": "!items!54a739ad47007378",
 	"name": "Bipod",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>When you're prone, or can otherwise rest the bipod on a flat surface, you may Brace as a free action.</p>",
 		"source": "Spycraft 2.0 Rulebook p274",

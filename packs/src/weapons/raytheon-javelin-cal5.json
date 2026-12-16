@@ -3,7 +3,7 @@
 	"_key": "!items!4e02c855299871ca",
 	"name": "Raytheon Javelin",
 	"type": "weapon",
-	"img": "icons/weapons/artillery/missile.webp",
+	"img": "icons/weapons/thrown/rocket.webp",
 	"system": {
 		"description": "<p>A fire-and-forget, infrared-guided anti-tank missile launcher. A reusable guidance and control unit pairs with a disposable tube holding one missile. The control unit includes night-vision optics without magnification.</p><h3>Missile Launchers</h3><p>Each Standard Attack with a personal missile launcher takes 1 full action. Every missile launcher attack has hang time (see Hang Time), and every miss deviates (see Deviation).</p>",
 		"source": "Spycraft 2.0 Rulebook p273",

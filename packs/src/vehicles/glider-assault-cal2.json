@@ -3,7 +3,7 @@
 	"_key": "!items!019104827570d9f1",
 	"name": "Glider, assault",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/plane.webp",
+	"img": "icons/svg/wing.svg",
 	"system": {
 		"description": "<p>A military troop-carrying glider, now mostly seen in museums. It has no special rules beyond its statistics.</p>",
 		"source": "Spycraft 2.0 Rulebook p243",

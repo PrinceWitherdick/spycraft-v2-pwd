@@ -3,7 +3,7 @@
 	"_key": "!items!81d688a7fbfcbe90",
 	"name": "Sight, thermal (1.5×–4×)",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>This optic sees heat. It negates vision penalties for darkness against people, creatures and objects warmer than their surroundings, but only for heat sources between 60° and 120°; outside that band everything shows as cold or white-hot. It can't read warmth through heat-shielded scenery or through anything more than 2 inches thick.</p><p>If it also has magnification, it works like a telescopic sight of the same power.</p>",
 		"source": "Spycraft 2.0 Rulebook p275",

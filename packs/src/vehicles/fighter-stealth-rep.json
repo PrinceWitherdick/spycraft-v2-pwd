@@ -3,7 +3,7 @@
 	"_key": "!items!cf8d4551ce9f47fc",
 	"name": "Fighter, stealth",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/plane.webp",
+	"img": "icons/svg/wing.svg",
 	"system": {
 		"description": "<p>A performance aircraft bought only with Reputation or Net Worth.</p>",
 		"source": "Spycraft 2.0 Rulebook p242",

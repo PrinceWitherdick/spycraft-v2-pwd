@@ -3,7 +3,7 @@
 	"_key": "!items!2a6f95116374b628",
 	"name": "Tactical flashlight, visible",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>Lights the area up to 20 ft. ahead of the firearm. Turning it on or off takes 1 free action.</p>",
 		"source": "Spycraft 2.0 Rulebook p275",

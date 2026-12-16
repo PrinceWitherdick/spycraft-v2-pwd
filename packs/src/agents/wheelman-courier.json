@@ -1489,7 +1489,7 @@
 		{
 			"name": "Lane Dancer",
 			"type": "feat",
-			"img": "icons/environment/vehicles/car-automobile-classic.webp",
+			"img": "icons/commodities/tech/wheel.webp",
 			"system": {
 				"description": "<p>At the controls of a ground or personal ground vehicle, maneuvering room counts as one step roomier for you (tight becomes close, close becomes open). In a chase in a ground vehicle, skill checks and saves you make from a Crisis Advantage gain a +2 synergy bonus.</p>",
 				"source": "Spycraft 2.0 Rulebook p194",
@@ -1589,7 +1589,7 @@
 		{
 			"name": "Daredevil",
 			"type": "feat",
-			"img": "icons/environment/vehicles/car-automobile-classic.webp",
+			"img": "icons/commodities/tech/wheel.webp",
 			"system": {
 				"description": "<p>When choosing chase Strategies, treat the Acceleration and Turning Ratings of your vehicle (or your own, when on foot) as 2 higher each. You may also choose the Stunt Strategy.</p>",
 				"source": "Spycraft 2.0 Rulebook p194",
@@ -1945,7 +1945,7 @@
 		{
 			"name": "Car, sports (compact)",
 			"type": "vehicle",
-			"img": "icons/environment/vehicles/car-automobile-classic.webp",
+			"img": "icons/commodities/tech/wheel.webp",
 			"system": {
 				"description": "<p>A Caliber I standard ground vehicle.</p>",
 				"source": "Spycraft 2.0 Rulebook p239",
@@ -2011,7 +2011,7 @@
 		{
 			"name": "Car, sports (modern)",
 			"type": "vehicle",
-			"img": "icons/environment/vehicles/car-automobile-classic.webp",
+			"img": "icons/commodities/tech/wheel.webp",
 			"system": {
 				"description": "<p>A Caliber I standard ground vehicle.</p>",
 				"source": "Spycraft 2.0 Rulebook p239",

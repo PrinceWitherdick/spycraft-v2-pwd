@@ -3,7 +3,7 @@
 	"_key": "!items!5b0a2d28fc0d839c",
 	"name": "Detonator, tripwire (booby trap) (×3)",
 	"type": "upgrade",
-	"img": "icons/weapons/ammunition/explosive-charge-timer.webp",
+	"img": "icons/commodities/tech/detonator-timer.webp",
 	"system": {
 		"description": "<p>Like a standard tripwire detonator, but it goes off when a set weight is removed.</p>",
 		"source": "Spycraft 2.0 Rulebook p276",

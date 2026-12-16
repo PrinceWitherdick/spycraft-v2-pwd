@@ -3,7 +3,7 @@
 	"_key": "!items!5f21b6e54d2f6224",
 	"name": "H&K MP5/10, 10mm ACP",
 	"type": "weapon",
-	"img": "icons/weapons/guns/gun-submachine-drum-magazine.webp",
+	"img": "icons/weapons/guns/gun-topbarrel.webp",
 	"system": {
 		"description": "<p>MP5 versions chambered for law enforcement pistol calibers. They have no special rules beyond their statistics.</p>",
 		"source": "Spycraft 2.0 Rulebook p260",

@@ -3,7 +3,7 @@
 	"_key": "!items!0e606636b33748ea",
 	"name": "Construction, wheeled",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>A Caliber II heavy ground vehicle.</p>",
 		"source": "Spycraft 2.0 Rulebook p240",

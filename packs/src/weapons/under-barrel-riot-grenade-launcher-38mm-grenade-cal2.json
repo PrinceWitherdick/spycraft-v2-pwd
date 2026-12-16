@@ -3,7 +3,7 @@
 	"_key": "!items!eacc37bbe9097597",
 	"name": "Under-Barrel Riot Grenade Launcher, 38mm grenade",
 	"type": "weapon",
-	"img": "icons/weapons/ammunition/ammunition-grenade.webp",
+	"img": "icons/skills/ranged/bomb-grenade-thrown-gray.webp",
 	"system": {
 		"description": "<p>A single-shot breech-loading 38mm launcher for every standard Chinese non-lethal riot round, in versions for the Type 81 and the QBZ-95 that attach without taking the rifle apart.</p>",
 		"source": "Bag Full of Guns: Dragon's Fury p9",

@@ -3,7 +3,7 @@
 	"_key": "!items!e252052c3fc8bf83",
 	"name": "35mm stun",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"img": "icons/weapons/ammunition/bullets-cartridge-shell-gray.webp",
 	"system": {
 		"description": "<p>A 35mm flash-bang grenade that bursts with a deafening, stunning bang.</p>",
 		"source": "Bag Full of Guns: Dragon's Fury p10",

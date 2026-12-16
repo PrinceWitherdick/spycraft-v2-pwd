@@ -3,7 +3,7 @@
 	"_key": "!items!5f5e5d3a18cb9d14",
 	"name": "Detailing kit",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>The weapon gains the ornamented quality.</p>",
 		"source": "Spycraft 2.0 Rulebook p274",

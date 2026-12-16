@@ -3,7 +3,7 @@
 	"_key": "!items!5879fcff18392d2e",
 	"name": "Flight",
 	"type": "mechanism",
-	"img": "icons/tools/tech/mouse-computer.webp",
+	"img": "icons/commodities/tech/cog-steel.webp",
 	"system": {
 		"description": "<p>You fly at a Speed of 60 ft. (30 ft. while climbing). You can't hover: in flight you must move at least 30 ft. each round. Turning more than 45 degrees takes a successful Acrobatics/Tumble check (DC 25), and you can never turn more than 90 degrees. While flying, your dodge bonus to Defense is halved (round down), you can't take Aim or Brace actions, and your Acceleration and Turning Ratings are each 4.</p>",
 		"source": "Spycraft 2.0 Rulebook p231",

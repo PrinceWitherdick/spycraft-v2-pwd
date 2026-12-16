@@ -3,7 +3,7 @@
 	"_key": "!items!d7a41e6026493374",
 	"name": "Armor-piercing incendiary (Machine gun, general purpose)",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"img": "icons/weapons/ammunition/shot-round-lead.webp",
 	"system": {
 		"description": "<p>An armor-piercing round with a delayed fuse and a small incendiary charge. When an attack with it scores a critical hit, you may spend 1 more action die to change the attack's damage from lethal to fire.</p>",
 		"source": "Spycraft 2.0 Rulebook p249",

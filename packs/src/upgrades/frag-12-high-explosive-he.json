@@ -3,7 +3,7 @@
 	"_key": "!items!a3541b15bc238040",
 	"name": "Frag-12 High Explosive (HE)",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"img": "icons/weapons/ammunition/bullets-cartridge-shell-gray.webp",
 	"system": {
 		"description": "<p>A 3-inch 12-gauge shell carrying a fin-stabilised 19mm shaped-charge warhead that arms a few metres from the muzzle, punches through thin steel plate and bursts in a small kill zone (SPL, MIN). Firing it adds 20 ft. to the shotgun's range increment.</p>",
 		"source": "Bag Full of Guns: This Is My Gun p11",

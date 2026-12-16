@@ -3,7 +3,7 @@
 	"_key": "!items!7cc89a862d027335",
 	"name": "Det cord, 1 ft. (×3)",
 	"type": "upgrade",
-	"img": "icons/weapons/ammunition/explosive-charge-timer.webp",
+	"img": "icons/commodities/tech/detonator-timer.webp",
 	"system": {
 		"description": "<p>Flexible plastic cord, 1/4 in. thick, filled with PETN. It's usually used to set off other explosives, and it can be braided like rope that holds up to 175 lbs.</p>",
 		"source": "Spycraft 2.0 Rulebook p276",

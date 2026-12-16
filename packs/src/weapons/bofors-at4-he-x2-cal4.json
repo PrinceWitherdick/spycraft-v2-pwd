@@ -3,7 +3,7 @@
 	"_key": "!items!4d8f2b2c96eebb9f",
 	"name": "Bofors AT4 HE (×2)",
 	"type": "weapon",
-	"img": "icons/weapons/guns/launcher-rocket-bazooka.webp",
+	"img": "icons/skills/ranged/cannon-barrel-gray.webp",
 	"system": {
 		"description": "<p>A disposable anti-armor launcher. The CS (Confined Space) version produces no backblast.</p><h3>Rocket Launchers</h3><p>Rocket launchers are shoulder-fired with little recoil, but their backblast (exhaust from the rear of the tube) can reveal your position.</p><p>Each Standard Attack with a rocket launcher takes 1 full action, and the range penalty is –3 per increment beyond the first. A miss deviates (see Deviation), and the deviation distance is doubled. Every rocket launcher attack has hang time (see Hang Time).</p>",
 		"source": "Spycraft 2.0 Rulebook p273",

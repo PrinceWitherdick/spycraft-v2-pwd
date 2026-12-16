@@ -3,7 +3,7 @@
 	"_key": "!items!ab1b3b46d7993073",
 	"name": "Clockwork action",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>The gun is stripped down, reconditioned and treated for durability. Each time an attack with it results in an error, roll 1d6; on an even result, that error can't be activated as a critical failure.</p>",
 		"source": "Spycraft 2.0 Rulebook p274",

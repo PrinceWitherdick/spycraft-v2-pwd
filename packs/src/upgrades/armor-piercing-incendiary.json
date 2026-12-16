@@ -3,7 +3,7 @@
 	"_key": "!items!96f4dc94298e9465",
 	"name": "Armor-piercing incendiary",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"img": "icons/weapons/ammunition/bullets-cartridge-shell-gray.webp",
 	"system": {
 		"description": "<p>An armor-piercing round with a delayed fuse and a small incendiary charge. When an attack with it scores a critical hit, you may spend 1 more action die to change the attack's damage from lethal to fire.</p>",
 		"source": "Spycraft 2.0 Rulebook p276",

@@ -3,7 +3,7 @@
 	"_key": "!items!7ae060142f3ce16f",
 	"name": "Bomber, warbird",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/plane.webp",
+	"img": "icons/svg/wing.svg",
 	"system": {
 		"description": "<p>A restored World War II bomber. Its statistics include no weapons, since most surviving examples are unarmed display aircraft; in service it carried up to 13 heavy machine guns, singly and in pairs.</p>",
 		"source": "Spycraft 2.0 Rulebook p243",

@@ -3,7 +3,7 @@
 	"_key": "!items!a9aa7399b8cbf788",
 	"name": "Helicopter, attack",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/plane.webp",
+	"img": "icons/svg/wing.svg",
 	"system": {
 		"description": "<p>A military helicopter built to hunt tanks and other ground targets, such as the AH-64 Apache. It has no special rules beyond its statistics.</p>",
 		"source": "Spycraft 2.0 Rulebook p241",

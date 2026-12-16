@@ -3,7 +3,7 @@
 	"_key": "!items!23bdd3794d994ecb",
 	"name": "Camouflage frame",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>A finish matched to one type of terrain. The weapon gains the camouflaged (CMF) quality. Fitting and using it need no skill check.</p>",
 		"source": "Bag Full of Guns: This Is My Gun p10",

@@ -3,7 +3,7 @@
 	"_key": "!items!497135d736bcd290",
 	"name": "Laser sight, multi-mode",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>Houses both a standard and an infrared laser sight. Switching between them takes 1 free action.</p>",
 		"source": "Spycraft 2.0 Rulebook p274",

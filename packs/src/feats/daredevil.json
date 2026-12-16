@@ -3,7 +3,7 @@
 	"_key": "!items!458c236d4ce3c64b",
 	"name": "Daredevil",
 	"type": "feat",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>When choosing chase Strategies, treat the Acceleration and Turning Ratings of your vehicle (or your own, when on foot) as 2 higher each. You may also choose the Stunt Strategy.</p>",
 		"source": "Spycraft 2.0 Rulebook p194",

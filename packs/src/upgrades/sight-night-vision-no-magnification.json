@@ -3,7 +3,7 @@
 	"_key": "!items!fc0d7cc29ed2c566",
 	"name": "Sight, night vision (no magnification)",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>This optic amplifies faint visible and near-infrared light into a monochrome image. As long as there's at least dim light, it negates vision penalties from low light, though not from no light at all (see Lighting). In twilight or anything brighter it shuts itself off and is useless.</p><p>If it also has magnification, it works like a telescopic sight of the same power.</p>",
 		"source": "Spycraft 2.0 Rulebook p275",

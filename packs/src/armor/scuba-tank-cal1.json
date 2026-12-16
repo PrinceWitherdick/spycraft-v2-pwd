@@ -3,7 +3,7 @@
 	"_key": "!items!0220fb78bd9cd30c",
 	"name": "SCUBA tank",
 	"type": "armor",
-	"img": "icons/equipment/head/gas-mask.webp",
+	"img": "icons/equipment/head/goggles-leather-grey.webp",
 	"system": {
 		"description": "<p>Holds 90 minutes of air and comes with a swim mask and fins.</p>",
 		"source": "Spycraft 2.0 Rulebook p234",

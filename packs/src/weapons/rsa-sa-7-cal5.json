@@ -3,7 +3,7 @@
 	"_key": "!items!9bac2bd1cb98ea21",
 	"name": "RSA SA-7",
 	"type": "weapon",
-	"img": "icons/weapons/artillery/missile.webp",
+	"img": "icons/weapons/thrown/rocket.webp",
 	"system": {
 		"description": "<p>A shoulder-fired surface-to-air missile launcher that can also be mounted in clusters on light vehicles.</p><h3>Missile Launchers</h3><p>Each Standard Attack with a personal missile launcher takes 1 full action. Every missile launcher attack has hang time (see Hang Time), and every miss deviates (see Deviation).</p>",
 		"source": "Spycraft 2.0 Rulebook p273",

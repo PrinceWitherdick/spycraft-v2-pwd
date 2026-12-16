@@ -3,7 +3,7 @@
 	"_key": "!items!52604a3e615729f8",
 	"name": "Match grade",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"img": "icons/weapons/ammunition/bullets-cartridge-shell-gray.webp",
 	"system": {
 		"description": "<p>Factory-tested precision ammunition. If you know the range to your target to within 30 ft., you may spend 1 full action working out the shot. After that, each aimed and braced Standard Attack you make against that target gains a bonus to the attack check equal to your Wisdom modifier (if positive), until the range changes by more than 30 ft.</p>",
 		"source": "Spycraft 2.0 Rulebook p276",

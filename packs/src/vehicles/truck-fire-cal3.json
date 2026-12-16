@@ -3,7 +3,7 @@
 	"_key": "!items!21a7ea62de2a1fd1",
 	"name": "Truck, fire",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>A Caliber III heavy ground vehicle.</p>",
 		"source": "Spycraft 2.0 Rulebook p240",

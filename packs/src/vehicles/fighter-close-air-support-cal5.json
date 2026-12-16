@@ -3,7 +3,7 @@
 	"_key": "!items!1df5e08c67a61c7b",
 	"name": "Fighter, close air support",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/plane.webp",
+	"img": "icons/svg/wing.svg",
 	"system": {
 		"description": "<p>A military jet that flies low to deliver heavy firepower for troops on the ground, such as the A-10 or Su-25. It has no special rules beyond its statistics.</p>",
 		"source": "Spycraft 2.0 Rulebook p242",

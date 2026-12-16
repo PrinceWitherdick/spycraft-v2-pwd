@@ -3,7 +3,7 @@
 	"_key": "!items!8e10917a81503ebe",
 	"name": "Sailboard (×3)",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"img": "icons/skills/trades/profession-sailing-ship.webp",
 	"system": {
 		"description": "<p>A Caliber I personal watercraft.</p>",
 		"source": "Spycraft 2.0 Rulebook p244",

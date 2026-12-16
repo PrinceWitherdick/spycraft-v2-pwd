@@ -3,7 +3,7 @@
 	"_key": "!items!65fe1600167833e5",
 	"name": "Car, race (rally)",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>A Caliber II standard ground vehicle.</p>",
 		"source": "Spycraft 2.0 Rulebook p239",

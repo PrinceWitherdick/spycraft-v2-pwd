@@ -3,7 +3,7 @@
 	"_key": "!items!4941def774e3fb85",
 	"name": "Lodging, 1-star hotel/flop house",
 	"type": "gear",
-	"img": "icons/equipment/head/gas-mask.webp",
+	"img": "icons/equipment/head/goggles-leather-grey.webp",
 	"system": {
 		"description": "<p>Your team gets 1 night at a hotel or similar lodging, with a bed for each member plus about as many sofas and other places to crash. It's booked under a false name. Unless a character lends his cover identity to the booking, a successful Investigation/Research check (DC 20, with the Bribe and Language tags) reveals that the name is fake.</p>",
 		"source": "Spycraft 2.0 Rulebook p233",

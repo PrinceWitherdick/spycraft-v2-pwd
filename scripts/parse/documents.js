@@ -37,7 +37,7 @@ export const FEAT_ICONS = Object.freeze({
 	rangedCombat: "icons/svg/target.svg",
 	unarmedCombat: "icons/skills/melee/unarmed-punch-fist.webp",
 	chance: "icons/sundries/gaming/dice-pair-white-green.webp",
-	chase: "icons/environment/vehicles/car-automobile-classic.webp",
+	chase: "icons/commodities/tech/wheel.webp",
 	covert: "icons/svg/invisible.svg",
 	gear: "icons/svg/item-bag.svg",
 	basicSkill: "icons/tools/scribal/ink-quill-red.webp",

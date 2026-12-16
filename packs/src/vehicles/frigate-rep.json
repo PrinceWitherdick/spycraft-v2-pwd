@@ -3,7 +3,7 @@
 	"_key": "!items!1539007e2f014b12",
 	"name": "Frigate",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"img": "icons/skills/trades/profession-sailing-ship.webp",
 	"system": {
 		"description": "<p>A ship bought only with Reputation or Net Worth.</p>",
 		"source": "Spycraft 2.0 Rulebook p245",

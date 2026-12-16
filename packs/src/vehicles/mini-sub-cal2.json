@@ -3,7 +3,7 @@
 	"_key": "!items!e1ba683b1f8beca0",
 	"name": "Mini-sub",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"img": "icons/skills/trades/profession-sailing-ship.webp",
 	"system": {
 		"description": "<p>A Caliber II submarine.</p>",
 		"source": "Spycraft 2.0 Rulebook p246",

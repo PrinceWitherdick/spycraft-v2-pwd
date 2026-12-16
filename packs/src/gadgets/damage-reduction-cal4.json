@@ -3,7 +3,7 @@
 	"_key": "!items!2cd76efae122b1fc",
 	"name": "Damage reduction",
 	"type": "mechanism",
-	"img": "icons/tools/tech/mouse-computer.webp",
+	"img": "icons/commodities/tech/cog-steel.webp",
 	"system": {
 		"description": "<p>You gain DR/— equal to the Mechanism's Power Rating.</p>",
 		"source": "Spycraft 2.0 Rulebook p231",

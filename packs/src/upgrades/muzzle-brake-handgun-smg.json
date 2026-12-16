@@ -3,7 +3,7 @@
 	"_key": "!items!b98d43c1132dec78",
 	"name": "Muzzle brake, handgun/SMG",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>Fitted to the barrel tip, it vents muzzle blast upward and lowers the firearm's Recoil by 2. Removing it takes 1 full action.</p>",
 		"source": "Spycraft 2.0 Rulebook p274",

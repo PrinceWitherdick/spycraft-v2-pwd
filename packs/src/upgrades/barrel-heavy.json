@@ -3,7 +3,7 @@
 	"_key": "!items!d1949abdc54b4415",
 	"name": "Barrel, heavy",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>Fitted to a rifle, this barrel adds 10% to its range increment (rounded to the nearest 5 ft.) and lowers its Recoil by 1, but adds 15% to its weight (rounded up).</p>",
 		"source": "Spycraft 2.0 Rulebook p274",

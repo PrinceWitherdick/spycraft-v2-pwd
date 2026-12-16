@@ -3,7 +3,7 @@
 	"_key": "!items!f6c8a74288209eda",
 	"name": "Sword, bastard",
 	"type": "weapon",
-	"img": "icons/weapons/swords/machete.webp",
+	"img": "icons/weapons/swords/sword-machete-white.webp",
 	"system": {
 		"description": "<p>A long, narrow 1-handed sword whose grip also suits 2-handed use, such as a katana.</p>",
 		"source": "Spycraft 2.0 Rulebook p253",

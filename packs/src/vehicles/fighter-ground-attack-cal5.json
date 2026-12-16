@@ -3,7 +3,7 @@
 	"_key": "!items!d18da6222d8c63f5",
 	"name": "Fighter, ground attack",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/plane.webp",
+	"img": "icons/svg/wing.svg",
 	"system": {
 		"description": "<p>A subsonic bomber-style jet with little or no ability to fight other aircraft, such as the A-6 Intruder or the F-117 Nighthawk stealth jet. It has no special rules beyond its statistics.</p>",
 		"source": "Spycraft 2.0 Rulebook p242",

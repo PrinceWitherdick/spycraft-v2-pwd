@@ -3,7 +3,7 @@
 	"_key": "!items!45e990ff6a4f76e6",
 	"name": "NORINCO QJY-88, 5.8×42mm",
 	"type": "weapon",
-	"img": "icons/weapons/guns/machine-gun-drum.webp",
+	"img": "icons/containers/ammunition/bullets-belt.webp",
 	"system": {
 		"description": "<p>A squad machine gun made in small numbers. It has no special rules beyond its statistics.</p>",
 		"source": "Spycraft 2.0 Rulebook p269",

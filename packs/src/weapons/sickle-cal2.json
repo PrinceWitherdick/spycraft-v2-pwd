@@ -3,7 +3,7 @@
 	"_key": "!items!269c5715b0213744",
 	"name": "Sickle",
 	"type": "weapon",
-	"img": "icons/weapons/swords/machete.webp",
+	"img": "icons/weapons/swords/sword-machete-white.webp",
 	"system": {
 		"description": "<p>A short farming blade adapted as a weapon, such as the kama.</p>",
 		"source": "Spycraft 2.0 Rulebook p253",

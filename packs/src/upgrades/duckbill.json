@@ -3,7 +3,7 @@
 	"_key": "!items!0b2d815a1c5d77f9",
 	"name": "Duckbill",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>This muzzle device spreads a shotgun's pellets into a flat fan. Your target gets no dodge bonus to Defense against shotgun attacks using shot, flechette or rock salt ammunition.</p><p>Firing any other ammunition through it wrecks the shot: the attack automatically fails, the duckbill is destroyed, and the gun makes a Damage save against the most damage that ammunition could inflict.</p>",
 		"source": "Spycraft 2.0 Rulebook p274",

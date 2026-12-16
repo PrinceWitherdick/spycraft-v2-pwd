@@ -3,7 +3,7 @@
 	"_key": "!items!ef8018e967ee642e",
 	"name": "Suborbital spacecraft",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/plane.webp",
+	"img": "icons/svg/wing.svg",
 	"system": {
 		"description": "<p>A Caliber V performance aircraft.</p>",
 		"source": "Spycraft 2.0 Rulebook p242",

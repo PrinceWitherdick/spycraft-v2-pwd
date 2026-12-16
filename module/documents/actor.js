@@ -4,6 +4,7 @@ import { agentSetupUpdate } from "../actions/campaign-setup.js";
 import { GM_TOOLKIT_TYPE, offersGmToolkit } from "../actions/gm-toolkit.js";
 import { namingMechanisms } from "../data-models/gear.js";
 import { dialogClasses } from "../dialogs.js";
+import { iconsOnBothCores } from "../rules/core-icons.js";
 import { SYSTEM_PATH } from "../system-id.js";
 
 /** A new agent's portrait and token until the player picks their own: a figure in a hat, dark glasses and a raincoat. */
@@ -36,6 +37,15 @@ const DEFAULT_BARS = Object.freeze({ agent: ["vitality", "wounds"], npc: ["healt
  * whom it's about.
  */
 export class SpycraftActor extends foundry.documents.Actor {
+	/**
+	 * A core icon Foundry 13 hasn't got, as its picture or its token's, is read as one both cores have (F-004).
+	 * @override
+	 */
+	static migrateData(source) {
+		iconsOnBothCores(source);
+		return super.migrateData(source);
+	}
+
 	/**
 	 * Its miniature gear pick and Proteus Mechanisms, mapped once each preparation before its items derive, so each item
 	 * looks itself up rather than searching the rest (module/data-models/gear.js).

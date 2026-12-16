@@ -3,7 +3,7 @@
 	"_key": "!items!32f04b8e3b314e87",
 	"name": "Full metal jacket (FMJ)",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"img": "icons/weapons/ammunition/bullets-cartridge-shell-gray.webp",
 	"system": {
 		"description": "<p>Ordinary “ball” ammunition with no special rules.</p>",
 		"source": "Spycraft 2.0 Rulebook p276",

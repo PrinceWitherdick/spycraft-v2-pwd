@@ -3,7 +3,7 @@
 	"_key": "!items!29ce3c728aa655be",
 	"name": "Boomerang ASDS",
 	"type": "mechanism",
-	"img": "icons/tools/tech/mouse-computer.webp",
+	"img": "icons/commodities/tech/cog-steel.webp",
 	"system": {
 		"description": "<p>A mast-mounted microphone array that times the shockwave of passing bullets and announces the shooter's clock direction, range and elevation within about a second, by voice and on a screen. It works from a vehicle at speed, ignores slammed doors, bumps and the user's own outgoing fire, and ties into remote weapon stations. Everyone within hearing adds its Power Rating to Notice/Awareness and Search/Perception checks to find a character who is shooting.</p>",
 		"source": "Bag Full of Guns: This Is My Gun p11",

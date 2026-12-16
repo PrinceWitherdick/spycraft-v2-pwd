@@ -3,7 +3,7 @@
 	"_key": "!items!1ad0cb7fc70869a4",
 	"name": "Scope mount",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>The firearm gains 1 more optics upgrade location, along with the matching non-standard upgrade locations quality.</p>",
 		"source": "Spycraft 2.0 Rulebook p275",

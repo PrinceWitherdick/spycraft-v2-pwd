@@ -3,7 +3,7 @@
 	"_key": "!items!0a5b28fbba6b14ea",
 	"name": "Sword, broad",
 	"type": "weapon",
-	"img": "icons/weapons/swords/machete.webp",
+	"img": "icons/weapons/swords/sword-machete-white.webp",
 	"system": {
 		"description": "<p>A sword with a blade a bit shorter and heavier than a bastard sword's, such as a scimitar.</p>",
 		"source": "Spycraft 2.0 Rulebook p253",

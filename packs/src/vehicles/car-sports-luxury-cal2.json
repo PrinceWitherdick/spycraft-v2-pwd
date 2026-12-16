@@ -3,7 +3,7 @@
 	"_key": "!items!8035e2ee9c4c5ec3",
 	"name": "Car, sports (luxury)",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>A Caliber II standard ground vehicle.</p>",
 		"source": "Spycraft 2.0 Rulebook p239",

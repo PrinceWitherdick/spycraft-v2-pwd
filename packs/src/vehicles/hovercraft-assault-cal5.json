@@ -3,7 +3,7 @@
 	"_key": "!items!466709e807ead4af",
 	"name": "Hovercraft, assault",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"img": "icons/skills/trades/profession-sailing-ship.webp",
 	"system": {
 		"description": "<p>A Caliber V ship.</p>",
 		"source": "Spycraft 2.0 Rulebook p245",

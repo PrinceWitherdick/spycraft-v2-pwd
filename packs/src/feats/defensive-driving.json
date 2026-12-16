@@ -3,7 +3,7 @@
 	"_key": "!items!9f63f909367dd1b2",
 	"name": "Defensive Driving",
 	"type": "feat",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>Maneuver check penalties you suffer from a Prey chase Strategy are halved (rounded down). Once per chase, you may make 1 opponent suffer the effects of a Crisis Advantage.</p>",
 		"source": "Spycraft 2.0 Rulebook p194",

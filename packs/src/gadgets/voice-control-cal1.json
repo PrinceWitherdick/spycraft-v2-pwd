@@ -3,7 +3,7 @@
 	"_key": "!items!543ba6bb83f98b3c",
 	"name": "Voice control",
 	"type": "mechanism",
-	"img": "icons/tools/tech/mouse-computer.webp",
+	"img": "icons/commodities/tech/cog-steel.webp",
 	"system": {
 		"description": "<p>You can activate and operate the Housing and its Mechanisms from a distance by spoken command.</p>",
 		"source": "Spycraft 2.0 Rulebook p230",

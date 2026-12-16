@@ -3,7 +3,7 @@
 	"_key": "!items!90319db3c77f0dec",
 	"name": "Speed boost",
 	"type": "mechanism",
-	"img": "icons/tools/tech/mouse-computer.webp",
+	"img": "icons/commodities/tech/cog-steel.webp",
 	"system": {
 		"description": "<p>Raises your Speed by the Mechanism's Power Rating × 5 ft. If you have an alternate movement mode such as flying or swimming, you may apply it to that mode instead.</p>",
 		"source": "Spycraft 2.0 Rulebook p230",

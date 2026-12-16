@@ -3,7 +3,7 @@
 	"_key": "!items!f43798aa5bc144c8",
 	"name": "Slug, non-lethal",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"img": "icons/weapons/ammunition/bullets-cartridge-shell-gray.webp",
 	"system": {
 		"description": "<p>A single heavy lead projectile with no special rules.</p>",
 		"source": "Spycraft 2.0 Rulebook p276",

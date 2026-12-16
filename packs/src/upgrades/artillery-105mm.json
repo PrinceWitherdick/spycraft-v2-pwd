@@ -3,7 +3,7 @@
 	"_key": "!items!877fd3439598ce63",
 	"name": "Artillery, 105mm",
 	"type": "weapon",
-	"img": "icons/weapons/artillery/mount-weapon-cannon-steel.webp",
+	"img": "icons/weapons/artillery/cannon-simple.webp",
 	"system": {
 		"description": "<p>Against a target in line of sight, use the Vehicle Weapons proficiency with Dexterity. Against any other target, use the Indirect proficiency with Intelligence. The untrained penalty is –12 either way.</p><p>Each Standard Attack takes 1 full action. An artillery gun fires only in Single-Shot mode, and no ability or other effect can change that. A miss deviates (see Deviation), and indirect attacks are subject to hang time (see Hang Time).</p>",
 		"source": "Spycraft 2.0 Rulebook p248",

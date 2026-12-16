@@ -3,7 +3,7 @@
 	"_key": "!items!bd2a86e809ab8afb",
 	"name": "Sword, long",
 	"type": "weapon",
-	"img": "icons/weapons/swords/machete.webp",
+	"img": "icons/weapons/swords/sword-machete-white.webp",
 	"system": {
 		"description": "<p>A narrow-bladed sword that can be longer than its wielder is tall, such as a claymore or no-dachi.</p>",
 		"source": "Spycraft 2.0 Rulebook p253",

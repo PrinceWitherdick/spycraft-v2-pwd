@@ -3,7 +3,7 @@
 	"_key": "!items!21a6b5cb1bb5e77f",
 	"name": "Prop plane, twin-engine",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/plane.webp",
+	"img": "icons/svg/wing.svg",
 	"system": {
 		"description": "<p>A Caliber II service aircraft.</p>",
 		"source": "Spycraft 2.0 Rulebook p243",

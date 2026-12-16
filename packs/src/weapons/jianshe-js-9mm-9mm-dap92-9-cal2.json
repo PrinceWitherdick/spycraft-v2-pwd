@@ -3,7 +3,7 @@
 	"_key": "!items!695d5551192fdfa4",
 	"name": "Jianshe JS 9mm, 9mm DAP92-9",
 	"type": "weapon",
-	"img": "icons/weapons/guns/gun-submachine-drum-magazine.webp",
+	"img": "icons/weapons/guns/gun-topbarrel.webp",
 	"system": {
 		"description": "<p>A bullpup blowback submachine gun with a pistol grip like the QBZ-95's and a Picatinny rail on top, feeding 9mm DAP92-9 rounds from its own magazines or MP5 ones. Its high muzzle velocity pierces a steel helmet at short range but makes it loud; a screw-on suppressor is offered.</p>",
 		"source": "Bag Full of Guns: Dragon's Fury p8",

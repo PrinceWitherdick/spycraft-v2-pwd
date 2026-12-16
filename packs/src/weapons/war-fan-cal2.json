@@ -3,7 +3,7 @@
 	"_key": "!items!143a5c93b84ff08b",
 	"name": "War fan",
 	"type": "weapon",
-	"img": "icons/weapons/swords/machete.webp",
+	"img": "icons/weapons/swords/sword-machete-white.webp",
 	"system": {
 		"description": "<p>A metal folding fan with sharpened edges, used to distract or cut opponents.</p>",
 		"source": "Spycraft 2.0 Rulebook p253",

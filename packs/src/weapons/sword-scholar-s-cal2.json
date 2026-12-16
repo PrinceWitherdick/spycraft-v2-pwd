@@ -3,7 +3,7 @@
 	"_key": "!items!a7e7f1ca6e2d5b25",
 	"name": "Sword, scholar’s",
 	"type": "weapon",
-	"img": "icons/weapons/swords/machete.webp",
+	"img": "icons/weapons/swords/sword-machete-white.webp",
 	"system": {
 		"description": "<p>A very flexible Chinese fencing sword.</p>",
 		"source": "Spycraft 2.0 Rulebook p253",

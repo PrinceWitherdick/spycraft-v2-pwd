@@ -3,7 +3,7 @@
 	"_key": "!items!182afe75321a24bc",
 	"name": "Detonator, radio (×3)",
 	"type": "upgrade",
-	"img": "icons/weapons/ammunition/explosive-charge-timer.webp",
+	"img": "icons/commodities/tech/detonator-timer.webp",
 	"system": {
 		"description": "<p>Fires when it receives a coded radio signal on its set frequency.</p>",
 		"source": "Spycraft 2.0 Rulebook p276",

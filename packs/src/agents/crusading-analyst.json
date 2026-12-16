@@ -2835,7 +2835,7 @@
 		{
 			"name": "Computer, laptop",
 			"type": "gear",
-			"img": "icons/tools/tech/badge-communicator.webp",
+			"img": "icons/commodities/tech/antenna-powered-purple.webp",
 			"system": {
 				"description": "<p>Each computer has a Power Rating from 0 to 10 that measures how capable and versatile it is. Ordinary civilian machines rate 1–4, a strong corporate network can reach 7, and Ratings of 8 or more belong only to the world's most powerful supercomputers.</p><p>Power Rating is never added to a skill check result, but many activities use it, hacking among them (see Hacking). The computer's result cap modifier applies to skill checks you make with the machine, not to checks that target it.</p><p>A computer whose Power Rating falls to 0 or less is broken and can't be used until it's repaired.</p>",
 				"source": "Spycraft 2.0 Rulebook p228",
@@ -3054,7 +3054,7 @@
 		{
 			"name": "Car, full-size sedan",
 			"type": "vehicle",
-			"img": "icons/environment/vehicles/car-automobile-classic.webp",
+			"img": "icons/commodities/tech/wheel.webp",
 			"system": {
 				"description": "<p>A Caliber I standard ground vehicle.</p>",
 				"source": "Spycraft 2.0 Rulebook p239",
@@ -3169,7 +3169,7 @@
 		{
 			"name": "Dossier",
 			"type": "gear",
-			"img": "icons/tools/tech/camera.webp",
+			"img": "icons/tools/navigation/spyglass-telescope-brass.webp",
 			"system": {
 				"description": "<p>Your team gains a dossier on 1 NPC whose career level is no more than 3 × the pick's Power Rating. It collects every biographical record that city, state and national authorities hold without special clearance, such as a birth certificate, credit history, driving records, criminal records, adult psychiatric records, public financial data and military service (except black operations). A dossier also gives 2 benefits.</p><ul><li>If the target uses a cover identity against whoever holds the dossier, the identity's Power Rating is reduced by the dossier's Power Rating for every related purpose.</li><li>When the Predator in a brainwashing, interrogation or manhunt holds a dossier on the Prey, the result cap of the Predator's Conflict skill checks rises by 4 × the dossier's Power Rating.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p236",
@@ -3266,7 +3266,7 @@
 		{
 			"name": "Legal help, immunity",
 			"type": "gear",
-			"img": "icons/tools/tech/camera.webp",
+			"img": "icons/tools/navigation/spyglass-telescope-brass.webp",
 			"system": {
 				"description": "<p>This works like a pardon, but your Faction agrees ahead of time to cover a crime your team may commit later in the current mission. Every immunity request needs the GC's approval.</p>",
 				"source": "Spycraft 2.0 Rulebook p236",

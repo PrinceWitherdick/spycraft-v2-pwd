@@ -3,7 +3,7 @@
 	"_key": "!items!3ab01f9316b6baf0",
 	"name": "Weather control, apocalyptic",
 	"type": "mechanism",
-	"img": "icons/tools/tech/mouse-computer.webp",
+	"img": "icons/commodities/tech/cog-steel.webp",
 	"system": {
 		"description": "<p>Creates any weather effect whose action die cost is no more than the Mechanism's Power Rating (see Nature's Fury). A constrained device can also produce a flash flood, blizzard or dust storm, and an apocalyptic device can produce any effect in that section.</p>",
 		"source": "Spycraft 2.0 Rulebook p231",

@@ -3,7 +3,7 @@
 	"_key": "!items!e12526528bbca677",
 	"name": "35mm tear gas",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"img": "icons/weapons/ammunition/bullets-cartridge-shell-gray.webp",
 	"system": {
 		"description": "<p>A canister round for the 35mm launchers that fills its blast area with 1 sample of basic blister poison (see Gas Spread and Dispersal).</p>",
 		"source": "Bag Full of Guns: Dragon's Fury p10",

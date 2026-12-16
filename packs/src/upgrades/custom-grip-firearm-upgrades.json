@@ -3,7 +3,7 @@
 	"_key": "!items!78a18620051c4cbc",
 	"name": "Custom grip",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>The grip is molded to your hand. You gain a +1 gear bonus with aimed attack checks using the weapon, and the first time you ready it in each combat, your Initiative Count rises by 2. Anyone else using the weapon suffers a –2 gear penalty with attack checks.</p>",
 		"source": "Spycraft 2.0 Rulebook p274",

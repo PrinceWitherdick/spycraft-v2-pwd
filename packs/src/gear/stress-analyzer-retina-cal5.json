@@ -3,7 +3,7 @@
 	"_key": "!items!2b6c93a3b1413654",
 	"name": "Stress analyzer, retina",
 	"type": "gear",
-	"img": "icons/tools/tech/badge-communicator.webp",
+	"img": "icons/commodities/tech/antenna-powered-purple.webp",
 	"system": {
 		"description": "<p>These pick up the small shifts in voice or pupil dilation that come with lying. Sense Motive/Detect Lie checks gain a +1 gear bonus from the voice model or a +3 gear bonus from the retina model.</p>",
 		"source": "Spycraft 2.0 Rulebook p229",

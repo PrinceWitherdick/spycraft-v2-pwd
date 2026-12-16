@@ -3,7 +3,7 @@
 	"_key": "!items!2e1500c42a8b2d4f",
 	"name": "Sight, telescopic (1.5×–4×)",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>When you make an aimed shot through this sight, you ignore the range penalties for certain increments, depending on its magnification:</p><ul><li>1.5×–4×: the 2nd increment</li><li>4.1×–8×: the 2nd and 4th</li><li>8.1×–16×: the 3rd, 5th and 7th</li><li>16.1× or more: the 4th, 6th, 8th and 10th</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p275",

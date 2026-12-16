@@ -3,7 +3,7 @@
 	"_key": "!items!93f605b85e36de7e",
 	"name": "Prongs",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>The weapon gains hook (+1), or its existing hook quality rises by 1 (maximum +4). With a Caliber III–V weapon pick, it gains hook (+2) or its hook rises by 2 instead (maximum +4).</p>",
 		"source": "Spycraft 2.0 Rulebook p274",

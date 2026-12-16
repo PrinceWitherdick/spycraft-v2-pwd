@@ -3,7 +3,7 @@
 	"_key": "!items!b1437161f59f9dba",
 	"name": "Sword, butterfly",
 	"type": "weapon",
-	"img": "icons/weapons/swords/machete.webp",
+	"img": "icons/weapons/swords/sword-machete-white.webp",
 	"system": {
 		"description": "<p>A Caliber I edged melee weapon.</p>",
 		"source": "Spycraft 2.0 Rulebook p253",

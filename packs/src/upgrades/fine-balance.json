@@ -3,7 +3,7 @@
 	"_key": "!items!0facf023f182de8c",
 	"name": "Fine Balance",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>The weapon loses the quirky quality.</p>",
 		"source": "Spycraft 2.0 Rulebook p274",

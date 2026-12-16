@@ -3,7 +3,7 @@
 	"_key": "!items!911f455dfb32a6d6",
 	"name": "Detonator, timer (×3)",
 	"type": "upgrade",
-	"img": "icons/weapons/ammunition/explosive-charge-timer.webp",
+	"img": "icons/commodities/tech/detonator-timer.webp",
 	"system": {
 		"description": "<p>Can be set for any delay up to 60 hours, in 1-second steps.</p>",
 		"source": "Spycraft 2.0 Rulebook p276",

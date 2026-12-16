@@ -3,7 +3,7 @@
 	"_key": "!items!468d438170dd33b1",
 	"name": "Detonator, dual-mode (×3)",
 	"type": "upgrade",
-	"img": "icons/weapons/ammunition/explosive-charge-timer.webp",
+	"img": "icons/commodities/tech/detonator-timer.webp",
 	"system": {
 		"description": "<p>Works as both a pressure detonator and a tripwire detonator.</p>",
 		"source": "Spycraft 2.0 Rulebook p276",

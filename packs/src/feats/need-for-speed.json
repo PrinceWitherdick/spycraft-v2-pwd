@@ -3,7 +3,7 @@
 	"_key": "!items!a472c408949afe06",
 	"name": "Need for Speed",
 	"type": "feat",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>You suffer no Maneuver check penalty for traveling faster than half your vehicle's or mount's maximum MPH.</p>",
 		"source": "Spycraft 2.0 Rulebook p194",

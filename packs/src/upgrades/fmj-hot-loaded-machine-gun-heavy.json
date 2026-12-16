@@ -3,7 +3,7 @@
 	"_key": "!items!447545840507bdc0",
 	"name": "FMJ, hot-loaded (Machine gun, heavy)",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"img": "icons/weapons/ammunition/shot-round-lead.webp",
 	"system": {
 		"description": "<p>Ordinary “ball” ammunition with no special rules.</p>",
 		"source": "Spycraft 2.0 Rulebook p249",

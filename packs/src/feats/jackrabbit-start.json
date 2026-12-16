@@ -3,7 +3,7 @@
 	"_key": "!items!c6e9dde92c90fcdc",
 	"name": "Jackrabbit Start",
 	"type": "feat",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>The Lead starts 2 higher when you're the Prey in a chase or manhunt, and every chase and manhunt Strategy grants you the Lead Advantage.</p>",
 		"source": "Spycraft 2.0 Rulebook p194",

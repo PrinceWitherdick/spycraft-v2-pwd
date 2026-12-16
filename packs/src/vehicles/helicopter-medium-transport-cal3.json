@@ -3,7 +3,7 @@
 	"_key": "!items!c4e725900218f2cd",
 	"name": "Helicopter, medium transport",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/plane.webp",
+	"img": "icons/svg/wing.svg",
 	"system": {
 		"description": "<p>A Caliber III rotary-wing aircraft.</p>",
 		"source": "Spycraft 2.0 Rulebook p241",

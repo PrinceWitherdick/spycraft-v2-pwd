@@ -3,7 +3,7 @@
 	"_key": "!items!628f43f54054e070",
 	"name": "Full metal jacket (FMJ) (Machine gun, general purpose)",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"img": "icons/weapons/ammunition/shot-round-lead.webp",
 	"system": {
 		"description": "<p>Ordinary “ball” ammunition with no special rules.</p>",
 		"source": "Spycraft 2.0 Rulebook p249",

@@ -3,7 +3,7 @@
 	"_key": "!items!8ee861fa2d7af9f2",
 	"name": "Precision upgrade III",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>Each of these upgrades improves the weapon's accuracy one step:</p><ul><li>With inaccurate (–2) or worse, its attack penalty drops by 1.</li><li>With inaccurate (–1), it loses that quality.</li><li>With superior accuracy, it trades that quality for accurized.</li><li>With neither inaccurate nor superior accuracy, it gains accurized.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p274",

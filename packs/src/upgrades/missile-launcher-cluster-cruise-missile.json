@@ -3,7 +3,7 @@
 	"_key": "!items!089ea72c6e2beeb3",
 	"name": "Missile launcher, cluster cruise missile",
 	"type": "weapon",
-	"img": "icons/weapons/artillery/mount-weapon-cannon-steel.webp",
+	"img": "icons/weapons/artillery/cannon-simple.webp",
 	"system": {
 		"description": "<p>A vehicle missile launcher may be built into the vehicle or hung under a wing or the body.</p><p>Its attacks use the Guided proficiency with Intelligence; the untrained penalty is –14. Each Standard Attack takes 1 full action. In every other way, follow the special rules for personal missile launchers.</p><p><strong>Cruise missiles</strong> take up 2 hardpoints each. They aren't subject to hang time; instead they travel long distances the way vehicles do, and can be attacked on the way. A cruise missile in flight has Defense 20 and a +7 Damage save.</p>",
 		"source": "Spycraft 2.0 Rulebook p250",

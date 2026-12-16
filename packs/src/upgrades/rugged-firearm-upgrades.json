@@ -3,7 +3,7 @@
 	"_key": "!items!52e3d6cb2327d2ab",
 	"name": "Rugged",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>The weapon loses the fragile quality. If it isn't fragile, it gains the rugged quality instead.</p>",
 		"source": "Spycraft 2.0 Rulebook p274",

@@ -3,7 +3,7 @@
 	"_key": "!items!8406cb4065c1be51",
 	"name": "Flamethrower, heavy",
 	"type": "weapon",
-	"img": "icons/weapons/artillery/mount-weapon-cannon-steel.webp",
+	"img": "icons/weapons/artillery/cannon-simple.webp",
 	"system": {
 		"description": "<p>Vehicle flamethrower attacks use the Vehicle Weapons proficiency with Dexterity. In every other way, follow the special rules for personal flamethrowers.</p>",
 		"source": "Spycraft 2.0 Rulebook p249",

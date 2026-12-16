@@ -3,7 +3,7 @@
 	"_key": "!items!6937d3e476aa871f",
 	"name": "Detonator, pressure (booby trap) (×3)",
 	"type": "upgrade",
-	"img": "icons/weapons/ammunition/explosive-charge-timer.webp",
+	"img": "icons/commodities/tech/detonator-timer.webp",
 	"system": {
 		"description": "<p>Like a standard pressure detonator, but it can also be set to go off when a set weight is lifted off it.</p>",
 		"source": "Spycraft 2.0 Rulebook p276",

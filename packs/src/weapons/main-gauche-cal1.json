@@ -3,7 +3,7 @@
 	"_key": "!items!54d86b9974e60db4",
 	"name": "Main-gauche",
 	"type": "weapon",
-	"img": "icons/weapons/swords/machete.webp",
+	"img": "icons/weapons/swords/sword-machete-white.webp",
 	"system": {
 		"description": "<p>A basket-hilted dagger meant for the off hand while fencing.</p>",
 		"source": "Spycraft 2.0 Rulebook p253",

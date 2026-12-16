@@ -3,7 +3,7 @@
 	"_key": "!items!b6c0aa2d3255c118",
 	"name": "Beehive ammo (Cannon, 75mm)",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"img": "icons/weapons/ammunition/shot-round-lead.webp",
 	"system": {
 		"description": "<p>Fires a swarm of small projectiles that is devastating against people. It works like a directional mine, spreading in a cone from the weapon (see Directional Mines).</p>",
 		"source": "Spycraft 2.0 Rulebook p248",

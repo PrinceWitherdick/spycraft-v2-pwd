@@ -3,7 +3,7 @@
 	"_key": "!items!e3e77e8a9808c9cd",
 	"name": "Professional Driver — Closed Course",
 	"type": "feat",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>Your Impress skill grants a synergy bonus with your Maneuver checks. Your Acrobatics or Drive skill grants a synergy bonus with your Impress skill, as long as the target has line of sight to both you and your vehicle.</p>",
 		"source": "Spycraft 2.0 Rulebook p195",

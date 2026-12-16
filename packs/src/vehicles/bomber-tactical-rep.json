@@ -3,7 +3,7 @@
 	"_key": "!items!8685ed6ff37049a9",
 	"name": "Bomber, tactical",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/plane.webp",
+	"img": "icons/svg/wing.svg",
 	"system": {
 		"description": "<p>A performance aircraft bought only with Reputation or Net Worth.</p>",
 		"source": "Spycraft 2.0 Rulebook p242",

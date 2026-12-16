@@ -3,7 +3,7 @@
 	"_key": "!items!1490917e31fcc6cf",
 	"name": "Extra grenade (RSA BS-1)",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"img": "icons/weapons/ammunition/bullets-cartridge-shell-gray.webp",
 	"system": {
 		"description": "<p>Spare rounds for the BS-1 underbarrel launcher, bought one grenade at a time for 1 upgrade or R$80 each. Each weighs 0.4 lbs.</p>",
 		"source": "Spycraft 2.0 Rulebook p272",

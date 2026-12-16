@@ -3,7 +3,7 @@
 	"_key": "!items!3364d292a25817bb",
 	"name": "Retractable",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>The weapon folds down to 1 Size category smaller than normal. Folding or unfolding it takes 1 half action.</p>",
 		"source": "Spycraft 2.0 Rulebook p274",

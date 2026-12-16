@@ -3,7 +3,7 @@
 	"_key": "!items!edd035c2913d2bf5",
 	"name": "Car, sports coupe",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>A Caliber I standard ground vehicle.</p>",
 		"source": "Spycraft 2.0 Rulebook p239",

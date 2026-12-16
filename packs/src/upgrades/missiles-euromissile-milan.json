@@ -3,7 +3,7 @@
 	"_key": "!items!9c5d1a754e0c5b58",
 	"name": "Missiles (Euromissile Milan)",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"img": "icons/weapons/ammunition/bullets-cartridge-shell-gray.webp",
 	"system": {
 		"description": "<p>More missiles for a shoulder-fired missile launcher, beyond the ones it comes with. Each extra stockpile costs 2 upgrades. The launcher's weight leaves its missiles out; each one weighs what the launcher's second weight figure says, and a stockpile weighs as much as the missiles in it.</p>",
 		"source": "Spycraft 2.0 Rulebook p273",

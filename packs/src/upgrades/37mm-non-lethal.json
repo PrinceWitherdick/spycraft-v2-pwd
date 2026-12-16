@@ -3,7 +3,7 @@
 	"_key": "!items!e4d3e734dee5e873",
 	"name": "37mm non-lethal",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"img": "icons/weapons/ammunition/bullets-cartridge-shell-gray.webp",
 	"system": {
 		"description": "<p>Rubber-coated balls, a beanbag or compacted metal powder that delivers impact with little penetration. It deals only subdual damage. If an attack with it suffers an error, an opponent may spend 2 action dice to make it deal lethal damage instead. An attack that deals more than 10 damage gains the takedown quality.</p>",
 		"source": "Spycraft 2.0 Rulebook p277",

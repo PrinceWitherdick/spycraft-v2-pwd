@@ -3,7 +3,7 @@
 	"_key": "!items!ae2a6e9872388c39",
 	"name": "Bug sweeper, military",
 	"type": "gear",
-	"img": "icons/tools/tech/badge-communicator.webp",
+	"img": "icons/commodities/tech/antenna-powered-purple.webp",
 	"system": {
 		"description": "<p>A handheld detector for listening devices. When you use it to find bugs, your Search/Perception checks drop the Vision tag and apply the result cap modifier from the pick's table entry.</p>",
 		"source": "Spycraft 2.0 Rulebook p229",

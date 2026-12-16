@@ -3,7 +3,7 @@
 	"_key": "!items!61569944de80205d",
 	"name": "FN Minimi, 5.56×45mm NATO",
 	"type": "weapon",
-	"img": "icons/weapons/guns/machine-gun-drum.webp",
+	"img": "icons/containers/ammunition/bullets-belt.webp",
 	"system": {
 		"description": "<p>A fast-firing squad automatic weapon. The Para version has a shorter barrel and a collapsible stock.</p><p>Both normally feed from 200-round belt boxes clipped beneath the gun (see Ammunition). They can also load standard M16-family magazines, but those feed poorly: while one is loaded, attacks with the weapon have their error range increased by 1.</p>",
 		"source": "Spycraft 2.0 Rulebook p269",

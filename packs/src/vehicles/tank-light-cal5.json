@@ -3,7 +3,7 @@
 	"_key": "!items!f9c6f51d38a55537",
 	"name": "Tank, light",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>A Caliber V heavy ground vehicle.</p>",
 		"source": "Spycraft 2.0 Rulebook p240",

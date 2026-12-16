@@ -3,7 +3,7 @@
 	"_key": "!items!e984566caff658bf",
 	"name": "25mm airburst programmable HE",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"img": "icons/weapons/ammunition/bullets-cartridge-shell-gray.webp",
 	"system": {
 		"description": "<p>The autocannon round of the Advanced Crew Served Weapon, more accurate than a 40mm grenade and lighter to carry. A receiver in each takes the fire control system's range and sets the round to burst after a programmed number of rotations, so it can detonate above a target behind cover. It can only be fired from a weapon fitted with the Airburst Fire Control System.</p><p>Setting a loaded round to airburst costs 1 extra half action; the shooter then picks any 5-ft. square inside the weapon's maximum range, and a hit raises the DC of every Reflex save against the blast by 5.</p>",
 		"source": "Bag Full of Guns: This Is My Gun p11",

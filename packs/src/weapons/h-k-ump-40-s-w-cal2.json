@@ -3,7 +3,7 @@
 	"_key": "!items!4bbbc1d49a01e2f5",
 	"name": "H&K UMP, .40 S&W",
 	"type": "weapon",
-	"img": "icons/weapons/guns/gun-submachine-drum-magazine.webp",
+	"img": "icons/weapons/guns/gun-topbarrel.webp",
 	"system": {
 		"description": "<p>A submachine gun popular with SWAT teams. It has no special rules beyond its statistics.</p>",
 		"source": "Spycraft 2.0 Rulebook p260",

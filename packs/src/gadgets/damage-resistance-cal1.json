@@ -3,7 +3,7 @@
 	"_key": "!items!989c3d44ff1ecb62",
 	"name": "Damage resistance",
 	"type": "mechanism",
-	"img": "icons/tools/tech/mouse-computer.webp",
+	"img": "icons/commodities/tech/cog-steel.webp",
 	"system": {
 		"description": "<p>You gain damage resistance against 1 damage type equal to the Mechanism's Power Rating.</p>",
 		"source": "Spycraft 2.0 Rulebook p230",

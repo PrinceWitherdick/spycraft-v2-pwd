@@ -1751,7 +1751,7 @@
 		{
 			"name": "Grapple gun, standard",
 			"type": "gear",
-			"img": "icons/equipment/head/gas-mask.webp",
+			"img": "icons/equipment/head/goggles-leather-grey.webp",
 			"system": {
 				"description": "<p>Aim the grapple at a ledge or other protrusion it can catch on. Firing takes 1 full action and a standard ranged attack against DC 20. Once it's anchored, the rope gives you a vertical surface to climb (Athletics/Climb DC 15) or a horizontal line you can cross by climbing (Climb DC 20) or balancing (Acrobatics/Balance DC 25). Reeling the rope back in takes 2 full actions.</p><p><strong>Advanced winch model:</strong> activating the winch is a free action, and it hauls 1 character toward the grapple at 25 ft. per round. Retracting this model's rope takes just 1 full action.</p>",
 				"source": "Spycraft 2.0 Rulebook p233",
@@ -1882,7 +1882,7 @@
 		{
 			"name": "Motorcycle, racing",
 			"type": "vehicle",
-			"img": "icons/environment/vehicles/car-automobile-classic.webp",
+			"img": "icons/commodities/tech/wheel.webp",
 			"system": {
 				"description": "<p>A Caliber I personal ground vehicle.</p>",
 				"source": "Spycraft 2.0 Rulebook p238",
@@ -2141,7 +2141,7 @@
 		{
 			"name": "Fiberscope",
 			"type": "gear",
-			"img": "icons/tools/tech/camera.webp",
+			"img": "icons/tools/navigation/spyglass-telescope-brass.webp",
 			"system": {
 				"description": "<p>Thread this device's 10-ft. fiber-optic cable through a hole as narrow as 1/4 in. to look into the space on the other side. While you're looking through it, you suffer the result cap penalty and the Notice/Awareness and Search/Perception range penalties listed in the pick's table entry.</p>",
 				"source": "Spycraft 2.0 Rulebook p236",

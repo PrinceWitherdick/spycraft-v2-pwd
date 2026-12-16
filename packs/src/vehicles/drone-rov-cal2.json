@@ -3,7 +3,7 @@
 	"_key": "!items!428b4dbcd8d12648",
 	"name": "Drone, ROV",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"img": "icons/skills/trades/profession-sailing-ship.webp",
 	"system": {
 		"description": "<p>An unmanned underwater vehicle for exploring wrecks and other spaces too risky for larger submersibles. It is controlled by cable, with a maximum range of 2,500 ft.</p>",
 		"source": "Spycraft 2.0 Rulebook p246",

@@ -3,7 +3,7 @@
 	"_key": "!items!2f86343f49ac286d",
 	"name": "Pickup truck, rally",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>A Caliber II standard ground vehicle.</p>",
 		"source": "Spycraft 2.0 Rulebook p239",

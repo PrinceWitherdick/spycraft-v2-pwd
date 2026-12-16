@@ -3,7 +3,7 @@
 	"_key": "!items!040448d659a776ba",
 	"name": "KBP PP-2000, 9×19mm 7N31",
 	"type": "weapon",
-	"img": "icons/weapons/guns/gun-submachine-drum-magazine.webp",
+	"img": "icons/weapons/guns/gun-topbarrel.webp",
 	"system": {
 		"description": "<p>A compact personal defense weapon in the mould of the Steyr TMP and H&K MP7 rather than yet another Kalashnikov offshoot, with a composite receiver, a frame small enough for close quarters and chambering for 9mm Parabellum or the armor-piercing 7N31 round. Built from as few parts as possible, it uses its oversized trigger guard as a foregrip and a spare magazine slotted into the butt as a crude stock.</p>",
 		"source": "Bag Full of Guns: Red Heat p6",

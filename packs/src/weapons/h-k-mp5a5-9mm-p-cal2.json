@@ -3,7 +3,7 @@
 	"_key": "!items!2317b0db87e64896",
 	"name": "H&K MP5A5, 9mm P",
 	"type": "weapon",
-	"img": "icons/weapons/guns/gun-submachine-drum-magazine.webp",
+	"img": "icons/weapons/guns/gun-topbarrel.webp",
 	"system": {
 		"description": "<p>A popular police and military submachine gun. The A5 has a collapsible stock. It has no special rules beyond its statistics.</p>",
 		"source": "Spycraft 2.0 Rulebook p260",

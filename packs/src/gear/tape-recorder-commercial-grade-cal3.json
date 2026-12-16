@@ -3,7 +3,7 @@
 	"_key": "!items!2b804dc8e9e00cc9",
 	"name": "Tape recorder (commercial-grade)",
 	"type": "gear",
-	"img": "icons/tools/tech/camera.webp",
+	"img": "icons/tools/navigation/spyglass-telescope-brass.webp",
 	"system": {
 		"description": "<p>The listed battery life is 1 cassette of audio. Extra cassettes cost 1 Common Item each, and the recorder's own batteries last long enough to fill 4 cassettes.</p>",
 		"source": "Spycraft 2.0 Rulebook p236",

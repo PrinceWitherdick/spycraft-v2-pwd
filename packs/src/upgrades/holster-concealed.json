@@ -3,7 +3,7 @@
 	"_key": "!items!7817160d0a2d1277",
 	"name": "Holster, concealed",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>Worn on the belt or at the small of the back. Readying a weapon from it takes 1 half action and lowers your Initiative Count by 2. Notice and Search checks to find a weapon in it have their DCs increased by 2.</p>",
 		"source": "Spycraft 2.0 Rulebook p274",

@@ -3,7 +3,7 @@
 	"_key": "!items!3939cd1049051224",
 	"name": "38mm dye",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"img": "icons/weapons/ammunition/bullets-cartridge-shell-gray.webp",
 	"system": {
 		"description": "<p>Half paintball, half anti-theft dye pack: a 38mm riot round that splashes the target with fast-drying ink so he can be picked out afterwards. For the rest of the scene his Blend and Disguise checks take a gear penalty equal to the damage the round dealt him, until he has had time to wash and change.</p>",
 		"source": "Bag Full of Guns: Dragon's Fury p10",

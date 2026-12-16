@@ -3,7 +3,7 @@
 	"_key": "!items!318f923e68f4278c",
 	"name": "FN P90, 5.7×28mm",
 	"type": "weapon",
-	"img": "icons/weapons/guns/gun-submachine-drum-magazine.webp",
+	"img": "icons/weapons/guns/gun-topbarrel.webp",
 	"system": {
 		"description": "<p>A fully ambidextrous submachine gun with a transparent magazine lying along the top of the weapon. It has no special rules beyond its statistics.</p>",
 		"source": "Spycraft 2.0 Rulebook p260",

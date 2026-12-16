@@ -3,7 +3,7 @@
 	"_key": "!items!fe66cf3766f2a946",
 	"name": "Pickup truck, full-size",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>A Caliber I standard ground vehicle.</p>",
 		"source": "Spycraft 2.0 Rulebook p239",

@@ -3,7 +3,7 @@
 	"_key": "!items!0825f27d1582db39",
 	"name": "Flechette",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"img": "icons/weapons/ammunition/bullets-cartridge-shell-gray.webp",
 	"system": {
 		"description": "<p>Fires a spray of small metal darts. Against the attack, the target's dodge bonus and Size bonus to Defense are each halved (rounded down).</p>",
 		"source": "Spycraft 2.0 Rulebook p276",

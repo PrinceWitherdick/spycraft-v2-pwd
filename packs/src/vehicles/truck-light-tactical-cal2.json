@@ -3,7 +3,7 @@
 	"_key": "!items!81bb1e6f1aa24108",
 	"name": "Truck, light tactical",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>A four-wheel-drive military-specification truck, such as the American HMMWV (Humvee). It usually can't be sold to civilians because it fails road safety tests, though civilian versions exist as heavy SUVs.</p>",
 		"source": "Spycraft 2.0 Rulebook p239",

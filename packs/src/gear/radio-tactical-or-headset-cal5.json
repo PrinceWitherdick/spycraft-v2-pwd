@@ -3,7 +3,7 @@
 	"_key": "!items!f444192d55626363",
 	"name": "Radio, tactical or headset",
 	"type": "gear",
-	"img": "icons/tools/tech/badge-communicator.webp",
+	"img": "icons/commodities/tech/antenna-powered-purple.webp",
 	"system": {
 		"description": "<p>Radios follow the standard rules for signals and jamming (see Signals and Jamming). Translating an encrypted radio's signal requires a successful Analysis/Decipher check (DC 5 × the radio's Power Rating).</p>",
 		"source": "Spycraft 2.0 Rulebook p229",

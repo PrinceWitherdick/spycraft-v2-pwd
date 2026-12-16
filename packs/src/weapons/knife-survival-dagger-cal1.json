@@ -3,7 +3,7 @@
 	"_key": "!items!66d4014824bdd4d6",
 	"name": "Knife, survival (dagger)",
 	"type": "weapon",
-	"img": "icons/weapons/swords/machete.webp",
+	"img": "icons/weapons/swords/sword-machete-white.webp",
 	"system": {
 		"description": "<p>A standard fighting knife, also covering daggers, bayonets and similar field blades.</p>",
 		"source": "Spycraft 2.0 Rulebook p253",

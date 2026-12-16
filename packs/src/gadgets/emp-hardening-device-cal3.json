@@ -3,7 +3,7 @@
 	"_key": "!items!d9cf4ec5533fbe44",
 	"name": "EMP hardening (device)",
 	"type": "mechanism",
-	"img": "icons/tools/tech/mouse-computer.webp",
+	"img": "icons/commodities/tech/cog-steel.webp",
 	"system": {
 		"description": "<p>Fully protects 1 electronic device or vehicle against electro-magnetic pulse effects.</p>",
 		"source": "Spycraft 2.0 Rulebook p230",

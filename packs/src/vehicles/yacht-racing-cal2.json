@@ -3,7 +3,7 @@
 	"_key": "!items!13d33b7e44b4492b",
 	"name": "Yacht, racing",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"img": "icons/skills/trades/profession-sailing-ship.webp",
 	"system": {
 		"description": "<p>A Caliber II standard watercraft.</p>",
 		"source": "Spycraft 2.0 Rulebook p244",

@@ -3,7 +3,7 @@
 	"_key": "!items!007d9bd460149a16",
 	"name": "Sabot",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"img": "icons/weapons/ammunition/bullets-cartridge-shell-gray.webp",
 	"system": {
 		"description": "<p>A sabot shotgun round built for range rather than penetration. The shotgun's range increment rises by 50% (rounded up to the nearest 5 ft.).</p>",
 		"source": "Spycraft 2.0 Rulebook p276",

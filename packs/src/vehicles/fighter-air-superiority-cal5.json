@@ -3,7 +3,7 @@
 	"_key": "!items!2d68201b32f609a9",
 	"name": "Fighter, air superiority",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/plane.webp",
+	"img": "icons/svg/wing.svg",
 	"system": {
 		"description": "<p>A military jet built purely to hunt other aircraft, such as the MiG-29 or F-15C Eagle. It has no special rules beyond its statistics.</p>",
 		"source": "Spycraft 2.0 Rulebook p242",

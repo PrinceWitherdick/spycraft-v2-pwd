@@ -3,7 +3,7 @@
 	"_key": "!items!93f0e313f2b5130a",
 	"name": "Houseboat",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"img": "icons/skills/trades/profession-sailing-ship.webp",
 	"system": {
 		"description": "<p>A Caliber II standard watercraft.</p>",
 		"source": "Spycraft 2.0 Rulebook p244",

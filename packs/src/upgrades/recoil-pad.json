@@ -3,7 +3,7 @@
 	"_key": "!items!8a076dd132189934",
 	"name": "Recoil pad",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>A rubber pad on the butt of a longarm that lowers its Recoil by 1.</p>",
 		"source": "Spycraft 2.0 Rulebook p274",

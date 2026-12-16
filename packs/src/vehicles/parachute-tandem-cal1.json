@@ -3,7 +3,7 @@
 	"_key": "!items!02c89bd74377d8f8",
 	"name": "Parachute, tandem",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/plane.webp",
+	"img": "icons/svg/wing.svg",
 	"system": {
 		"description": "<p>A Caliber I personal aircraft.</p>",
 		"source": "Spycraft 2.0 Rulebook p241",

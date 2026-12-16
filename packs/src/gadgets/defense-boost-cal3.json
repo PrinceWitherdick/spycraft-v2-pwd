@@ -3,7 +3,7 @@
 	"_key": "!items!126f8cf5def2e26d",
 	"name": "Defense boost",
 	"type": "mechanism",
-	"img": "icons/tools/tech/mouse-computer.webp",
+	"img": "icons/commodities/tech/cog-steel.webp",
 	"system": {
 		"description": "<p>Raises your Defense by the Mechanism's Power Rating.</p>",
 		"source": "Spycraft 2.0 Rulebook p230",

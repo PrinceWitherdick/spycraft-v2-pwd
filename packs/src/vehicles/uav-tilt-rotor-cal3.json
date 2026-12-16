@@ -3,7 +3,7 @@
 	"_key": "!items!617f502bcf5f44f3",
 	"name": "UAV, tilt-rotor",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/plane.webp",
+	"img": "icons/svg/wing.svg",
 	"system": {
 		"description": "<p>A rotary-wing drone. It is radio-controlled with a Signal Rating of 3 and a maximum range of 7 miles.</p>",
 		"source": "Spycraft 2.0 Rulebook p241",

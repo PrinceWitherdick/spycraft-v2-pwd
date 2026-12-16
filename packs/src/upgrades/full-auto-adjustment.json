@@ -3,7 +3,7 @@
 	"_key": "!items!b65681e99dfaffe6",
 	"name": "Full auto, adjustment",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>A makeshift conversion lets the weapon fire in Burst and Full Auto modes. Without proper replacement parts, its error range increases by 3, and a dependable weapon loses that quality.</p><p>The conversion is seriously illegal: if the police learn of it, the GC's action die cost to trigger a Wanted event drops by 1.</p>",
 		"source": "Spycraft 2.0 Rulebook p274",

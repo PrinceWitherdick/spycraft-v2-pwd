@@ -3,7 +3,7 @@
 	"_key": "!items!7d944f50c5ff08cc",
 	"name": "Attribute boost",
 	"type": "mechanism",
-	"img": "icons/tools/tech/mouse-computer.webp",
+	"img": "icons/commodities/tech/cog-steel.webp",
 	"system": {
 		"description": "<p>Raises 1 of your attributes, chosen when you request the gadget, by the Mechanism's Power Rating, and raises your result cap with every skill check using that attribute as shown in its table entry.</p>",
 		"source": "Spycraft 2.0 Rulebook p230",

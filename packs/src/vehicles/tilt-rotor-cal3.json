@@ -3,7 +3,7 @@
 	"_key": "!items!a883612b86bf29ef",
 	"name": "Tilt-rotor",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/plane.webp",
+	"img": "icons/svg/wing.svg",
 	"system": {
 		"description": "<p>Its two large wingtip rotors swivel, so it can hover like a helicopter or fly like a fixed-wing airplane. It has no special rules beyond its statistics.</p>",
 		"source": "Spycraft 2.0 Rulebook p241",

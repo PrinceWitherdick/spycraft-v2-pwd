@@ -97,7 +97,7 @@
 			"_id": "8181b4b42fcff757",
 			"name": "Baby It",
 			"type": "feat",
-			"img": "icons/environment/vehicles/car-automobile-classic.webp",
+			"img": "icons/commodities/tech/wheel.webp",
 			"system": {
 				"description": "<p>If a vehicle you're operating takes a critical hit, once per scene you may have it ignore the hit's effects for the rest of the scene. If the vehicle hasn't been repaired by then, the critical hit result takes effect at the start of the next scene. This doesn't stop the vehicle from suffering the same critical hit result again later.</p>",
 				"source": "Spycraft 2.0 Rulebook p193",
@@ -135,7 +135,7 @@
 			"_id": "54c6e4fcb63b353e",
 			"name": "Daredevil",
 			"type": "feat",
-			"img": "icons/environment/vehicles/car-automobile-classic.webp",
+			"img": "icons/commodities/tech/wheel.webp",
 			"system": {
 				"description": "<p>When choosing chase Strategies, treat the Acceleration and Turning Ratings of your vehicle (or your own, when on foot) as 2 higher each. You may also choose the Stunt Strategy.</p>",
 				"source": "Spycraft 2.0 Rulebook p194",
@@ -171,7 +171,7 @@
 			"_id": "dd96a48ecabad043",
 			"name": "Defensive Driving",
 			"type": "feat",
-			"img": "icons/environment/vehicles/car-automobile-classic.webp",
+			"img": "icons/commodities/tech/wheel.webp",
 			"system": {
 				"description": "<p>Maneuver check penalties you suffer from a Prey chase Strategy are halved (rounded down). Once per chase, you may make 1 opponent suffer the effects of a Crisis Advantage.</p>",
 				"source": "Spycraft 2.0 Rulebook p194",
@@ -222,7 +222,7 @@
 			"_id": "3f38250376fd0b93",
 			"name": "Offensive Driving",
 			"type": "feat",
-			"img": "icons/environment/vehicles/car-automobile-classic.webp",
+			"img": "icons/commodities/tech/wheel.webp",
 			"system": {
 				"description": "<p>Maneuver check penalties you suffer from a Predator chase Strategy are halved (rounded down). Once per chase, a single Crisis can be ignored with no skill check or save needed.</p>",
 				"source": "Spycraft 2.0 Rulebook p194",

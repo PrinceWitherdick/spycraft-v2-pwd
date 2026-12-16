@@ -3,7 +3,7 @@
 	"_key": "!items!c24e989a814d9632",
 	"name": "Airboat",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"img": "icons/skills/trades/profession-sailing-ship.webp",
 	"system": {
 		"description": "<p>A Caliber I standard watercraft.</p>",
 		"source": "Spycraft 2.0 Rulebook p244",

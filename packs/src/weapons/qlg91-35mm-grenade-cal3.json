@@ -3,7 +3,7 @@
 	"_key": "!items!157d3d15cd4a374c",
 	"name": "QLG91, 35mm grenade",
 	"type": "weapon",
-	"img": "icons/weapons/ammunition/ammunition-grenade.webp",
+	"img": "icons/skills/ranged/bomb-grenade-thrown-gray.webp",
 	"system": {
 		"description": "<p>A single-shot breech-loading 35mm underbarrel grenade launcher in the M203's pattern, introduced in the early 1990s for the Type 56 rifle, with variants for the Type 81 and QBZ-95.</p>",
 		"source": "Bag Full of Guns: Dragon's Fury p9",

@@ -3,7 +3,7 @@
 	"_key": "!items!4e6eec0a3f29a7e0",
 	"name": "Standard (×30)",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"img": "icons/weapons/ammunition/bullets-cartridge-shell-gray.webp",
 	"system": {
 		"description": "<p>The ordinary ammunition for its weapon, with no special rules.</p>",
 		"source": "Spycraft 2.0 Rulebook p276",

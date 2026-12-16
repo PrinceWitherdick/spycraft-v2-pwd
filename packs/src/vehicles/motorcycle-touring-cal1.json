@@ -3,7 +3,7 @@
 	"_key": "!items!3c5531281cb8ba72",
 	"name": "Motorcycle, touring",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>A Caliber I personal ground vehicle.</p>",
 		"source": "Spycraft 2.0 Rulebook p238",

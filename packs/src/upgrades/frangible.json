@@ -3,7 +3,7 @@
 	"_key": "!items!394c739cf8c104be",
 	"name": "Frangible",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"img": "icons/weapons/ammunition/bullets-cartridge-shell-gray.webp",
 	"system": {
 		"description": "<p>Built to break up rather than punch through hard surfaces. The weapon's maximum range drops by 2 increments, anything hit has its damage reduction doubled, and the attack always loses the armor-piercing quality.</p>",
 		"source": "Spycraft 2.0 Rulebook p276",

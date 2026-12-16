@@ -3,7 +3,7 @@
 	"_key": "!items!2352a1148525ff52",
 	"name": "NORINCO QCQ05, 5.8×21mm DAP92-5.8",
 	"type": "weapon",
-	"img": "icons/weapons/guns/gun-submachine-drum-magazine.webp",
+	"img": "icons/weapons/guns/gun-topbarrel.webp",
 	"system": {
 		"description": "<p>The light assault gun version of the QCW05, in two variants: one for the subsonic DCV05 cartridge and one for the standard DAP92 round. Neither is issued with a suppressor, though the QCW05's can be fitted.</p>",
 		"source": "Bag Full of Guns: Dragon's Fury p8",

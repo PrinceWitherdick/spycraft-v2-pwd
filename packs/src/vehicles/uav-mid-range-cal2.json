@@ -3,7 +3,7 @@
 	"_key": "!items!799d656ad29792c2",
 	"name": "UAV, mid-range",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/plane.webp",
+	"img": "icons/svg/wing.svg",
 	"system": {
 		"description": "<p>A medium-range fixed-wing drone. It is radio-controlled with a Signal Rating of 4 and a maximum range of 40 miles.</p>",
 		"source": "Spycraft 2.0 Rulebook p243",

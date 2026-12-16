@@ -3,7 +3,7 @@
 	"_key": "!items!dbd06e5998eaa5ef",
 	"name": "Sight, Advanced Combat",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>This optic gives you the benefits of both a red dot sight and a 4× telescopic sight.</p>",
 		"source": "Spycraft 2.0 Rulebook p275",

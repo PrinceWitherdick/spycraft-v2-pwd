@@ -3,7 +3,7 @@
 	"_key": "!items!13c0fd567ddcaf43",
 	"name": "Drone, recon",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>A small robot you can throw into a building to scout for traps and hostiles, or send into a collapsed structure, without risking a person. It is radio-controlled with a Signal Rating of 4 and a maximum range of 3 miles.</p>",
 		"source": "Spycraft 2.0 Rulebook p238",

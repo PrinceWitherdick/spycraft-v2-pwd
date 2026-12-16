@@ -3,7 +3,7 @@
 	"_key": "!items!e5af6e0299b6825f",
 	"name": "Full metal jacket, subsonic",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"img": "icons/weapons/ammunition/bullets-cartridge-shell-gray.webp",
 	"system": {
 		"description": "<p>Ordinary “ball” ammunition with no special rules.</p>",
 		"source": "Spycraft 2.0 Rulebook p276",

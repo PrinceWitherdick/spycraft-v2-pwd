@@ -3,7 +3,7 @@
 	"_key": "!items!0d3403476e3d5705",
 	"name": "Cannon, 75mm",
 	"type": "weapon",
-	"img": "icons/weapons/artillery/mount-weapon-cannon-steel.webp",
+	"img": "icons/weapons/artillery/cannon-simple.webp",
 	"system": {
 		"description": "<p>Against a target in line of sight, use the Vehicle Weapons proficiency. Against any other target, use the Indirect proficiency. The untrained penalty is –12 either way.</p><p>Each Standard Attack takes 1 full action. A cannon fires only in Single-Shot mode, and no ability or other effect can change that. A miss deviates (see Deviation).</p>",
 		"source": "Spycraft 2.0 Rulebook p248",

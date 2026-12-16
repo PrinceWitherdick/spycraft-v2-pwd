@@ -3,7 +3,7 @@
 	"_key": "!items!4033922f7181028c",
 	"name": "Deadly Precision",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>Once per combat, you may reduce the action die cost to activate a threat scored with the weapon by 1 (minimum 0). If the upgrade comes with a Caliber III–V weapon pick, you may do this twice per combat.</p>",
 		"source": "Spycraft 2.0 Rulebook p274",

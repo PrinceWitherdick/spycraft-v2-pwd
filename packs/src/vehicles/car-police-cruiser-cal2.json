@@ -3,7 +3,7 @@
 	"_key": "!items!36be064324e86e6c",
 	"name": "Car, police cruiser",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>Usually a converted full-size sedan, sometimes with a modified engine and transmission. It comes with the police emergency service package already installed; its effects are included in the vehicle's statistics (see Emergency Service Package).</p>",
 		"source": "Spycraft 2.0 Rulebook p239",

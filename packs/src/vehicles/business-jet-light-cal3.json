@@ -3,7 +3,7 @@
 	"_key": "!items!11fa8ffff44744f3",
 	"name": "Business jet, light",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/plane.webp",
+	"img": "icons/svg/wing.svg",
 	"system": {
 		"description": "<p>A Caliber III service aircraft.</p>",
 		"source": "Spycraft 2.0 Rulebook p243",

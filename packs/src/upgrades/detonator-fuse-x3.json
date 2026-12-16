@@ -3,7 +3,7 @@
 	"_key": "!items!40f534bc77c67d9f",
 	"name": "Detonator, fuse (×3)",
 	"type": "upgrade",
-	"img": "icons/weapons/ammunition/explosive-charge-timer.webp",
+	"img": "icons/commodities/tech/detonator-timer.webp",
 	"system": {
 		"description": "<p>A burning fuse. A typical one burns roughly 3 seconds per inch, with a mark every 12 in. so lengths can be cut quickly. Underwater fuses have a plastic sheath.</p>",
 		"source": "Spycraft 2.0 Rulebook p276",

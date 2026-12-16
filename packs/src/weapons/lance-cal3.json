@@ -3,7 +3,7 @@
 	"_key": "!items!99813cdf2c124d14",
 	"name": "Lance",
 	"type": "weapon",
-	"img": "icons/weapons/swords/machete.webp",
+	"img": "icons/weapons/swords/sword-machete-white.webp",
 	"system": {
 		"description": "<p>A Caliber III exotic edged melee weapon.</p>",
 		"source": "Spycraft 2.0 Rulebook p253",

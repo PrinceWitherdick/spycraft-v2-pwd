@@ -3,7 +3,7 @@
 	"_key": "!items!3d4a86a6b0e9c920",
 	"name": "Car, antique",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>An early motor car from before the 1940s, such as the Ford Model A. It has no special rules beyond its statistics.</p>",
 		"source": "Spycraft 2.0 Rulebook p239",

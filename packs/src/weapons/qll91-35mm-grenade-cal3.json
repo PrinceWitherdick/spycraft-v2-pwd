@@ -3,7 +3,7 @@
 	"_key": "!items!04abb2e35446fb17",
 	"name": "QLL91, 35mm grenade",
 	"type": "weapon",
-	"img": "icons/weapons/ammunition/ammunition-grenade.webp",
+	"img": "icons/skills/ranged/bomb-grenade-thrown-gray.webp",
 	"system": {
 		"description": "<p>The shoulder-fired, break-open 35mm sibling of the QLG91, in the M79's pattern, firing the same standard Chinese grenades.</p>",
 		"source": "Bag Full of Guns: Dragon's Fury p9",

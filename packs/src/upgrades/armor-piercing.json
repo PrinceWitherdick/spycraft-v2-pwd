@@ -3,7 +3,7 @@
 	"_key": "!items!331f775e7ef04506",
 	"name": "Armor-piercing",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"img": "icons/weapons/ammunition/bullets-cartridge-shell-gray.webp",
 	"system": {
 		"description": "<p>Attacks with this ammunition gain the armor-piercing (3) quality. If the attack is already armor-piercing, its rating rises by 2 instead (AP (4) becomes AP (6), for example).</p>",
 		"source": "Spycraft 2.0 Rulebook p276",

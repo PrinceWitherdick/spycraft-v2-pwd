@@ -3,7 +3,7 @@
 	"_key": "!items!3f47aa2f9aee06cd",
 	"name": "Steyr AUG Hbar, 5.56×45mm NATO",
 	"type": "weapon",
-	"img": "icons/weapons/guns/machine-gun-drum.webp",
+	"img": "icons/containers/ammunition/bullets-belt.webp",
 	"system": {
 		"description": "<p>The heavy-barrel squad weapon configuration of the Steyr AUG. It has no special rules beyond its statistics.</p>",
 		"source": "Spycraft 2.0 Rulebook p269",

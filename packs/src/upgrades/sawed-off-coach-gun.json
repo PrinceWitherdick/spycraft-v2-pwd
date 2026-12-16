@@ -3,7 +3,7 @@
 	"_key": "!items!95acadaa026c1bfa",
 	"name": "Sawed-off, coach gun",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>A shotgun can be cut down to one of three lengths:</p><ul><li><strong>Coach Gun (6–12 in.):</strong> range increment –10 ft.; gains discreet and inaccurate (–1), or an existing inaccurate penalty worsens by 1.</li><li><strong>Down to the Nub (6 in., the usual minimum):</strong> range increment halved (rounded down, minimum 15 ft.); Size becomes Tiny; weight –40% (rounded down); gains inaccurate (–3), or an existing inaccurate penalty worsens by 3.</li><li><strong>Nebraska (under 6 in. of barrel, with a pistol grip):</strong> Recoil doubled; range increment becomes 5 ft.; Size becomes Diminutive; weight –60% (rounded down); gains inaccurate (–6), or an existing inaccurate penalty worsens by 6.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p275",

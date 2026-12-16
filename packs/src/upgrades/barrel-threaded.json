@@ -3,7 +3,7 @@
 	"_key": "!items!7ff358bdf5ff5aed",
 	"name": "Barrel, threaded",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>The firearm gains the threaded barrel quality.</p>",
 		"source": "Spycraft 2.0 Rulebook p274",

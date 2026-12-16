@@ -3,7 +3,7 @@
 	"_key": "!items!797b3d0699a22138",
 	"name": "Axe, battle",
 	"type": "weapon",
-	"img": "icons/weapons/swords/machete.webp",
+	"img": "icons/weapons/swords/sword-machete-white.webp",
 	"system": {
 		"description": "<p>A balanced single- or double-bladed fighting axe, often with a spike for piercing attacks.</p>",
 		"source": "Spycraft 2.0 Rulebook p253",

@@ -3,7 +3,7 @@
 	"_key": "!items!41a9ce63aa68c4d2",
 	"name": "Browning M2hB, .50 BMG",
 	"type": "weapon",
-	"img": "icons/weapons/guns/machine-gun-drum.webp",
+	"img": "icons/containers/ammunition/bullets-belt.webp",
 	"system": {
 		"description": "<p>This gun fires slowly. In Single-Shot mode, you can fire it only every other round; Burst and Full Auto modes have no such limit.</p><h3>Heavy Machine Guns</h3><p>Heavy machine guns are meant for vehicles and fixed defenses. You can't fire one unless it's mounted on a tripod or a vehicle. Each weapon's listed weight includes an integral tripod.</p>",
 		"source": "Spycraft 2.0 Rulebook p270",

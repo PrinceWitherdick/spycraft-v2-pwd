@@ -3,7 +3,7 @@
 	"_key": "!items!5ea53f9b11dfa3e8",
 	"name": "Silence",
 	"type": "mechanism",
-	"img": "icons/tools/tech/mouse-computer.webp",
+	"img": "icons/commodities/tech/cog-steel.webp",
 	"system": {
 		"description": "<p>You, or 1 item of up to Medium Size, make no sound at all, whether speaking or moving; even a stamped foot is silent. Observers without line of sight to you take a penalty on Notice and Search checks equal to twice the Mechanism's Power Rating, and their error range with those checks increases by its Power Rating.</p>",
 		"source": "Spycraft 2.0 Rulebook p230",

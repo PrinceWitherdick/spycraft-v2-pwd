@@ -3,7 +3,7 @@
 	"_key": "!items!ef2d16e12af927b9",
 	"name": "Muzzle brake, machine gun",
 	"type": "upgrade",
-	"img": "icons/weapons/guns/gun-barrel.webp",
+	"img": "icons/commodities/tech/pipe-metal.webp",
 	"system": {
 		"description": "<p>Fitted to the barrel tip, it vents muzzle blast upward and lowers the firearm's Recoil by 2. Removing it takes 1 full action.</p>",
 		"source": "Spycraft 2.0 Rulebook p274",

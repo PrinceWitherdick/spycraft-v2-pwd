@@ -3,7 +3,7 @@
 	"_key": "!items!a4da65b6196298fa",
 	"name": "Wind Rider",
 	"type": "feat",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>Your Notice check penalty from visual range is halved (rounded down), and your lateral distance multiplier when gliding goes up by 2. At the controls of an air vehicle, maneuvering room counts as one step roomier for you (tight becomes close, close becomes open), and in a chase, skill checks and saves you make from a Crisis Advantage gain a +2 synergy bonus.</p>",
 		"source": "Spycraft 2.0 Rulebook p195",

@@ -3,7 +3,7 @@
 	"_key": "!items!4646b1d5fbe7cce7",
 	"name": "Rocket launcher, 220mm",
 	"type": "weapon",
-	"img": "icons/weapons/artillery/mount-weapon-cannon-steel.webp",
+	"img": "icons/weapons/artillery/cannon-simple.webp",
 	"system": {
 		"description": "<p>Against a target in line of sight, use the Vehicle Weapons proficiency. Against any other target, use the Indirect proficiency. The untrained penalty is –12 either way.</p><p>Each Standard Attack takes 1 full action. A vehicle rocket launcher can fire in Single-Shot, Burst or Full Auto mode. In every other way, follow the special rules for personal rocket launchers.</p>",
 		"source": "Spycraft 2.0 Rulebook p251",

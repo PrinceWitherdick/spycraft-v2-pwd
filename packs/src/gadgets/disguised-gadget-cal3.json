@@ -3,7 +3,7 @@
 	"_key": "!items!a3df0f4d970cdb46",
 	"name": "Disguised gadget",
 	"type": "mechanism",
-	"img": "icons/tools/tech/mouse-computer.webp",
+	"img": "icons/commodities/tech/cog-steel.webp",
 	"system": {
 		"description": "<p>Adds the Mechanism's Power Rating to the gadget's Knowledge DC.</p>",
 		"source": "Spycraft 2.0 Rulebook p230",

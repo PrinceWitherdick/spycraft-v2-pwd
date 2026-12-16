@@ -3,7 +3,7 @@
 	"_key": "!items!56a718279f680321",
 	"name": "Motorcycle, hawg",
 	"type": "vehicle",
-	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"img": "icons/commodities/tech/wheel.webp",
 	"system": {
 		"description": "<p>A Caliber I personal ground vehicle.</p>",
 		"source": "Spycraft 2.0 Rulebook p238",

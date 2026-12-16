@@ -3,7 +3,7 @@
 	"_key": "!items!af5ad459ed85f6d8",
 	"name": "Smoke ammo (Grenade launcher, 66mm)",
 	"type": "ammunition",
-	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"img": "icons/weapons/ammunition/shot-round-lead.webp",
 	"system": {
 		"description": "<p>Releases smoke for concealment or signaling, with the blast increment given in its qualities (see Gas Spread and Dispersal).</p>",
 		"source": "Spycraft 2.0 Rulebook p249",
