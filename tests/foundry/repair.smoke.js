@@ -110,6 +110,26 @@ describe("repair", () => {
 		expect(await rollSkillCheck(agent, "mechanics", { check: "repair" }), "nothing left to repair").toBeFalsy();
 	}, SLOW);
 
+	it("a Repair's critical failure bars a vehicle's repair as it does an item's (F-216, p143)", async () => {
+		const agent = await makeActor("agent", FUNDED);
+		const car = await makeActor("vehicle", { name: "Smoke barred car", system: { driver: agent.uuid, complexity: "17/+0", harm: { tires: 1 } } });
+		const { vehicleAboard } = await import("../../module/actions/vehicle-qualities.js");
+		await waitFor(() => vehicleAboard(agent)?.vehicle?.uuid === car.uuid, { message: "the agent aboard" });
+		const card = await rollGcCheck(agent, "mechanics", "repair", { ...KIT, natural: 1 });
+		expect(current(card).apply.item).toBe(car.uuid);
+		await setDc(card, 99);
+		await activateError(card, 1);
+		await applyFor(card, "spycraft.repair.barred", { item: car.name });
+		await waitFor(() => car.system.repairBarred === true, { message: "the car barred" });
+		expect(car.system.harm.tires, "still harmed").toBe(1);
+		// A new scene, so this isn't a retry after a critical failure; the car still isn't offered.
+		await endScene();
+		const count = game.messages.size;
+		fillNext({ gearGrade: "1" });
+		expect(await rollSkillCheck(agent, "mechanics", { check: "repair" }), "the barred car isn't offered").toBeFalsy();
+		expect(game.messages.size).toBe(count);
+	}, SLOW);
+
 	it("a Repair's critical failure bars the item's repair, or with 3 action dice destroys it (p129, p143)", async () => {
 		const agent = await makeActor("agent", FUNDED);
 		const [radio, phone] = await createInOrder(agent, "Item", [

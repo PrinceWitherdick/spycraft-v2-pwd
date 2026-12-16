@@ -44,7 +44,7 @@
 	<div class="form-group">
 		<label for="{{rootId}}-pick">{{pickLabel}}</label>
 		<div class="form-fields">
-			{{#if pickOptions}}<select id="{{rootId}}-pick" name="system.pick">{{selectOptions pickOptions selected=system.pick blank="—" valueAttr="value" labelAttr="label"}}</select>{{else}}<input id="{{rootId}}-pick" type="text" name="system.pick" value="{{system.pick}}" autocomplete="off">{{/if}}
+			{{#if pickOptions}}<select id="{{rootId}}-pick" name="system.pick">{{selectOptions pickOptions selected=pickSelected blank="—" valueAttr="value" labelAttr="label"}}</select>{{else}}<input id="{{rootId}}-pick" type="text" name="system.pick" value="{{system.pick}}" autocomplete="off">{{/if}}
 		</div>
 	</div>
 	{{/if}}

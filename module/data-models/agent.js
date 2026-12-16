@@ -159,6 +159,8 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 					source: textField(),
 					// The favored item they're for, by name, if they may be spent only on its rolls (Favored Gear, p199; M92).
 					item: textField(),
+					// And by id, so another item of its name gets none (F-153).
+					itemId: textField(),
 					// The vehicle they're tied to, by uuid: they're lost on leaving it (Crew Dog, p193; F-090).
 					vehicle: textField()
 				}))
@@ -700,6 +702,7 @@ export function featEntry(item) {
 		rules: system.rules,
 		choice: system.choice,
 		pick: system.pick,
+		pickItem: system.pickItem ?? "",
 		unchosen: system.unchosen,
 		repeatable: system.repeatable,
 		maxTimes: system.maxTimes ?? null,

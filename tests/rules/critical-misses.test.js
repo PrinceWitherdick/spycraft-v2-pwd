@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CRITICAL_MISSES } from "../../module/rules/combat.js";
-import { JAM_FLAG, MISS_EFFECTS, isJammed, jamOf, missEffect } from "../../module/rules/critical-misses.js";
+import { JAM_FLAG, MISS_EFFECTS, isJammed, jamOf, missEffect, missWeaponCondition } from "../../module/rules/critical-misses.js";
 
 /** Table 5.4: Critical Miss Effects (p332), applied. */
 describe("critical miss effects (Table 5.4, p332)", () => {
@@ -79,5 +79,16 @@ describe("critical miss effects (Table 5.4, p332)", () => {
 		expect(isJammed(jamOf("dud"))).toBe(true);
 		expect(isJammed(null)).toBe(false);
 		expect(isJammed({})).toBe(false);
+	});
+
+	it("leaves a Signature Gear item as it was where a row would destroy it (F-152, p199)", () => {
+		expect(missWeaponCondition(missEffect("chamberExplosion"))).toBe("destroyed");
+		expect(missWeaponCondition(missEffect("destroyedSelf"))).toBe("destroyed");
+		// "Can't be destroyed due to a critical failure": not destroyed, and not broken in its place.
+		expect(missWeaponCondition(missEffect("chamberExplosion"), true)).toBe(null);
+		expect(missWeaponCondition(missEffect("destroyedSelf"), true)).toBe(null);
+		// A row that only breaks the weapon still breaks it.
+		expect(missWeaponCondition(missEffect("broken"), true)).toBe("broken");
+		expect(missWeaponCondition(missEffect("jam"))).toBe(null);
 	});
 });

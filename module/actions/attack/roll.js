@@ -1250,7 +1250,7 @@ async function attackCard(state) {
 		...(effects.strayCost > 0 ? { strayCost: effects.strayCost } : {}),
 		// The weapon it's made with, whose dice held apart may activate its threats (Favored Gear, p199; M92).
 		// Its pick source too: only a Possession is the favored item, not mission gear of its name (F-153).
-		...(owned ? { madeWith: owned.name, madeWithSource: owned.system.pick?.source ?? "" } : {}),
+		...(owned ? { madeWith: owned.name, madeWithId: owned.id, madeWithSource: owned.system.pick?.source ?? "" } : {}),
 		// All or Nothing's error may turn even a hit into a critical miss (p191).
 		...(effects.anyAttackError ? { anyError: true } : {}),
 		take: 0,

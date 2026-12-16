@@ -93,7 +93,8 @@ function itemsFor(actor, aimedAt, skill, wanted) {
  */
 function repairableVehicles(actor, aimedAt) {
 	const found = [aimedAt, vehicleAboard(actor)?.vehicle].filter((vehicle) => vehicle?.type === "vehicle" && vehicleRepairable({
-		state: vehicle.system.state, harm: vehicle.system.harm, criticalsTaken: vehicle.system.criticalsTaken ?? 0
+		state: vehicle.system.state, harm: vehicle.system.harm, criticalsTaken: vehicle.system.criticalsTaken ?? 0,
+		repairBarred: Boolean(vehicle.system.repairBarred)
 	}));
 	return [...new Map(found.map((vehicle) => [vehicle.uuid, vehicle])).values()];
 }
@@ -312,7 +313,7 @@ async function applyRepair(_message, state, tier) {
 		lines.push(t(save.failed ? "spycraft.repair.errorFailed" : "spycraft.repair.errorSaved", { item: item.name, dc: outcome.saveDc, result: save.total }));
 	} else if (outcome.barred) {
 		// A critical failure can't destroy a Signature Gear item (p199).
-		const spared = outcome.destroyed && unbreakableItem(item.name, item.parent?.system?.featEffects, item.system.pick?.source ?? "");
+		const spared = outcome.destroyed && unbreakableItem(item.name, item.parent?.system?.featEffects, item.system.pick?.source ?? "", item.id);
 		const destroyed = outcome.destroyed && !spared;
 		await item.update({ "system.repairBarred": true, ...(destroyed ? destroyedUpdate(item) : {}) });
 		lines.push(t(destroyed ? "spycraft.repair.destroyed" : "spycraft.repair.barred", { item: item.name }));

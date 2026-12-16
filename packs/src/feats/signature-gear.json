@@ -20,6 +20,7 @@
 				"when": {
 					"madeWith": {
 						"name": "@pick",
+						"pickedItem": "@pickItem",
 						"possession": true
 					}
 				}
@@ -33,6 +34,7 @@
 				"when": {
 					"weapon": {
 						"name": "@pick",
+						"pickedItem": "@pickItem",
 						"possession": true
 					}
 				}
@@ -42,14 +44,15 @@
 				"kind": "effect",
 				"key": "unbreakable",
 				"value": {
-					"name": "@pick"
+					"name": "@pick",
+					"item": "@pickItem"
 				}
 			}
 		],
 		"pickKind": "possession",
 		"repeatable": true,
 		"repeatsDiffer": true,
-		"rulesVersion": 7
+		"rulesVersion": 8
 	},
 	"effects": [],
 	"folder": "351438c732036254",

@@ -104,7 +104,7 @@ describe("m113-costs", () => {
 		expect(await readyForAttack(agent, pistol), "useless until repaired").toBe(false);
 	}, SLOW);
 
-	it("a chamber explosion leaves a Signature Gear Possession broken, never destroyed (F-152, p199, p332)", async () => {
+	it("a chamber explosion leaves a Signature Gear Possession as it was, neither destroyed nor broken (F-152, p199, p332)", async () => {
 		const shooter = await agentWithGear([PISTOL]);
 		const gun = shooter.items.find((item) => item.type === "weapon");
 		await gun.update({ "system.pick.source": "possession" });
@@ -115,11 +115,13 @@ describe("m113-costs", () => {
 		await pistol.update({ "system.fault": { error: 2 } });
 		const card = await missBadly(agent, pistol, 4);
 		const count = game.messages.size;
+		const before = pistol.system.condition;
 		await applyMiss(card, "chamberExplosion");
 		// The 2d6 and the Fortitude save still come (p332).
 		await newMessage(count, (message) => cardState(message)?.save?.key === "fortitude", "the Fortitude save");
-		await waitFor(() => pistol.system.condition === "broken", { message: `the pistol broken (${pistol.system.condition})` });
-		expect(pistol.system.condition, "not destroyed").toBe("broken");
+		await newMessage(count, (message) => message.content?.includes("Signature Gear"), "the spared note");
+		expect(pistol.system.condition, "neither destroyed nor broken (rules as written)").toBe(before);
+		expect(before).toBe("intact");
 	}, SLOW);
 
 	it("a stray hit's damage card goes to the token the GC targets (p332)", async () => {

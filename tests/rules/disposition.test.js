@@ -14,6 +14,7 @@ import {
 	loyaltyChoice,
 	missionAfter,
 	moveDisposition,
+	undoHeldShift,
 	newMissionDisposition,
 	shiftDisposition,
 	snitchKnowledge,
@@ -154,5 +155,18 @@ describe("No Hard Feelings softens Domination's aftermath (p79, p137; F-222)", (
 
 	it("leaves a shift with no aftermath as it was", () => {
 		expect(softenedShift({ steps: -2 }, { cut: 1 })).toEqual({ steps: -1, lasts: null });
+	});
+});
+
+describe("True Believer's grades last its Charisma minutes (p33; F-258)", () => {
+	it("are kept past a scene's end, and taken back by what still holds of them as the minutes run out", () => {
+		const swayed = moveDisposition({ actor: "a", grade: "neutral", start: "" }, { steps: 2, lasts: "mission" }).entry;
+		expect(swayed).toMatchObject({ grade: "friendly", temporary: 2 });
+		expect(swayed.scene ?? 0, "nothing a scene's end takes back").toBe(0);
+		expect(undoHeldShift(swayed, 2, "mission")).toMatchObject({ grade: "neutral", temporary: 0 });
+		// A mission's end took it back already: nothing more goes.
+		expect(undoHeldShift({ ...swayed, grade: "neutral", temporary: 0 }, 2, "mission")).toBeNull();
+		// Only what still holds of it.
+		expect(undoHeldShift({ ...swayed, grade: "intrigued", temporary: 1 }, 2, "mission")).toMatchObject({ grade: "neutral", temporary: 0 });
 	});
 });

@@ -152,6 +152,21 @@ export function moveDisposition(entry, { steps = 0, to = null, lasts = null } = 
 }
 
 /**
+ * Take back a shift that lasted a while, by what still holds of it (True Believer's grades as its Charisma minutes run
+ * out, p33; F-258): the steps it moved, no more than the entry's part for that span (`scene` or `temporary`), since
+ * a scene's or a mission's end may have taken it back already.
+ * @param {{grade: string, start?: string, scene?: number, temporary?: number}} entry
+ * @param {number} steps What the shift moved, positive for an improvement.
+ * @param {"scene"|"mission"} lasts
+ * @returns {object|null} The entry with it taken back, or null when nothing of it holds.
+ */
+export function undoHeldShift(entry, steps, lasts) {
+	const part = lasts === "scene" ? entry.scene : entry.temporary;
+	const held = Math.min(Math.trunc(Number(steps) || 0), Math.max(0, Math.trunc(Number(part) || 0)));
+	return held > 0 ? moveDisposition(entry, { steps: -held, lasts }).entry : null;
+}
+
+/**
  * How many grades apart two dispositions are, positive when `to` is better.
  * @param {string} from
  * @param {string} to

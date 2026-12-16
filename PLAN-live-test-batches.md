@@ -86,9 +86,11 @@ Questions:
   install; the boot batch's image check confirms them on both cores. Some are near rather than exact (a wheel for a
   car, a wing for a plane, a sailing ship for a boat, goggles for a gas mask). Swap any you'd rather not have in
   module/rules/core-icons.js, scripts/parse/gear.js and the packs.
+  Answered 2026-12-16 (rules as written): a display choice, not a rules one: the book has nothing on core's icons. No change.
 - F-324: a second GC on Foundry 13 is still refused (M211's limit: a claimed GC id is never believed); the fix is the
   words, said before anything is filled in. Running a conflict action on the second GC's own client instead would race
   the first GC's queue, so it wasn't done.
+  Answered 2026-12-16 (rules as written): not a rules question (who may act as GC on Foundry 13 is the platform's limit, not the book's). No change.
 
 ### B2 · Things an agent has but can't use
 
@@ -619,35 +621,50 @@ Questions:
 
 - **F-152**: a critical miss that would destroy a Signature Gear item leaves it broken (the worst short of destroyed);
   the book only says it can't be destroyed. Say if it should be left intact instead.
+  Answered 2026-12-16 (rules as written): p199 says only that a critical failure can't destroy the item; nothing breaks it in place of that, so a chamber explosion (and the melee row) now leaves a Signature Gear item as it was, with the 2d6, save and blow still coming (missWeaponCondition). Changed in e0468df.
 - **F-153**: the feats' picks are still names, so they now cover only a Possession of that name. Two Possessions of the
   same name both count, and Favored Gear still can't name two pistols of one kind; making picks name an item by id is a
   data change across the feats, the builder and the warnings, left for a decision.
+  Answered 2026-12-16 (rules as written): p199 has each feat choose 1 item, and Signature Gear taken again 1 different item. A Possession pick made from its select now keeps the item's id (`pickItem`) beside its name; the rules read it as @pickItem, favored dice keep `itemId`, and the warnings compare items, so two Possessions of one name may each be favored. A typed pick, or one made before, still goes by its name. Changed in 8a1fd5f (Signature Gear rulesVersion 8, Trademark Gear 6; needs npm run pack).
 - **F-183**: the Political feats spend no Reserve pick (the book's "without making a Request check": a check is what
   consumes the pick, p221). Clout offers every invitation that isn't Reputation-only, at any Caliber. Favors' extradition
   isn't on any gear table, so it's made in code as a Tradecraft "Legal help, extradition" of Power Rating 6 (Caliber IV,
   as the Legal help rows run), cited p290.
+  Answered 2026-12-16 (rules as written): p206 grants each pick "without making a Request check", and p221 has the check consume the Reserve pick, so none is spent; nothing there holds Clout to the mission's Caliber (p221's Caliber limit is on Request checks). Extradition is p290's Legal Help, Extradition. No change.
 - **F-216**: a critical failure on a vehicle's Repair check can't bar further checks (vehicles keep no such field); the
   3-dice destruction still works.
+  Answered 2026-12-16 (rules as written): p143: a Repair critical failure means you can't repair the item, and there's no retry after one, for a vehicle as for anything else. A vehicle now keeps `repairBarred`, set by the critical failure, and vehicleRepairable refuses it. Changed in e0468df.
 - **F-278**: Master Key lowers only the DC (its words: "for the purpose of determining skill and Request check DCs"); the
   finding expected the error range to drop too. The DC is software's 5 + 5 a Power Rating (p228).
+  Answered 2026-12-16 (rules as written): p38 lowers the Power Rating "for the purpose of determining skill and Request check DCs" only; the error range isn't named. No change.
 - **F-280**: a requested code item now says its Decipher DC is 5 higher, but Analysis/Decipher still offers only the
   world's codes (those written with Mathematics), so nothing rolls against a requested code's DC.
+  Answered 2026-12-16 (rules as written): p288 gives a requested code its table entry's Power Rating and Complexity, and p38 raises the Decipher DC of a code its holder requested by 5. Analysis/Decipher now offers the codes the targeted character holds as requested gear: a Complex Task at the Complexity's DC plus the holder's +5, its error range on the base 1, Table 2.16's time, the holder as maker. The book gives such a code no count of Challenges (p113 has them set when a code is written), so the cracker gives 1-10. Changed in 8fa9d38.
 - **F-319**: a pick with no printed Size is assembled when it's a thing (armor, ammunition, upgrades, software, poisons,
   bugs, codes, invitations) and refused when it's a service or a place (any Resource; lodging, detention, cover
   identity, legal help). The book doesn't say how an unsized pick counts.
+  Answered 2026-12-16 (rules as written): p77 says only "any pick of Medium or smaller Size"; it says nothing of picks that print no Size. No change.
 - **F-201**: Procure's extra 2 count against Reserve picks and Common Items together, so they may be either.
+  Answered 2026-12-16 (rules as written): p40: "an additional 2 Reserve gear picks and/or Common Items", either kind. No change.
 - **F-211**: "Where the agent is: In a city of 10,000 or more" decides Procure's city where the map doesn't say; a town
   doesn't count (p30's 10,000 people).
+  Answered 2026-12-16 (rules as written): p30 sets a (city) ability's city at 10,000 people or more with a way of quick contact; how the agent's place is known isn't the book's. No change.
 - **F-276**: the builder turns a bug pack into 1 bug only while a Bug Basics slot is open for it; on the sheet, a pack of
   4 taken as a Possession fills an ordinary slot, or is over.
+  Answered 2026-12-16 (rules as written): p210 gives 1 bug as a Possession; the doubled number is for bugs requested. No change.
 - **F-289**: with no proficiency held, Weapon Specialist offers none (it did offer all).
+  Answered 2026-12-16 (rules as written): p51: "1 weapon proficiency you possess". No change.
 - **F-317**: the uses given back are those of rules marked `intelPhase` counted by the mission, for the analyst and the
   agents with active players; temporary feats already picked (SWAT's) stay, so more may be picked.
+  Answered 2026-12-16 (rules as written): p73: abilities targeting the Intel Phase may apply again in Sum Up's extra one; SWAT's feats last until the mission ends (p72), so those picked before stay. No change.
 - **F-318**: Sum Up is refused only where the map shows a terrain that isn't urban, as Behind the Scenes is.
+  Answered 2026-12-16 (rules as written): p73 marks Sum Up (city), and p30 defines a city; how the place is known isn't the book's. No change.
 - **F-156**: only Clean and Polished, Tool Shed and Sum Up move the clock here (a `hours` field on Tool Shed's rule);
   Sources, Global Search, Soup Her Up, Behind the Scenes, Cover-Up and Connected are other batches' abilities and left.
+  Answered 2026-12-16 (rules as written): the book gives each ability's time but has no game clock; whether the system moves its clock for the other batches' abilities isn't a rules question, and it's outside these questions. No change.
 - **F-224**: the weapon picked up becomes the Triggerman's item, as found gear of no pick source; any firearm within 5 ft.
   on the scene being viewed is offered, with no line of sight check.
+  Answered 2026-12-16 (rules as written): p85: "pick up and ready any firearm within 5 ft. as a free action", with no word of sight. No change.
 
 ### B12 · Identities, disguise and dealing with people
 
@@ -693,46 +710,65 @@ Questions:
   existing batch; existing tests changed with the fixes: m86-identities (a new cargo, F-299), m109-abilities (1,000
   Faces needs a disguise, Cool Customer asks, Venomous Dialogue), m147-doppelganger (the persona's disguise), m78-hiding
   (Traceless with the quarry present, then hidden), m126-long-tail (Safe House asks where), m87-friends (Faculty Friendly).
+  Answered 2026-12-16 (rules as written): not a rules question. No change.
 - **F-095 (partly)**: by the code, an attack card the player posted marks the reaction used before the button can be
   pressed again, so the live repro's cause isn't confirmed. Fixed: a second press while the first is under way starts
   nothing, the card's used list is read before anything starts, and a player may now mark a reaction used on a card
   someone else posted (the GC's change query refused that before). If it still repeats, a trace of the second press
   would say why.
+  Answered 2026-12-16 (rules as written): p205 allows one Threaten for each drop, as the code now holds it; the live repro's cause is a code question, not a rules one. No change.
 - **F-096**: Influence, Performance and Domination now take their pace's time on the card (1 minute or 10, etc.), with
   the disposition's Priority on top unless Charmer or Hard Core names the time; the feat's 1/10 of 1 minute shows as
   1 full action. The dialog's box for these feats is still shown unticked when its check isn't chosen yet (the rule
   applies at the roll whatever the box); that's the dialog's general handling of check-conditional rules, left as it is.
+  Answered 2026-12-16 (rules as written): p204-205: Charmer and Hard Core name the time (a 1-minute check as a full action, a 10-minute one in 1 minute), so the disposition's Priority isn't added; the dialog's box is display. No change.
 - **F-169 (partly)**: "once a scene" is read as one declaration a scene, refused before a use is spent; the player says
   whether the agent is in a city of 10,000 or more. The sheet showing the safe houses held is left (the card counts
   them).
+  Answered 2026-12-16 (rules as written): p211: a safe house is declared "at the start of each scene". Safe House's rule is now a `sceneStart` action, asked as Cool Customer's is and refused in a fight under way, besides once a scene and where the agent is. Changed in f275f21 (rulesVersion 5; needs npm run pack). The sheet's list of safe houses is display and still partly open.
 - **F-222**: from Level 8, Domination's drop below where it started lasts until the mission ends (kept in the entry's
   `temporary`). A seduction's Disappoint and the GC's Shift disposition are softened the same way; the GC's dialog
   posts a GC note when it softens.
+  Answered 2026-12-16 (rules as written): p79: each worsening is 1 grade less from Level 4, and from Level 8 every negative shift is reversed as the mission ends. No change.
 - **F-228**: a Perfect Cover die is refused on an identity already at 10, since it would add nothing.
+  Answered 2026-12-16 (rules as written): p76: each die adds its result, to 10 at most; refusing a die that would add nothing spares a wasted die and changes no number. No change.
 - **F-229**: a Shred or Fade applied to a boosted identity moves its printed rating by as much as it moved the boosted
   one, so the boost still lapses at the scene's end.
+  Answered 2026-12-16 (rules as written): p76: the boost lasts to the scene's end, so the identity is at its boosted rating meanwhile. No change.
 - **F-230**: a Complex Task with a subject now aims every Challenge at them (Traceless's tasks too), so the subject's
   `against` rules count whoever is targeted.
+  Answered 2026-12-16 (rules as written): p76: "each attempt to research you or your activities". No change.
 - **F-232**: a teammate's copy keeps the rating it was made at; when the boost lapses the copy stays 1 below the boosted
   rating until Usual Suspects is used again.
+  Answered 2026-12-16 (rules as written): p76: teammates gain an identity 1 lower than yours whenever you use one; the book says nothing of it following your rating afterwards. No change.
 - **F-233**: the immunity needs the identity marked in use (its sheet's "Use this cover").
+  Answered 2026-12-16 (rules as written): p77: the immunity comes "whenever you use a cover identity". No change.
 - **F-258**: targeted special characters are taken as willing (they join with no disposition change); the GC removes
   one who isn't. The grades go back when the Cha minutes pass on the clock, or with the scene if sooner.
+  Answered 2026-12-16 (rules as written): p33 gives the 2 grades for Charisma minutes and doesn't mention the scene: the shift is now kept as the mission's and taken back when the minutes run out (undoHeldShift), past any scene's end. Changed in f275f21. "Any willing special characters": the book doesn't say how willingness is told, so targeted ones are taken as willing and the GC removes any who isn't, as before.
 - **F-260**: Networking, Streetwise and Bureaucracy keep the box as before; Search and the Request dialog gain it.
+  Answered 2026-12-16 (rules as written): p32 names Analysis, Investigation, Search and Request checks only. Search and Request keep the box; Networking, Streetwise and Bureaucracy no longer take it (COVER_UP_SKILLS). Changed in e8dd132.
 - **F-264**: "2d4 minutes or less" is read as the most the picks' times can come to (8 minutes), so only a moderate
   disguise with no alterations qualifies; a disguise with no table picks is left free.
+  Answered 2026-12-16 (rules as written): p36: a check that "would ordinarily require 2d4 minutes or less"; Table 2.29 (p131) gives 2d4 minutes to a moderate disguise only, and every alteration adds time. No change.
 - **F-265**: the disguise records whom it mimics only when its wearer holds 1,000 Faces and picks a special character
   on the scene; a disguise without one lets the player say yes, and the card tells the GC. "Successfully" is read as a
   disguise applied (its card's Apply), as a disguise has no DC.
+  Answered 2026-12-16 (rules as written): p36 needs a special character "as whom you have successfully disguised yourself"; a Disguise check has no DC (p131-132), so a disguise put on counts. The book doesn't say how it's known otherwise, so the player's word goes to the GC. No change.
 - **F-270**: "no longer present" is read as the quarry's token not shown on the scene being viewed, hidden, or not seen
   or heard by the tracker as the map reads it; a GC hides a token that has gone.
+  Answered 2026-12-16 (rules as written): p198: Tracking Basics is needed once the agent is no longer present; how presence is told isn't the book's. No change.
 - **F-294**: a check card the Con Artist's player can't see (blind or whispered past them) has its d4 given by the active
   GC, with a note whispered to that player; a card they see keeps the button.
+  Answered 2026-12-16 (rules as written): p70 gives the d4 and the Con Artist's say on what a failure tells; who presses the button is display. No change.
 - **F-295**: Cool Customer asks whether the scene is just beginning and is refused while the agent is in a started
   combat.
+  Answered 2026-12-16 (rules as written): p70: "at the beginning of a scene". No change.
 - **F-297**: an item cargo's false shipping papers are copies of the identity held by the Transporter; they aren't
   counted as the Transporter's own cover identities in a conflict.
+  Answered 2026-12-16 (rules as written): p85: false shipping papers with "an identical game effect"; they aren't the Transporter's own identities. No change.
 - **F-299**: a cargo named before this fix (no list of identities kept with it) still matches all of them.
+  Answered 2026-12-16 (rules as written): p85 loses the benefit when a new cargo is named; a cargo kept from before the fix has no record of when, a data question. No change.
 
 ### B13 · Dramatic Conflicts, chases and vehicles
 
@@ -753,19 +789,26 @@ Questions:
   who doesn't want to call says so at the table and the GC reveals. The check card still lumps the call's penalty into
   "Dramatic Conflict" (module/actions/check.js passes the conflict's modifier as one number); naming it there means
   splitting the conflict's rows on the card, which touches the check assembly B3 works on, so it was left. Wanted?
+  Answered 2026-12-16 (rules as written): p194 lets the holder call after both sides choose and before the reveal, as now; naming the call's penalty on the card is display. No change.
 - F-088/F-209: an opened card's unmet requirement is drawn without its ✗ (as a plain line), with the note under it in
   the warning colour. The lock reasons don't name the feat that set the lock (the lock isn't stored with its source);
   the chat card still names it.
+  Answered 2026-12-16 (rules as written): display only. No change.
 - F-300: a use spent at the reveal isn't given back if the GC undoes the reveal (the Undo note says uses aren't taken
   back), so revealing again spends a second one; the GC refunds it by hand. Same as a win's use today.
+  Answered 2026-12-16 (rules as written): p369 spends That's Impossible!'s use on a win; p83 and p85 count a use as choosing the Strategy. The GC's undo is outside the book. No change.
 - F-300: Insane Stunt's use is also treated as spent by choosing the Strategy (p83 words it the same as The Getaway's);
   the ability That's Impossible! keeps p369's spend on a win.
+  Answered 2026-12-16 (rules as written): p83 words Insane Stunt's Strategy as The Getaway's (p85): you may choose it, once a use. No change.
 - F-238: a mount (chase mode "animal") doesn't count as a personal vehicle for Insane Stunt; a side whose mode can't be
   told (none set) leaves the Strategy open.
+  Answered 2026-12-16 (rules as written): p83: on foot or driving a personal vehicle; p366 sets personal vehicles (Acrobatics) apart from animals (Survival), so a mount isn't one. No change.
 - F-090: only world actors are checked when someone leaves (agents are linked); the die also goes when the vehicle is
   deleted. A die handed to a crewmate isn't tied to the vehicle.
+  Answered 2026-12-16 (rules as written): p193-194: the die may be given to a crewmate with the same restrictions, and is lost on leaving the vehicle; the system has no hand-over of it (the GC gives it by hand), so there's nothing to tie. No change.
 - F-101: the GC needs `npm run pack` for the pack change; worlds with an imported Aquatic Training keep the old rules
   until the item is refreshed from the compendium.
+  Answered 2026-12-16 (rules as written): about refreshing the pack in a world, not a rules question. No change.
 
 ### B14 · Words on cards, dialogs and sheets
 
@@ -822,20 +865,29 @@ Questions:
   place of +100; worlds keep the old rule until the feat is refreshed from the compendium. The range notes name the
   rules' threat, error and cap changes, Practice Makes Perfect's floor and a Black Cat's curse; a quality's or the
   campaign's own range changes aren't named yet.
+  Answered 2026-12-16 (rules as written): p191: the result cap is lifted with Gambling checks, as `noCap` does; the range notes are display. No change.
 - **F-123**: a dropped modifier keeps its strike-through and now says "not counted"; one past its type's range reads
   "+5 (of +6)". Nothing is hidden, so the card still lists every source.
+  Answered 2026-12-16 (rules as written): display only. No change.
 - **F-125**: the stance's +1 is named in the round's modifiers; the round-end line still gives only the count's total
   change, as it does for every source.
+  Answered 2026-12-16 (rules as written): display only. No change.
 - **F-136**: the "no space after the full stop" was two of the card's list rows read as one text; nothing to fix there.
   A Black Cat aimed only at characters another's curse holds is now refused before the use is spent.
+  Answered 2026-12-16 (rules as written): p191: no character is held by more than 1 Black Cat; refusing a curse that would hold no one before its use is spent changes no rule. No change.
 - **F-182**: the note says the target is exposed, before the save; the contagion's "shrugs off" line still doesn't give
   the save's DC (the save card does).
+  Answered 2026-12-16 (rules as written): display only. No change.
 - **F-266**: the note says the lie holds unless the Will save sees through it; it isn't rewritten after the save, whose
   own card says how it went.
+  Answered 2026-12-16 (rules as written): display only. No change.
 - **F-157**: rule dialogs take the rule's label or name as their title, the sentence below as a hint, for Tool Shed's
   and every free pick's, War Chest's and a feat's final attack's weapon; other dialogs titled by a rule's whole sentence
   (grapple, strikes, vehicle feats, dispositions) are left as they were.
+  Answered 2026-12-16 (rules as written): display only. No change.
 - **F-167**: an insight bonus is named for the grant's source (a feat, ability, Talent or Specialty); one that comes from
   a rule's derived modifier rather than a grant keeps "Origin".
+  Answered 2026-12-16 (rules as written): display only. No change.
 - **F-284**: Crowd Control's instructions are held to the same rule as an order: an empty one is warned of and asked
   again.
+  Answered 2026-12-16 (rules as written): an empty instruction gives nothing to follow; asking again is display. No change.

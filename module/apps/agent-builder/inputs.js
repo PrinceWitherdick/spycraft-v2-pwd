@@ -1,6 +1,7 @@
 import { ageYears, contactMerges, mergedContact, sizeForAge } from "../../rules/creation.js";
 import { withOriginPick } from "../../rules/origin-options.js";
 import { picksFromForm } from "../../rules/ability-picks.js";
+import { possessionPick } from "../../rules/own-gear.js";
 import { internals } from "./internals.js";
 import { setRanks } from "./shared.js";
 import { featShown } from "./feat-sort.js";
@@ -41,7 +42,11 @@ export async function onInputChange(app, event) {
 		const [head, id, ...rest] = path.split(".");
 		if (head === "items") {
 			const item = draft.items.find((entry) => entry._id === id);
-			if (item) foundry.utils.setProperty(item, rest.join("."), value);
+			// A Possession pick names one item, by id, with its name as the pick (F-153, p199).
+			if (item?.type === "feat" && item.system?.pickKind === "possession" && rest.join(".") === "system.pick") {
+				const possessions = draft.items.filter((entry) => entry.system?.pick?.source === "possession").map((entry) => ({ id: entry._id, name: entry.name }));
+				Object.assign(item.system, possessionPick(value, possessions));
+			} else if (item) foundry.utils.setProperty(item, rest.join("."), value);
 		} else if (ranks && ranks[1] in draft.system.skills) setRanks(draft.system.skills[ranks[1]], Number(ranks[2]), value);
 		else foundry.utils.setProperty(draft, path, value);
 		if (path === "startingLevel") applyStartingLevel(draft);

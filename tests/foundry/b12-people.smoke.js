@@ -290,7 +290,7 @@ describe("B12 identities, disguise and dealing with people", () => {
 		releaseTargets();
 	}, SLOW);
 
-	it("F-258: True Believer's grades last Cha minutes, willing special characters join, and an Other use takes the +4 (p33)", async () => {
+	it("F-258: True Believer's grades last Cha minutes, past a scene's end, willing special characters join, and an Other use takes the +4 (p33)", async () => {
 		releaseTargets();
 		const advocate = await classAgent("Advocate", 14, [], { system: { attributes: { cha: { base: 16 } } } });
 		const crowd = await makeActor("npc", { ...linked, name: "Smoke Bystander" });
@@ -313,19 +313,26 @@ describe("B12 identities, disguise and dealing with people", () => {
 			const card = await withDice([[10, 20]], () => rollSkillCheck(advocate, skill, { check: "" }));
 			expect(card.content, "the +4 on an untyped check").toContain("True Believer");
 		}
+		// A scene's end doesn't end it: the book gives only the minutes (rules as written).
+		await endScene();
+		expect(grade(), "still swayed after the scene").toBe(swayedTo);
 		// Past Cha minutes, the grades go back.
 		await advanceClock(17 * 60);
 		await waitFor(() => grade() === "neutral", { message: "the sway ended with its minutes" });
 		releaseTargets();
 	}, SLOW);
 
-	it("F-260: Cover-Up makes Search checks harder too (p32)", async () => {
+	it("F-260: Cover-Up makes Search checks harder too, and Networking ones not (p32)", async () => {
 		const advocate = await classAgent("Advocate", 20);
 		await advocate.setFlag(SYSTEM_ID, "coverUps", [{ event: "The kidnapping", dc: 20, session: epochs().session }]);
 		const searcher = await makeActor("agent", linked);
 		answerWith({ dc: "15", coverUp: "0" });
 		const card = await withDice([[10, 20]], () => rollSkillCheck(searcher, "search", { check: "perception" }));
 		expect(cardState(card).dc, "15 + 20").toBe(35);
+		// The book names Analysis, Investigation, Search and Request checks only: a Networking check isn't made harder.
+		answerWith({ dc: "15", coverUp: "0" });
+		const asked = await withDice([[10, 20]], () => rollSkillCheck(searcher, "networking", { check: "" }));
+		expect(cardState(asked).dc, "no Cover-Up on Networking (rules as written)").toBe(15);
 	}, SLOW);
 
 	it("F-261: Behind the Scenes is refused more than 500 miles from a city (p30, p32)", async () => {
@@ -337,15 +344,19 @@ describe("B12 identities, disguise and dealing with people", () => {
 		expect(game.messages.size, "no Request card").toBe(count);
 	}, SLOW);
 
-	it("F-169: Safe House is declared once a scene, and asks where the agent is (p211)", async () => {
+	it("F-169: Safe House is declared as a scene begins, once a scene, and asks where the agent is (p211)", async () => {
 		const agent = await makeActor("agent", { ...linked, system: { wealth: { lifestyle: 5 } } });
 		// Two Tradecraft feats: two uses this mission, so only the scene stops the second.
 		await giveFeats(agent, ["Safe House", "Cryptographer"]);
 		const rule = await ruleOf(agent, "house");
+		expect(rule.sceneStart, "at the start of a scene, as the book has it").toBe(true);
+		// Asked whether the scene is beginning (rules as written), then where.
+		answerDialog(() => "yes");
 		fillNext({ choice: "elsewhere" });
 		expect(await useFeatAction(agent, rule.ref)).toBe(true);
 		const houses = await waitFor(() => agent.getFlag(SYSTEM_ID, "safeHouses")?.length && agent.getFlag(SYSTEM_ID, "safeHouses"), { message: "the safe house" });
 		expect(houses[0].city).toBe(false);
+		answerDialog(() => "yes");
 		expect(await useFeatAction(agent, rule.ref), "a second this scene").toBe(false);
 		expect(agent.getFlag(SYSTEM_ID, "safeHouses").length).toBe(1);
 	}, SLOW);
