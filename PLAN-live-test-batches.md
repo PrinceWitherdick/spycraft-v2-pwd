@@ -53,8 +53,25 @@ Run exactly these smoke batches on Alex's machine (`npm run smoke:all -- --chang
 
 | Finding | Commit | Smoke batch(es) to run | Notes |
 |---|---|---|---|
+| F-322 | a803b15 | m155-conditions (v13 and v14) | statusConfig finds a status by id on both cores; ESLint rejects `CONFIG.statusEffects[id]` |
+| F-321 | 4ce2a07 | org (v13 and v14) | field renamed `parentOrganization`, migrateData moves `parent`; needs npm run pack |
+| F-004 | d381bc5 | boot (v13 and v14), documents | 21 icons swapped for older core ones (module/rules/core-icons.js); worlds' old paths read as new; needs npm run pack |
+| F-292 | f001dc0 | boot, m155-conditions (v14) | `CONFIG.time.roundTime` = 6 (p367); fights now move the clock 6 s a round |
+| F-323 | f001dc0 | boot, m155-conditions (v13) | same cause as F-292; effects from an ended fight expire by the clock |
+| F-324 | a26302a | queries (v13; v14 only checks it's never refused) | a second GC on v13 is told who can, before the dialog; no TypeError on a null asker |
 
 Questions:
+- F-292/F-323: with a round 6 seconds, core now moves the clock 6 s each round of a fight (and back on Previous Round).
+  Everything on the clock runs through a fight as the book's time passing (air, batteries, contagions' onsets, hazards
+  by time, buried characters' air). Nothing found counts the same time twice, but a smoke test that runs a fight and
+  then checks something clock-based may need its numbers looked at. Is moving the clock in fights what you want?
+- F-004: the replacements were picked from public lists of core's icons (one checked on 13.351), not from either
+  install; the boot batch's image check confirms them on both cores. Some are near rather than exact (a wheel for a
+  car, a wing for a plane, a sailing ship for a boat, goggles for a gas mask). Swap any you'd rather not have in
+  module/rules/core-icons.js, scripts/parse/gear.js and the packs.
+- F-324: a second GC on Foundry 13 is still refused (M211's limit: a claimed GC id is never believed); the fix is the
+  words, said before anything is filled in. Running a conflict action on the second GC's own client instead would race
+  the first GC's queue, so it wasn't done.
 
 ### B2 · Things an agent has but can't use
 

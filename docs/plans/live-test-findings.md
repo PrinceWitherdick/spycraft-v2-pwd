@@ -565,6 +565,7 @@ before it was written).
 - Suspect: pictures picked on v14 when the packs were made. Phase 12 looks at them in play.
 - Not fixed on claude/zealous-bohr-xgb60d: local: needs the v13 core icon list; the 21 come from scripts/parse/gear.js ICONS and documents.js (chase).
 - Also seen (v13, d5f8e1da): 12 of the 21 pictures met broken in play, on the agent's Wealth tab, the Classic record, vehicle sheets, the Actors sidebar and item sheets, each a 404 in the players' consoles too.
+- Fixed on claude/nifty-hopper-asl2ut (d381bc5): each of the 21 swapped for an older core icon both cores share (module/rules/core-icons.js), in the packs, the parser's tables and changes.js; worlds' items, actors and tokens read the old paths as the new; needs npm run pack locally; smoke: boot (v13 and v14), documents, not yet run.
 
 ### F-005 · S3 · compat · Macros, v13 — Foundry 13's server rejects the Macros compendium's 5 macros
 - Core and client: v13, server log; the `boot` smoke batch
@@ -3689,6 +3690,7 @@ before it was written).
   (module/actions/feat-rules.js `roundSeconds`), and docs/plans/m211-foundry-13.md takes it as set. F-172 saw one rage end rightly "by the clock", which
   any step would have ended.
 - Also seen (v13): the same cause has the opposite result there, F-323: these conditions never end.
+- Fixed on claude/nifty-hopper-asl2ut (f001dc0): the system sets `CONFIG.time.roundTime` to 6 (p367), so a rounds effect outside a fight lasts its rounds by the clock, and a fight's rounds move the clock; smoke: boot, m155-conditions, not yet run.
 
 ### F-293 · S4 · rules · Bait and Switch — A teammate's check counts as an opponent's
 - Core and client: v14, GC
@@ -3921,6 +3923,7 @@ before it was written).
 - Evidence: .smoke/live/c/p12-v13/08-org-ui.js, 04-org.js; .smoke/live/s/p12-v13/shots/v01-org-create.png
 - Suspect: module/data-models/organization.js:101 gives the schema a field called `parent`, the name of DataModel's own read-only property. v14's `_initialize` skips a name the class or instance already
   holds; v13's (`common/abstract/data.mjs`) assigns `this[name] = value` and throws. Reading already goes round it (`parentId`, l.113), so only the field's name is in the way.
+- Fixed on claude/nifty-hopper-asl2ut (4ce2a07): the field is `parentOrganization`, with migrateData moving an old `parent`; packs/src updated (needs npm run pack locally); smoke: org, not yet run.
 
 ### F-322 · S1 · compat · Conditions, v13 — On Foundry 13 nothing in the system can give a condition: no dying, stunned, prone, flat-footed or anything else
 - Core and client: v13 (13.351) only, GC and player
@@ -3936,6 +3939,7 @@ before it was written).
 - Suspect: module/actions/conditions.js:153 `if (!CONFIG.statusEffects[id]) return null;`. v14's `CONFIG.statusEffects` is a Proxy that also answers to ids (the comment at l.22 says so); v13's is a plain
   array, so the line refuses every id. The same read is at module/apps/FluidInitiativeApp.js:382, 387 (the turn panel lists no conditions) and module/actions/condition-tips.js:243. Core v13 looks entries up
   with `find((e) => e.id === id)`. Not in M211's list of differences. With the ids put on the array by hand on every page the conditions land; the rest of this phase was played that way, and says so.
+- Fixed on claude/nifty-hopper-asl2ut (a803b15): statusConfig (foundry-compat.js) finds a status by its id on both cores, in conditions.js, condition-tips.js and the turn panel; ESLint rejects `CONFIG.statusEffects[id]`; smoke: m155-conditions, not yet run.
 
 ### F-323 · S3 · compat · Conditions in rounds, v13 — Outside a fight, and once the fight is over, they never end, however far the clock moves
 - Core and client: v13 only, GC (the other side of F-292: on v14 the same conditions end at the first step of the clock). Seen with F-322 worked round on the page
@@ -3947,6 +3951,7 @@ before it was written).
 - Evidence: .smoke/live/c/p12-v13/71-gc-clock.js, 70-gc-end.js, 72-gc-clock2.js; the fight's side that works, 55-expiry.js
 - Suspect: F-292's: `CONFIG.time.roundTime` is core's 0 on both cores. foundry-compat.js `effectDue` hands it to `dueByTime` (module/rules/core-compat.js:145), where a round of 0 seconds gives no length, so
   nothing is ever due. module/actions/effect-expiry.js's own comment says the clock half covers these effects (it's F-001's fix), so on v14 too it adds nothing while the round is 0 seconds.
+- Fixed on claude/nifty-hopper-asl2ut (f001dc0): F-292's fix (`CONFIG.time.roundTime` 6) gives these a length on the clock, so v13's expiry ends them, after a fight too; smoke: boot, m155-conditions, not yet run.
 
 ### F-324 · S3 · compat · Second GC, v13 — Starting or playing a conflict and ending a round are refused to a second GC, in words that say something else
 - Core and client: v13 only, a second GC (role 4) while the first GC is logged in. The refusal itself is M211's known limit (a claimed GC id is never believed); this is what they see
@@ -3958,6 +3963,7 @@ before it was written).
 - Evidence: .smoke/live/c/p12-v13/91-gc2-conflict.js, 93-gc2-play.js, 97-gc2-hit3.js; what does work for them, 94-gc2-hit.js, 99b-gc2-after.js
 - Suspect: foundry-compat.js `queryAsker` gives null for a claimed GC, and module/actions/conflict/run.js `runAction`/`runQueuedAction` read `user.isGM` with no check for null; documents/combat.js
   `onRoundQuery` answers false. The sender could say "only the first GC logged in can do this on Foundry 13" before asking.
+- Fixed on claude/nifty-hopper-asl2ut (a26302a): askerUnheard (foundry-compat.js) spots a second GC on v13, who is told before the start dialog, a conflict action or the round's end that only the GC whose client runs the game can do it there; a conflict action from an unnamed asker is refused in words, not a TypeError; smoke: queries, not yet run.
 
 ### F-325 · S2 · rules · Serviceman — Its Suppressive Fire bonus never reaches a roll
 - Core and client: v14, player and GC
