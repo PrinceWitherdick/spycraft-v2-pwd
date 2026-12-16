@@ -27,7 +27,8 @@
 				"finalKinds": [
 					"firearm"
 				],
-				"ownCount": true
+				"ownCount": true,
+				"countStart": true
 			},
 			{
 				"id": "hailOfFireAttack",
@@ -48,7 +49,7 @@
 				}
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

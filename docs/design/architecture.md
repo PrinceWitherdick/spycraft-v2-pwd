@@ -8603,6 +8603,34 @@ An agent built to Level 20 by hand (Soldier 5 / Sniper 10 / Scout 5) and played 
   settled at the roll and gets no box (CQB Basics within CQB Range, Soldier of Fortune's Autofire bonus on a weapon
   that can't Autofire). A rule with uses keeps its box.
 
+## When in a fight, and how often (live test, B6)
+
+One record answers "before", "since" and "at the start of": a combatant's `actions`, the actions taken this round,
+which the round's end sets back to 0. The pure parts are `module/rules/fight-timing.js`, the action parts
+`module/actions/fight-timing.js`.
+
+- **The start of a count.** `turnStartReset` sets the combatant's `countActions` to its `actions` as its count comes
+  round, and clears `countStarts`. An action rule's `countStart` (with `ownCount`; Follow-Up Shot, Darting Weapon,
+  Two-Hit Combo, Two-Weapon Basics and their second attacks) is refused once the character has acted in the count
+  (`countStartRefusal`) or took it this count; once taken, its final attack made, `countActions` moves on to the
+  actions then, so a second count-start action may follow (F-111).
+- **The start of a round.** `roundActed` (anyone in the fight has spent or acted this round) gates Synchronized
+  (`synchronizedRefusal`'s `late`, F-281), First Strike and an action rule's `opening` (Overrun, with `coveredTerrain`:
+  one of the character's `terrainCovers`, asked when the map's terrain isn't set; F-282).
+- **The opening rounds.** The combat records `firstStandardRound` as it starts (2 after an opening surprise round);
+  `firstRound()` (Shoot First's doubled dice) is the surprise round or any round up to it (F-311).
+- **The card's moment.** `recordAttack`'s charge keeps `after`, the attacker's actions once the attack was counted. A
+  reaction on a card made in a round that's over, or a fight that's gone, isn't offered or taken (`staleCard`, F-114);
+  one with `next` (Strut) only while the attacker's actions are still `after` (`nextActionOpen`, F-252).
+- **Half actions beyond the budget.** The combatant's `extraHalves` (cleared as the round ends) adds to `actionBudget`:
+  an action's `extraHalf` and Tempo's teammate gift raise it, rather than lowering `spent` (F-241). The gift also sets
+  the teammate's `surgeFrom`/`surgeRound`: on the giver's count `refusalFacts` lets them act (`surgeTurn`), not attack,
+  and their first action there clears it; `lapseSurgeGifts` takes an unused one back as the giver's turn ends.
+- **Cheaper actions at the budget's gate.** `actionRefusal` counts `cheaperTimes`, the `actionTime` rules that may apply
+  (uses left, circumstances not failing), before refusing for want of room (Wily, F-242).
+- **The round after First Strike.** Its answer sets the combatant's `idleRound`; `actionBlock` refuses every action in
+  that round, whatever the dials say (F-315).
+
 ## Archetypes (M35)
 
 Ready-made agent concepts that fill the builder's draft (M10) the way a player would. An archetype is data, and every

@@ -56,6 +56,7 @@ import { squareOccupied } from "./suppression.js";
 import { sideEffect } from "./team-rules.js";
 import { FORCED_MOVE } from "./token-moves.js";
 import { deletionUpdate } from "../foundry-compat.js";
+import { actorRules, rollerContext, usesLeftFor } from "./feat-rules.js";
 
 /**
  * The combat round's actions in play (p325, p354–363): what a character may
@@ -103,7 +104,9 @@ export function combatantBudget(combatant, operators = chaseOperators(combatant.
 		surprise: Boolean(combatant.combat?.isSurpriseRound),
 		chasing: Boolean(combatant.actor) && operators.has(combatant.actor.uuid),
 		// An Ambush critical success's 2 free or half actions in the surprise round (p170; M141).
-		surpriseActions: ambushOf(combatant.actor)?.actions ?? 1
+		surpriseActions: ambushOf(combatant.actor)?.actions ?? 1,
+		// Surge of Speed's extra half action, and a Tactician's Tempo given to a teammate (p83, p177; F-241).
+		extra: combatant.system.extraHalves ?? 0
 	});
 }
 
@@ -125,6 +128,8 @@ export function actionBlock(actor, { press = false, combatant: known } = {}) {
 	const combat = combatant?.combat;
 	if (!combat?.started) return null;
 	if (combat.isSurpriseRound && !combat.surpriseList.includes(combatant.id)) return { key: "spycraft.combat.notInSurprise", data: { name: actor.name } };
+	// The round after a First Strike, no action at all (p72; F-315), whatever the budget dial says.
+	if (combatant.system.idleRound === combat.round) return { key: "spycraft.classAbilities.firstStrike.idle", data: { name: actor.name } };
 	const ownTurn = combat.combatant?.id === combatant.id;
 	if (!press && ownTurn && initiativeMode() === "fluid" && combatant.system.mustPress) return { key: "spycraft.combat.mustPressFirst", data: { name: actor.name } };
 	return null;
@@ -175,8 +180,10 @@ export function actionUpdate(combatant, time) {
 	// The budget dial at off says nothing (M156) and shows nothing (M188); the count is still kept for the rules that
 	// read it. At enforce the gate refused what it could see coming (actionRefusal).
 	if (result.over && showsBudget()) warn("spycraft.combat.overBudget", { name: combatant.name });
+	// An action taken on a Tactician's count uses the half action Tempo gave (p83; F-241).
+	const gift = time !== "free" && combatant.combat.combatant?.id !== combatant.id && surgeTurn(combatant) ? { "system.surgeFrom": "", "system.surgeRound": null } : {};
 	// Any action taken means the round's last action is no longer a move, which hides an invisible character (p344).
-	return { "system.spent": result.spent, "system.actions": result.actions, ...(combatant.system.movedLast ? { "system.movedLast": false } : {}) };
+	return { "system.spent": result.spent, "system.actions": result.actions, ...gift, ...(combatant.system.movedLast ? { "system.movedLast": false } : {}) };
 }
 
 /**
@@ -196,7 +203,7 @@ export function actionUpdate(combatant, time) {
  */
 export async function actionTimeFor(actor, action, time, { weapon = null, only = null, used = null } = {}) {
 	if (!action || !actor?.isOwner || !combatantOf(actor)?.combat?.started) return time;
-	const { actorRules, rollerContext, spendRuleUses, usesLeftFor } = await import("./feat-rules.js");
+	const { spendRuleUses } = await import("./feat-rules.js");
 	const candidates = timeOverrides(actorRules(actor), action, time).filter((rule) => !only || only(rule));
 	if (!candidates.length) return time;
 	const left = usesLeftFor(actor);
@@ -312,6 +319,8 @@ export async function recordAttack(actor, time, { untrained = null, action = nul
 		spent: spent ? spent["system.spent"] - system.spent : 0,
 		actions: spent ? spent["system.actions"] - system.actions : 0,
 		attacked: !system.attacked,
+		// The actions taken this round once it was counted, for a reaction that must be the next action (Strut, p68; F-252).
+		after: spent ? spent["system.actions"] : system.actions,
 		weapon: weapon?.id ?? "",
 		finalAttack: action === "finalAttack",
 		untrained: update["system.untrained"] ? untrained : ""
@@ -376,7 +385,7 @@ export function actionName(action) {
 /**
  * What actionRefusal asks of a character whatever the action, worked out once for a window that asks of many actions.
  * @param {Actor} actor
- * @returns {{block: object|null, combatant?: Combatant|null, name?: string, ownTurn?: boolean, standOff?: boolean, budget?: object|null}}
+ * @returns {{block: object|null, combatant?: Combatant|null, name?: string, ownTurn?: boolean, surge?: boolean, standOff?: boolean, budget?: object|null}}
  */
 export function refusalFacts(actor) {
 	const combatant = combatantOf(actor);
@@ -386,7 +395,9 @@ export function refusalFacts(actor) {
 		block: null,
 		combatant,
 		name: combatant?.name ?? actor.name,
-		ownTurn: !combatant || isOwnTurn(combatant),
+		ownTurn: !combatant || isOwnTurn(combatant) || surgeTurn(combatant),
+		// Acting on a Tactician's count with the half action Tempo gave them, which isn't an attack (p83; F-241).
+		surge: Boolean(combatant) && !isOwnTurn(combatant) && surgeTurn(combatant),
 		standOff: contestsOf(actor.uuid, "standOff").length > 0,
 		// The budget dial at enforce refuses what the round has no room for (p325; M156).
 		budget: combatant?.combat?.started && dial("budget") === "enforce" ? combatantBudget(combatant) : null
@@ -404,9 +415,10 @@ export function refusalFacts(actor) {
  */
 export function actionRefusal(actor, action, { turn = true, attack = action ? ACTIONS[action]?.group === "attack" : true, cornered = false, facts = null } = {}) {
 	if (!actor) return { key: "spycraft.turnPanel.noActor" };
-	const { block, combatant, name, ownTurn, standOff, budget } = facts ?? refusalFacts(actor);
+	const { block, combatant, name, ownTurn, surge, standOff, budget } = facts ?? refusalFacts(actor);
 	if (block) return block;
 	if (turn && !ownTurn) return { key: "spycraft.combat.notYourTurn", data: { name } };
+	if (turn && surge && attack) return { key: "spycraft.strikes.surgeNoAttack", data: { name } };
 	const label = action ? actionName(action) : "";
 	// Enraged characters may not Regroup, Refresh or Withdraw, nor entangled ones Regroup or Refresh (p343), nor anyone
 	// flying on a Flight Mechanism Aim or Brace (p281), nor held, paralyzed or sleeping ones most actions (p344). A source
@@ -422,11 +434,32 @@ export function actionRefusal(actor, action, { turn = true, attack = action ? AC
 	if ((!action || ACTIONS[action]?.time !== "free") && standOff) {
 		return { key: "spycraft.standOff.onlyFree", data: { name: actor.name } };
 	}
-	// The budget, when the dial enforces it. An attack not yet chosen needs a half action at least.
-	if (budget && budgetRefuses({
-		spent: combatant.system.spent, actions: combatant.system.actions, time: action ? ACTIONS[action]?.time : "half", budget
-	})) return { key: "spycraft.bookends.noRoom", data: { name } };
+	// The budget, when the dial enforces it. An attack not yet chosen needs a half action at least. A feat or ability
+	// that makes the action cheaper is counted, as takeAction will charge it (Wily's free Regroup, p83; F-242).
+	if (budget) {
+		const time = action ? ACTIONS[action]?.time : "half";
+		const refuses = (cost) => budgetRefuses({ spent: combatant.system.spent, actions: combatant.system.actions, time: cost, budget });
+		if (refuses(time) && !(action && cheaperTimes(actor, action, time).some((cost) => !refuses(cost)))) return { key: "spycraft.bookends.noRoom", data: { name } };
+	}
 	return null;
+}
+
+/**
+ * The times an action may cost the character instead of its own, by the feats and abilities that make it cheaper and
+ * may apply now (actionTimeFor's candidates, without asking or spending): one with a use left whose circumstances
+ * don't fail. For the budget's gate, which mustn't refuse what one of them would let through (F-242).
+ * @param {Actor} actor
+ * @param {string} action A key of ACTIONS.
+ * @param {"free"|"half"|"full"|"round"} time
+ * @returns {string[]}
+ */
+function cheaperTimes(actor, action, time) {
+	const rules = actorRules(actor);
+	const candidates = timeOverrides(rules, action, time);
+	if (!candidates.length) return [];
+	const left = usesLeftFor(actor);
+	const context = { ...rollerContext(actor, { rules }), action };
+	return candidates.filter((rule) => !(rule.uses && left(rule) <= 0) && matchWhen(rule.when, context) !== false).map((rule) => rule.value.time);
 }
 
 /**
@@ -511,6 +544,18 @@ export function ownTurn(combatant) {
 function isOwnTurn(combatant) {
 	const combat = combatant.combat;
 	return !combat?.started || combat.combatant?.id === combatant.id;
+}
+
+/**
+ * Whether a teammate may act now on a Tactician's count, with the half action Tempo gave them that's still unused
+ * (p83; F-241). It's no turn of their own: what waits for their own count (Trigger-Happy, p85) still waits.
+ * @param {Combatant|null|undefined} combatant
+ * @returns {boolean}
+ */
+export function surgeTurn(combatant) {
+	const combat = combatant?.combat;
+	const system = combatant?.system;
+	return Boolean(combat?.started && system?.surgeFrom && system.surgeRound === combat.round && combat.combatant?.id === system.surgeFrom);
 }
 
 /* -------------------------------------------- */
@@ -1027,7 +1072,6 @@ export async function jointAction(combatant, members) {
  */
 export async function commandRule(actor) {
 	if (!actor) return null;
-	const { actorRules, usesLeftFor } = await import("./feat-rules.js");
 	const left = usesLeftFor(actor);
 	return actorRules(actor).find((rule) => rule.kind === "effect" && rule.key === "jointCommand" && left(rule) > 0) ?? null;
 }

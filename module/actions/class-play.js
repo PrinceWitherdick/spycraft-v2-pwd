@@ -26,6 +26,7 @@ import { applyDamage, isCharacter } from "./damage.js";
 import { armedOf, epochs, registerActionPart, ruleWithUse, spendFor } from "./feat-rules.js";
 import { tokensAdjacent } from "./grapple.js";
 import { combatantOf, onRoundStart } from "./initiative.js";
+import { roundActed } from "./fight-timing.js";
 import { rollSave } from "./save.js";
 import { actorToken, shownName, targetedActor } from "./scene.js";
 import { perceivesToken } from "./senses.js";
@@ -230,10 +231,11 @@ function prepareFirstStrike(actor) {
 	const combat = combatant?.combat;
 	const kept = combat?.getFlag(SYSTEM_ID, FIRST_STRIKE_FLAG);
 	// Those First Strike left without actions this round haven't acted.
-	const idle = kept?.round === (combat?.round ?? 0) - 1 ? kept.ids ?? [] : [];
+	const idle = [...(kept?.round === (combat?.round ?? 0) - 1 ? kept.ids ?? [] : []),
+		...(combat?.combatants.filter((member) => member.system?.idleRound === combat.round).map((member) => member.id) ?? [])];
 	const refusal = firstStrikeRefusal({
 		started: Boolean(combat?.started), counted: Number.isFinite(combatant?.initiative), able: Boolean(combatant) && canAct(actor),
-		acted: Boolean(combat?.combatants.some((member) => !idle.includes(member.id) && (member.system.spent > 0 || member.system.actions > 0))),
+		acted: roundActed(combat, { except: idle }),
 		struck: kept?.round === combat?.round && (kept.ids ?? []).includes(combatant?.id)
 	});
 	if (refusal) return refuse(`spycraft.classAbilities.firstStrike.${refusal}`, { name: actor.name });
@@ -460,11 +462,11 @@ async function answer(data) {
 			if (!combat?.started || !combatant || !Number.isFinite(combatant.initiative)) return false;
 			const others = combat.combatants.filter((member) => member !== combatant).map((member) => member.initiative);
 			const rise = firstStrikeRise(combatant.initiative, others);
-			if (rise) {
-				await combat.updateEmbeddedDocuments("Combatant", [{
-					_id: combatant.id, initiative: combatant.initiative + rise, "system.roundRise": combatant.system.roundRise + rise
-				}], { turnEvents: false });
-			}
+			// The next round is one they can't act in at all (p72; F-315): the shared gate refuses every action in it.
+			await combat.updateEmbeddedDocuments("Combatant", [{
+				_id: combatant.id, "system.idleRound": combat.round + 1,
+				...(rise ? { initiative: combatant.initiative + rise, "system.roundRise": combatant.system.roundRise + rise } : {})
+			}], { turnEvents: false });
 			const turn = combat.turns.findIndex((entry) => entry.id === combatant.id);
 			const kept = combat.getFlag(SYSTEM_ID, FIRST_STRIKE_FLAG);
 			const ids = kept?.round === combat.round ? [...new Set([...(kept.ids ?? []), combatant.id])] : [combatant.id];

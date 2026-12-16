@@ -249,6 +249,8 @@ export function roundEndReset({ jointRound, readyAt, moveKind = "none", moveFrom
 		// The round's movement is kept a round longer, for an explosion before the character's next count (p338).
 		moveKind: "none", moveFrom: null, moveTo: null, lastMove: { kind: moveKind, from: moveFrom, to: moveTo, last: Boolean(movedLast) }, slowedMoves: 0, flightManeuver: false,
 		movedLast: false, finalAttacks: 0, weaponAttacks: [], roundRise: 0,
+		// Half actions gained beyond the budget last only the round (p83, p177; F-241).
+		extraHalves: 0,
 		...(jointRound !== null && jointRound <= round ? { jointLeader: "", jointRound: null } : {}),
 		...(counted ? { pressed: false, delayed: 0, readyAt: null, untrained: [], ...(readyAt !== null ? { readyRound: null } : {}) } : {})
 	};
@@ -271,9 +273,13 @@ export function roundEndReset({ jointRound, readyAt, moveKind = "none", moveFrom
  * @param {number} round The round under way.
  * @returns {{fields: object, refresh: {spoiled: boolean}|null}} The fields to set, by name, and the Refresh to pay out.
  */
-export function turnStartReset({ counted, readyRound, anticipated, dodges = [], teamMarks = [], refreshRound, refreshSpoiled }, round) {
+export function turnStartReset({ counted, readyRound, anticipated, dodges = [], teamMarks = [], refreshRound, refreshSpoiled, actions = 0, countActions = 0, countStarts = [] }, round) {
 	const fields = {};
 	if (!counted) fields.counted = true;
+	// Where the count starts: the actions taken so far this round, off the count, and no count-start action yet
+	// (module/rules/fight-timing.js countStartRefusal, p178–190; F-111).
+	if (countActions !== actions) fields.countActions = actions;
+	if (countStarts.length) fields.countStarts = [];
 	if (readyRound !== null && readyRound < round) fields.readyRound = null;
 	if (anticipated.length) fields.anticipated = [];
 	if (dodges.length) fields.dodges = [];
@@ -334,6 +340,7 @@ export function staleFight(stamp, now) {
  * @property {string} combatant The attacker's combatant id.
  * @property {number} spent     Half actions spent.
  * @property {number} actions   Actions counted.
+ * @property {number} [after]   The actions taken this round once it was counted (Strut's next action, p68; F-252).
  * @property {boolean} attacked Whether it first marked the round as one with an attack (bleeding, p342).
  * @property {string} weapon    The weapon's id, or "".
  * @property {boolean} finalAttack
@@ -469,15 +476,18 @@ export const ACTION_HALVES = Object.freeze({ free: 0, half: 1, full: 2, round: 2
  * @param {boolean} [input.nauseated=false]
  * @param {boolean} [input.surprise=false]
  * @param {boolean} [input.chasing=false] A chase participant operating a vehicle or on foot (p367).
+ * @param {number} [input.extra=0] Half actions gained beyond the budget this round (Surge of Speed, p177; F-241).
  * @param {number} [input.surpriseActions=1] The actions the character takes in a surprise round: 2 from an Ambush
  *   critical success's edge.
  * @returns {{halves: number, oneAction: boolean, surpriseActions: number}} `surpriseActions` is 0 outside a surprise
  *   round.
  */
-export function actionBudget({ pressed = false, reeling = false, nauseated = false, surprise = false, chasing = false, surpriseActions = 1 } = {}) {
+export function actionBudget({ pressed = false, reeling = false, nauseated = false, surprise = false, chasing = false, surpriseActions = 1, extra = 0 } = {}) {
 	let halves = 2 + (pressed ? 1 : 0);
 	if (reeling) halves = Math.max(0, halves - 2);
 	if (nauseated || chasing) halves = Math.min(1, halves);
+	// Half actions gained beyond it, such as Surge of Speed's, come on top whatever limits the rest (p177; F-241).
+	halves += Math.max(0, Math.trunc(Number(extra)) || 0);
 	const actions = surprise ? Math.max(1, Math.trunc(Number(surpriseActions)) || 1) : 0;
 	return { halves, oneAction: surprise && actions === 1, surpriseActions: actions };
 }

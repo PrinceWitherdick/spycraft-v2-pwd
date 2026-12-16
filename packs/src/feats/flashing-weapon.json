@@ -28,7 +28,8 @@
 					"melee",
 					"hurled"
 				],
-				"ownCount": true
+				"ownCount": true,
+				"countStart": true
 			},
 			{
 				"id": "flashingWeaponAttack",
@@ -55,7 +56,7 @@
 				"value": 1
 			}
 		],
-		"rulesVersion": 5
+		"rulesVersion": 6
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

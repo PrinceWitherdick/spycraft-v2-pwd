@@ -182,6 +182,7 @@ import { registerLentFeats } from "./module/actions/lent-feats.js";
 import { registerSkillBank } from "./module/actions/skill-bank.js";
 import { registerEndurance } from "./module/actions/endurance.js";
 import { registerStrikes } from "./module/actions/strikes.js";
+import { registerFightTiming } from "./module/actions/fight-timing.js";
 import { registerHiding } from "./module/actions/hiding.js";
 import { registerKeptResults } from "./module/actions/kept-results.js";
 import { registerSureSuccess } from "./module/actions/sure-success.js";
@@ -408,6 +409,8 @@ Hooks.once("init", () => {
 	registerEndurance();
 	// Final attacks and special strikes (M74).
 	registerStrikes();
+	// When in a fight an action may be taken: the start of a count, the opening round (B6).
+	registerFightTiming();
 	// Hiding things and finding them (M78).
 	registerHiding();
 	registerKeptResults();

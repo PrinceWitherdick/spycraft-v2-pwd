@@ -14,6 +14,7 @@ import { takeAction } from "./combat-actions.js";
 import { activeMarks, perRun, registerActionPart } from "./feat-rules.js";
 import { playerAgents } from "./action-dice.js";
 import { combatantOf } from "./initiative.js";
+import { roundActed } from "./fight-timing.js";
 import { actorToken } from "./scene.js";
 import { noteByHolder, sideMembers, sideOf, teammatesInSight } from "./team-rules.js";
 
@@ -26,7 +27,7 @@ import { noteByHolder, sideMembers, sideOf, teammatesInSight } from "./team-rule
  *   holder and each teammate in the fight who can see or hear them that much temporary vitality, the better of what
  *   they hold and the grant. Only characters with vitality take it (agents and special NPCs). The fight's end clears
  *   it. A hit's vitality damage takes it first (module/rules/hits.js).
- * - Synchronized (Hacker, p39), an action rule's `synchronized` ({stage}): in a started fight, before the Hacker has
+ * - Synchronized (Hacker, p39), an action rule's `synchronized` ({stage}): in a started fight, before anyone has
  *   acted this round, they back up a teammate in the fight who can see or hear them (from its second stage, any number
  *   of them). The GC's client keeps who's backed on the combat's flag for the round and raises their counts by 5 (one
  *   still to act stops below the turn under way, so it isn't passed over), as a combatant's `roundRise`, which the
@@ -241,7 +242,9 @@ async function prepareSync(actor, rule) {
 	const backed = combat?.started ? backingOf(combat) : {};
 	const refusal = synchronizedRefusal({
 		started: Boolean(combat?.started), spent: combatant?.system.spent ?? 0, actions: combatant?.system.actions ?? 0,
-		backing: Object.values(backed).some((entry) => entry.by === combatant?.id)
+		backing: Object.values(backed).some((entry) => entry.by === combatant?.id),
+		// At the start of the round, before anyone has acted, not only before the Hacker has (p39; F-281).
+		late: roundActed(combat)
 	});
 	if (refusal) return refuse(refusal, { name: actor.name });
 	const offered = teammatesInSight(combatant);

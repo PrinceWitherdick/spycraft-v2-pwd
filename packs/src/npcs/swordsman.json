@@ -221,7 +221,8 @@
 							"melee",
 							"hurled"
 						],
-						"ownCount": true
+						"ownCount": true,
+						"countStart": true
 					},
 					{
 						"id": "dartingWeaponAttack",
@@ -248,7 +249,7 @@
 						"value": 1
 					}
 				],
-				"rulesVersion": 4
+				"rulesVersion": 5
 			},
 			"effects": [],
 			"sort": 300,

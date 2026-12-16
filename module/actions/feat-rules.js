@@ -36,6 +36,8 @@ import { LAST_FIRED_FLAG, firedThisRound } from "../rules/weapon-quirks.js";
 import { combatantOf, shotClock } from "./initiative.js";
 import { droppedThisRound, snakeDie } from "../rules/known-boxes.js";
 import { ROUND_SECONDS } from "../rules/conflicts.js";
+import { nextActionOpen, openingRound, staleCard } from "../rules/fight-timing.js";
+import { ATTACK_CHARGE_FLAG } from "./combat-actions.js";
 
 /**
  * Feats' and class abilities' rules in play (module/rules/feat-rules.js):
@@ -416,10 +418,15 @@ export function baitedBy(holder, uuid) {
 }
 
 /**
- * Whether a combat under way is in its surprise or first round.
+ * Whether a combat under way is in its surprise round or its first standard round, which follows an opening surprise
+ * round (Shoot First, p71; F-311).
  * @returns {boolean}
  */
-export const firstRound = () => Boolean(game.combat?.started && game.combat.round <= 1);
+export const firstRound = () => {
+	const combat = game.combat;
+	if (!combat?.started) return false;
+	return openingRound({ round: combat.round, surprise: Boolean(combat.isSurpriseRound), firstStandard: combat.firstStandardRound ?? 1 });
+};
 
 /**
  * The weapons a character holds ready, for the `armed` condition (module/rules/feat-rules.js armedWith): drawn, never
@@ -907,11 +914,12 @@ export async function useFeatAction(actor, ref) {
 		const { takeAction } = await import("./combat-actions.js");
 		await takeAction(actor, rule.time);
 	}
-	// An extra half action this round, such as Surge of Speed's (p177), unless it was spent on a final attack.
+	// An extra half action this round, such as Surge of Speed's (p177), unless it was spent on a final attack. It's added
+	// to the round's budget, so one taken before anything was spent isn't lost (F-241).
 	if (rule.extraHalf && !(asFinal && !rule.finalAttack)) {
 		const { combatantOf } = await import("./initiative.js");
 		const combatant = combatantOf(actor);
-		if (combatant?.combat?.started && combatant.isOwner) await combatant.update({ "system.spent": Math.max(0, combatant.system.spent - 1) });
+		if (combatant?.combat?.started && combatant.isOwner) await combatant.update({ "system.extraHalves": (combatant.system.extraHalves ?? 0) + 1 });
 	}
 	// What follows the status when it ends, however it ends: a rage's exhaustion (p185; module/actions/endurance.js).
 	if (rule.status) await setRuleStatus(actor, rule);
@@ -1180,6 +1188,8 @@ function reactionControls(message, state) {
 			const card = rule.trigger === "secondHit" ? { secondHit: isSecondHit(message) } : rule.trigger === "drop" ? { dropped: isDropCard(message) } : {};
 			if (!reactionTriggered(rule, outcome, state.dc, card)) continue;
 			if (rule.uses && left(rule) <= 0) continue;
+			// A card from a round that's over, or a next action already taken, offers nothing (F-114, F-252).
+			if (reactionLate(message, rule)) continue;
 			// Its own circumstances, such as not being flat-footed (Combat Instincts, p174).
 			// Whether the two stood within 5 ft., for a reaction to an adjacent attacker (Shatter Weapon, p189; M74).
 			context ??= {
@@ -1201,6 +1211,25 @@ function reactionControls(message, state) {
 	offer(fromUuidSync(state.actor ?? ""), "attacker");
 	offer(fromUuidSync(state.attack.target?.uuid ?? ""), "target");
 	return controls;
+}
+
+/**
+ * Why a reaction on an attack card can't be taken any more, as a warning's key, or "" when it can: the card was made in
+ * a round of a fight that's over, or a fight that's gone, and what answers it does so at once (Snap Shot's
+ * "immediately", p184; F-114); or the reaction is the attacker's next action (`next`, Strut's half action, p68) and
+ * they've taken another since (F-252). A card made outside a fight keeps its reactions.
+ * @param {ChatMessage} message
+ * @param {object} rule
+ * @returns {string}
+ */
+function reactionLate(message, rule) {
+	const charge = message.getFlag?.(SYSTEM_ID, ATTACK_CHARGE_FLAG);
+	if (!charge) return "";
+	const combat = game.combats.get(charge.combat) ?? null;
+	if (staleCard(charge, combat)) return "spycraft.featRules.reactionLate";
+	const attacker = rule.next ? combat.combatants.get(charge.combatant) : null;
+	if (attacker && !nextActionOpen(charge, { round: combat.round, actions: attacker.system.actions })) return "spycraft.featRules.nextAction";
+	return "";
 }
 
 /**
@@ -1266,6 +1295,9 @@ async function react(message, actor, rule) {
 		// Its uses are asked at the press, not only as the buttons are drawn: a player's card may not have been drawn
 		// again since the last (Combat Instincts' once a round, p174; F-139).
 		if (rule.uses && usesLeftFor(actor)(rule) <= 0) return warn("spycraft.featRules.noUses", { name: rule.text });
+		// Nor once its moment has passed: the card's round is over, or the attacker has acted since (F-114, F-252).
+		const late = reactionLate(message, rule);
+		if (late) return warn(late, { name: rule.name ?? rule.text });
 		// Marked used on the card (through the GC's client for a player, who can't update the card) before its use is
 		// spent; false when the card refuses it, used meanwhile.
 		const commit = async () => {
