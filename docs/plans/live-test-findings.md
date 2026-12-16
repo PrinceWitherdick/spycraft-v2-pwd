@@ -1686,6 +1686,7 @@ before it was written).
 - Also seen (classesH): One in a Million's box stands on Notice (Wis) and Nest's on Stash Item, and do nothing there.
 - Also seen (classesJ): Bright Idea's box is on every check, Athletics too, where it does nothing. On Search, where Eye for Detail rolls twice anyway, ticking it spends a use for nothing (c/p11-classesJ/65-bright.js).
 - Also seen (specialties): Test Subject's Fearless, Seductive and Improved scent boxes are on every skill check (c/p11-specialties/86-ts-rolls.js).
+- Fixed on claude/nifty-hopper-asl2ut (16f2c0a): the check dialog shows only the boxes the chosen check still asks (module/actions/rule-boxes.js, from chosenRules): a rule bound to another check, skill or attribute, or one that applies by itself on this one (Old School's +4, the chase feats on a Maneuver check), is hidden and unticked; a plain skill check names no combat action, so CQB Basics' Threaten and Provoke's Taunt boxes go; a box's words no longer repeat its name (One Hand on the Wheel, the vehicle's untrained line, Insane Stunt) and wrap beside the tick as one run; an order's box no longer says its bonus twice. Mark of a Professional's half-time box stays where the check's opposition isn't known; smoke: b04-offers, layout, not yet run.
 
 ### F-088 · S3 · ux · Bail Out! — Long Gone gives no word of the crash it costs
 - Core and client: v14, player (Pat)
@@ -1930,6 +1931,7 @@ before it was written).
   a bow or a grenade.
 - Got: Trick lists "twoShotBurst" for all three (the M16 and the Colt Python get it too, rightly).
 - Evidence: c/p10-ranged/30-twoshot-hurled.js · out/133457726-30-twoshot-hurled.json
+- Fixed on claude/nifty-hopper-asl2ut (48c9c9f): Two-Shot Burst's trick needs a firearm (`when.weapon.kind`), and availableTricks keeps only the tricks the weapon and target allow; smoke: b04-offers, not yet run.
 
 ### F-108 · S4 · text · Attack dialog — feat lines' words
 - Core and client: v14, GC
@@ -2001,6 +2003,7 @@ before it was written).
 - Got: every hit card carries "Snap Shot: Snap shot at another opponent", whatever the damage did.
 - Evidence: c/p10-ranged/55-pat-snap-buttons.js, 57-pat-snap-repro.js
 - Suspect: packs/src/feats/snap-shot.json uses trigger "hit"; trigger "drop" (isDropCard, Glint of Madness) exists.
+- Fixed on claude/nifty-hopper-asl2ut (48c9c9f): Snap Shot's reaction answers a drop (`trigger: "drop"`), so its button shows once the damage card has knocked out or killed the target; the drop note names every drop reaction; needs npm run pack; smoke: b04-offers, not yet run.
 
 ### F-114 · S3 · bug · Snap Shot — once a round beaten by an older card
 - Core and client: v14, player (Pat)
@@ -2020,6 +2023,7 @@ before it was written).
 - Got: the field stays open; the roll ignores it (no Bullseye line, no +4 damage) without a word.
 - Evidence: c/p10-ranged/62-checks.js, 63-bull-burst.js · out/134671157-63-bull-burst.json
 - Also seen (covert): No Quarter's field is open against a target who isn't vulnerable, where there is no sneak attack to give up; 2 dice given up change nothing, with no word (c/p10-covert/40-cheap-dmg.js F2).
+- Fixed on claude/nifty-hopper-asl2ut (48c9c9f): a tradeoff's field shows only with the actions and tricks its rule allows (Bullseye's 1-shot Standard Attack), and No Quarter's only where the dialog would deal sneak attack dice (a flanked or defenceless target, or an ambush's); smoke: b04-offers, not yet run.
 
 ### F-116 · S4 · ux · Agent file, Field tab — Attacks table cramped
 - Core and client: v14, GC
@@ -2045,6 +2049,7 @@ before it was written).
   Impale's damage per margin and Fend's move have no weapon condition at all, so they would work with any weapon.
 - Evidence: .smoke/live/c/p10-melee/05-peek.js, 06-allout-chop.js (chopKnife), 16-tricks.js, 38-spear-duel.js
 - Suspect: module/rules/feat-rules.js `availableTricks` filters by the weapon's group only; module/actions/attack/roll.js:375.
+- Fixed on claude/nifty-hopper-asl2ut (48c9c9f): each Melee Combat trick names its weapon (`when.weapon`), and availableTricks keeps only those that fit; Impale's damage and Fend's move need their weapons too; Spear Charge's weapon choice lists only spears (style-moves trickWeapon); needs npm run pack; smoke: b04-offers, not yet run.
 
 ### F-118 · S3 · rules · Cleave Basics, Cleave Mastery — the cleave button is offered on every melee hit, before damage, the target unhurt
 - Core and client: v14, GC and Pat
@@ -2056,6 +2061,7 @@ before it was written).
 - Suspect: packs/src/feats/cleave-basics.json and cleave-mastery.json use trigger "hit"; a "drop" trigger exists
   (module/rules/feat-rules.js REACTION_TRIGGERS, used by Glint of Madness).
 - Related: F-113 (Snap Shot offered on any hit): likely the same trigger, "hit" where the book says a drop.
+- Fixed on claude/nifty-hopper-asl2ut (48c9c9f): Cleave Basics' and Mastery's reactions answer a drop, as F-113; the NPCs' copies follow; needs npm run pack; smoke: b04-offers, not yet run.
 
 ### F-119 · S3 · rules · Fencing Basics, Flail Basics — Remiss and Double Twirl are offered after a miss that is an error
 - Core and client: v14, GC
@@ -2065,6 +2071,7 @@ before it was written).
   "Flail Basics: Double Twirl: a final attack…".
 - Evidence: .smoke/live/c/p10-melee/18-remiss-error.js (remissNat1, twirlNat1)
 - Suspect: module/rules/feat-rules.js REACTION_TRIGGERS.miss reads only `success === false`.
+- Fixed on claude/nifty-hopper-asl2ut (48c9c9f): Remiss's and Double Twirl's reactions carry `notError`, and the miss trigger passes over a miss that suffers an error; smoke: b04-offers, not yet run.
 
 ### F-120 · S2 · bug · Sword Basics, player — from the player's page the far-side move posts "moves" but the token stays
 - Core and client: v14, Pat (works on the GC's page)
@@ -2195,6 +2202,7 @@ before it was written).
   ask module/rules/chance.js forceMissDue(…, {beforeThreat}) for `dodgeRoll` or misfortuneDiscard for `discard`.
 - Also seen (unarmedCombat): Open Stance's Grapple and Trip are offered on a miss from beyond Reach, then refused when pressed (c/p10-unarmed2/37, 41).
 - Also seen (classesF): The Notebook's button stays on an open task's card with no uses left, and pressed does nothing and says nothing.
+- Fixed on claude/nifty-hopper-asl2ut (48c9c9f): a registered reaction may say it can't change the card (Reaction.available), and the Chance feats' say so as their press would: Peculiar Dodge once a threat is activated, Misfortune on a standard target. Open Stance's beyond-Reach Grapple and The Notebook's spent button (Also seen) weren't changed; smoke: b04-offers, not yet run.
 
 ### F-131 · S3 · rules · Fortunate — the GC's die is a full GC die that outlasts the scene
 - Core and client: v14, player then GC
@@ -2325,6 +2333,7 @@ before it was written).
   final attack is rolled. Repeated in a second fight (48).
 - Evidence: c/p10-basic/24-mobile.js, 25-mobile-check.js, 48-mobility.js · out/138533869-24-mobile.json,
   138560732-25-mobile-check.json, 139429119-48-mobility.json
+- Fixed on claude/nifty-hopper-asl2ut (48c9c9f): Mobile Defense needs the round's Standard Move or Run and Mobile Offense a Standard Move (new condition `roundMove`, the combatant's moveKind), refused with nothing spent before it; out of a fight they're the player's call; smoke: b04-offers, not yet run.
 
 ### F-142 · S3 · rules · Horde Supremacy — no +2 at Melee Range
 - Core and client: v14, GC
@@ -2409,6 +2418,7 @@ before it was written).
 - Suspect: module/actions/attack/roll.js:531 builds `trickOptions` from every feat trick, with no action of its own; the
   roll (roll.js:684) keeps a trick only when `trickActionsOf(rule)` holds the action, so a wrong pick falls away unseen.
 - Also seen (classesI): the Fatal attack trick is offered, and named on the card, against a target that isn't vulnerable.
+- Fixed on claude/nifty-hopper-asl2ut (48c9c9f): the attack dialog's Trick select lists only the tricks that go with the action chosen (each option carries its actions; toggleAttackFields hides the rest and falls back to none), so a Kick's or Trip's trick never stands beside a Standard Attack; Fatal Attack needs a vulnerable target (`when.targetVulnerable`); smoke: b04-offers, not yet run.
 
 ### F-149 · S4 · text · Feat save cards — "the condition" in place of its name
 - Core and client: v14, GC
@@ -2751,6 +2761,7 @@ before it was written).
 - Evidence: .smoke/live/c/p10-unarmed3/17-turning.js ("driveDialog"), 18-miss-onetwo.js ("miss"), 16-boxing.js (the row, "close")
 - Suspect: a trick with `moveFirst` is listed in module/actions/attack/roll.js `trickOptions` like any other; Leap and Shadow Walk
   (where the move is the player's choice) and Spear Charge are listed the same way.
+- Fixed on claude/nifty-hopper-asl2ut (48c9c9f): a trick that moves first (Driving Punch, Spear Charge, Leap, Roll, Shadow Walk) isn't in the dialog's Trick select unless its own button, which checks the move, opened it; smoke: b04-offers, not yet run.
 
 ### F-179 · S3 · rules · Warrior's Grace — its extra −2 ends with the round
 - Core and client: v14, GC
@@ -2850,6 +2861,7 @@ before it was written).
 - Evidence: .smoke/live/c/p10-advancedSkill/16-pat-after.js, 14-pat-two.js · .smoke/live/s/p10-advancedSkill/shots/16-knowledge.png
 - Suspect: the masteries' `…Knowledge` rules carry no `text`; the Basic Skill feats' do.
 - Also seen (classesJ): the Field Analyst's boxes in the Knowledge dialog don't say which skills they cover either (c/p11-classesJ/57-plan-know.js).
+- Fixed on claude/nifty-hopper-asl2ut (16f2c0a): the Advanced, Grand and Perfect Skill Masteries' Knowledge rules say their feat and skills ("Actor: a Knowledge check about Bluff or Impress"), and the Knowledge dialog hides a box once a skill of its own lends synergy (it applies then); the Field Analyst's boxes weren't traced; smoke: b04-offers, not yet run.
 
 ### F-188 · S4 · text · Agent file, ranks over the maximum — The warning names no skill and gives the wrong limit (4) for Unlocked Potential's skill, whose limit is 7
 - Core and client: v14, GC
@@ -2956,6 +2968,7 @@ before it was written).
 - Also seen (classesB): the same for the Sleuth's It's Elementary and the Wheelman's Drivers Only.
 - Also seen (classesF): Masks' Skill Mastery is a box on every skill, Computers too.
 - Also seen (classesG): the Skill Mastery from Mad Skillz and Huntsman too.
+- Fixed on claude/nifty-hopper-asl2ut (16f2c0a): every Skill Mastery option (8 classes, and the Pointman's and Schemer's cross-class copies) asks for 1 of the class's class skills and counts for it alone (`skill: "@optionPicks"`), with no box; a cross-class option's own picks are asked and kept under the picked ability's key (module/rules/ability-picks.js, heldAbilities); needs npm run pack and npm run premades; smoke: b04-offers, not yet run.
 
 ### F-200 · S3 · rules · Evasion III — Take 10 is offered only on the sheet's own save, never on a blast's or a trap's
 - Core and client: v14, GC
@@ -2993,6 +3006,7 @@ before it was written).
 - Evidence: .smoke/live/c/p11-classesA/52-thief.js; works: 58-feint2.js, 59-gc-roll.js
 - Suspect: module/actions/check.js, `longConNeedsDc` for every `declareResult` rule
 - Also seen (classesF): Crusade without a DC is refused in Long Con's name.
+- Fixed on claude/nifty-hopper-asl2ut (16f2c0a, b56a2ef): a declared result refused for want of a DC names the option ticked (Master Thief, Crusade) and says to type the opponent's result as the DC or roll it as a contest; Long Con keeps its own words; smoke: b04-offers, not yet run.
 
 ### F-204 · S3 · bug · Feat Tree, Intense Study — A feat the +2 career levels allow shows as locked
 - Core and client: v14, GC
@@ -3098,6 +3112,7 @@ before it was written).
 - Also seen (classesG): Trail Signs' box reads only "Huntsman".
 - Also seen (classesH): "Hyperconscious" is a bare box on every check.
 - Also seen (classesJ): Breakdown shows two boxes on a Disable check, though it applies by itself (c/p11-classesJ/91-break.js).
+- Fixed on claude/nifty-hopper-asl2ut (16f2c0a): the same filter as F-087: Booby Trap's, Elbow Grease's, Trail Signs', Friends in Low Places', Breakdown's and Hyperconscious' ticks apply by themselves on their own checks and stand on no other; the box's name and words wrap as one run, so no line starts with a colon; smoke: b04-offers, layout, not yet run.
 
 ### F-215 · S4 · text · Global Search — Its name says "2/session" at Level 20; the uses are per mission
 - Core and client: v14, GC
@@ -3433,6 +3448,7 @@ before it was written).
 - Expected: nothing spent for no check; the card says a free action (p79)
 - Got: 1 action die and the round's use are gone with no card. The rolled card says "Takes 1 half actions", though no time is counted. A Jump card with height limits lifted ends its list "backward 7 ft..".
 - Evidence: .smoke/live/c/p11-classesE/102-nim.js, 80-nimble2.js, 86-jump.js
+- Fixed on claude/nifty-hopper-asl2ut (48c9c9f): Nimble's Acrobatics check closed gives back the die and the round's use (an action part's undoneOnClose), and its card says a free action; the Jump card's last distance takes the line's one full stop. "1 half actions" was F-025's, fixed already; smoke: b04-offers, not yet run.
 
 ### F-255 · S2 · rules · Armor Grace — The bonus only cancels the armor's penalty
 - Core and client: v14, player
@@ -3473,6 +3489,7 @@ before it was written).
 - Got: the Resist is rolled at once (14 against 24) and nobody is asked. Sneak and Analysis have no Crusade box. A Bluff/Deception with the box ticked is refused without a DC, and the target's own roll comes only after hers (F-203); with the opponent's result typed as the DC it works (26 against 25, one use spent)
 - Evidence: .smoke/live/c/p11-classesF/15-cert3.js, 16-crusade.js, 17-crusade2.js, 07-rally.js
 - Suspect: module/actions/check.js `rollQuickCheck` asks `askDeclare` only for `extra.contest`, not for a social check's opposition (`opposed`); packs/src/classes/advocate.json lists the 12 class skills by name
+- Fixed on claude/nifty-hopper-asl2ut (16f2c0a): Crusade reads the Advocate's class skills (new condition `classSkillOf`, from the agent's levels), By Any Means' skills among them; the target's opposing roll on a social check (Roll X's Resolve/Resist) asks Crusade or Master Thief, and a yes sets its result 1 over the roller's (rollQuickCheck's otherResult). The question is asked on the GC's client, who presses the roll; smoke: b04-offers, not yet run.
 
 ### F-260 · S3 · rules · Cover-Up — Search checks can't be made harder
 - Core and client: v14, player and GC
@@ -3506,6 +3523,7 @@ before it was written).
 - Got: the Notice check is passive, so its card goes to the GC alone: the player sees "privately rolled some dice", has no button, and neither he nor the GC is told. On the Search card, which is public, Convincing works (16 rolled again as 3, one die and the use spent). Its question says "Use Masks?", not Convincing.
 - Evidence: .smoke/live/c/p11-classesF/62-conv2.js, 63-notice.js, 64-patconv.js; works: 65-search.js, 66-patconv2.js
 - Suspect: module/actions/sure-success.js puts the button only on the observer's card, and shows it only to the holder. Every secret or passive check against a façade is the same by the code (Detect Search, Authenticate, Detect Lie), not played
+- Fixed on claude/nifty-hopper-asl2ut (16f2c0a): on a successful check card only the GC sees (a passive Notice, a secret Search), the GC has a "Convincing (name)" button for each player's agent holding Convincing with a use left, to press when that player asks; it spends that agent's die and use. Convincing's question names Convincing, not Masks; smoke: b04-offers, not yet run.
 
 ### F-264 · S3 · rules · Quick Change — It takes a disguise the dialog itself puts at 3d4 + 3d6 minutes
 - Core and client: v14, player
