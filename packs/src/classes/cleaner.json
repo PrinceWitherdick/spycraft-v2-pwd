@@ -336,21 +336,30 @@
 						"kind": "trick",
 						"key": "fatalAttack",
 						"group": "unarmed",
-						"text": "Fatal attack (1 action die, vulnerable target)"
+						"text": "Fatal attack (1 action die, vulnerable target)",
+						"when": {
+							"targetVulnerable": true
+						}
 					},
 					{
 						"id": "melee",
 						"kind": "trick",
 						"key": "fatalAttack",
 						"group": "melee",
-						"text": "Fatal attack (1 action die, vulnerable target)"
+						"text": "Fatal attack (1 action die, vulnerable target)",
+						"when": {
+							"targetVulnerable": true
+						}
 					},
 					{
 						"id": "ranged",
 						"kind": "trick",
 						"key": "fatalAttack",
 						"group": "ranged",
-						"text": "Fatal attack (1 action die, vulnerable target)"
+						"text": "Fatal attack (1 action die, vulnerable target)",
+						"when": {
+							"targetVulnerable": true
+						}
 					},
 					{
 						"id": "die",
@@ -380,7 +389,7 @@
 				]
 			}
 		],
-		"rulesVersion": 14
+		"rulesVersion": 15
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

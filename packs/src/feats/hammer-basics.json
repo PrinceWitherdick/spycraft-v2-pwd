@@ -74,7 +74,12 @@
 				"key": "crush",
 				"text": "Crush!",
 				"group": "melee",
-				"time": "full"
+				"time": "full",
+				"when": {
+					"weapon": {
+						"sub": "HM"
+					}
+				}
 			},
 			{
 				"id": "crushAttack",
@@ -101,7 +106,7 @@
 				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

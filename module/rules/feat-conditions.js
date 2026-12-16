@@ -210,6 +210,9 @@ export const CONDITION_READERS = Object.freeze({
 		return result === undefined ? undefined : !result;
 	},
 	moving: (expected, context) => flag(expected, context.moving),
+	// The round's movement so far in a fight: "half" for Standard Moves, "full" for a Run (module/rules/areas.js moveKind),
+	// unknown out of one (Mobile Defense's Standard Move or Run, p177; F-141).
+	roundMove: (expected, context) => oneOf(expected, context.roundMove),
 	mounted: (expected, context) => flag(expected, context.mounted),
 	// What the character operates (module/rules/vehicle-feats.js drivingFacts, null on foot): anything (true), nothing
 	// (false), or a vehicle of these categories or movements ("personalGround", "water", "mount"), or "moving" while what

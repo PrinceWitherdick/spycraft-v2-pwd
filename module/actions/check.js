@@ -2339,7 +2339,7 @@ async function postCheck(state) {
 			// Persistent's take 10 on a Challenge doesn't double the time either (p32).
 			...ruleTimes(persistentTake ? { ...featRules.effects, take10NoDouble: true } : featRules.effects,
 				{ take10Time: fromCampaign.take10Time, factor: crossCheck ? CROSS_CHECK_TIME : 1 })
-		}), Boolean(featRules.effects.checkTimeHalf)), Boolean(featRules.effects.checkTimeFree)),
+		}), Boolean(featRules.effects.checkTimeHalf)), Boolean(featRules.effects.checkTimeFree) || Boolean(state.free)),
 		...(attempts.failures ? {
 			retry: {
 				count: attempts.failures, error: retry.errorIncrease, approval: retry.needsApproval, payAgain: retry.payAgain,
@@ -2430,14 +2430,16 @@ async function postCheck(state) {
  * @param {Item|string|null} [options.item] The item it's made with, or its id, which the dialog's Made with starts on
  *   (module/actions/check-item.js).
  * @param {string[]|null} [options.tags] The tags an untyped check carries, when an ability gives it some (Status Quo, p69).
+ * @param {boolean} [options.free=false] Made as a free action, which its card says (Nimble's Acrobatics check, p79; F-254).
  * @returns {Promise<ChatMessage|null>}
  */
 export async function rollSkillCheck(actor, skill, {
 	check: preselect, attribute: preselectAttribute, dc: presetDc = null, group, conflict, parts = [], commanded = false, request, complexTask,
-	cardExtra = null, insteadOf = null, standIn = null, fresh = false, item: presetItem = null, tags: presetTags = null, extraTags = null
+	cardExtra = null, insteadOf = null, standIn = null, fresh = false, item: presetItem = null, tags: presetTags = null, extraTags = null,
+	free = false
 } = {}) {
 	const state = { actor, skill, preselect, preselectAttribute, presetDc, group, conflict, parts, commanded, request,
-		complexTask, cardExtra, insteadOf, standIn, fresh, presetItem, presetTags, extraTags };
+		complexTask, cardExtra, insteadOf, standIn, fresh, presetItem, presetTags, extraTags, free };
 	// Each step reads what the steps before it worked out, and may end the check with its result.
 	for (const step of [checkOffers, askCheck, checkChosen, checkAssembled, postCheck]) {
 		const found = await step(state);

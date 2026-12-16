@@ -62,7 +62,12 @@
 				"kind": "trick",
 				"key": "fend",
 				"text": "Fend",
-				"group": "melee"
+				"group": "melee",
+				"when": {
+					"weapon": {
+						"sub": "PA"
+					}
+				}
 			},
 			{
 				"id": "fendShift",
@@ -71,12 +76,15 @@
 				"attack": false,
 				"shift": "step",
 				"when": {
-					"trick": "fend"
+					"trick": "fend",
+					"weapon": {
+						"sub": "PA"
+					}
 				},
 				"text": "Fend: move 5 ft."
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

@@ -114,8 +114,8 @@
 					{
 						"id": "cleave",
 						"kind": "reaction",
-						"trigger": "hit",
-						"text": "Cleave another opponent, if this knocked out or killed the target",
+						"trigger": "drop",
+						"text": "Cleave another opponent",
 						"when": {
 							"weapon": {
 								"melee": true
@@ -129,7 +129,7 @@
 						"cleave": true
 					}
 				],
-				"rulesVersion": 2
+				"rulesVersion": 3
 			},
 			"effects": [],
 			"sort": 100,
@@ -158,8 +158,8 @@
 					{
 						"id": "cleave",
 						"kind": "reaction",
-						"trigger": "hit",
-						"text": "Cleave another opponent, if this knocked out or killed the target",
+						"trigger": "drop",
+						"text": "Cleave another opponent",
 						"when": {
 							"weapon": {
 								"melee": true
@@ -181,7 +181,7 @@
 						}
 					}
 				],
-				"rulesVersion": 2
+				"rulesVersion": 3
 			},
 			"effects": [],
 			"sort": 200,
@@ -313,7 +313,14 @@
 						"kind": "trick",
 						"key": "impale",
 						"text": "Impale",
-						"group": "melee"
+						"group": "melee",
+						"when": {
+							"weapon": {
+								"sub": "SW",
+								"hands": 1,
+								"noQuality": "FIN"
+							}
+						}
 					},
 					{
 						"id": "impaleDamage",
@@ -321,11 +328,16 @@
 						"key": "damagePerMargin",
 						"value": 2,
 						"when": {
-							"trick": "impale"
+							"trick": "impale",
+							"weapon": {
+								"sub": "SW",
+								"hands": 1,
+								"noQuality": "FIN"
+							}
 						}
 					}
 				],
-				"rulesVersion": 3
+				"rulesVersion": 4
 			},
 			"effects": [],
 			"sort": 400,

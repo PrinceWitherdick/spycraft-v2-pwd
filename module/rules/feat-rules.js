@@ -78,7 +78,8 @@ export const REACTION_TRIGGERS = Object.freeze({
 	hit: (_reaction, outcome) => outcome.success === true,
 	// Hitting by `by` or less (Lucky Break's 1, p192).
 	hitBy: (reaction, outcome, dc) => outcome.success === true && dc != null && outcome.result - dc <= (reaction.by ?? 1),
-	miss: (_reaction, outcome) => outcome.success === false,
+	// A miss; with `notError`, not one that suffers an error (Remiss, Double Twirl, p180; F-119).
+	miss: (reaction, outcome) => outcome.success === false && !(reaction.notError && (outcome.error || outcome.criticalFailure)),
 	// Falling short by `by` or more (Combat Instincts' 5, p174).
 	missBy: (reaction, outcome, dc) => outcome.success === false && dc != null && dc - outcome.result >= (reaction.by ?? 5),
 	// Misfortune's threat is one left unactivated (p192; M110).
@@ -2335,17 +2336,21 @@ export const trickGroup = (kind) => (kind === "unarmed" || kind === "melee" ? ki
 export const trickActionsOf = (trick) => trick.actions ?? ["standardAttack"];
 
 /**
- * The tricks a character's rules offer for an attack: those of the weapon's group that go with the action.
+ * The tricks a character's rules offer for an attack: those of the weapon's group that go with the action, and whose
+ * own circumstances (the trick's `when`) the attack doesn't rule out: Chop! only with an axe, Two-Shot Burst only from a
+ * firearm, Fatal Attack only on a vulnerable target (p178–185, p66; F-107, F-117).
  * @param {object[]} rules
  * @param {object} attack
  * @param {string} attack.kind
  * @param {string|null} [attack.action] Null for every action.
+ * @param {object} [attack.context] What the attack knows so far, as a rule's `when` reads it (its weapon and target);
+ *   none rules out nothing.
  * @returns {object[]}
  */
-export function availableTricks(rules, { kind, action = "standardAttack" }) {
+export function availableTricks(rules, { kind, action = "standardAttack", context = null }) {
 	const group = trickGroup(kind);
 	return (rules ?? []).filter((rule) => rule.kind === "trick" && (rule.group ?? "unarmed") === group
-		&& (action === null || trickActionsOf(rule).includes(action)));
+		&& (action === null || trickActionsOf(rule).includes(action)) && (!context || matchWhen(rule.when, context) !== false));
 }
 
 /**

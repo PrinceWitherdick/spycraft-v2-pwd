@@ -126,11 +126,13 @@ function breakthroughKnowledge(actor, { bonus }) {
 }
 
 /**
- * Nimble's Acrobatics check as a free action (p79): the action paid its die; this opens the check.
+ * Nimble's Acrobatics check as a free action (p79): the action paid its die; this opens the check, whose card says it
+ * took a free action. Closed with no roll, the action gives back its die and use (undoneOnClose; F-254).
  * @param {Actor} actor
+ * @returns {Promise<ChatMessage|null>}
  */
 async function runNimbleAcrobatics(actor) {
-	return rollSkillCheck(actor, "acrobatics");
+	return rollSkillCheck(actor, "acrobatics", { free: true });
 }
 
 /**
@@ -407,7 +409,7 @@ export function registerClassExtras() {
 	// An untyped check too: Notice or Search as "Other use" (p86; F-246).
 	registerCheckSituation(ANY_CHECK, breakthroughSituation, { untyped: true });
 	registerKnowledgePart(breakthroughKnowledge);
-	registerActionPart({ field: "acrobaticsCheck", posts: true, run: runNimbleAcrobatics });
+	registerActionPart({ field: "acrobaticsCheck", posts: true, undoneOnClose: true, run: runNimbleAcrobatics });
 	// The Switcheroo (p85) and Crowd Control (p71; M147).
 	registerActionPart({ field: "switcheroo", posts: true, prepare: prepareSwitcheroo, run: runSwitcheroo });
 	Hooks.on("renderChatMessageHTML", activateSwitcheroo);
