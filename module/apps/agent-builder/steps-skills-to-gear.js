@@ -68,6 +68,8 @@ export function skillsContext(app) {
 			? t("spycraft.builder.levelSkillPointsLine", { level: levelRow.careerLevel, spent: levelRow.skillSpent, budget: levelRow.skillPoints })
 			: t("spycraft.agent.skillPoints", system.skillPoints),
 		skillPointsOver: (app.mode === "level" ? levelRow?.skillRemaining : system.skillPoints.remaining) < 0,
+		// Points no level owns (Training, p203; F-195): what's left of them, a rank a point.
+		bonusPointsLine: bonusPointsLine(system.skillPoints.bonus),
 		maxRanks: system.maxRanks,
 		skills: Object.entries(SKILLS).map(([key, config]) => {
 			const skill = system.skills[key];
@@ -87,7 +89,9 @@ export function skillsContext(app) {
 				overMax: skill.overMax
 			};
 		}),
-		focusPoolLine: t("spycraft.agent.focusPool", system.focusPool),
+		// The free fortes a feat gives beside the free focuses (Depth of Study, p202; F-189).
+		focusPoolLine: [t("spycraft.agent.focusPool", system.focusPool), system.fortePool?.total ? t("spycraft.agent.fortePool", system.fortePool) : ""]
+			.filter(Boolean).join(" · "),
 		focusGroups: Object.entries(FOCUS_OPTIONS).map(([key, options]) => {
 			const skill = system.skills[key];
 			const known = new Set(draft.skills[key].focuses);
@@ -149,6 +153,17 @@ export function skillRanks(app, key) {
 	const bought = app.draft.system.skills[key].bought;
 	const earlier = bought.slice(0, levelIndex).reduce((sum, ranks) => sum + (ranks ?? 0), 0);
 	return { bought: bought[levelIndex] ?? 0, max: Math.max(0, app.preview.system.skills[key].maxRanks - earlier) };
+}
+
+/**
+ * The skill points no level owns, as the Skills step shows them (Training, Evolved Mind, p80, p203; F-195).
+ * @param {{total: number, used: number}} [bonus] The agent's skillPoints.bonus.
+ * @returns {string} Empty with none.
+ */
+function bonusPointsLine(bonus) {
+	const total = bonus?.total ?? 0;
+	if (!total) return "";
+	return t("spycraft.builder.bonusPointsLine", { left: Math.max(0, total - (bonus.used ?? 0)), total });
 }
 
 /**

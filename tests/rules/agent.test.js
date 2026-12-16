@@ -266,6 +266,9 @@ describe("deriveAgent: levelling", () => {
 		const keys = agent({ skills, wealth: { lifestyle: 5, possessions: 1, spendingCash: 1 } }).warnings.map(({ key }) => key);
 		expect(keys).toContain("spycraft.warnings.skillPointsOver");
 		expect(keys).toContain("spycraft.warnings.ranksOverMax");
+		// It names each skill over, with its own maximum (F-188).
+		expect(agent({ skills }).warnings.find(({ key }) => key === "spycraft.warnings.ranksOverMax").data.skills)
+			.toBe("Bluff (6), Impress (6), Search (6), Sneak (6)");
 		expect(keys).not.toContain("spycraft.warnings.wealthOver");
 		expect(agent({ wealth: { lifestyle: 5, possessions: 2, spendingCash: 2 } }).warnings.map(({ key }) => key))
 			.toContain("spycraft.warnings.wealthOver");

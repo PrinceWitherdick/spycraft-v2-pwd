@@ -76,6 +76,7 @@ import { GADGET_FLIGHT, userBurrow, withGadgetFlight } from "./gadgets.js";
 import { grantedProficiencies, stageScores, totalGrants, unmetFocusLimits, unmetForteLimits } from "./grants.js";
 import { abilityClassSkills, abilityClassSkillsAt, isAbilityClassSkill } from "./ability-class-skills.js";
 import { originPickProblems } from "./origin-options.js";
+import { keyWords } from "./formula-words.js";
 import { crossroadsBenefits } from "./mission.js";
 import { trainingRanks } from "./resources.js";
 import { checkPrerequisites, featsReferenced } from "./prerequisites.js";
@@ -198,6 +199,9 @@ const NO_GEAR = Object.freeze({
  * @returns {{key: string, data: object}}
  */
 const warning = (key, data = {}) => ({ key, data });
+
+/** A skill's name from its key, for a warning's words: "senseMotive" is "Sense Motive". */
+const skillWords = (key) => keyWords(key).replace(/\b\w/g, (letter) => letter.toUpperCase()).replace(/ Of /g, " of ");
 
 /**
  * Half a value, rounded down, when a condition calls for it (p342–344).
@@ -453,7 +457,7 @@ function careerLevels({ advancement, classOf, campaign, levelGrants, grants, abi
 }
 
 /** deriveOnce's skills as the sheet lists them (Chapter 2), and the focuses and fortes held past those each skill earns. */
-function skillEntries({ input, training, held, ownRanks, currentClassSkills, cheapRanks, insight, grants, levelEffects, lifestyle, maxRanks, mod, conditions, spending, careerLevel }) {
+function skillEntries({ input, training, held, ownRanks, currentClassSkills, cheapRanks, insight, grants, originCaps, levelEffects, lifestyle, maxRanks, mod, conditions, spending, careerLevel }) {
 	let focusOverflow = 0;
 	// Fortes beyond those granted that the skill's own focuses don't cover, which a feat's free fortes may (Depth of Study, p202).
 	let forteOverflow = 0;
@@ -476,7 +480,9 @@ function skillEntries({ input, training, held, ownRanks, currentClassSkills, che
 		const untrained = focus.untrained;
 		const ranges = formatRanges(checkRanges({ threatIncrease, untrained }));
 		const baseCap = resultCap(ranks);
-		const capIncrease = grants.resultCap[key] ?? 0;
+		// The origin's rise stops at 60 (p21); a feat's, such as Talented's, has no such limit (p203; F-192).
+		const originCap = originCaps[key] ?? 0;
+		const featCap = (grants.resultCap[key] ?? 0) - originCap;
 		const skillMax = maxRanks + (grants.maxRank[key] ?? 0);
 		const skill = {
 			ranks,
@@ -492,7 +498,7 @@ function skillEntries({ input, training, held, ownRanks, currentClassSkills, che
 			threatIncrease,
 			bonuses: skillBonuses({ attributes: config.attributes, flat, mod, conditions }),
 			// An origin raises the cap to at most 60, and never lowers one already there (p21).
-			resultCap: capIncrease > 0 ? Math.max(baseCap, Math.min(ORIGIN_RESULT_CAP_LIMIT, baseCap + capIncrease)) : baseCap,
+			resultCap: (originCap > 0 ? Math.max(baseCap, Math.min(ORIGIN_RESULT_CAP_LIMIT, baseCap + originCap)) : baseCap) + Math.max(0, featCap),
 			threatRange: ranges.threat,
 			untrained,
 			errorRange: ranges.error,
@@ -507,6 +513,8 @@ function skillEntries({ input, training, held, ownRanks, currentClassSkills, che
 			focusOverflow += Math.max(0, used - earned);
 			forteOverflow += Math.min(extraFortes, Math.max(0, used - earned));
 			Object.assign(skill, {
+				// Fortes past what the skill earned, which a feat's free fortes may cover (fortesFree, set below).
+				fortesOver: Math.min(extraFortes, Math.max(0, used - earned)),
 				focusesEarned: earned,
 				focusesUsed: used,
 				fortesGranted,
@@ -838,16 +846,31 @@ function deriveOnce(input, lapsed) {
 	levels.forEach((row, index) => Object.assign(row, { skillSpent: spending.levels[index].spent, skillRemaining: spending.levels[index].remaining }));
 	// The class skills of the level being gained now, which is where new ranks go.
 	const currentClassSkills = new Set(levels.at(-1)?.classSkills ?? levelClassSkills(null));
-	const entries = skillEntries({ input, training, held, ownRanks, currentClassSkills, cheapRanks, insight, grants, levelEffects, lifestyle, maxRanks, mod, conditions, spending, careerLevel });
+	const entries = skillEntries({ input, training, held, ownRanks, currentClassSkills, cheapRanks, insight, grants, originCaps: originGrants.resultCap, levelEffects, lifestyle, maxRanks, mod, conditions, spending, careerLevel });
 	const { skills, forteOverflow } = entries;
 	let { focusOverflow } = entries;
 	const { budget: skillPoints, spent } = spending;
 	if (spending.overspent.length) warnings.push(warning("spycraft.warnings.skillPointsOver", { levels: spending.overspent.join(", ") }));
-	if (Object.values(skills).some((skill) => skill.overMax)) warnings.push(warning("spycraft.warnings.ranksOverMax", { max: maxRanks }));
+	// Each skill over by name, with its own maximum, which an origin or feat may raise (Unlocked Potential, p203; F-188).
+	const overMax = Object.entries(skills).filter(([, skill]) => skill.overMax);
+	if (overMax.length) {
+		warnings.push(warning("spycraft.warnings.ranksOverMax", {
+			max: maxRanks, skills: overMax.map(([key, skill]) => `${skillWords(key)} (${skill.maxRanks})`).join(", ")
+		}));
+	}
 	if (spending.stale) warnings.push(warning("spycraft.warnings.ranksStale", { count: spending.stale }));
 	if (spending.waiting) warnings.push(warning("spycraft.warnings.ranksWaiting", { count: spending.waiting }));
 	// Fortes a feat gives in any focus held take none of the focuses (Depth of Study, p202).
 	focusOverflow -= Math.min(forteOverflow, grants.fortes.any ?? 0);
+	// Each skill's fortes those free ones cover, in skill order, so its count reads what it earned (F-189).
+	let fortesFree = grants.fortes.any ?? 0;
+	for (const skill of Object.values(skills)) {
+		if (!skill.fortesOver) continue;
+		const covered = Math.min(skill.fortesOver, fortesFree);
+		fortesFree -= covered;
+		Object.assign(skill, { fortesFree: covered, focusesUsed: skill.focusesUsed - covered });
+	}
+	const fortePool = { total: grants.fortes.any ?? 0, remaining: Math.max(0, fortesFree) };
 	const focusPool = freeFocuses(intModAt(1), careerLevel) + (grants.focuses.any ?? 0);
 	if (focusOverflow > focusPool) warnings.push(warning("spycraft.warnings.focusesOver"));
 	// A focus the origin names, or the vehicles it must cover, that no focus held is (Financier's Science (Economy),
@@ -1164,6 +1187,8 @@ function deriveOnce(input, lapsed) {
 		},
 		maxRanks,
 		focusPool: { total: focusPool, used: Math.min(focusOverflow, focusPool), remaining: focusPool - focusOverflow },
+		// The free fortes a feat gives, in any focus held (Depth of Study, p202; F-189), and those not yet taken.
+		fortePool,
 		allowances: {
 			proficiencies: { allowed: proficiencies, taken: proficienciesTaken },
 			interests: { allowed: interests, taken: input.interestsTaken },

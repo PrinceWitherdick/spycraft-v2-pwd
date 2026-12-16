@@ -442,6 +442,27 @@ describe("layout", () => {
 		expect(findings, listed(findings)).toEqual([]);
 	}, BUILDING);
 
+	// The focuses panel's heading with Depth of Study's free fortes beside the free focuses (F-189), on the agent file's
+	// Career tab and the Classic record's Skills tab.
+	it("the focuses panel's free fortes", async () => {
+		const { onModern, giveFeats, linked } = await import("./helpers.js");
+		const actor = await makeActor("agent", { ...linked, name: "Layout fortes" });
+		const [cls] = await giveItems(actor, "classes", "Soldier");
+		await actor.update({ "system.advancement": [{ class: cls.id, vitality: 0, attribute: "" }] });
+		const [depth] = await giveFeats(actor, ["Depth of Study"]);
+		await depth.update({ "system.choice": "fortes" });
+		await waitFor(() => actor.system.fortePool?.total === 2, { message: "the free fortes" });
+		await onModern(actor);
+		const sheet = await renderSheet(actor);
+		const tab = await openTab(sheet, "career");
+		const findings = [];
+		const heading = await waitFor(() => [...tab.querySelectorAll(".spycraft-heading")].find((entry) => entry.textContent.includes(game.i18n.format("spycraft.agent.fortePool", { remaining: 2, total: 2 }))),
+			{ message: "the fortes line" });
+		expect(measure(findings, "focuses heading", heading.parentElement).length, "the heading measured").toBeGreaterThan(0);
+		await sheet.close();
+		expect(findings, listed(findings)).toEqual([]);
+	}, BUILDING);
+
 	// The feats step with a repeatable feat taken, whose row offers Take again beside its pressed button (M138).
 	it("the builder's feat rows with a repeatable feat taken", async () => {
 		const { builder, goTo } = await filledBuilder();

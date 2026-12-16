@@ -308,4 +308,50 @@ describe("B10 attributes, skills and picks", () => {
 			await sheet.close();
 		}
 	}, SLOW);
+
+	it("F-195: the level window shows Training's points left, and asks about them (p203)", async () => {
+		const { AgentBuilder } = await import("../../module/apps/AgentBuilder.js");
+		const agent = await agentWith();
+		await giveFeats(agent, ["Training"]);
+		await agent.update({ "system.xp": 5000 });
+		AgentBuilder.open(agent, { mode: "level" });
+		const level = await builderWindow(windowId(agent, "level"));
+		try {
+			await redraw(level, () => click(level, "[data-action=goStep][data-step=skills]"));
+			const line = game.i18n.format("spycraft.builder.bonusPointsLine", { left: 5, total: 5 });
+			expect(level.element.textContent).toContain(line);
+			const issues = Object.values(level.levelStatus().steps).flatMap((step) => step.issues).map((issue) => issue.key);
+			expect(issues).toContain("spycraft.builder.issues.bonusSkillPointsUnspent");
+		} finally {
+			await level.close();
+		}
+	}, BUILDING);
+
+	it("F-188: the ranks warning names the skill and its own maximum (p203)", async () => {
+		const agent = await agentWith();
+		await agent.update({ "system.skills.computers.bought": [8] });
+		const found = await waitFor(() => agent.system.warnings.find((entry) => entry.key === "spycraft.warnings.ranksOverMax"), { message: "the warning" });
+		expect(found.data.skills).toBe("Computers (4)");
+	}, SLOW);
+
+	it("F-189: Depth of Study's free fortes are shown, and cover a skill's extra fortes (p202)", async () => {
+		const agent = await agentWith({ attributes: { int: 14 } });
+		const [depth] = await giveFeats(agent, ["Depth of Study"]);
+		await depth.update({ "system.choice": "fortes" });
+		await waitFor(() => agent.system.fortePool?.total === 2, { message: "the free fortes" });
+		await agent.update({ "system.skills.cultures": { bought: [4], focuses: ["Western Europe", "Eastern Asia"], fortes: [{ focus: "Western Europe", detail: "France" }, { focus: "Eastern Asia", detail: "Japan" }] } });
+		await waitFor(() => agent.system.fortePool.remaining === 0, { message: "the fortes taken" });
+		expect(agent.system.skills.cultures.focusesUsed, "the count leaves out the free fortes").toBe(2);
+		expect(warningKeys(agent)).not.toContain("spycraft.warnings.focusesOver");
+	}, SLOW);
+
+	it("F-192: Talented raises a result cap past 60 (p203)", async () => {
+		const agent = await agentWith({ levels: 20 });
+		await agent.update({ "system.skills.bluff.bought": [4, ...Array(19).fill(1)] });
+		await waitFor(() => agent.system.skills.bluff.resultCap === 60, { message: "the cap at 60" });
+		await giveFeats(agent, ["Talented"]);
+		const talented = agent.items.find((item) => item.name === "Talented");
+		await talented.update({ "system.choice": "actor" });
+		await waitFor(() => agent.system.skills.bluff.resultCap === 65, { message: "the cap at 65" });
+	}, SLOW);
 });

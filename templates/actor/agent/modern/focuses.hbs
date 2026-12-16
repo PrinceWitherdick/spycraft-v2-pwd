@@ -4,6 +4,7 @@ tab's skills list shows the known ones under a focus skill's row. --}}
 	<h2 class="spycraft-heading">
 		{{localize "spycraft.agent.focusesTitle"}}
 		<span class="spycraft-muted {{#if (lt system.focusPool.remaining 0)}}spycraft-hint--bad{{/if}}">{{localize "spycraft.agent.focusPool" remaining=system.focusPool.remaining total=system.focusPool.total}}</span>
+		{{#if system.fortePool.total}}<span class="spycraft-muted">{{localize "spycraft.agent.fortePool" remaining=system.fortePool.remaining total=system.fortePool.total}}</span>{{/if}}
 	</h2>
 	{{!-- Each focus skill's focuses: a box for each the book lists, ticked once it's known, and a Forte box beside a
 	known one (p99–100). A typed focus is known while it's listed, so its box only shows it. --}}

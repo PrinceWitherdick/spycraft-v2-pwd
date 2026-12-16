@@ -191,6 +191,13 @@ describe("Talented: a rank in one skill gives one in the other (p203)", () => {
 		expect(before.skills.electronics.ranks, "taken at an unknown level, every rank counts").toBe(6);
 	});
 
+	it("raises both skills' result caps by 5 past 60, with no limit (p203; F-192)", () => {
+		const bought = [4, ...Array(19).fill(1)];
+		const cap = (feats) => agent({ levels: 20, skills: { bluff: { bought } }, feats }).skills.bluff.resultCap;
+		expect(cap([])).toBe(60);
+		expect(cap([feat("talented", { choice: "actor" })])).toBe(65);
+	});
+
 	it("shows on the agent's ranks without costing points", () => {
 		const result = agent({ skills: { notice: { bought: [3] } }, feats: [feat("talented", { choice: "observer" })] });
 		expect(result.skills.notice.ranks).toBe(3);

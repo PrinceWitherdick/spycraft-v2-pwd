@@ -157,6 +157,15 @@ describe("Depth of Study's fortes (p202)", () => {
 		const both = agent({ skills: focuses, feats: [feat("depth-of-study", { choice: "both" })] });
 		expect(both.focusPool.total).toBe(1);
 	});
+
+	it("shows the free fortes, and counts the skill's own focuses without those they cover (F-189)", () => {
+		const skills = { cultures: { bought: [], focuses: ["Western Europe"], fortes: [{ focus: "Western Europe", detail: "France" }, { focus: "Western Europe", detail: "Spain" }] } };
+		const fortes = agent({ skills, feats: [feat("depth-of-study", { choice: "fortes" })] });
+		expect(fortes.fortePool).toEqual({ total: 2, remaining: 0 });
+		expect(fortes.skills.cultures.focusesUsed).toBe(fortes.skills.cultures.focusesEarned);
+		const none = agent({ feats: [feat("depth-of-study", { choice: "fortes" })] });
+		expect(none.fortePool).toEqual({ total: 2, remaining: 2 });
+	});
 });
 
 describe("Trouble Magnet (p193)", () => {
