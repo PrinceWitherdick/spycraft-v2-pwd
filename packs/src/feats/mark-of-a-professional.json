@@ -23,7 +23,8 @@
 						"bluff",
 						"impress"
 					]
-				}
+				},
+				"min": 1
 			},
 			{
 				"id": "advisorError",
@@ -37,7 +38,8 @@
 						"resolve",
 						"profession"
 					]
-				}
+				},
+				"min": 1
 			},
 			{
 				"id": "burglarError",
@@ -51,7 +53,8 @@
 						"acrobatics",
 						"sneak"
 					]
-				}
+				},
+				"min": 1
 			},
 			{
 				"id": "diplomatError",
@@ -65,7 +68,8 @@
 						"networking",
 						"senseMotive"
 					]
-				}
+				},
+				"min": 1
 			},
 			{
 				"id": "examinerError",
@@ -79,7 +83,8 @@
 						"analysis",
 						"medicine"
 					]
-				}
+				},
+				"min": 1
 			},
 			{
 				"id": "fenceError",
@@ -93,7 +98,8 @@
 						"sleightOfHand",
 						"streetwise"
 					]
-				}
+				},
+				"min": 1
 			},
 			{
 				"id": "hustlerError",
@@ -107,7 +113,8 @@
 						"falsify",
 						"manipulate"
 					]
-				}
+				},
+				"min": 1
 			},
 			{
 				"id": "observerError",
@@ -121,7 +128,8 @@
 						"notice",
 						"search"
 					]
-				}
+				},
+				"min": 1
 			},
 			{
 				"id": "officerError",
@@ -135,7 +143,8 @@
 						"intimidate",
 						"tactics"
 					]
-				}
+				},
+				"min": 1
 			},
 			{
 				"id": "private-eyeError",
@@ -149,7 +158,8 @@
 						"investigation",
 						"security"
 					]
-				}
+				},
+				"min": 1
 			},
 			{
 				"id": "scholarError",
@@ -163,7 +173,8 @@
 						"bureaucracy",
 						"science"
 					]
-				}
+				},
+				"min": 1
 			},
 			{
 				"id": "speed-demonError",
@@ -177,7 +188,8 @@
 						"mechanics",
 						"drive"
 					]
-				}
+				},
+				"min": 1
 			},
 			{
 				"id": "survivalistError",
@@ -191,7 +203,8 @@
 						"athletics",
 						"survival"
 					]
-				}
+				},
+				"min": 1
 			},
 			{
 				"id": "techieError",
@@ -205,7 +218,8 @@
 						"computers",
 						"electronics"
 					]
-				}
+				},
+				"min": 1
 			},
 			{
 				"id": "world-travelerError",
@@ -219,7 +233,8 @@
 						"blend",
 						"cultures"
 					]
-				}
+				},
+				"min": 1
 			},
 			{
 				"id": "actorTime",
@@ -526,7 +541,7 @@
 		],
 		"repeatable": true,
 		"repeatsDiffer": true,
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "a9ef08e5877292ba",

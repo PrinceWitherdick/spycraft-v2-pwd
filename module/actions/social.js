@@ -420,6 +420,8 @@ function socialSituation(kind) {
 			// The target's record counts this check's failures, so the roll adds no retry error of its own.
 			retryHandled: true,
 			retryError: retries,
+			// A failure the GC hasn't applied yet is still a failed try (p136; F-306).
+			retryFromCards: true,
 			state: {
 				apply: {
 					kind: "social", by: "gm", social: kind, patient: actorRef(target),

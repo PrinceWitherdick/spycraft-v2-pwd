@@ -38,7 +38,7 @@ function rerollField(_actor, _state, context) {
 async function reroll(message, state) {
 	const actor = fromUuidSync(state.actor);
 	if (!actor?.isOwner) return false;
-	const offers = rerollsLeft(state);
+	const offers = usableRerolls(state, actor);
 	if (!offers.length) {
 		warn("spycraft.reroll.none");
 		return false;
@@ -70,6 +70,23 @@ async function reroll(message, state) {
 }
 
 /**
+ * The card's re-rolls whose rule still has a use left: an older card keeps offering one spent since (F-185).
+ * @param {object} state
+ * @param {Actor|null} actor
+ * @returns {object[]}
+ */
+function usableRerolls(state, actor) {
+	const offers = rerollsLeft(state);
+	if (!actor || !offers.length) return offers;
+	const rules = actorRules(actor);
+	const left = usesLeftFor(actor);
+	return offers.filter((offer) => {
+		const rule = rules.find((candidate) => candidate.ref === offer.ref);
+		return rule && left(rule) > 0;
+	});
+}
+
+/**
  * @param {{name: string, dice: number}} offer
  * @returns {string}
  */
@@ -81,10 +98,12 @@ export function registerRerolls() {
 	registerCardFields(rerollField);
 	registerCardAction("reroll", {
 		icon: "fa-solid fa-rotate",
-		label: (state) => {
-			const offers = rerollsLeft(state);
+		label: (state, actor) => {
+			const offers = actor ? usableRerolls(state, actor) : rerollsLeft(state);
 			return offers.length === 1 ? t("spycraft.reroll.button", { name: offerLabel(offers[0]) }) : t("spycraft.reroll.buttonAny");
 		},
+		// Only while one has a use left (F-185).
+		shown: (state, actor) => usableRerolls(state, actor).length > 0,
 		run: reroll
 	});
 	// The roll a re-roll replaced, under the result.

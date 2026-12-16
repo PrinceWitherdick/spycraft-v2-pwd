@@ -21,14 +21,12 @@ export function keptNatural(first, second) {
 }
 
 /**
- * What the lowest of a boost's action dice gains by counting as a value instead (Calculating's Intelligence modifier,
- * p80): 0 when it already shows at least that. An exploding die is one die with all its rolls (p63), so a result that
- * exploded runs on into the next.
+ * What each action die of a roll shows: an exploding die is one die with all its rolls (p63), so a result that exploded
+ * runs on into the next.
  * @param {{result: number, exploded?: boolean, active?: boolean, discarded?: boolean}[]} results The dice term's results.
- * @param {number} value
- * @returns {number}
+ * @returns {number[]}
  */
-export function calculatedGain(results, value) {
+export function dieTotals(results) {
 	const dice = [];
 	let running = null;
 	for (const entry of results ?? []) {
@@ -40,8 +38,25 @@ export function calculatedGain(results, value) {
 		}
 	}
 	if (running !== null) dice.push(running);
+	return dice;
+}
+
+/**
+ * What the lowest of a boost's action dice gains by counting as a value instead (Calculating's Intelligence modifier,
+ * p80): 0 when it already shows at least that. With the dice already boosting the same roll, only the single lowest
+ * of them all counts as the value (F-291): the gain is what that adds beyond what the earlier boosts gained, so a lower
+ * die now takes the earlier lowest's place.
+ * @param {{result: number, exploded?: boolean, active?: boolean, discarded?: boolean}[]} results The dice term's results.
+ * @param {number} value
+ * @param {number[]} [before=[]] The dice already boosting the roll (dieTotals), before this boost.
+ * @returns {number}
+ */
+export function calculatedGain(results, value, before = []) {
+	const dice = dieTotals(results);
 	if (!dice.length) return 0;
-	return Math.max(0, Math.trunc(Number(value) || 0) - Math.min(...dice));
+	const want = Math.trunc(Number(value) || 0);
+	const gainOf = (list) => (list.length ? Math.max(0, want - Math.min(...list)) : 0);
+	return gainOf([...before, ...dice]) - gainOf(before);
 }
 
 /**

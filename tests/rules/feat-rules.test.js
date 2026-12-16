@@ -6,6 +6,7 @@ import {
 	boxRef,
 	derivedModifiers,
 	effectRules,
+	errorParts,
 	featCountByTree,
 	hitSaves,
 	offeredEffects,
@@ -285,6 +286,15 @@ describe("checking rules", () => {
 		expect(ruleProblems({ kind: "modifier", roll: "skill", value: 1, when: { phase: 1 } })).toEqual(["unknown condition phase"]);
 		expect(ruleProblems({ kind: "modifier", roll: "skill", value: 1, option: "x" }, { options: ["y"] })).toEqual(["unknown option x"]);
 		expect(ruleProblems({ kind: "modifier", roll: "skill", value: 1, uses: { per: "session", max: 1 } })).toEqual(["a rule with uses needs text"]);
+		expect(ruleProblems({ kind: "modifier", roll: "skill", field: "error", value: -1, min: 1 })).toEqual([]);
+		expect(ruleProblems({ kind: "modifier", roll: "skill", value: -1, min: 1 })).toEqual(["only an error modifier takes min, and it's 1"]);
+	});
+
+	it("keep an error cut marked min 1 apart from those that may reach 0 (p202, p203; F-092, F-184)", () => {
+		expect(errorParts([{ value: -1, min: 1 }, { value: -2 }, { value: 3 }, { value: "-2", min: 1 }])).toEqual({ error: 1, errorToOne: 3 });
+		expect(errorParts([])).toEqual({ error: 0, errorToOne: 0 });
+		const parts = rollFieldModifiers([{ kind: "modifier", roll: "skill", field: "error", value: -1, min: 1, ref: "feat:a/x", name: "Mark" }], "skill", {});
+		expect(errorParts(parts.error.modifiers)).toEqual({ error: 0, errorToOne: 1 });
 	});
 
 	it("read every action part's counts from one table: those it needs, each a number or formula, worked out with the source", () => {

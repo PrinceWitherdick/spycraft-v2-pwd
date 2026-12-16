@@ -119,7 +119,8 @@ export async function callContact(actor, contact, index) {
 		check: "contact",
 		dc: call.dc,
 		parts: [{
-			error: call.errorIncrease,
+			// Table 2.35's range is settled with its own floors (a favored contact's may be 0, p203; F-092).
+			errorToZero: call.errorIncrease,
 			reason,
 			state: { contact: { item: contact.uuid, person: index, responseDice: call.responseDice, responseFactor: call.responseFactor, settled: false } }
 		}]

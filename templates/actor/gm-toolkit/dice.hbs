@@ -50,7 +50,11 @@ one control tall. The die size has no name, so the sheet's form never sends it t
 				<tr class="spycraft-gm-toolkit__dice-gc" data-holder="gc">
 					<th scope="row">{{localize "spycraft.gmToolkit.dice.gc"}}</th>
 					<td><span data-tooltip="{{dice.gc.dies}}">{{localize "spycraft.gmToolkit.dice.gcPool" count=dice.gc.pool}}</span></td>
-					<td class="spycraft-muted">—</td>
+					<td data-store="held">
+						{{#if dice.gc.held.length}}
+						<ul class="spycraft-list spycraft-gm-toolkit__dice-held">{{#each dice.gc.held}}<li>{{this}}</li>{{/each}}</ul>
+						{{else}}<span class="spycraft-muted">—</span>{{/if}}
+					</td>
 					<td>{{#if dice.gc.goal}}{{localize "spycraft.gmToolkit.dice.npcGoal" count=dice.gc.goal}}{{else}}<span class="spycraft-muted">—</span>{{/if}}</td>
 					<td class="spycraft-gm-toolkit__dice-count"><strong>{{dice.gc.total}}</strong></td>
 					<td class="spycraft-gm-toolkit__dice-count spycraft-muted">—</td>

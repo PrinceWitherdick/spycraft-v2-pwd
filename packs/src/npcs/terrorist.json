@@ -121,7 +121,8 @@
 							"weapon": {
 								"kind": "explosive"
 							}
-						}
+						},
+						"min": 1
 					},
 					{
 						"id": "saveDc",
@@ -136,7 +137,7 @@
 						"value": 4
 					}
 				],
-				"rulesVersion": 4
+				"rulesVersion": 5
 			},
 			"effects": [],
 			"sort": 100,
@@ -191,7 +192,8 @@
 									"MG"
 								]
 							}
-						}
+						},
+						"min": 1
 					},
 					{
 						"id": "bounce",
@@ -212,7 +214,7 @@
 						}
 					}
 				],
-				"rulesVersion": 2
+				"rulesVersion": 3
 			},
 			"effects": [],
 			"sort": 200,

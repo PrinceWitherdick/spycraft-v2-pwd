@@ -1,5 +1,5 @@
 import { signed, t, warn } from "../i18n.js";
-import { EFFECTS, armedWith, reactionTriggered, rollFieldModifiers, ruleEffects } from "../rules/feat-rules.js";
+import { EFFECTS, armedWith, errorParts, reactionTriggered, rollFieldModifiers, ruleEffects } from "../rules/feat-rules.js";
 import { markInForce, marksInForce, spendUses, spentRecords, useKey, usesLeft } from "../rules/feat-uses.js";
 import { PERIOD_HOOK, SETTINGS, safeSetting } from "../settings.js";
 import { postNote } from "../chat/cards.js";
@@ -328,7 +328,7 @@ export async function spendFor(actor, rules, act, { refused = "spycraft.check.ch
  * @param {object[]} [options.rules] The actor's rules, when the roll has already read them (actorRules).
  * @param {Actor|null} [options.target] The character the check is aimed at, if any; the roller themself counts as none.
  * @param {object[]} [options.later] Choices the roll may yet make that settle rules this context can't (splitRules).
- * @returns {{modifiers: object[], threat: number, error: number, cap: number, effects: object, offered: object[], applied: object[]}}
+ * @returns {{modifiers: object[], threat: number, error: number, errorToOne: number, cap: number, effects: object, offered: object[], applied: object[]}}
  */
 export function rollRules(actor, roll, context, { ticked = new Set(), scope = null, base = {}, rules = actorRules(actor), target = null, later = [] } = {}) {
 	// A Complex Task's check counts uses a task on its card (Long Con, p70).
@@ -339,10 +339,13 @@ export function rollRules(actor, roll, context, { ticked = new Set(), scope = nu
 	const offered = new Map();
 	for (const entry of [...Object.values(parts).flatMap((part) => part.offered), ...effects.offered]) offered.set(entry.ref, entry);
 	const aimed = target && target !== actor ? againstRules(target, { ...context, roller: actor?.uuid ?? "" }) : null;
+	const errors = errorParts(parts.error.modifiers);
 	return {
 		modifiers: aimed ? [...parts.bonus.modifiers, ...aimed.modifiers] : parts.bonus.modifiers,
 		threat: sum("threat") + (aimed?.threat ?? 0),
-		error: sum("error") + (aimed?.error ?? 0),
+		// A cut marked `min: 1` stops at 1 (errorParts), apart from the rest.
+		error: errors.error + (aimed?.error ?? 0),
+		errorToOne: errors.errorToOne,
 		cap: sum("cap") + (aimed?.cap ?? 0),
 		// `against` effects have keys of their own (aimedPassive, aimedTime), so they never meet the roller's.
 		effects: aimed ? { ...effects.effects, ...aimed.effects } : effects.effects,

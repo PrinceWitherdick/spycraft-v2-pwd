@@ -265,7 +265,8 @@ export function standingAttack(actor, weapon, rules = actorRules(actor)) {
 			ammo: profile.effects.attack ? [{ value: profile.effects.attack }] : [],
 			feats: weaponRules.modifiers,
 			threatIncrease: campaign.attackThreat + weaponRules.threat,
-			errorIncrease: ranges.errorIncrease + weaponRules.error
+			errorIncrease: ranges.errorIncrease + weaponRules.error,
+			errorToOne: weaponRules.errorToOne
 		}
 	});
 	const unchanged = assembled.error === (ranges.errorRange ?? BASE_ERROR) && assembled.threat === (ranges.threatRange ?? BASE_THREAT);

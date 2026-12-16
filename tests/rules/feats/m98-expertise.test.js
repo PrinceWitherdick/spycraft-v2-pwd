@@ -121,11 +121,12 @@ describe("M98 the masteries (Field of Expertise, p86; p201–202)", () => {
 	it("re-rolls a failed check once a session from Level 3, and 3 more from Level 9", () => {
 		const offers = (level) => {
 			const { rules, context } = engineering(level);
-			return rerollOffers(rules, context).filter((offer) => offer.name === "Field of Expertise");
+			return rerollOffers(rules, context).filter((offer) => offer.name.endsWith("(Field of Expertise)"));
 		};
 		expect(offers(2)).toEqual([]);
-		expect(offers(3)).toEqual([{ ref: expect.any(String), name: "Field of Expertise", dice: 0, failedOnly: true }]);
-		expect(offers(9)).toHaveLength(2);
+		// Each named for its mastery, so the card's choice tells them apart (F-245).
+		expect(offers(3)).toEqual([{ ref: expect.any(String), name: "Advanced Skill Mastery (Field of Expertise)", dice: 0, failedOnly: true }]);
+		expect(offers(9).map((offer) => offer.name)).toEqual(["Advanced Skill Mastery (Field of Expertise)", "Perfect Skill Mastery (Field of Expertise)"]);
 		const { rules } = engineering(9);
 		expect(rules.filter((rule) => rule.key === "reroll" && rule.name === "Field of Expertise").map((rule) => rule.uses.max)).toEqual([1, 3]);
 	});

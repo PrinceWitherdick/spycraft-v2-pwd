@@ -490,7 +490,8 @@
 							"skill": "@optionPicks"
 						},
 						"text": "Skill Mastery (error range 2 lower, at least 1; taking 10 takes no longer)",
-						"option": "skillMastery"
+						"option": "skillMastery",
+						"min": 1
 					},
 					{
 						"id": "skillMasteryTake",

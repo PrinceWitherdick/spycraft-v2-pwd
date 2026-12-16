@@ -235,7 +235,8 @@
 							"per": "session",
 							"max": 1
 						},
-						"text": "Advanced Skill Mastery (Field of Expertise): re-roll a failed check (not an error)"
+						"text": "Advanced Skill Mastery (Field of Expertise): re-roll a failed check (not an error)",
+						"cardName": "Advanced Skill Mastery (Field of Expertise)"
 					},
 					{
 						"id": "grandInsight",
@@ -331,7 +332,8 @@
 							"per": "session",
 							"max": 3
 						},
-						"text": "Perfect Skill Mastery (Field of Expertise): re-roll a failed check (not an error)"
+						"text": "Perfect Skill Mastery (Field of Expertise): re-roll a failed check (not an error)",
+						"cardName": "Perfect Skill Mastery (Field of Expertise)"
 					},
 					{
 						"id": "bamboozle",
@@ -920,7 +922,7 @@
 				]
 			}
 		],
-		"rulesVersion": 11
+		"rulesVersion": 12
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

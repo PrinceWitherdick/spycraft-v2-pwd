@@ -634,6 +634,9 @@ export const EFFECTS = Object.freeze({
 	// A bonus action die of these faces rolled into the check's result as it's posted (…I Know What I'm Doing's d10,
 	// p83; module/actions/check-feats.js).
 	freeBoost: { scope: "check", merge: "max" },
+	// The DC freeBoost's die needs to be higher than (the career level + 20, p83; F-237); a lower or unknown DC refuses
+	// the roll before anything is spent (module/rules/sure-success.js freeBoostReaches).
+	freeBoostOver: { scope: "check", merge: "max" },
 	// Action dice the character gains when an opponent activates their error (School of Hard Knocks, p83), and the value
 	// the lowest die of their boosts counts as at least (Calculating's Int modifier, p80; module/actions/check-feats.js).
 	errorDie: { scope: "actor", merge: "sum" },
@@ -2034,7 +2037,10 @@ export const boxRef = (rule) => (rule.box ? `${ruleSourceRef(rule)}/box:${rule.b
  */
 const modifierPart = ({ applied, offered }) => ({
 	// A rule may name itself on the card in place of its source (a vehicle's untrained penalty, F-046).
-	modifiers: applied.map((rule) => ({ label: "feat", name: rule.cardName ?? rule.name, ...(rule.type ? { type: rule.type } : {}), value: rule.value, ref: rule.ref })),
+	modifiers: applied.map((rule) => ({
+		label: "feat", name: rule.cardName ?? rule.name, ...(rule.type ? { type: rule.type } : {}), value: rule.value, ref: rule.ref,
+		...(rule.min === 1 ? { min: 1 } : {})
+	})),
 	offered: offered.map((entry) => ({ ...entry, value: entry.rule.value })),
 	applied
 });
@@ -2069,6 +2075,26 @@ export function rollFieldModifiers(rules, roll, context, options = {}) {
 }
 
 /**
+ * What a roll's error part (rollFieldModifiers' `error`) does to the error range: `error`, the sum of its changes, which
+ * the range takes down to 0 (p98); and `errorToOne`, what its cuts marked `min: 1` take off, never below 1 (a "minimum
+ * 1" in the book: Mark of a Professional, p202; the Skill Masteries and By Any Means, p32–53; Bombard and the
+ * explosive, grenade and guided Basics, p176–183). A cut with no minimum (a favored contact's, No Worries', Meticulous',
+ * p44–87, p203) may take it to 0.
+ * @param {{value: number|string, min?: number}[]} modifiers
+ * @returns {{error: number, errorToOne: number}}
+ */
+export function errorParts(modifiers) {
+	let error = 0;
+	let errorToOne = 0;
+	for (const modifier of modifiers ?? []) {
+		const value = Number(modifier.value) || 0;
+		if (modifier.min === 1 && value < 0) errorToOne -= value;
+		else error += value;
+	}
+	return { error, errorToOne };
+}
+
+/**
  * Whether one of a character's rules changes every attack with a weapon it fits, whatever else is true: an attack
  * modifier asked about nothing but the weapon (Magic Touch's +1 with a two-handed firearm, One Shot's narrower error
  * range, p82; Weapon Focus's forte, p178), or about nothing at all. A rule with uses is the player's choice each time.
@@ -2083,12 +2109,12 @@ export const weaponOnlyRule = (rule) => rule?.kind === "modifier" && rule.roll =
  * what they add to the threat and error ranges, as rollRules gives them to the roll.
  * @param {object[]} rules
  * @param {object} weapon The weapon as rules read it (weaponDescriptor).
- * @returns {{modifiers: object[], threat: number, error: number}}
+ * @returns {{modifiers: object[], threat: number, error: number, errorToOne: number}}
  */
 export function weaponRuleParts(rules, weapon) {
 	const parts = rollFieldModifiers((rules ?? []).filter(weaponOnlyRule), "attack", { weapon });
 	const sum = (field) => parts[field].modifiers.reduce((total, modifier) => total + (Number(modifier.value) || 0), 0);
-	return { modifiers: parts.bonus.modifiers, threat: sum("threat"), error: sum("error") };
+	return { modifiers: parts.bonus.modifiers, threat: sum("threat"), ...errorParts(parts.error.modifiers) };
 }
 
 /**
@@ -2192,7 +2218,8 @@ export function offeredEffects(rules, key, context, { ticked = new Set(), usesLe
  */
 export function rerollOffers(rules, context, options = {}) {
 	return offeredEffects(rules, "reroll", context, options)
-		.map((rule) => ({ ref: rule.ref, name: rule.name ?? "", dice: Math.max(0, Number(rule.value?.dice) || 0), failedOnly: Boolean(rule.value?.failedOnly) }));
+		// A rule may name itself apart from its source: Field of Expertise's Advanced and Perfect Skill Mastery (F-245).
+		.map((rule) => ({ ref: rule.ref, name: rule.cardName ?? rule.name ?? "", dice: Math.max(0, Number(rule.value?.dice) || 0), failedOnly: Boolean(rule.value?.failedOnly) }));
 }
 
 /**

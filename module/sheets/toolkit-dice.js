@@ -11,7 +11,7 @@ import {
 	startingDice,
 	teamLevels
 } from "../actions/action-dice.js";
-import { extraDice, extraLabel } from "../actions/bonus-dice.js";
+import { extraDice, extraLabel, gcHeldDice } from "../actions/bonus-dice.js";
 import { activeCampaign } from "../actions/campaign.js";
 import { dramaticScene } from "../actions/dramatic.js";
 import { heldGoalDice } from "../actions/membership.js";
@@ -149,14 +149,17 @@ export function toolkitDiceContext(chosenDie) {
 		.sort(byName);
 	const conflicts = conflictDice();
 	const pool = gcDice();
+	// The GC's dice held apart: Fortunate's d4 (p191; F-131).
+	const gcHeld = gcHeldDice();
 	const npcGoalCount = npcGoals.reduce((sum, row) => sum + row.count, 0);
 	return {
 		bank: bankContext(chosenDie),
 		gc: {
 			pool,
 			dies: Object.entries(GC_DICE).map(([key, die]) => t(`spycraft.dice.gcDie.${key}`, { die })).join(", "),
+			held: gcHeld.map(heldText),
 			goal: npcGoalCount,
-			total: pool + npcGoalCount
+			total: pool + diceIn(gcHeld) + npcGoalCount
 		},
 		rows,
 		agentTotal: rows.reduce((sum, row) => sum + row.total, 0),

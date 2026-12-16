@@ -7,7 +7,7 @@
  */
 
 import { CHEAP_SHOT, CONDITIONS } from "./conditions.js";
-import { TRIUMPH_RESULT, attributeModifier } from "./core-tables.js";
+import { TRIUMPH_RESULT, attributeModifier, narrowedError } from "./core-tables.js";
 import { DAMAGE_KINDS, itemCriticalCost } from "./damage.js";
 import { resolveCheck } from "./checks.js";
 import { qualityParam, qualityValue } from "./gear-codes.js";
@@ -627,6 +627,8 @@ export const ATTACK_MODIFIER_LABELS = Object.freeze([
  * - `calledShot` ({armor: "", "P", "M" or "F", helmet}), `surfaces` (Bounce);
  * - `flanking`, `target` (what the target's conditions give attackers), `conditions` (the attacker's own penalties);
  * - `size`, `discretionary`, `gear`, `morale`, `unnamed`, `threatIncrease`, `errorIncrease`;
+ * - `errorToOne`, a cut to the error range that never takes it below 1 (Bombard, Explosive, Grenade and Guided Weapon
+ *   Basics, p176–183), from the range the rest leaves;
  * - `finalPenalty`, and `finalFrom` (a FINAL_ATTACK key), what a final attack comes from;
  * - `campaign`, what a campaign quality adds to every attack (subtle's −1, p410);
  * - `feats`, feats' and class abilities' modifiers, and `effects`, their effects on the attack
@@ -708,13 +710,13 @@ export function assembleAttack({
 	const trickError = freeTrick ? 0 : (ACTIONS[trick]?.error ?? 0);
 	const finalError = action === "finalAttack" ? FINAL_ATTACK[options.finalFrom]?.error ?? 0 : 0;
 	const actionError = (ACTIONS[action]?.error ?? 0) + finalError + (trick !== "none" ? trickError * (trick === "bounce" ? Math.max(1, surfaces) : 1) : 0);
-	const error = Math.max(0, (errorRange ?? BASE_ERROR)
+	const error = Math.max(0, narrowedError((errorRange ?? BASE_ERROR)
 		+ actionError
 		+ (basics.trained ? 0 : UNTRAINED_ERROR + (proficiencyAction(action, trick) ? UNTRAINED_ERROR : 0))
 		+ (intoMelee ? MELEE_FIRE.error : 0)
 		+ (outOfMelee ? MELEE_FIRE.error : 0)
 		+ (options.improvised ? IMPROVISED.error : 0)
-		+ (options.errorIncrease ?? 0));
+		+ (options.errorIncrease ?? 0), Math.max(0, options.errorToOne ?? 0)));
 	// Accurized and superior accuracy widen the threat range for trained, aimed (and braced) attacks (p303–304).
 	const aimed = basics.trained && options.aim;
 	const threatIncrease = (options.threatIncrease ?? 0) + (aimed && has("ACC") ? 1 : 0) + (aimed && options.brace && has("SPA") ? 1 : 0);

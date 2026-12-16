@@ -7,7 +7,7 @@ import {
 import { SKILLS } from "../config.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { PERIOD_HOOK } from "../settings.js";
-import { gainDice } from "./bonus-dice.js";
+import { gainDice, gainGcHeldDice } from "./bonus-dice.js";
 import { askFields, chooseOption } from "./check.js";
 import { postResult, refuse } from "./check-results.js";
 import { epochs, registerActionPart } from "./feat-rules.js";
@@ -102,7 +102,7 @@ async function runBonusDice(actor, rule, { gains, gc, flip, vehicle = "" }) {
 	const { die, count, lasts } = gains[0];
 	const lines = [t("spycraft.classDice.gained", { names: done.names.join(", ") || actor.name, count, die, lasts: t(`spycraft.bonusDice.lasts.${lasts}`) })];
 	if (rule.bonusDice?.crew) lines.push(t("spycraft.classDice.crewDog"));
-	if (gc) lines.push(t("spycraft.classDice.gcGains", { count: gc, die }));
+	if (gc) lines.push(t("spycraft.classDice.gcGains", { count: gc, die, lasts: t(`spycraft.bonusDice.lasts.${lasts}`) }));
 	if (done.flipped != null) lines.push(t(done.flipped ? "spycraft.classDice.flippedDramatic" : "spycraft.classDice.flippedStandard"));
 	await postResult(actor, rule.name, lines);
 }
@@ -125,9 +125,11 @@ async function answerDice({ holder, gains, gc, flip, source, vehicle = "" }, { u
 		const gained = await gainDice(recipient, { die: gain.die, count: gain.count, lasts: gain.lasts, source: String(source ?? ""), vehicle: String(vehicle ?? "") });
 		if (gained) names.push(recipient.name);
 	}
+	// The GC's (or an opponent's) die is of the gain's size, held apart, and lost with the gain's span (Fortunate's d4
+	// for the scene, p191; F-131).
 	if (gc > 0 && game.user.isGM) {
-		const { adjustGcDice } = await import("./action-dice.js");
-		await adjustGcDice(gc);
+		const { die = 4, lasts = "scene" } = gains?.[0] ?? {};
+		await gainGcHeldDice({ die, count: gc, lasts, source: String(source ?? "") });
 	}
 	let flipped = null;
 	const combat = flip ? game.combats.get(flip.combat) : null;

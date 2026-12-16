@@ -1493,7 +1493,8 @@
 								"when": {
 									"skill": "acrobatics"
 								},
-								"option": "acrobatics"
+								"option": "acrobatics",
+								"min": 1
 							},
 							{
 								"id": "analysis",
@@ -1504,7 +1505,8 @@
 								"when": {
 									"skill": "analysis"
 								},
-								"option": "analysis"
+								"option": "analysis",
+								"min": 1
 							},
 							{
 								"id": "athletics",
@@ -1515,7 +1517,8 @@
 								"when": {
 									"skill": "athletics"
 								},
-								"option": "athletics"
+								"option": "athletics",
+								"min": 1
 							},
 							{
 								"id": "blend",
@@ -1526,7 +1529,8 @@
 								"when": {
 									"skill": "blend"
 								},
-								"option": "blend"
+								"option": "blend",
+								"min": 1
 							},
 							{
 								"id": "bluff",
@@ -1537,7 +1541,8 @@
 								"when": {
 									"skill": "bluff"
 								},
-								"option": "bluff"
+								"option": "bluff",
+								"min": 1
 							},
 							{
 								"id": "bureaucracy",
@@ -1548,7 +1553,8 @@
 								"when": {
 									"skill": "bureaucracy"
 								},
-								"option": "bureaucracy"
+								"option": "bureaucracy",
+								"min": 1
 							},
 							{
 								"id": "computers",
@@ -1559,7 +1565,8 @@
 								"when": {
 									"skill": "computers"
 								},
-								"option": "computers"
+								"option": "computers",
+								"min": 1
 							},
 							{
 								"id": "cultures",
@@ -1570,7 +1577,8 @@
 								"when": {
 									"skill": "cultures"
 								},
-								"option": "cultures"
+								"option": "cultures",
+								"min": 1
 							},
 							{
 								"id": "drive",
@@ -1581,7 +1589,8 @@
 								"when": {
 									"skill": "drive"
 								},
-								"option": "drive"
+								"option": "drive",
+								"min": 1
 							},
 							{
 								"id": "electronics",
@@ -1592,7 +1601,8 @@
 								"when": {
 									"skill": "electronics"
 								},
-								"option": "electronics"
+								"option": "electronics",
+								"min": 1
 							},
 							{
 								"id": "falsify",
@@ -1603,7 +1613,8 @@
 								"when": {
 									"skill": "falsify"
 								},
-								"option": "falsify"
+								"option": "falsify",
+								"min": 1
 							},
 							{
 								"id": "impress",
@@ -1614,7 +1625,8 @@
 								"when": {
 									"skill": "impress"
 								},
-								"option": "impress"
+								"option": "impress",
+								"min": 1
 							},
 							{
 								"id": "intimidate",
@@ -1625,7 +1637,8 @@
 								"when": {
 									"skill": "intimidate"
 								},
-								"option": "intimidate"
+								"option": "intimidate",
+								"min": 1
 							},
 							{
 								"id": "investigation",
@@ -1636,7 +1649,8 @@
 								"when": {
 									"skill": "investigation"
 								},
-								"option": "investigation"
+								"option": "investigation",
+								"min": 1
 							},
 							{
 								"id": "manipulate",
@@ -1647,7 +1661,8 @@
 								"when": {
 									"skill": "manipulate"
 								},
-								"option": "manipulate"
+								"option": "manipulate",
+								"min": 1
 							},
 							{
 								"id": "mechanics",
@@ -1658,7 +1673,8 @@
 								"when": {
 									"skill": "mechanics"
 								},
-								"option": "mechanics"
+								"option": "mechanics",
+								"min": 1
 							},
 							{
 								"id": "medicine",
@@ -1669,7 +1685,8 @@
 								"when": {
 									"skill": "medicine"
 								},
-								"option": "medicine"
+								"option": "medicine",
+								"min": 1
 							},
 							{
 								"id": "networking",
@@ -1680,7 +1697,8 @@
 								"when": {
 									"skill": "networking"
 								},
-								"option": "networking"
+								"option": "networking",
+								"min": 1
 							},
 							{
 								"id": "notice",
@@ -1691,7 +1709,8 @@
 								"when": {
 									"skill": "notice"
 								},
-								"option": "notice"
+								"option": "notice",
+								"min": 1
 							},
 							{
 								"id": "profession",
@@ -1702,7 +1721,8 @@
 								"when": {
 									"skill": "profession"
 								},
-								"option": "profession"
+								"option": "profession",
+								"min": 1
 							},
 							{
 								"id": "resolve",
@@ -1713,7 +1733,8 @@
 								"when": {
 									"skill": "resolve"
 								},
-								"option": "resolve"
+								"option": "resolve",
+								"min": 1
 							},
 							{
 								"id": "science",
@@ -1724,7 +1745,8 @@
 								"when": {
 									"skill": "science"
 								},
-								"option": "science"
+								"option": "science",
+								"min": 1
 							},
 							{
 								"id": "search",
@@ -1735,7 +1757,8 @@
 								"when": {
 									"skill": "search"
 								},
-								"option": "search"
+								"option": "search",
+								"min": 1
 							},
 							{
 								"id": "security",
@@ -1746,7 +1769,8 @@
 								"when": {
 									"skill": "security"
 								},
-								"option": "security"
+								"option": "security",
+								"min": 1
 							},
 							{
 								"id": "senseMotive",
@@ -1757,7 +1781,8 @@
 								"when": {
 									"skill": "senseMotive"
 								},
-								"option": "senseMotive"
+								"option": "senseMotive",
+								"min": 1
 							},
 							{
 								"id": "sleightOfHand",
@@ -1768,7 +1793,8 @@
 								"when": {
 									"skill": "sleightOfHand"
 								},
-								"option": "sleightOfHand"
+								"option": "sleightOfHand",
+								"min": 1
 							},
 							{
 								"id": "sneak",
@@ -1779,7 +1805,8 @@
 								"when": {
 									"skill": "sneak"
 								},
-								"option": "sneak"
+								"option": "sneak",
+								"min": 1
 							},
 							{
 								"id": "streetwise",
@@ -1790,7 +1817,8 @@
 								"when": {
 									"skill": "streetwise"
 								},
-								"option": "streetwise"
+								"option": "streetwise",
+								"min": 1
 							},
 							{
 								"id": "survival",
@@ -1801,7 +1829,8 @@
 								"when": {
 									"skill": "survival"
 								},
-								"option": "survival"
+								"option": "survival",
+								"min": 1
 							},
 							{
 								"id": "tactics",
@@ -1812,7 +1841,8 @@
 								"when": {
 									"skill": "tactics"
 								},
-								"option": "tactics"
+								"option": "tactics",
+								"min": 1
 							},
 							{
 								"id": "acrobaticsTake10",
@@ -2600,7 +2630,7 @@
 						"crossClass": []
 					}
 				],
-				"rulesVersion": 10,
+				"rulesVersion": 11,
 				"picks": []
 			},
 			"effects": [],

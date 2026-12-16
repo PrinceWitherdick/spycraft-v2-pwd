@@ -3,7 +3,7 @@ import { t, warn } from "../i18n.js";
 import {
 	DEFENSE_BOOST, GC_DICE, GC_GAINS, actionDiceFormula, adjustedThreatLevel, defaultThreatLevel, gcSessionDice, sessionDice
 } from "../rules/action-dice.js";
-import { calculatedGain } from "../rules/check-feats.js";
+import { calculatedGain, dieTotals } from "../rules/check-feats.js";
 import { addExtra, fleetingTaken, fortuneDice, gainedDice, refundFleeting } from "../rules/bonus-dice.js";
 import { actionDice as careerDice } from "../rules/core-tables.js";
 import { DOPPELGANGER_FLAG, isDoppelgangerCopy } from "../rules/doppelganger.js";
@@ -194,11 +194,14 @@ export function rollRollerDice(actor, count, { bonus = 0, perDie = 1, die } = {}
  * @param {Actor} actor
  * @param {number} count
  * @param {object} [options] As for rollRollerDice.
- * @returns {Promise<{roll: Roll, total: number}>} The roll, and what it adds.
+ * @param {number[]} [before=[]] The dice already boosting the same roll, of which with these only the lowest counts as
+ *   Calculating's value (F-291).
+ * @returns {Promise<{roll: Roll, total: number, dice: number[]}>} The roll, what it adds, and each die it shows.
  */
-export async function rollBoost(actor, count, options) {
+export async function rollBoost(actor, count, options, before = []) {
 	const roll = await rollRollerDice(actor, count, options);
-	return { roll, total: roll.total + calculatedGain(roll.dice[0]?.results, actor.system?.featEffects?.lowDieValue) };
+	const results = roll.dice[0]?.results;
+	return { roll, total: roll.total + calculatedGain(results, actor.system?.featEffects?.lowDieValue, before), dice: dieTotals(results) };
 }
 
 /**
@@ -309,6 +312,9 @@ export async function refundRollerDice(actor, count) {
  */
 export async function askDice({ title, min = 1, max = Infinity, hint, ok = { label: t("spycraft.check.spend"), icon: "fa-solid fa-dice" } }) {
 	const dice = await askNumber({ title, label: t("spycraft.check.diceToSpend"), hint, value: min, min, max, ok });
+	// Too few or too many is said, not passed over (F-145): an error's price, a pool's limit.
+	if (Number.isInteger(dice) && dice < min) warn("spycraft.check.diceTooFew", { min });
+	else if (Number.isInteger(dice) && dice > max) warn("spycraft.check.diceTooMany", { max });
 	return Number.isInteger(dice) && dice >= min && dice <= max ? dice : null;
 }
 
@@ -493,6 +499,8 @@ export async function startSession(agents) {
 		};
 	}));
 	await setSetting(SETTINGS.gcActionDice, gcSessionDice({ characters: levels.length, caliber }));
+	// The GC's dice held apart go with the old session's too (Fortunate's d4, p191; F-131).
+	await setSetting(SETTINGS.gcHeldDice, { entries: [] });
 	// A new session: what's allowed once a session may happen again (p99, p408).
 	await setSetting(SETTINGS.session, (getSetting(SETTINGS.session) ?? 1) + 1);
 	// Each organization's leaders may grant their goal dice again (p391).

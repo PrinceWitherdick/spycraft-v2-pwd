@@ -52,8 +52,10 @@ export const CHECK_FLAG = "check";
 const CHANGE_QUERY = `${SYSTEM_ID}.changeCheck`;
 
 /**
- * Buttons other modules add, by action name: the icon, a label and what to do.
- * @type {Map<string, {icon: string, label: (state: object) => string, run: (message: ChatMessage, state: object) => Promise<unknown>}>}
+ * Buttons other modules add, by action name: the icon, a label and what to do, and whether the roller's state today
+ * leaves anything to press (`shown`, such as a re-roll with a use left, F-185).
+ * @type {Map<string, {icon: string, label: (state: object, actor?: Actor) => string, shown?: (state: object, actor: Actor) => boolean,
+ *   run: (message: ChatMessage, state: object) => Promise<unknown>}>}
  */
 const EXTRA_ACTIONS = new Map();
 
@@ -61,7 +63,8 @@ const EXTRA_ACTIONS = new Map();
  * Add a card button. `allowedActions` in module/rules/check-card.js decides
  * who sees it: for a feature's change, its registration's `allowed` (module/rules/card-changes.js).
  * @param {string} action
- * @param {{icon: string, label: (state: object) => string, run: (message: ChatMessage, state: object) => Promise<unknown>}} control
+ * @param {{icon: string, label: (state: object, actor?: Actor) => string, shown?: (state: object, actor: Actor) => boolean,
+ *   run: (message: ChatMessage, state: object) => Promise<unknown>}} control
  */
 export function registerCardAction(action, control) {
 	EXTRA_ACTIONS.set(action, control);
@@ -823,16 +826,17 @@ export async function boost(message, actor, reserve = null) {
 		reserve,
 		change: async () => {
 			// Related Interests add to each die boosting the check (p55); Calculating counts in rollBoost (p80).
-			const { roll, total } = await rollBoost(actor, 1, {
+			// The dice already on the card: only the lowest of them all counts as Calculating's value (F-291).
+			const { roll, total, dice } = await rollBoost(actor, 1, {
 				bonus: boostBonus(actor, state) + (state?.interestBoost ?? 0), perDie: state?.perDie ?? 1, die: reserve?.die
-			});
+			}, state?.boostDice ?? []);
 			await showDice(roll, message);
 			if (!goal && !reserve && !state?.attack && roll.dice[0]?.results[0]?.result === 1
 				&& actor.system.featEffects?.refundOnOne) {
 				await refundRollerDice(actor, 1);
 				ui.notifications.info(t("spycraft.featRules.dieBack", { name: actor.name }));
 			}
-			return { type: "boost", total };
+			return { type: "boost", total, dice };
 		}
 	});
 }
@@ -949,7 +953,9 @@ async function activateErrorWith(message, state, payer, { min: least = 0, max: m
 	const cost = outcome.criticalFailure ? 1 : Math.max(0, (state.errorCost ?? 1) - (cut?.discount ?? 0));
 	const min = Math.max(least, cost);
 	const max = Math.min(most, errorDiceLeft(state));
-	const dice = min >= max ? max : await askDice({ title: t("spycraft.check.activateError"), min, max });
+	// The price is said, as what raises it can't be seen on the card (Clean and Polished with a Possession, p199; F-145).
+	const hint = outcome.criticalFailure ? undefined : t("spycraft.check.errorCostHint", { cost });
+	const dice = min >= max ? max : await askDice({ title: t("spycraft.check.activateError"), min, max, hint });
 	if (dice === null) {
 		await cut?.refund();
 		return;
@@ -1068,7 +1074,8 @@ function controlsFor(state, actor, seesCard) {
 			.map((entry) => ({ action: `errorBy.${entry.actor.uuid}`, icon: "fa-solid fa-skull", label: entry.label })) : [];
 	return [...actions.flatMap((action) => {
 		const control = controls[action] ?? EXTRA_ACTIONS.get(action);
-		return control ? [{ action, icon: control.icon, label: control.label(state) }] : [];
+		if (control?.shown && !control.shown(state, actor)) return [];
+		return control ? [{ action, icon: control.icon, label: control.label(state, actor) }] : [];
 	}), ...activators, ...reserved];
 }
 

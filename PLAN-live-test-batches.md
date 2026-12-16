@@ -308,8 +308,49 @@ Questions:
 
 | Finding | Commit | Smoke batch(es) to run | Notes |
 |---|---|---|---|
+| F-092 | e6add67 | b09-dice | favored contact's range as `errorToZero`, not floored at 1 |
+| F-184 | e6add67 | b09-dice, combat, rolls | rules marked `min: 1` (errorParts → errorToOne in checkRanges/assembleAttack); needs npm run pack |
+| F-093 | e6add67 | b09-dice | quickRules reads the contest opponent's `against` rules |
+| F-131 | e6add67 | b09-dice, m107-dice-gear, layout | GC's d4 held apart (setting gcHeldDice), a reserve on NPC cards, expires with the scene |
+| F-137 | e6add67 | b09-dice | actionDiceHeld = pool + held apart |
+| F-237 | e6add67 | b09-dice | `freeBoostOver` effect; refused before the use; needs npm run pack |
+| F-247 | e6add67 | b09-dice, m98-expertise | directed "skill.untyped"; situation counts untyped checks; Brain Trust note |
+| F-145 | e6add67 | b09-dice | askDice warns out of range; the error dialog says the price |
+| F-185 | 7b646a5 | b09-dice | Re-roll offers rules with a use left (card action `shown`) |
+| F-245 | 7b646a5 | b09-dice, m98-expertise | masteries' cardName; needs npm run pack. The insight lines are F-123's |
+| F-248 | e6add67 | b09-dice | GC's "In {name}'s field" button on a team check |
+| F-283 | 7b646a5 | b09-dice, m106-actions | lucky break's use spent on Grant or the dice taken |
+| F-291 | 7b646a5 | b09-dice, m44-checks | card's boostDice; calculatedGain over the roll's dice |
+| F-306 | 7b646a5 | b09-dice, social-checks | social situation's `retryFromCards` |
+| F-316 | e6add67 | b09-dice | Knowledge card reads errorCost/errorCostCut |
+
+Run: `npm run pack` first (Mark of a Professional, Bombard, Explosive, Grenade and Guided Weapon Basics, the classes
+with Skill Mastery or By Any Means, Stuntman, Virtuoso, the Terrorist NPC and eleven premades changed), then b09-dice
+(new: tests/foundry/b09-dice.smoke.js), m107-dice-gear, layout, m98-expertise, m106-actions, m44-checks, social-checks.
+The error-range floor touches every check and attack, so combat, rolls and check-tags are worth a run.
 
 Questions:
+- **F-184**: which cuts stop at 1 is read from each entry's own words: "minimum 1" in Mark of a Professional, every
+  Skill Mastery, By Any Means, Bombard and the explosive, grenade and guided Basics; the rest (No Worries, One Shot,
+  Meticulous, Breakdown, Field Test, Cunning Plan, Equilibrium Mastery, Spider Supremacy, A Sucker Born Every Minute) name
+  0 or nothing, so they reach 0 as p98 allows. The "Also seen" Sucker Born and Inventor (Field Test, Breakdown) cases are
+  right as they are. A "minimum 1" cut is taken from the range the rest leave, so an untrained check with No Worries and
+  Skill Mastery comes to 1 (3 − 2 − 2 stopping at 1), not 0; the book doesn't say which goes first.
+- **F-131**: the GC's d4 pays for an NPC's boost or critical success from its card (a reserve beside the pool), not for
+  activating an agent's error, which still takes pool dice; "an opponent of the GC's choice" is the GC spending it on
+  that NPC's card. It's listed on Game Control's Action dice page and goes at the scene's end or a new session.
+- **F-137**: goal dice (p391) aren't counted, as they're spent only on their goal; say if they should be.
+- **F-237**: the d10's box is still offered at any DC (the dialog can't tell the DC until it's typed); ticked with too
+  low a DC, the roll is refused with the floor named, as Insane Stunt's too-high DC is.
+- **F-248**: the GC's button is offered only for a member whose field the check might be (a focus key skill or the
+  Profession focus under Brain Trust), before anyone rolls; it isn't asked of the player.
+- **F-283**: the proposal no longer spends the use, so a player could post a second proposal before the GC answers the
+  first; the GC's answer to each spends a use as it's granted or taken.
+- **F-291**: "the single lowest die" is read across every boost on one roll, as the finding expects; the book's "after
+  rolling 1 or more action dice" could also be read per press. Damage keeps one die a hit, so it's unchanged.
+- **F-306**: the count is the larger of the target's record (failures the GC applied) and the scene's failed cards at
+  the same target, so an applied failure isn't counted twice.
+- **F-245**: the card's four insight lines (+2…+5) are F-123's listing (only the best counts), left to that batch.
 
 ### B10 · Attributes, skills and picks on an agent
 

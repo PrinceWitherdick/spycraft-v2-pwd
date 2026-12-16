@@ -28,7 +28,8 @@
 				"value": -1,
 				"when": {
 					"indirect": true
-				}
+				},
+				"min": 1
 			},
 			{
 				"id": "reduce",
@@ -49,7 +50,7 @@
 				}
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

@@ -89,7 +89,8 @@ function participantsOf(message, state = groupState(message)) {
 			ranks: entry.ranks,
 			// Their own bonus may stand in for the team's with this skill (Interpreter, Trust Me…, p75, p83), or with their
 			// field's (Brain Trust, p87; M98).
-			standIn: standsIn(fromUuidSync(entry.actor ?? ""), entry.skill),
+			// A focus key skill's is the GC's call, which the card's button records (F-248).
+			standIn: standsIn(fromUuidSync(entry.actor ?? ""), entry.skill) === true || (state.inField ?? []).includes(entry.actor),
 			// The focus their card was rolled with, for a focus skill (Brain Trust's directed check, p87; M98).
 			focus: cardData?.focus ?? "",
 			rollOff: state.rollOffs?.[entry.actor],
@@ -104,15 +105,17 @@ function participantsOf(message, state = groupState(message)) {
 /**
  * Whether a participant's own bonus may stand in for a team check's (p93): a skill their rules name (Interpreter, Trust
  * Me…, p75, p83), or one of their field of expertise under Brain Trust (p87; M98). A team check names no focus, so a
- * focus key skill or the Profession focus doesn't count: that's the GC's call.
+ * focus key skill or the Profession focus may count: that's the GC's call (undefined), made with the card's button (F-248).
  * @param {Actor|null} actor
  * @param {string} skill
- * @returns {boolean}
+ * @returns {boolean|undefined}
  */
 function standsIn(actor, skill) {
 	const effects = actor?.system?.featEffects ?? {};
 	if ((effects.teamStandIn ?? []).includes(skill)) return true;
-	return Boolean(effects.brainTrust) && inField(effects.expertField ?? [], { skill, focus: undefined }) === true;
+	if (!effects.brainTrust) return false;
+	const field = inField(effects.expertField ?? [], { skill, focus: undefined });
+	return field === undefined ? undefined : field === true;
 }
 
 /**
@@ -153,6 +156,9 @@ const MODE_VIEWS = {
 			const ready = mayRoll({ ...state, participants });
 			const rollers = participants.filter((p) => ready.has(p.id) || p.outcome);
 			if (state.npcRule) line(t(`spycraft.group.npcRule.${state.npcRule}`));
+			// The GC ruled the check in a Brain Trust Virtuoso's field (p87; F-248).
+			const ruled = participants.filter((p) => (state.inField ?? []).includes(p.id));
+			if (ruled.length) line(t("spycraft.group.inFieldRuled", { names: names(ruled) }));
 			// A Pointman's Lead named the roller (p42; M138).
 			if (state.roller && rollers.some((p) => p.id === state.roller)) line(t("spycraft.group.teamRoller.lead", { names: names(rollers), by: state.rollerBy ?? "" }));
 			else line(t(`spycraft.group.teamRoller.${state.need}`, { names: names(rollers) || "—" }));
@@ -536,6 +542,14 @@ function activateGroupCard(message, html) {
 	if (game.user.isGM && state.mode === "opposed" && summarizeOpposed(participants, { breakTies: state.breakTies }).needsRollOff) {
 		controls.push({ action: "rollOff", icon: "fa-solid fa-scale-balanced", label: t("spycraft.group.rollOff") });
 	}
+	// A team check names no focus, so whether it's in a Brain Trust Virtuoso's focus key skill or Profession field is the
+	// GC's to say, before anyone rolls (p87; F-248).
+	if (game.user.isGM && state.mode === "team" && !participants.some((p) => p.outcome)) {
+		for (const participant of participants) {
+			if ((state.inField ?? []).includes(participant.id) || standsIn(fromUuidSync(participant.id ?? ""), participant.skill) !== undefined) continue;
+			controls.push({ action: "inField", data: { actor: participant.id }, icon: "fa-solid fa-graduation-cap", label: t("spycraft.group.inField", { name: participant.name }) });
+		}
+	}
 	// A directed check's error lets the GC spend dice for −1 a die with identical checks this scene, once (p94).
 	if (game.user.isGM && state.mode === "directed" && ["error", "criticalFailure"].includes(state.taught) && !state.punished) {
 		controls.push({ action: "punish", icon: "fa-solid fa-dice", label: t("spycraft.group.directedPunish") });
@@ -550,6 +564,7 @@ function activateGroupCard(message, html) {
 		if (button.dataset.groupAction === "gc") return rollGcSide(message);
 		if (button.dataset.groupAction === "eavesdrop") return addEavesdropper(message);
 		if (button.dataset.groupAction === "punish") return punishDirected(message);
+		if (button.dataset.groupAction === "inField") return syncGroup(message, { inField: [...(groupState(message).inField ?? []), button.dataset.actor] });
 		return rollOff(message);
 	});
 }

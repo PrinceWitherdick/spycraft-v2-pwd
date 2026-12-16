@@ -381,6 +381,8 @@ export function ruleProblems(rule, { options = [] } = {}) {
 			// "@pick" is a gadget Mechanism's choice, made when it's requested (module/rules/gear-rules.js heldGear).
 			if (rule.roll === "derived" && !DERIVED_TARGETS.includes(rule.target) && rule.target !== "@pick") problems.push(`unknown derived target ${rule.target}`);
 			if (rule.value == null) problems.push("a modifier needs a value");
+			// A "minimum 1" cut to the error range (module/rules/feat-rules.js errorParts; F-184).
+			if (rule.min !== undefined && !(rule.min === 1 && rule.field === "error")) problems.push("only an error modifier takes min, and it's 1");
 			break;
 		case "effect":
 			if (!EFFECT_KEYS.includes(rule.key)) problems.push(`unknown effect ${rule.key}`);
