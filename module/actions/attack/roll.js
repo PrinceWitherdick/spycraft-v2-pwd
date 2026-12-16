@@ -1035,6 +1035,8 @@ async function attackRuled(state) {
 				+ (chase?.edge?.error ?? 0)
 				// A Black Cat's curse (p191).
 				+ conditionCosts(actor.system.conditionEffects).error,
+			// Bombard's and the explosive, grenade and guided Basics' cuts stop at 1 (p176–183; F-184).
+			errorToOne: attackRules.errorToOne ?? 0,
 			// What the final attack comes from, whose error range it takes (Suppressive Fire's +1, p363; M150).
 			finalFrom,
 			// Both Guns Blazing takes a handgun's final attack penalty away (p86).

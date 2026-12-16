@@ -11,7 +11,8 @@ import {
 import { cardOutcome } from "../rules/check-card.js";
 import { cardDice } from "../rules/own-gear.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { adjustAgentDice, canSpendAgentDice, choosePayment, diceHolder, ownsDice, playerAgents } from "./action-dice.js";
+import { adjustAgentDice, canSpendAgentDice, choosePayment, diceHolder, ownsDice, playerAgents, rollerDice } from "./action-dice.js";
+import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { sameSide } from "../rules/combat.js";
 import { spycraftDialog } from "../dialogs.js";
 
@@ -150,6 +151,51 @@ export async function spendExtraDice(actor, id, count) {
 }
 
 /**
+ * The GC's dice held apart from their pool, as an agent's are: Fortunate's d4 for the GC or an opponent, lost if unused
+ * by the scene's end (p191; F-131). Entries of `{id, die, count, lasts, source}`; an NPC's card offers them.
+ * @returns {{id: string, die: number, count: number, lasts: string, source: string}[]}
+ */
+export const gcHeldDice = () => (getSetting(SETTINGS.gcHeldDice)?.entries ?? []).filter((entry) => entry.count > 0);
+
+/**
+ * Hold dice apart for the GC. GM only.
+ * @param {{die: number, count: number, lasts?: string, source?: string}} gain
+ * @returns {Promise<number>} The dice gained.
+ */
+export async function gainGcHeldDice({ die, count, lasts = "scene", source = "" }) {
+	if (!game.user.isGM || !(count > 0)) return 0;
+	await setSetting(SETTINGS.gcHeldDice, { entries: addExtra(gcHeldDice(), { id: foundry.utils.randomID(), die, count, lasts, source }) });
+	return count;
+}
+
+/**
+ * Spend the GC's dice held apart, warning when there aren't enough. GM only.
+ * @param {string} id
+ * @param {number} count
+ * @returns {Promise<boolean>}
+ */
+async function spendGcHeldDice(id, count) {
+	if (!game.user.isGM) return false;
+	const left = takeExtra(gcHeldDice(), id, count);
+	if (!left) {
+		warn("spycraft.bonusDice.notEnough", { name: t("spycraft.bonusDice.gcName"), count });
+		return false;
+	}
+	await setSetting(SETTINGS.gcHeldDice, { entries: left });
+	return true;
+}
+
+/**
+ * Hand back the GC's dice held apart that a card refused.
+ * @param {{id: string, die: number, lasts: string, source: string}} entry
+ * @param {number} count
+ */
+async function refundGcHeldDice(entry, count) {
+	if (!(count > 0) || !game.user.isGM) return;
+	await setSetting(SETTINGS.gcHeldDice, { entries: addExtra(gcHeldDice(), { ...entry, count }) });
+}
+
+/**
  * Hand back dice held apart that a card refused: to their entry, or a new one like it if it's gone.
  * @param {Actor} actor
  * @param {{id: string, die: number, lasts: string, source: string}} entry
@@ -173,6 +219,18 @@ const HELD_RESERVE = {
 	payLabel: (_state, _count, entry) => extraLabel(entry),
 	spend: (state, count, entry) => spendExtraDice(diceHolder(fromUuidSync(state.actor)), entry.id, count),
 	refund: (state, count, entry) => refundExtraDice(diceHolder(fromUuidSync(state.actor)), entry, count)
+};
+
+/**
+ * The GC's dice held apart (gcHeldDice) as a reserve on the cards of the rolls the GC pays for (rollerDice): an NPC's.
+ * @type {object}
+ */
+const GC_HELD_RESERVE = {
+	available: (_state, actor) => (rollerDice(actor).gc ? gcHeldDice().map((entry) => ({ ...entry, key: entry.id })) : []),
+	label: (_state, _count, entry) => t("spycraft.bonusDice.boost", { die: entry.die, source: entry.source || t("spycraft.bonusDice.noSource") }),
+	payLabel: (_state, _count, entry) => extraLabel(entry),
+	spend: (_state, count, entry) => spendGcHeldDice(entry.id, count),
+	refund: (_state, count, entry) => refundGcHeldDice(entry, count)
 };
 
 /**
@@ -211,6 +269,12 @@ export async function expireBonusDice(actors, ending) {
 		if (pool.lost + held.lost > 0) losers.push(t("spycraft.bonusDice.lostOne", { name: actor.name, count: pool.lost + held.lost }));
 	}
 	await Promise.all(updates);
+	// The GC's own, Fortunate's d4 (p191; F-131).
+	const gc = expireExtra(gcHeldDice(), ending);
+	if (gc.lost > 0) {
+		await setSetting(SETTINGS.gcHeldDice, { entries: gc.extra });
+		losers.push(t("spycraft.bonusDice.lostOne", { name: t("spycraft.bonusDice.gcName"), count: gc.lost }));
+	}
 	if (losers.length) await postNote(null, t(`spycraft.bonusDice.lost.${ending}`, { names: losers.join(", ") }));
 }
 
@@ -488,6 +552,7 @@ export function registerBonusDice() {
 	registerCardControls(claimControls);
 	for (const hook of ["createChatMessage", "updateChatMessage"]) Hooks.on(hook, (message) => baitUnseen(message).catch((error) => console.error(error)));
 	registerDiceReserve("held", HELD_RESERVE);
+	registerDiceReserve("gcHeld", GC_HELD_RESERVE);
 	Hooks.on("deleteCombat", (combat) => {
 		if (!game.user.isActiveGM) return;
 		const actors = combat.combatants.map((combatant) => combatant.actor).filter(Boolean);

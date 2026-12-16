@@ -81,6 +81,18 @@ export function skipCheckReaches(dc, most) {
 }
 
 /**
+ * Whether a check's DC is high enough for a bonus die that comes only past one (…I Know What I'm Doing's d10, with a DC
+ * more than 20 higher than the career level, p83; F-237): a DC known, and above the floor.
+ * @param {number|null} dc
+ * @param {number} over The `freeBoostOver` effect: the career level + 20; 0 or none for no floor.
+ * @returns {boolean}
+ */
+export function freeBoostReaches(dc, over) {
+	if (!(Number(over) > 0)) return true;
+	return knownDc(dc) && Number(dc) > Number(over);
+}
+
+/**
  * A skipped check's outcome (M108): a success with no die rolled, its result counted as the DC, as a rescued check's is
  * (p34), so nothing that reads how far it got past the DC finds any margin. Null with no DC.
  * @param {number|null} dc

@@ -400,7 +400,8 @@
 							"ask": true
 						},
 						"text": "Your Skill Mastery skill (error range 2 lower, at least 1)",
-						"option": "skillMastery"
+						"option": "skillMastery",
+						"min": 1
 					},
 					{
 						"id": "skillMasteryTake",
@@ -533,7 +534,7 @@
 				]
 			}
 		],
-		"rulesVersion": 14
+		"rulesVersion": 15
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

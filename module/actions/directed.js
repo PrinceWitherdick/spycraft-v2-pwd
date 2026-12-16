@@ -1,5 +1,5 @@
 import { postNote } from "../chat/cards.js";
-import { signed, t } from "../i18n.js";
+import { checkTitle, signed, t } from "../i18n.js";
 import { directedBenefit } from "../rules/expertise.js";
 import { directedHolds, directedLasts } from "../rules/group-checks.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -28,6 +28,23 @@ const PENALTY_FLAG = "directedPenalty";
 const sceneNow = () => Number(sceneEpoch());
 
 /**
+ * The key a directed check is kept under: "skill.check", or "skill.untyped" for an Other use, which is identical to
+ * another Other use of the skill (p94; F-247).
+ * @param {string} skill
+ * @param {string|null|undefined} check
+ * @returns {string}
+ */
+const directedKey = (skill, check) => `${skill}.${check || "untyped"}`;
+
+/**
+ * A directed check's name in a note: its check's, or the skill's and Other use for an untyped one (F-247).
+ * @param {string} skill
+ * @param {string|null|undefined} check
+ * @returns {string}
+ */
+const directedName = (skill, check) => (check ? t(`spycraft.checks.${check}`) : checkTitle(skill, null));
+
+/**
  * Give a successful directed check's synergy to those who watched it and benefit. The active GC.
  * @param {object} input
  * @param {string} input.skill
@@ -41,9 +58,12 @@ export async function teachWatchers({ skill, check, ranks, critical, watchers, t
 	const lasts = directedLasts({ ranks, critical, scene: sceneNow(), now: game.time.worldTime });
 	const lent = Number.isFinite(tutor?.bonus) ? { tutorBonus: tutor.bonus, tutor: tutor.name ?? "" } : {};
 	const taught = watchers.map((watcher) => ({ actor: fromUuidSync(watcher.id), bonus: watcher.bonus })).filter(({ actor }) => actor);
-	await Promise.all(taught.map(({ actor, bonus }) => actor.update({ [`flags.${SYSTEM_ID}.${FLAG}.${keyOf(`${skill}.${check}`)}`]: { bonus, ...lasts, ...lent } })));
+	await Promise.all(taught.map(({ actor, bonus }) => actor.update({ [`flags.${SYSTEM_ID}.${FLAG}.${keyOf(directedKey(skill, check))}`]: { bonus, ...lasts, ...lent } })));
+	// Brain Trust's tutor lends their bonus too, which the check takes when it's better (p87).
 	for (const { actor, bonus } of taught) {
-		await postNote(actor, t("spycraft.group.directedTaught", { name: actor.name, bonus, check: t(`spycraft.checks.${check}`) }));
+		await postNote(actor, lent.tutorBonus !== undefined
+			? t("spycraft.group.directedTaughtLent", { name: actor.name, bonus, check: directedName(skill, check), tutor: lent.tutor, tutorBonus: signed(lent.tutorBonus) })
+			: t("spycraft.group.directedTaught", { name: actor.name, bonus, check: directedName(skill, check) }));
 	}
 }
 
@@ -60,18 +80,20 @@ export async function punishError({ skill, check, ids }, dice) {
 	if (!(await spendGcDice(count))) return;
 	const penalty = { value: -count, scene: sceneNow() };
 	await Promise.all(ids.map((id) => fromUuidSync(id)).filter(Boolean)
-		.map((actor) => actor.update({ [`flags.${SYSTEM_ID}.${PENALTY_FLAG}.${keyOf(`${skill}.${check}`)}`]: penalty })));
-	await postNote(null, t("spycraft.group.directedPunished", { count, check: t(`spycraft.checks.${check}`) }), { mode: "gm" });
+		.map((actor) => actor.update({ [`flags.${SYSTEM_ID}.${PENALTY_FLAG}.${keyOf(directedKey(skill, check))}`]: penalty })));
+	await postNote(null, t("spycraft.group.directedPunished", { count, check: directedName(skill, check) }), { mode: "gm" });
 }
 
 /**
  * A check that matches a kept directed synergy takes it, once; one under a directed error's dice takes their penalty.
  * @param {Actor} actor
  * @param {object} _context
- * @param {string} key "skill.check".
+ * @param {string|null} key "skill.check", or null for an untyped check, kept as "skill.untyped" (F-247).
  * @returns {Promise<object|null>}
  */
 async function directedSituation(actor, context, key) {
+	if (!key && !context?.skill) return null;
+	key = key ?? directedKey(context.skill, null);
 	const at = { scene: sceneNow(), now: game.time.worldTime };
 	const kept = actor.getFlag(SYSTEM_ID, FLAG)?.[keyOf(key)];
 	const penalty = actor.getFlag(SYSTEM_ID, PENALTY_FLAG)?.[keyOf(key)];
@@ -100,6 +122,7 @@ async function directedSituation(actor, context, key) {
 
 /** Hook up the situation, which counts for every check. */
 export function registerDirected() {
-	registerCheckSituation(ANY_CHECK, directedSituation, { everyRoll: true });
+	// An Other use is directed too, and counts for the next Other use of the skill (p94; F-247).
+	registerCheckSituation(ANY_CHECK, directedSituation, { everyRoll: true, untyped: true });
 }
 

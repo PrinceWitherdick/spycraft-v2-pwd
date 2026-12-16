@@ -543,7 +543,8 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			missionLevel: this.missionLevel,
 			cakewalkChecks: this.cakewalkChecks.size,
 			...characterInputs(this, now, items),
-			actionDiceHeld: this.actionDice.value,
+			// Every action die the agent holds, the pool and those held apart (The Dice are Hot, p191; F-137).
+			actionDiceHeld: this.actionDice.value + diceIn(this.actionDice.extra),
 			fortuneDice: this.actionDice.fortune,
 			campaign: activeCampaign(),
 			crossroads: this.crossroads,

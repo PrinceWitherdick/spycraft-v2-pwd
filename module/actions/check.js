@@ -41,7 +41,7 @@ import { favorWaives, honorablePenalized } from "../rules/standing.js";
 import { freeCheckTime, halfCheckTime, oneTimeCut, ruleTimes } from "../rules/check-time.js";
 import { appliedNames, boxRef, ruleEffects } from "../rules/feat-rules.js";
 import { attributeChoices } from "../rules/team-marks.js";
-import { SUCCEED_OVER, skipCheckReaches } from "../rules/sure-success.js";
+import { SUCCEED_OVER, freeBoostReaches, skipCheckReaches } from "../rules/sure-success.js";
 import { senseModifier } from "./map-reading.js";
 import { effectsAiming, effectsToward } from "./conditions.js";
 import { sharedInterests } from "../rules/interests.js";
@@ -94,7 +94,9 @@ const GROUP_SYNERGY_ROLES = Object.freeze(["leader", "helper", "tutor", "watcher
  *   Balance error's +5 on the same surface (p108), or an organization's Image (Table 6.20, p394).
  * @property {string} [pendingDc] A notice for the user when the check goes out with no DC yet, such as what the card
  *   will add to the DC the GC sets.
- * @property {number} [error]     Error range the situation adds (combat, Table 2.34, a restraint).
+ * @property {number} [error]     Error range the situation adds (combat, Table 2.34, a restraint). A cut stops at 1.
+ * @property {number} [errorToZero] Error range the situation adds whose cut may reach 0: a favored contact's range, set
+ *   by Table 2.35 and the Contacts feats' own floors (p146, p203; F-092).
  * @property {number} [modifier]  A check modifier the situation gives, such as Table 2.31's for a request (M27). It's
  *   unnamed, so it stacks; a labelled or typed one goes in `modifiers`.
  * @property {{label: string, name?: string, type?: string, value: number}[]} [modifiers] Modifiers with a label (and the
@@ -241,6 +243,7 @@ function mergeSituations(parts) {
 		addedDc: sum("addedDc"),
 		modifier: sum("modifier"),
 		error: sum("error"),
+		errorToZero: sum("errorToZero"),
 		cap: sum("cap"),
 		// The lowest a situation lets the result cap be, such as a recording's Perception result (p288).
 		capMax: parts.reduce((low, part) => (Number.isFinite(part.capMax) ? Math.min(low ?? Infinity, part.capMax) : low), null),
@@ -1393,8 +1396,10 @@ function quickRules(actor, skill, row, attribute, { tags = [], action = "", aime
 	// Whom it's against, the contest's other side among them, as the rules read them (Absolute Certainty, p32; M111).
 	const against = opponent ?? aimedAt;
 	const target = against && against !== actor ? { target: targetContext(against, actor) } : {};
+	// The other side's `against` rules count as the aimed-at character's do: Silver Tongue's wider error range on the Sense
+	// Motive resisting its holder's Taunt (p207; F-093).
 	return rollRules(actor, "skill", { ...(roller ?? rollerContext(actor)), skill, check: row?.key ?? "", attribute, tags: tagged?.tags ?? [], action, ...contest, ...target },
-		{ scope: "check", target: aimedAt });
+		{ scope: "check", target: against });
 }
 
 /**
@@ -1468,7 +1473,9 @@ function baseCheckChoices(actor, row, tagged, attribute, featRules, { gearChoice
 			// Unfair Advantage's +1 to each insight bonus (p203; M111).
 			insightUp: Number(actor.system.featEffects?.insightUp) || 0,
 			threatIncrease: featRules.threat,
-			errorIncrease: quality.errorIncrease + featRules.error
+			errorIncrease: quality.errorIncrease + featRules.error,
+			// A rule's cut that stops at 1 (Mark of a Professional, the Skill Masteries, p32–53, p202; F-184).
+			errorToOne: featRules.errorToOne ?? 0
 		}
 	};
 }
@@ -1693,7 +1700,7 @@ export async function rollQuickCheck(actor, {
 		...assembled,
 		bonus: assembled.bonus + applied.reduce((sum, modifier) => sum + modifier.value, 0),
 		// A cut (a Morale threat's -1) stops at 1, as on a check rolled from the sheet.
-		error: added < 0 ? narrowedError(assembled.error, -added) : assembled.error + added,
+		error: Math.max(0, (added < 0 ? narrowedError(assembled.error, -added) : assembled.error + added) + (situation?.errorToZero ?? 0)),
 		modifiers: [...assembled.modifiers, ...applied.map((modifier) => ({ ...modifier, applied: true }))],
 		hailMaryCost: 0,
 		natural,
@@ -2198,7 +2205,7 @@ async function checkAssembled(state) {
 		interest: interests.check,
 		errorIncrease: base.errorIncrease + (conflict?.error ?? 0) + (disposition?.error ?? 0) + fromCampaign.errorIncrease
 			+ (penalized ? HONORABLE.error : 0) + (request?.error ?? 0) + (complexTask?.error ?? 0) + (group?.error ?? 0)
-			+ situationError + retry.errorIncrease + shoddy + itemError
+			+ situationError + (situation?.errorToZero ?? 0) + retry.errorIncrease + shoddy + itemError
 			// A crowd's error range modifier counts with checks aimed at it, which only Crowd-tagged checks may be (p103–104).
 			+ (tagged?.tags?.includes("CWD") ? other?.system?.crowdRow?.error ?? 0 : 0),
 		campaign: fromCampaign.choices,
@@ -2253,6 +2260,12 @@ async function checkAssembled(state) {
 	const skipMost = Number(featRules.effects.skipCheck) > 0 ? Number(featRules.effects.skipCheck) + SUCCEED_OVER : 0;
 	if (skipMost && !skipCheckReaches(cardDc, skipMost)) {
 		return { result: refuseRoll(cardDc == null ? "spycraft.sureSuccess.skip.needsDc" : "spycraft.sureSuccess.skip.tooHard", { dc: cardDc ?? "", most: skipMost }) };
+	}
+	// …I Know What I'm Doing's d10 needs a DC more than 20 over the career level (p83; F-237), refused as Insane Stunt's
+	// too-high DC is, before its use is spent.
+	const boostOver = featRules.effects.freeBoost ? Number(featRules.effects.freeBoostOver) || 0 : 0;
+	if (!freeBoostReaches(cardDc, boostOver)) {
+		return { result: refuseRoll(cardDc == null ? "spycraft.sureSuccess.freeBoost.needsDc" : "spycraft.sureSuccess.freeBoost.tooEasy", { dc: cardDc ?? "", over: boostOver }) };
 	}
 	return { choices, assembled, villain, cardDc, skipMost };
 }
@@ -2470,7 +2483,8 @@ export function knowledgeCheck(actor, { ruleContext = null, synergy = null, tick
 			synergy, discretionary: requestDiscretionary(request), unnamed: num(unnamed), interest,
 			featModifiers: [...featRules.modifiers, ...more],
 			threatIncrease: (request?.threat ?? 0) + featRules.threat,
-			errorIncrease: (request?.error ?? 0) + featRules.error
+			errorIncrease: (request?.error ?? 0) + featRules.error,
+			errorToOne: featRules.errorToOne ?? 0
 		}
 	});
 	const plain = assemble();
@@ -2573,9 +2587,13 @@ export async function rollKnowledgeCheck(actor, { request, fixed = null } = {}) 
 	// (p91), so an Interest's boost isn't spent on it.
 	const ruleUses = ruleUsesUpdate(actor, featRules.applied);
 	await updateIfAny(actor, { ...interestsTaken(interests, !take).update, ...ruleUses.update });
+	// What activating its error costs, which every check's rules may raise or cut (Plan of Action's 1 more die, p72; a
+	// Knowledge check errs on a 1, p101; F-316): those rules are in the checks' scope, read here for their price alone.
+	const { errorCost, errorCostCut } = rollRules(actor, "knowledge", ruleContext, { scope: "check" }).effects;
 	return postCheckCard(actor, {
 		actor: actor.uuid,
 		knowledge: true,
+		...ruleCardNumbers({ errorCost, errorCostCut }),
 		knowledgeKind: KNOWLEDGE_KINDS.includes(form.kind) ? form.kind : "question",
 		...(ruleUses.spent.length ? { ruleUses: ruleUses.spent } : {}),
 		attribute: "int",

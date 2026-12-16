@@ -13,6 +13,8 @@ import { STORE_DEFAULTS, getStored, isStoreKey, registerStoreHooks, setStored } 
  */
 export const SETTINGS = Object.freeze({
 	gcActionDice: "gcActionDice",
+	// The GC's dice held apart from the pool, {entries} as an agent's `extra` (Fortunate's d4 for the scene, p191; F-131).
+	gcHeldDice: "gcHeldDice",
 	missionCaliber: "missionCaliber",
 	// How the Caliber moved this mission: {mission, peak, roseScene} (module/actions/caliber.js). Gear picked at the
 	// highest Caliber stays when it falls (p223), and a scene it rose in ends with a gear swap (p224).
@@ -266,6 +268,9 @@ export function registerSettings() {
 	game.settings.register(SYSTEM_ID, SETTINGS.caliberChanges, { scope: "world", config: false, type: Object, default: {} });
 
 	// A review outlasts the mission, so it isn't in the ledger; the ledger shows it, and agents' picks read it.
+	game.settings.register(SYSTEM_ID, SETTINGS.gcHeldDice, {
+		scope: "world", config: false, type: Object, default: {}, onChange: () => Hooks.callAll(`${SYSTEM_ID}.gcActionDice`)
+	});
 	game.settings.register(SYSTEM_ID, SETTINGS.review, {
 		scope: "world", config: false, type: Object, default: {}, onChange: () => Hooks.callAll(MISSION_HOOK)
 	});

@@ -356,7 +356,7 @@
       "vehicleOnly": "{source}, the vehicle's rolls only",
       "gained": "{names}: {count} bonus d{die} action dice each, lost if not spent {lasts}.",
       "crewDog": "Spend it only on the vehicle's rolls, or give it to a crewmate for theirs. It's lost on leaving the vehicle.",
-      "gcGains": "The GC gains {count} bonus action die too, for themself or an opponent.",
+      "gcGains": "The GC gains {count} d{die} too, held apart for themself or an opponent and lost if unspent by the end of {lasts}.",
       "flippedDramatic": "This round is the critical moment: the scene counts as dramatic until the round ends.",
       "flippedStandard": "This round is the critical moment: the scene counts as standard until the round ends.",
       "markRoll": "{name} rolls {total}: +{value} ft. ({text}).",
@@ -410,6 +410,7 @@
         "vehicle": "Off {vehicle}, and the bonus action dice tied to it are gone: {names}."
       },
       "lostOne": "{name} ({count})",
+      "gcName": "the GC",
       "passTitle": "Pass a die ({source})",
       "passHint": "One of the dice the fight gave you may go to a teammate in it, now or never. Each teammate takes one from a Grunt at most.",
       "keep": "Keep them",
@@ -2271,6 +2272,9 @@
       "moreCriticalFailure": "Add dice to the critical failure",
       "setDc": "Set DC",
       "diceToSpend": "Dice to spend",
+      "diceTooFew": "That takes {min} dice at least, so nothing was spent.",
+      "diceTooMany": "No more than {max} dice may go on this, so nothing was spent.",
+      "errorCostHint": "Activating this error takes {cost} action dice at least: 1, and more where the roller's gear or rules raise it (a Possession with Clean and Polished, a dependable weapon).",
       "spend": "Spend",
       "needsGM": "A GC needs to be logged in to change this card.",
       "gmNoAnswer": "The GC's client didn't answer. Nothing was changed; try again, or ask the GC.",
@@ -3203,6 +3207,7 @@
         "assistance": "Assistance {value} on teammates' checks",
         "taskChallenges": "{value} Challenges in a Complex Task",
         "freeBoost": "A bonus d{value} action die boosts the check",
+        "freeBoostOver": "Only with a DC above {value}",
         "errorDie": "{value} action die when an opponent activates your error",
         "lowDieValue": "Your lowest boosting die counts as at least {value}",
         "boostOthers": "May boost a teammate's roll with your own die",
@@ -3503,6 +3508,8 @@
         "worst": "Everyone must succeed: {names} rolls for the team.",
         "lead": "{by} chose {names} to roll for the team (Lead)."
       },
+      "inField": "In {name}'s field",
+      "inFieldRuled": "The GC rules this check in the field of {names}, whose bonus may stand in for the team's (Brain Trust, p87).",
       "helperDc": "Helpers roll against DC {dc}.",
       "helpTotal": "Helpers add {synergy} synergy and {criticals} from criticals.",
       "maxHelpers": "This check allows at most {max} helpers.",
@@ -3516,6 +3523,7 @@
       "directedWatchers": "Watchers who can gain {bonus} synergy: {names}.",
       "directedSecret": "A directed check is rolled in secret.",
       "directedTaught": "{name} watched a directed {check} check and gains +{bonus} synergy with their next identical check, for as long as it lasts (p94).",
+      "directedTaughtLent": "{name} watched a directed {check} check and gains +{bonus} synergy with their next identical check, for as long as it lasts, or {tutor}'s {tutorBonus} in place of their own bonus when that's better (Brain Trust, p87, p94).",
       "directedSynergy": "A directed check's +{bonus} synergy",
       "directedPenalty": "A directed check's error: {value}",
       "directedPunish": "Spend dice on the directed check's error",
@@ -10155,7 +10163,7 @@
         "holder": "Holder",
         "pool": "Pool",
         "held": "Bonus dice",
-        "heldHint": "Dice of another size, held apart from the pool for a fight, a scene or the session: Bait and Switch, Improved Fortune, Fortune's Fool, and Favored Gear's dice for one item (p43, p70, p191, p199)",
+        "heldHint": "Dice of another size, held apart from the pool for a fight, a scene or the session: Bait and Switch, Improved Fortune, Fortune's Fool, Favored Gear's dice for one item, and your own d4s from an agent's Fortunate, which only an NPC's card spends (p43, p70, p191, p199)",
         "goal": "Goal dice",
         "goalHint": "Dice an organization's leaders grant a member each session, spent only on what that goal supports. An NPC's are yours to spend (p391)",
         "total": "Total",
@@ -16567,6 +16575,10 @@
         "needsDc": "This check succeeds with no roll only against a DC, so it needs its DC first.",
         "tooHard": "That reaches a DC of {most} at most; this check is DC {dc}.",
         "done": "{name}: succeeds with no roll. The result counts as the DC, {dc}."
+      },
+      "freeBoost": {
+        "needsDc": "That bonus die comes only with a DC more than 20 over your career level, so this check needs its DC first.",
+        "tooEasy": "That bonus die comes only with a DC above {over} (your career level + 20); this check is DC {dc}."
       },
       "declareAsk": "Use {name}? Your result becomes 1 more than your opponent's, with no error or threat.",
       "convincing": {

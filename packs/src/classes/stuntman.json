@@ -325,6 +325,18 @@
 							"max": 1
 						},
 						"text": "DC over career level + 20: a bonus d10 boosts it"
+					},
+					{
+						"id": "bonusDieOver",
+						"kind": "effect",
+						"key": "freeBoostOver",
+						"value": "@careerLevel + 20",
+						"when": {
+							"attribute": [
+								"str",
+								"dex"
+							]
+						}
 					}
 				]
 			},
@@ -358,7 +370,7 @@
 				]
 			}
 		],
-		"rulesVersion": 13
+		"rulesVersion": 14
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

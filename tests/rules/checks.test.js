@@ -106,6 +106,16 @@ describe("checkRanges (p94, p98, p100)", () => {
 		expect(checkRanges({ errorIncrease: -2 }).error).toBe(0);
 	});
 
+	it("stops a \"minimum 1\" cut at 1, and leaves a range already under 1 (p98, p202; F-184)", () => {
+		// Mark of a Professional's −1 at 10 ranks: still 1, so a natural 1 is an error.
+		expect(checkRanges({ errorToOne: 1 }).error).toBe(1);
+		// A Skill Mastery's −2 untrained (1–3): 1.
+		expect(checkRanges({ errorToOne: 2, untrained: true }).error).toBe(1);
+		expect(checkRanges({ errorToOne: 2, errorIncrease: 3 }).error).toBe(2);
+		// A cut that may reach 0 (No Worries, p44) still does.
+		expect(checkRanges({ errorToOne: 2, errorIncrease: -2 }).error).toBe(0);
+	});
+
 	it("can push the threat range beyond 20", () => {
 		expect(checkRanges({ threatIncrease: 1 }).threat).toBe(19);
 		expect(checkRanges({ threatIncrease: -2 }).threat).toBe(22);

@@ -32,7 +32,8 @@
 					"weapon": {
 						"proficiency": "guided"
 					}
-				}
+				},
+				"min": 1
 			},
 			{
 				"id": "deviation",
@@ -57,7 +58,7 @@
 				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

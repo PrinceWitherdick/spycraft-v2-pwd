@@ -355,6 +355,12 @@ describe("assembleAttack", () => {
 		expect(attack.errorCost).toBe(1);
 	});
 
+	it("stops a \"minimum 1\" cut at 1 (Grenade Basics, p183; F-184)", () => {
+		expect(assembleAttack({ base: 0, attributeMod: 0, basics: trained, kind: "hurled", errorRange: 2, options: { errorToOne: 2 } }).error).toBe(1);
+		expect(assembleAttack({ base: 0, attributeMod: 0, basics: trained, kind: "hurled", errorRange: 4, options: { errorToOne: 2 } }).error).toBe(2);
+		expect(assembleAttack({ base: 0, attributeMod: 0, basics: trained, kind: "hurled", errorRange: 1, options: { errorIncrease: -2, errorToOne: 2 } }).error).toBe(0);
+	});
+
 	it("widens the error range and adds the penalty when untrained (p330)", () => {
 		const attack = assembleAttack({ base: 3, attributeMod: 0, basics: { trained: false, penalty: -4 }, kind: "firearm", errorRange: 2 });
 		expect(attack.bonus).toBe(-1);

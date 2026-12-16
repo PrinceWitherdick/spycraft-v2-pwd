@@ -309,6 +309,9 @@ export async function refundRollerDice(actor, count) {
  */
 export async function askDice({ title, min = 1, max = Infinity, hint, ok = { label: t("spycraft.check.spend"), icon: "fa-solid fa-dice" } }) {
 	const dice = await askNumber({ title, label: t("spycraft.check.diceToSpend"), hint, value: min, min, max, ok });
+	// Too few or too many is said, not passed over (F-145): an error's price, a pool's limit.
+	if (Number.isInteger(dice) && dice < min) warn("spycraft.check.diceTooFew", { min });
+	else if (Number.isInteger(dice) && dice > max) warn("spycraft.check.diceTooMany", { max });
 	return Number.isInteger(dice) && dice >= min && dice <= max ? dice : null;
 }
 
@@ -493,6 +496,8 @@ export async function startSession(agents) {
 		};
 	}));
 	await setSetting(SETTINGS.gcActionDice, gcSessionDice({ characters: levels.length, caliber }));
+	// The GC's dice held apart go with the old session's too (Fortunate's d4, p191; F-131).
+	await setSetting(SETTINGS.gcHeldDice, { entries: [] });
 	// A new session: what's allowed once a session may happen again (p99, p408).
 	await setSetting(SETTINGS.session, (getSetting(SETTINGS.session) ?? 1) + 1);
 	// Each organization's leaders may grant their goal dice again (p391).

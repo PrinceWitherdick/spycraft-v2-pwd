@@ -8,7 +8,7 @@
 import { MULTITASKING_THREAT_COST, THREAT_COST } from "./action-dice.js";
 import { campaignPenalty } from "./campaign-qualities.js";
 import { DEFAULT_TIME_MIN, cutTime } from "./check-time.js";
-import { TRIUMPH_RESULT } from "./core-tables.js";
+import { TRIUMPH_RESULT, narrowedError } from "./core-tables.js";
 import { stackModifiers, synergyBonus, synergyRanges } from "./modifiers.js";
 import { raisedInsight } from "./opponent-facts.js";
 import { BASE_ERROR, BASE_THREAT, UNTRAINED_ERROR } from "./skills.js";
@@ -50,6 +50,8 @@ export const capTooLow = (cap) => cap != null && cap < MIN_USABLE_CAP;
  * @typedef {object} RangeOptions
  * @property {number} [threatIncrease=0] How far feats and origins widen the threat range. Negative narrows it.
  * @property {number} [errorIncrease=0]  How far other rules widen the error range. Negative narrows it.
+ * @property {number} [errorToOne=0]     A cut that never takes the range below 1 (a "minimum 1" in the book: Mark of a
+ *   Professional, the Skill Masteries, By Any Means, p32–53, p202), taken from the range the rest leaves.
  * @property {boolean} [untrained=false] 0 ranks, or a focus skill without the focus (p94, p100).
  * @property {boolean} [hailMary=false]  An action die spent to cancel the untrained penalty (p65).
  * @property {number} [untrainedError]   What being untrained adds, if not 2: 1 for a missing focus It's All Relative
@@ -66,12 +68,13 @@ export const capTooLow = (cap) => cap != null && cap < MIN_USABLE_CAP;
  *   the highest natural roll that errs, never below 0 (p98).
  */
 export function checkRanges({
-	threatIncrease = 0, errorIncrease = 0, untrained = false, hailMary = false, untrainedError = UNTRAINED_ERROR, multitasking = false, baseError = BASE_ERROR
+	threatIncrease = 0, errorIncrease = 0, errorToOne = 0, untrained = false, hailMary = false, untrainedError = UNTRAINED_ERROR,
+	multitasking = false, baseError = BASE_ERROR
 } = {}) {
 	const error = baseError + errorIncrease
 		+ (untrained && !hailMary ? untrainedError : 0)
 		+ (multitasking ? MULTITASKING_ERROR : 0);
-	return { threat: BASE_THREAT - threatIncrease, error: Math.max(0, error) };
+	return { threat: BASE_THREAT - threatIncrease, error: Math.max(0, narrowedError(error, Math.max(0, errorToOne))) };
 }
 
 /**
@@ -310,6 +313,7 @@ export const TAKE_REFUSALS = Object.freeze(["check", "error", "concentration", "
  * @property {number} [morale=0]
  * @property {number} [quality=0]         An NPC quality's bonus with the check (p449–453).
  * @property {number} [errorIncrease=0]   Widens the error range, as the all thumbs quality does (p448).
+ * @property {number} [errorToOne=0]      Narrows it, never below 1 (checkRanges).
  * @property {number} [extraSynergy=0]     Synergy from elsewhere, such as helpers or a directed check.
  * @property {number} [synergyMax]        A synergy maximum a feat raises past +5 (Always Get Your Man, p208).
  * @property {number} [synergyBoost]      What the roller's rules add to the check's own synergy in a cooperative or
@@ -413,6 +417,7 @@ export function assembleCheck({ skill, attributeMod, check = {}, ranksBySkill = 
 	const { threat, error } = checkRanges({
 		threatIncrease: (skill.threatIncrease ?? 0) + (choices.threatIncrease ?? 0),
 		errorIncrease: choices.errorIncrease ?? 0,
+		errorToOne: choices.errorToOne ?? 0,
 		untrained: focus.untrained,
 		hailMary: buyUntrained,
 		...(focus.eased ? { untrainedError: Math.floor(UNTRAINED_ERROR / 2) } : {}),
@@ -467,7 +472,9 @@ export function assembleKnowledgeCheck({ careerLevel, intMod, insight = 0, bonus
 		// Feats' and class abilities' modifiers (module/rules/feat-rules.js).
 		...(choices.featModifiers ?? [])
 	]);
-	const { threat, error } = checkRanges({ threatIncrease: choices.threatIncrease ?? 0, errorIncrease: choices.errorIncrease ?? 0 });
+	const { threat, error } = checkRanges({
+		threatIncrease: choices.threatIncrease ?? 0, errorIncrease: choices.errorIncrease ?? 0, errorToOne: choices.errorToOne ?? 0
+	});
 	return {
 		mode: "passive",
 		untrained: false,
