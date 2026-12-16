@@ -2,7 +2,7 @@ import { forceHitSaves } from "../actions/feat-rules.js";
 import { refundRollerDice, rollBoost, rollerDice, spendRollerDice } from "../actions/action-dice.js";
 import { generousHelper, spendHelperDie } from "../actions/check-feats.js";
 import { askActiveGm, askOrRun, noteNoGm, onceAtATime, serialQueue } from "../queries.js";
-import { savedHalf, shedArmor } from "../actions/area.js";
+import { acidShare, shedArmor } from "../actions/area.js";
 import { applyDamage, applyReportedDamage, targetKind } from "../actions/damage.js";
 import { closeDrAgainst } from "../actions/style-moves.js";
 import { weaponDrAgainst } from "../rules/guarding.js";
@@ -262,7 +262,14 @@ async function applyNow(message, actors, options) {
 		// The target's own resistance to sneak attack damage takes it off each hit (p174, p187, p190).
 		const hits = options?.hits ?? state.hits;
 		const amounts = options?.amounts ?? (hits.some((entry) => entry.sneak) ? sneakResisted(hits, actor.system.featEffects) : hits.map((entry) => entry.total));
-		const dealt = hitFrom(message, state, { ...options, amounts, half: Boolean(options?.half) || savedHalf(message, actor) });
+		// A made Reflex save against acid with Evasion leaves nothing (p39, p335; F-198).
+		const share = acidShare(message, actor);
+		if (share === "none") {
+			await postNote(actor, t("spycraft.damage.evaded", { name: actor.name, source: state.weapon || t("spycraft.damageTypes.acid") }));
+			await record(actor);
+			return;
+		}
+		const dealt = hitFrom(message, state, { ...options, amounts, half: Boolean(options?.half) || share === "half" });
 		// Its report waits for the card's record and what the hit leaves lingering before it may be undone, on any client.
 		dealt.settling = true;
 		const total = dealt.amounts.reduce((sum, amount) => sum + amount, 0);

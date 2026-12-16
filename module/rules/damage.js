@@ -403,6 +403,43 @@ export function electricInjurySaves(amount) {
 }
 
 /**
+ * What's left of damage a Reflex save reduces, an attack's or an event's (a blast, a trap, acid), with Evasion (p39;
+ * F-198): a made save halves it, or with Evasion I leaves none; a failed save leaves all of it, or with Evasion II half.
+ * Evasion counts for nothing while the character is flat-footed.
+ * @param {object} input
+ * @param {boolean} input.saved Whether the Reflex save was made.
+ * @param {number} [input.evasion=0] The Evasion stage held, 0 to 3.
+ * @param {boolean} [input.flatFooted=false]
+ * @returns {"none"|"half"|"full"}
+ */
+export function reflexShare({ saved, evasion = 0, flatFooted = false }) {
+	const stage = flatFooted ? 0 : Math.max(0, Number(evasion) || 0);
+	if (saved) return stage >= 1 ? "none" : "half";
+	return stage >= 2 ? "half" : "full";
+}
+
+/**
+ * The damage a share leaves (reflexShare): half rounded down, or none.
+ * @param {number} amount
+ * @param {"none"|"half"|"full"} share
+ * @returns {number}
+ */
+export const sharedDamage = (amount, share) => (share === "none" ? 0 : share === "half" ? Math.floor(amount / 2) : amount);
+
+/**
+ * Whether a save rolled with no dialog is taken as 10, where the character's rules let them take 10 with it (Evasion
+ * III, p39; F-200): the player would take 10 when 10 makes the save, and roll when it doesn't. A save whose DC isn't
+ * known, or a character barred from taking 10 (shaken, p344), rolls.
+ * @param {object} input
+ * @param {boolean} input.allowed The rules let them take 10 with this save.
+ * @param {number} input.bonus The save's bonus.
+ * @param {number|null} input.dc
+ * @param {boolean} [input.barred=false]
+ * @returns {boolean}
+ */
+export const takesTenOnSave = ({ allowed, bonus, dc, barred = false }) => Boolean(allowed) && !barred && Number.isFinite(dc) && 10 + bonus >= dc;
+
+/**
  * Shedding armor or an item against acid (p335): before the Reflex save, the character may give up 1 or both of the
  * half actions of their next Initiative Count to take off their armor or 1 item, +1 with the save for each. Armor taken
  * off gives no DR against the acid.

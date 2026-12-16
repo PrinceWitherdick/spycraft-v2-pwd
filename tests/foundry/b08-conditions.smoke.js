@@ -4,12 +4,14 @@
  */
 import { rollQuickCheck } from "../../module/actions/check.js";
 import { applyDamage } from "../../module/actions/damage.js";
+import { rollSave } from "../../module/actions/save.js";
+import { deviceState, placeDevice } from "../../module/actions/security.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { statusEffectsOf } from "../../module/actions/conditions.js";
 import { activeMarks, ruleButtons, useFeatAction } from "../../module/actions/feat-rules.js";
 import { effectDuration, effectStart } from "../../module/foundry-compat.js";
-import { describe, expect, importFromPack, it, waitFor } from "./harness.js";
-import { SLOW, agentWithGear, fight, giveFeats, loc, newMessage, tokensDrawn, viewScene, withDice } from "./helpers.js";
+import { describe, expect, giveItems, importFromPack, it, makeActor, waitFor } from "./harness.js";
+import { SLOW, agentWithGear, everyDie, fight, flagOf, giveFeats, loc, makePlayer, newMessage, tokenOf, tokensDrawn, viewScene, withDice } from "./helpers.js";
 
 /** The agent's action rule with this key, once their rules hold it. */
 const actionKeyed = (agent, key) => waitFor(() => agent.system.rules?.find((rule) => rule.kind === "action" && rule.key === key), { message: `the ${key} action` });
@@ -31,6 +33,22 @@ async function fightWith(feats, counts = [20, 10]) {
 	const combat = await fight([agentToken, thugToken], counts);
 	await combat.startCombat();
 	return { agent, thug: thugToken.actor, agentToken, thugToken, combat };
+}
+
+/**
+ * An Intruder of a level, owned by a player and linked, for a token that walks.
+ * @param {number} levels
+ */
+async function intruder(levels) {
+	const user = await makePlayer();
+	const agent = await makeActor("agent", {
+		ownership: { [user.id]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER }, prototypeToken: { actorLink: true },
+		system: { attributes: { dex: { base: 14 } } }
+	});
+	const [cls] = await giveItems(agent, "classes", "Intruder");
+	await agent.update({ "system.advancement": Array.from({ length: levels }, (_, index) => ({ class: cls.id, vitality: index ? 6 : 0, attribute: "" })) });
+	await waitFor(() => agent.system.careerLevel === levels && agent.system.featEffects?.evasion, { message: "Evasion" });
+	return agent;
 }
 
 /** Rage with the dice fixed: 2d4+2 on 3 and 3 is 8 rounds. */
@@ -146,5 +164,27 @@ describe("B8 conditions, saves and rage", () => {
 		await applyDamage(agent, { amounts: [12], types: ["subdual"], qualities: ["TKD"], ignoreDr: true, reason: "smoke" });
 		const card = await newMessage(count, (message) => cardState(message)?.save?.consequence?.type === "takedown", "the takedown save");
 		expect(cardState(card).dc).toBe(12);
+	}, SLOW);
+
+	it("F-198: Evasion leaves nothing of a trap's damage on a made Reflex save (p39)", async () => {
+		const agent = await intruder(2);
+		await viewScene([{ actor: agent, x: 5, y: 5 }]);
+		const plate = await placeDevice({ key: "pressurePlate", pr: 1 }, { values: { label: "Plate" }, point: { x: 850, y: 550 } });
+		await placeDevice({ key: "springBlade", pr: 1 }, { values: { links: [plate.id] }, point: { x: 850, y: 550 } });
+		const count = game.messages.size;
+		// Every die high: the save is made, and the blade's damage would be its most.
+		await withDice(everyDie(20), () => tokenOf(agent).document.move([{ x: 800, y: 500 }]));
+		await waitFor(() => deviceState(game.messages.get(plate.id)).status === "triggered", { message: "the plate tripped" });
+		await newMessage(count, (message) => message.content.includes(loc("spycraft.damage.evaded", { name: agent.name, source: "§" }).split("§")[0]), "the evaded note");
+		expect(game.messages.contents.slice(count).some((message) => flagOf(message, "damage")), "no damage card").toBe(false);
+	}, SLOW);
+
+	it("F-200: Evasion III takes 10 with a Reflex save rolled with no dialog, when 10 makes it (p39)", async () => {
+		const agent = await intruder(19);
+		const bonus = agent.system.saves.reflex.total;
+		const taken = await withDice(everyDie(1), () => rollSave(agent, "reflex", { dc: 10 + bonus, reason: "smoke", take10: "whenMade" }));
+		expect(cardState(taken).take, "taken as 10").toBe(10);
+		const rolled = await withDice(everyDie(1), () => rollSave(agent, "reflex", { dc: 11 + bonus, reason: "smoke", take10: "whenMade" }));
+		expect(cardState(rolled).take ?? 0, "rolled when 10 can't make it").toBe(0);
 	}, SLOW);
 });

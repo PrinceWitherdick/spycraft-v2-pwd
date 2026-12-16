@@ -5767,6 +5767,7 @@
       "reportTitle": "{name} is hurt",
       "cantBeHurt": "{name} can't take damage.",
       "injuryTitle": "{name}: critical injury",
+      "evaded": "{name} evades {source}: no damage (Evasion).",
       "healthLine": "{raw} damage, {stopped} stopped: −{vitality} vitality, −{wounds} wounds",
       "subdualLine": "{raw} subdual damage, {stopped} stopped: +{amount} subdual",
       "stressLine": "+{amount} stress",
