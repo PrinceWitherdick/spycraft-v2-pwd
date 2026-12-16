@@ -111,6 +111,26 @@ describe("m93-workbench", () => {
 		expect(agent.system.gear.reserve.items, "1 Common Item back").toBe(3);
 	}, SLOW);
 
+	it("Assembly's tables are Table 4.7's, and it offers nothing bigger than Medium, nor services and places (F-319, F-320, p77, p225)", async () => {
+		const { assemblyCatalog } = await import("../../module/apps/pack-entries.js");
+		const { assemblyRefusal } = await import("../../module/rules/workbench.js");
+		const catalog = await assemblyCatalog();
+		const tables = new Set(catalog.map((entry) => entry.table));
+		expect(tables.has("Armor and Protective Gear"), "the armor is one table").toBe(true);
+		for (const name of ["Caliber I", "Caliber III", "Included Items", "Dragon's Fury", "Red Heat", "This Is My Gun", "This Is My Rifle"]) {
+			expect(tables.has(name), `no table named ${name}`).toBe(false);
+		}
+		const builder = { classLevel: 20, items: 10 };
+		const tank = catalog.find((entry) => /^Tank, light/i.test(entry.name));
+		expect(tank?.size, "a light tank's Size").toBe("L");
+		expect(assemblyRefusal(tank, builder)).toBe("size");
+		const hotel = catalog.find((entry) => /^Lodging, 5-star/i.test(entry.name));
+		expect(hotel ? assemblyRefusal(hotel, builder) : "size", "a 5-star hotel").toBe("size");
+		expect(catalog.filter((entry) => entry.category === "R").every((entry) => assemblyRefusal(entry, builder) === "size"), "no Resource").toBe(true);
+		const vest = catalog.find((entry) => entry.table === "Armor and Protective Gear" && entry.caliber <= 2);
+		expect(vest ? assemblyRefusal(vest, builder) : "none", "armor, with no Size printed").toBe(null);
+	}, SLOW);
+
 	it("Custom 'Ware loads only in the Intel Phase, and its computer runs security software of its Power Rating (p37–38)", async () => {
 		const agent = await classAgent("Hacker", 1);
 		await agent.update({ "system.actionDice.value": 3 });

@@ -103,18 +103,64 @@ export function assemblyMinutes(caliber, { half = false } = {}) {
 }
 
 /**
- * Whether Assembly can build a pick (p77): Medium or smaller (an unknown Size isn't held against it), of Caliber ½ the
- * class level at most, with a Reserve Common Item for each Caliber.
- * @param {{caliber: number, size?: string}} entry
+ * Whether Assembly can build a pick (p77): Medium or smaller, of Caliber ½ the class level at most, with a Reserve
+ * Common Item for each Caliber. A pick with no Size printed is held small enough when it's a thing one makes (armor,
+ * ammunition, an upgrade, software, a poison), but never a service or a place with no Size at all (`service`, F-319):
+ * a Resource, lodging, a manhunt, a cloned body, training.
+ * @param {{caliber: number, size?: string, service?: boolean}} entry
  * @param {{classLevel: number, items: number}} builder The Inventor's class level and Reserve Common Items.
  * @returns {"size"|"caliber"|"items"|null} Why it can't be, or null.
  */
 export function assemblyRefusal(entry, { classLevel, items }) {
 	const caliber = assemblyCost(entry.caliber);
 	const size = SIZE_ORDER.indexOf(entry.size ?? "");
-	if (size > SIZE_ORDER.indexOf(ASSEMBLY_MAX_SIZE)) return "size";
+	if (size > SIZE_ORDER.indexOf(ASSEMBLY_MAX_SIZE) || (size < 0 && entry.service)) return "size";
 	if (caliber > assemblyCaliberMax(classLevel)) return "caliber";
 	return caliber > (Math.trunc(items) || 0) ? "items" : null;
+}
+
+/**
+ * Whether a pick with no Size of its own is a service or a place rather than a thing Assembly can make (p77; F-319): any
+ * Resource (p282–290), and the Security and Tradecraft picks that are help, a place or paperwork arranged rather than
+ * an object (lodging, detention, a manhunt, bodies, a cover identity, legal help).
+ * @param {{type: string, category?: string, resourceKind?: string|null, pickKind?: string|null}} entry `resourceKind`
+ *   and `pickKind` as module/rules/gear-kinds.js gearKindOf gives them.
+ * @returns {boolean}
+ */
+export function assemblyService({ type, category = "", resourceKind = null, pickKind = null }) {
+	if (type !== "gear") return false;
+	return category === "R" || Boolean(resourceKind) || (Boolean(pickKind) && !ASSEMBLY_OBJECT_KINDS.includes(pickKind));
+}
+
+/** The M43 pick kinds that are objects Assembly can make: the rest are services, places and paperwork. */
+const ASSEMBLY_OBJECT_KINDS = Object.freeze(["securityDevice", "drone", "poison", "bug", "diseaseSample"]);
+
+/** The armor compendium's one gear table (Table 4.7, p225). */
+export const ARMOR_TABLE = "Armor and Protective Gear";
+
+/** Folder names in the gear compendiums that sort a table's entries, not tables of their own (Table 4.7, p225). */
+const SORTING_FOLDER = /^(Caliber [IV]+|Grade [IV]+|Reputation\/Net Worth Only|Trailers)$/i;
+
+/** The compendium folders that hold what comes with other picks: not a gear table (p225). */
+const INCLUDED_FOLDER = /^Included Items$/i;
+
+/**
+ * The gear table of Table 4.7 an entry is listed on, from the compendium folders it sits in, outermost first (p225;
+ * F-320). A supplement's folder (Bag Full of Guns, module/rules/books.js) and a Caliber's, a kit Grade's or the
+ * Reputation-only list's only sort the entries, so the table is the first folder that's none of those, its
+ * abbreviation dropped ("Squad Automatic Weapons (SAW)"). With none, the compendium's own table (`fallback`: the
+ * armor's "Armor and Protective Gear", a weapon's category's table); what comes with other picks is on no table (null).
+ * @param {string[]} folders
+ * @param {object} [options]
+ * @param {string[]} [options.supplements] The supplements' folder names.
+ * @param {string} [options.fallback=""]
+ * @returns {string|null}
+ */
+export function assemblyTable(folders, { supplements = [], fallback = "" } = {}) {
+	if (INCLUDED_FOLDER.test(String(folders?.[0] ?? "").trim())) return null;
+	const named = (folders ?? []).map((name) => String(name ?? "").trim())
+		.find((name) => name && !SORTING_FOLDER.test(name) && !supplements.includes(name));
+	return named ? named.replace(/\s*\([A-Z]+\)$/, "") : fallback || null;
 }
 
 /**

@@ -12,7 +12,7 @@ import { miniatureChanges } from "../../../module/rules/gadgets.js";
 import { codeRequestCaliber, powerCutFor, requestFeatures } from "../../../module/rules/gear-feats.js";
 import { LIMITED_SOURCES, MISSION_SOURCES } from "../../../module/rules/gear.js";
 import {
-	ASSEMBLED_ERROR, assemblyCaliberMax, assemblyMinutes, assemblyRefusal, assemblyTableCount, codeWriteLimit, fieldTestOptions, miniatureFits,
+	ARMOR_TABLE, ASSEMBLED_ERROR, assemblyCaliberMax, assemblyMinutes, assemblyRefusal, assemblyService, assemblyTable, assemblyTableCount, codeWriteLimit, fieldTestOptions, miniatureFits,
 	miniatureOversize, securityRating, stripParts, testCut
 } from "../../../module/rules/workbench.js";
 import { effectsOf, rulesOf, total } from "./feat-data.js";
@@ -86,6 +86,32 @@ describe("M93 Assembly and Edison (Inventor, p77–78)", () => {
 		expect(assemblyRefusal({ caliber: 1, size: "L" }, builder)).toBe("size");
 		expect(assemblyRefusal({ caliber: 4, size: "S" }, { classLevel: 5, items: 9 })).toBe("caliber");
 		expect(assemblyRefusal({ caliber: 3, size: "" }, builder)).toBe("items");
+	});
+
+	it("builds nothing bigger than Medium, nor a service or a place with no Size (F-319, p77, p240)", () => {
+		const builder = { classLevel: 10, items: 9 };
+		// A light tank is Large, read from a vehicle's "L (2×4)" (itemSize).
+		expect(assemblyRefusal({ caliber: 3, size: "L" }, builder)).toBe("size");
+		expect(assemblyRefusal({ caliber: 3, size: "", service: true }, builder), "a 5-star hotel").toBe("size");
+		expect(assemblyRefusal({ caliber: 3, size: "", service: false }, builder), "armor, with no Size printed").toBeNull();
+		const service = (entry) => assemblyService({ type: "gear", ...entry });
+		expect(service({ category: "R" }), "a Resource").toBe(true);
+		expect(service({ category: "S", pickKind: "lodging" }), "lodging").toBe(true);
+		expect(service({ category: "T", resourceKind: "pardon" }), "legal help").toBe(true);
+		expect(service({ category: "T", pickKind: "coverIdentity" }), "a cover identity").toBe(true);
+		expect(service({ category: "T", pickKind: "poison" }), "a poison is a thing").toBe(false);
+		expect(service({ category: "E" }), "software").toBe(false);
+		expect(assemblyService({ type: "armor" })).toBe(false);
+	});
+
+	it("names Table 4.7's gear tables, not the compendiums' Caliber, supplement or included-items folders (F-320, p225)", () => {
+		const supplements = ["Dragon's Fury", "This Is My Rifle"];
+		expect(assemblyTable(["Caliber III"], { supplements, fallback: ARMOR_TABLE }), "the armor is one table").toBe("Armor and Protective Gear");
+		expect(assemblyTable(["Included Items"], { supplements, fallback: ARMOR_TABLE }), "what comes with other picks").toBeNull();
+		expect(assemblyTable(["Dragon's Fury", "Squad Automatic Weapons (SAW)"], { supplements })).toBe("Squad Automatic Weapons");
+		expect(assemblyTable(["This Is My Rifle", "Caliber IV"], { supplements }), "left to its category's table").toBeNull();
+		expect(assemblyTable(["Heavy Ground Vehicles", "Trailers"], { supplements })).toBe("Heavy Ground Vehicles");
+		expect(assemblyTable(["Electronic", "Reputation/Net Worth Only"], { supplements })).toBe("Electronic");
 	});
 
 	it("takes the Request DC in minutes, half with Edison (rounded down, at least 1)", () => {

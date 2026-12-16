@@ -1,6 +1,9 @@
-import { parseQualities, parseSizeHands, parseSizeName } from "../rules/gear-codes.js";
+import { EXPANSIONS } from "../rules/books.js";
+import { itemSize, parseQualities, parseSizeHands, parseSizeName } from "../rules/gear-codes.js";
+import { gearKindOf } from "../rules/gear-kinds.js";
 import { PICKED_TYPES, defaultPickCategory, isPickable } from "../rules/gear.js";
 import { parseStandingCost } from "../rules/wealth.js";
+import { ARMOR_TABLE, assemblyService, assemblyTable } from "../rules/workbench.js";
 import { packId } from "../system-id.js";
 
 /**
@@ -111,31 +114,45 @@ export async function pickCatalog({ world = false, fields: more = [], standing =
 const ASSEMBLY_PACKS = Object.freeze(["gear", "armor", "weapons", "vehicles"]);
 
 /**
- * What Assembly may build (Inventor, p77; M93): each gear compendium's picks with the gear table they're listed on, the
- * compendium folder at the top of the entry's folders (a compendium with none, such as the armor, is one table).
- * @returns {Promise<{uuid: string, name: string, type: string, caliber: number, size: string, table: string}[]>}
+ * What Assembly may build (Inventor, p77; M93): each gear compendium's picks with the gear table of Table 4.7 they're
+ * listed on (p225; F-320, module/rules/workbench.js assemblyTable): the first folder that isn't a Caliber's, a Grade's,
+ * the Reputation-only list's or a supplement's; the armor is one table, and a supplement's weapon in a Caliber folder
+ * alone joins its category's table. What comes with other picks is on no table. Its Size is read as the item tables
+ * print it, a vehicle's "L (2×4)" too (F-319), and a pick with none that's a service or a place is marked `service`.
+ * @returns {Promise<{uuid: string, name: string, type: string, caliber: number, size: string, service: boolean, table: string}[]>}
  *   `size` is a Size letter, or "" when the entry has none.
  */
 export async function assemblyCatalog() {
-	const fields = ["folder", "system.caliber", "system.category", "system.sizeHands", "system.size", "system.reputationOnly"];
+	const fields = ["folder", "system.caliber", "system.category", "system.sizeHands", "system.size", "system.reputationOnly", "system.gearKind"];
+	const supplements = EXPANSIONS.map((book) => book.short);
 	const lists = await Promise.all(ASSEMBLY_PACKS.map(async (name) => {
 		const pack = game.packs.get(packId(name));
 		if (!pack) return [];
 		const entries = await packEntries(name, fields, PICKED_TYPES);
 		const folderOf = (id) => (typeof id === "string" ? pack.folders?.get(id) ?? null : id ?? null);
-		const tableOf = (id) => {
-			let folder = folderOf(id);
-			while (folder && folderOf(folder.folder)) folder = folderOf(folder.folder);
-			return folder?.name ?? pack.title;
+		const pathOf = (id) => {
+			const path = [];
+			for (let folder = folderOf(id); folder; folder = folderOf(folder.folder)) path.unshift(folder.name);
+			return path;
 		};
+		const fallback = name === "armor" ? ARMOR_TABLE : "";
 		// What only Reputation or Net Worth buys isn't a gear pick to build (p227; M120).
-		return entries.filter(isPickable).filter((entry) => !entry.system.reputationOnly).map((entry) => ({
-			uuid: entry.uuid, name: entry.name, type: entry.type, caliber: Number(entry.system.caliber) || 1,
-			size: parseSizeHands(entry.system.sizeHands).size || parseSizeName(entry.system.size), table: tableOf(entry.folder)
-		}));
+		return entries.filter(isPickable).filter((entry) => !entry.system.reputationOnly).map((entry) => {
+			const kind = gearKindOf(entry.system.gearKind ?? "", entry.name);
+			return {
+				uuid: entry.uuid, name: entry.name, type: entry.type, caliber: Number(entry.system.caliber) || 1, category: entry.system.category ?? "",
+				size: itemSize(entry) || parseSizeHands(entry.system.sizeHands).size || parseSizeName(entry.system.size),
+				service: assemblyService({ type: entry.type, category: entry.system.category, resourceKind: kind.resourceKind, pickKind: kind.pickKind }),
+				table: assemblyTable(pathOf(entry.folder), { supplements, fallback })
+			};
+		});
 	}));
+	// A supplement's weapon with no category folder joins the table its category's weapons are on.
+	const byCategory = new Map(lists.flat().filter((entry) => entry.type === "weapon" && entry.table).map((entry) => [entry.category, entry.table]));
+	const all = lists.flat().map((entry) => (entry.table || entry.type !== "weapon" ? entry : { ...entry, table: byCategory.get(entry.category) ?? null }))
+		.filter((entry) => entry.table);
 	const { compare } = new Intl.Collator(game.i18n.lang);
-	return lists.flat().sort((a, b) => compare(a.table, b.table) || b.caliber - a.caliber || compare(a.name, b.name));
+	return all.sort((a, b) => compare(a.table, b.table) || b.caliber - a.caliber || compare(a.name, b.name));
 }
 
 /** Called during init: forget a compendium's entries when one of its items or actors (the npcs compendium) changes. */
