@@ -216,6 +216,15 @@
 						"text": "Pick up and ready a firearm as a free action"
 					},
 					{
+						"id": "pickUpNear",
+						"kind": "action",
+						"key": "gunFuPickUp",
+						"text": "Pick up and ready a firearm someone dropped within 5 ft. (a free action)",
+						"label": "Pick up a firearm",
+						"time": "free",
+						"pickUpNear": true
+					},
+					{
 						"id": "vengeance",
 						"kind": "effect",
 						"key": "vengeance",
@@ -382,7 +391,7 @@
 				]
 			}
 		],
-		"rulesVersion": 11
+		"rulesVersion": 12
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

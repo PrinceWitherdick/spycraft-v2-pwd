@@ -44,6 +44,7 @@ import { registerHolds } from "./module/actions/holds.js";
 import { registerBackChannels } from "./module/actions/back-channels.js";
 import { registerSumUp } from "./module/actions/sum-up.js";
 import { registerOwnGear } from "./module/actions/own-gear.js";
+import { registerGunFu } from "./module/actions/gun-fu.js";
 import { registerWorkbench } from "./module/actions/workbench.js";
 import { registerTestSubject } from "./module/actions/test-subject.js";
 import { registerTeamwork } from "./module/actions/teamwork.js";
@@ -573,6 +574,8 @@ Hooks.once("init", () => {
 	registerBackChannels();
 	registerSumUp();
 	registerOwnGear();
+	// F-224: Gun-Fu picks up a firearm someone else dropped.
+	registerGunFu();
 	registerWorkbench();
 	// M138: Test Subject's augmented, natural attack and alternate identity, played for an agent.
 	registerTestSubject();

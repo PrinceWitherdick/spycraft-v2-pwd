@@ -16189,6 +16189,13 @@
       "doses": "{item} comes with {count} doses ({names}).",
       "power": "{item} comes with Power Rating {power} ({names})."
     },
+    "gunFu": {
+      "title": "Gun-Fu: {name}",
+      "which": "Firearm to pick up",
+      "noneNearby": "No firearm someone dropped lies within {feet} ft. of {name}.",
+      "failed": "{name} couldn't take up the {weapon}: the GC's client didn't answer, or it's no longer on the ground.",
+      "taken": "{name} picks up the {weapon} {owner} dropped and readies it ({ability}, a free action)."
+    },
     "pickItem": {
       "button": "Add the Item",
       "title": "{name}: what arrives",

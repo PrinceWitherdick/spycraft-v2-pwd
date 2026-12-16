@@ -152,6 +152,26 @@ describe("m67-weapons-in-hand", () => {
 		await waitFor(() => combatant.system.spent === 1, { message: "a half action for the knife" });
 	}, SLOW);
 
+	it("Gun-Fu picks up a firearm someone else dropped within 5 ft., free, and it leaves them (F-224, p85)", async () => {
+		const agent = await makeActor("agent", { prototypeToken: { actorLink: true } });
+		const [cls] = await giveItems(agent, "classes", "Triggerman");
+		if (cls.system.prerequisites) await cls.update({ "system.prerequisites": "" });
+		await agent.update({ "system.advancement": [0, 1, 2].map((index) => ({ class: cls.id, vitality: index ? 6 : 0, attribute: "" })) });
+		const action = await waitFor(() => agent.system.rules?.find((rule) => rule.kind === "action" && rule.pickUpNear), { message: "Gun-Fu's pick-up" });
+		const { foes, combatant } = await scene(agent, { combat: true });
+		const [guard] = foes;
+		const [beretta] = await giveItems(guard, "weapons", "Beretta 92, 9mm P");
+		await beretta.update({ "system.ready": "dropped", "system.carried": false });
+		const { useFeatAction } = await import("../../module/actions/feat-rules.js");
+		expect(await useFeatAction(agent, action.ref)).toBe(true);
+		const taken = await waitFor(() => agent.items.find((item) => item.name === beretta.name), { message: "the Beretta taken up" });
+		expect(taken.system.ready, "readied").toBe("drawn");
+		await waitFor(() => !guard.items.get(beretta.id), { message: "gone from the guard" });
+		expect(combatant.system.spent, "a free action").toBe(0);
+		// Nothing left on the ground: refused.
+		expect(await useFeatAction(agent, action.ref)).toBe(false);
+	}, SLOW);
+
 	it("Gunnery: a vehicle weapon's full-action attack takes a half action (p53)", async () => {
 		const agent = await makeActor("agent", { prototypeToken: { actorLink: true } });
 		const wheelman = await fromPackRule("Wheelman", "Drivers Only", "gunnery");
