@@ -119,8 +119,46 @@ Questions:
 
 | Finding | Commit | Smoke batch(es) to run | Notes |
 |---|---|---|---|
+| F-172 | 590cf47 | b08-conditions (v14), m73-endurance | effectStart/currentStart give ids (startWithIds); also fixes Mental Leap's count |
+| F-173 | 58215d0 | b08-conditions, m73-endurance | `berserk` mark lasts the scene; calm needs enraged; needs npm run pack |
+| F-174 | fcad2a8 | b08-conditions | `injury` save consequence (planNamedInjury); Retired Hitman copy follows; needs npm run pack |
+| F-175 | b425d48 | m110-grapple-chance | action part `grappleTrick`; tricks marked `free` leave the benefits; m110's three tests rewritten; needs npm run pack |
+| F-179 | dee07cd | b08-conditions | fullRound; also Flashing Weapon, Hail of Fire, Two-Weapon Mastery, Combat Expertise; needs npm run pack |
+| F-198 | 8d93489 | b08-conditions, areas | reflexShare for blasts, traps, acid |
+| F-200 | 8d93489 | b08-conditions | rollSave `take10: "whenMade"` |
+| F-236 | c6250c0 | b08-conditions | HitTarget.thresholds from the sheet |
+| F-251 | c6250c0 | b08-conditions | takedown/bleed saves after subdual |
+| F-271 | 58215d0 | b08-conditions | effect key `rageIntimidate` (rageIntimidateMods) |
+| F-272 | 58215d0 | b08-conditions | second rage → frenzied (setRuleStatus) |
+| F-286 | dee07cd | b08-conditions | fullRound; cross-class run; premades' Soldier and Pointman copies edited |
+
+Run: `npm run pack` first (Berserker Basics/Mastery/Supremacy, Submission Basics, the three Supremacy grapple feats, five
+feats' full rounds, Soldier, Pointman, Schemer, the Giant Brute NPC and three premades changed), then b08-conditions
+(new: tests/foundry/b08-conditions.smoke.js), m110-grapple-chance, m73-endurance, areas, m155-conditions.
 
 Questions:
+- **F-173**: the rage's mark now lasts the scene rather than the fight, so End the rage works after the fight ends; the
+  enraged status still ends by its rounds on the clock (B1) or with the scene's end. The wrap-up's "As the scene ends,
+  Carrier calm down." (one name) is left to B14's words.
+- **F-272**: the book's rule was chosen over refusing the button: raging while enraged makes the agent frenzied for the
+  new roll's rounds, and the rage is lengthened to at least as long, so frenzy never outlasts it; the use and the action
+  are spent. The exhaustion still counts the rage from when it began.
+- **F-271**: only Intimidate is lifted out of the Language bar, and only by the new rageIntimidate effect (Berserker
+  Mastery's); Stone Cold's and Martial Arts' armedIntimidate don't lift it, and a mute character still can't.
+- **F-174**: the limb is asked on the GC's client when the save card's Apply is pressed (the Apply is the GC's), not of
+  Carrier's player, though the book says the attacker picks. A standard NPC's broken limb is recorded on its injuries
+  with its condition, with no wounds or stress changed. Should the player be asked instead?
+- **F-175**: the three tricks no longer appear among a won check's benefits (they'd waste it). Their buttons show on the
+  Field tab and turn panel only while the character holds someone; with two held, the player picks. Back Breaker's free
+  Coup de Grace and Sleeper Hold's run use the existing code, run on the GC's client.
+- **F-179/F-286**: four more marks had the same "round" duration for a book "1 full round": Flashing Weapon, Hail of
+  Fire, Two-Weapon Mastery (their −4) and Combat Expertise's trade (p174); all are fullRound now. A fullRound mark set
+  outside a fight still lasts the scene, as before.
+- **F-198**: acid with a made save and Evasion now does nothing at all and starts no lingering acid; the book says only
+  that Evasion leaves no damage. Standard NPCs' blast saves (flatSave) don't read Evasion, as before.
+- **F-200**: a save rolled with no dialog is taken as 10 only when 10 makes the DC (the choice a player would make); when
+  it can't, it's rolled. A save with no known DC is rolled. A shaken character rolls.
+- **F-236**: an NPC's thresholds come from its derived stressThreshold and subdualThreshold too (module/rules/npc.js).
 
 ### B9 · Error ranges, retries and dice
 

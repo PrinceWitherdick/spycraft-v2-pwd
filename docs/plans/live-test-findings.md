@@ -2673,6 +2673,7 @@ before it was written).
   clock, which stands still in a fight. Everything read through `heldSince`/`effectStart` (Mental Leap's aftermath, foundry-compat's
   `effectDue`) compares the same field.
 - Also seen (classesH): the Schemer's Mental Leap too: after 2 rounds, and after its full 10, "after 1 rounds: Exhausted for 2 rounds". The rage that ended rightly outside a fight proves nothing: there any step of the clock ends a status in rounds, F-292.
+- Fixed on claude/nifty-hopper-asl2ut (590cf47): effectStart and currentStart read v14's start fight and combatant as ids (core-compat startWithIds), so a rage's or Mental Leap's rounds held count by the fight; smoke: b08-conditions, not yet run.
 
 ### F-173 · S3 · rules · Berserker rage, the fight's end — the bonus goes, the rage stays and can't be ended
 - Core and client: v14, GC
@@ -2686,6 +2687,7 @@ before it was written).
 - Evidence: .smoke/live/c/p10-unarmed3/08-rage-count.js, 09-rage-fight-ends.js
 - Suspect: the feat's mark `berserk` has `duration: "combat"`, so it lapses with the combat's epoch, and every Berserker rule
   is `when: {mark: "berserk"}`.
+- Fixed on claude/nifty-hopper-asl2ut (58215d0): the Berserker feats' mark lasts the scene, so the rage keeps its bonus after the fight and End the rage still works (shown only while enraged); smoke: b08-conditions, not yet run.
 
 ### F-174 · S2 · bug · Snap! — the failed save breaks no limb
 - Core and client: v14, GC
@@ -2698,6 +2700,7 @@ before it was written).
 - Evidence: .smoke/live/c/p10-unarmed3/31-snap-fail.js, 35-wrestle.js ("snap")
 - Suspect: packs/src/feats/submission-basics.json `snap.save` has `consequence: "featCondition"` and no `condition`, so
   module/rules/feat-rules.js:2351's consequence has nothing to set, and the Apply still marks itself done.
+- Fixed on claude/nifty-hopper-asl2ut (fcad2a8): Snap!'s save is an `injury` consequence naming the broken limb: Apply records it with no Ouch roll and asks the limb; rule checks reject a trick save naming no condition; smoke: b08-conditions, not yet run.
 
 ### F-175 · S3 · rules · Free-action grapple tricks — only as the benefit of a won grapple check
 - Core and client: v14, GC and player
@@ -2711,6 +2714,7 @@ before it was written).
   it opens does cost no time, where Death Grip's counts its full action.)
 - Evidence: .smoke/live/c/p10-unarmed3/21-sleeper.js, 33-breath.js, 35-wrestle.js ("rowsFree", "bb"), 32-deathgrip-pat.js
 - Suspect: module/actions/grapple.js `takeBenefits` is the only place grapple tricks are offered.
+- Fixed on claude/nifty-hopper-asl2ut (b425d48): an action per feat (grappleTrick) uses Sleeper Hold, Breathtaking Hold or Back Breaker as a free action on an opponent held now, its button shown while holding; out of the benefits; smoke: m110-grapple-chance, not yet run.
 
 ### F-176 · S4 · text · Prone Stance, Trip card — "is Sprawled" when the agent is made prone
 - Core and client: v14, GC
@@ -2750,6 +2754,7 @@ before it was written).
 - Evidence: .smoke/live/c/p10-unarmed3/62-grace-next.js ("l0" to "l2")
 - Suspect: packs/src/feats/warrior-s-grace.json's mark has `duration: "round"`, Two-Hit Combo's `"fullRound"`.
 - Also seen (classesH): the Soldier's Fortunes of War has the same wrong duration in its own data, F-286.
+- Fixed on claude/nifty-hopper-asl2ut (dee07cd): Warrior's Grace's mark lasts 1 full round (fullRound); Flashing Weapon, Hail of Fire, Two-Weapon Mastery and Combat Expertise too; smoke: b08-conditions, not yet run.
 
 ### F-180 · S4 · ux · Master's Art — the attribute is asked twice
 - Core and client: v14, GC
@@ -2928,6 +2933,7 @@ before it was written).
 - Got: the save is made (30 against DC 16), then 16 damage (half of 32) is posted and applied. A grenade works: 0 on a made save, half on a failed one at Level 20, all of it on a failed one at Level 2.
 - Evidence: .smoke/live/c/p11-classesA/85-trap.js, 86-ud.js; blasts 82-apply2.js
 - Suspect: module/actions/security.js `trapSaveDamage`; only module/actions/area.js's blasts read `featEffects.evasion`. By the code, acid's Reflex save (p335) has the same gap; not played
+- Fixed on claude/nifty-hopper-asl2ut (8d93489): Evasion read by one rule (rules/damage.js reflexShare) for blasts, traps and acid; an evaded trap or acid hit posts a note; smoke: b08-conditions, not yet run.
 
 ### F-199 · S3 · rules · Skill Mastery — Which skill it is for is never asked, and its box is on every skill
 - Core and client: v14, player
@@ -2946,6 +2952,7 @@ before it was written).
 - Got: the d20 is rolled at once, with no way to take 10, on the saves Evasion is for.
 - Evidence: .smoke/live/c/p11-classesA/83-reflex.js, 81-saves2.js, 85-trap.js
 - Suspect: the `rollSave` calls in module/actions/area.js and security.js never pass `take10`
+- Fixed on claude/nifty-hopper-asl2ut (8d93489): blast, trap, tripwire and acid Reflex saves are taken as 10 where Evasion III allows it and 10 makes the save (takesTenOnSave); smoke: b08-conditions, not yet run.
 
 ### F-201 · S3 · rules · Procure — The 2 extra in Reserve may only be Common Items, never gear picks
 - Core and client: v14, player
@@ -3266,6 +3273,7 @@ before it was written).
 - Also seen (classesE): the Brawler's Shrug It Off too, played: the sheet's subdual threshold is 25, but 18 subdual asks for a save at DC 12.
 - Also seen (classesF): the Advocate's Absolute Certainty too, played: its stress threshold shows 34, and the save came at 15 stress.
 - Also seen (specialties): played for the Specialties: Spiritualist and Stranger save at 15 stress with a threshold of 16, Hunter at 17 subdual with 18, all against DC 12 (c/p11-specialties/60-thr-gc.js, 61-thr2-gc.js).
+- Fixed on claude/nifty-hopper-asl2ut (c6250c0): a hit's stress and subdual saves read the sheet's stressThreshold and subdualThreshold (hits.js thresholdOf); smoke: b08-conditions, not yet run.
 
 ### F-237 · S3 · rules · …I Know What I'm Doing — The bonus d10 is given at any DC
 - Core and client: v14, player
@@ -3386,6 +3394,7 @@ before it was written).
 - Got: no save for the subdual hit (twice); with the same hit lethal, a Fortitude save against DC 12. The Bodyguard does save against a subdual one. So a massive club, or a Brawler's Backhand with Smack Down, never knocks an agent down.
 - Evidence: .smoke/live/c/p11-classesE/59a.js with 61-after.js, 103-tkd.js, 104-tkd.js, 64-sub-tkd.js
 - Suspect: module/rules/hits.js: for a special character the subdual branch ends with `continue` before `qualitySaves`
+- Fixed on claude/nifty-hopper-asl2ut (c6250c0): a special character's subdual damage asks for the takedown and bleed saves; smoke: b08-conditions, not yet run.
 
 ### F-252 · S4 · rules · Strut — It can be taken rounds later, not only with the next half action
 - Core and client: v14, player
@@ -3551,6 +3560,7 @@ before it was written).
 - Got: Coercion is barred, as for any enraged character, so the benefit never counts
 - Evidence: .smoke/live/c/p10-unarmed3/15-armed.js
 - Suspect: the enraged condition's tag bar doesn't look at `armedIntimidate`
+- Fixed on claude/nifty-hopper-asl2ut (58215d0): Berserker Mastery's rage gives rageIntimidate, lifting the enraged bar on Language checks for Intimidate alone; smoke: b08-conditions, not yet run.
 
 ### F-272 · S3 · rules · Enraged, Berserker Basics — A second rage changes nothing, where it should make the agent frenzied
 - Core and client: v14, player
@@ -3558,6 +3568,7 @@ before it was written).
 - Expected: a character enraged a second time becomes frenzied instead (p343), or the button is refused and nothing is spent
 - Got: a use and the full action are spent, and Carrier stays enraged
 - Evidence: .smoke/live/c/p10-unarmed3/07-rage-natural.js (again, againNow)
+- Fixed on claude/nifty-hopper-asl2ut (58215d0): raging while enraged makes the agent frenzied for the new rounds, with a note; smoke: b08-conditions, not yet run.
 
 ### F-273 · S3 · rules · Martial Arts, Kick — Only one of the Kick's two Strength modifiers is replaced
 - Core and client: v14, player
@@ -3672,6 +3683,7 @@ before it was written).
 - Evidence: .smoke/live/c/p11-classesH/23-fight2.js, 21-dbl.js, 24-shoot.js (twice); 85-fow.js, nextround.js, next.js, 86-fow2.js · out/206434617-24-shoot.json, 206446841-24-shoot.json
 - Suspect: packs/src/classes/soldier.json's `fortunesOfWar` mark has `duration: "round"`, where Superior Cover's has `"fullRound"`. The cause of
   F-179 (Warrior's Grace). The Pointman's and Schemer's data also hold a copy of this ability (cross-class).
+- Fixed on claude/nifty-hopper-asl2ut (dee07cd): Fortunes of War's mark lasts 1 full round (fullRound); Pointman, Schemer (npm run cross-class) and premade copies follow; smoke: b08-conditions, not yet run.
 
 ### F-287 · S3 · rules · Mow Down — The extra final attack is allowed against a special character
 - Core and client: v14, player (Pat)
