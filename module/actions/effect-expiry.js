@@ -14,8 +14,10 @@ import { effectDue, effectDuration, effectStart, hasCoreExpiry } from "../foundr
  *
  * Deleted with no options, so the system's "condition ended" handling runs as it does when v14 expires one.
  *
- * On v14 the turn starts and the minutes are core's, but a rounds effect begun outside a fight isn't ended by core as
- * the clock passes its rounds (live test, F-001), so the clock half runs there too, for those effects alone.
+ * On v14 the turn starts and the minutes are core's, but a rounds effect begun outside a fight wasn't seen ended by core
+ * as the clock passes its rounds (live test, F-001), so the clock half runs there too, for those effects alone. Both
+ * count a round as CONFIG.time.roundTime, which the system sets to 6 seconds (F-292, F-323): at core's 0 a rounds
+ * effect had no length, and ended at the clock's first step on v14 and never on v13.
  */
 
 /** Each actor's queue of expiries, so a turn start and a clock move at once don't delete one effect twice. */
@@ -51,7 +53,14 @@ function expireOn(actor, turn, only = () => true) {
 	if (!dueIds().length) return Promise.resolve();
 	return expiryQueue(actor.uuid, async () => {
 		const due = dueIds();
-		if (due.length) await actor.deleteEmbeddedDocuments("ActiveEffect", due);
+		if (!due.length) return;
+		try {
+			await actor.deleteEmbeddedDocuments("ActiveEffect", due);
+		} catch (error) {
+			// On v14 core may have expired the same effect a moment before, now that a round has a length (F-292): only
+			// one still there is a failure.
+			if (due.some((id) => actor.effects.has(id))) throw error;
+		}
 	}).catch((error) => console.error(error));
 }
 

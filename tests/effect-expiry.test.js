@@ -96,6 +96,35 @@ describe("expiry by the clock", () => {
 		expect(actor.deleteEmbeddedDocuments).toHaveBeenCalledWith("ActiveEffect", ["e1"]);
 	});
 
+	it("on v13 ends a rounds effect from a fight that is over by the clock, 6 seconds a round (F-323, p348)", async () => {
+		// Stunned for 6 rounds in round 2 of a fight since deleted: 36 seconds from when it began.
+		const fought = { time: 100, combat: "gone", combatant: "c", round: 2, turn: 0 };
+		const actor = actorWith("Actor.thug", Object.assign([timed("e1", 6, fought)], { size: 1 }));
+		stubCore(13, { actors: [actor], worldTime: 135 });
+		await expireByTime();
+		expect(actor.deleteEmbeddedDocuments).not.toHaveBeenCalled();
+		game.time.worldTime = 3700;
+		await expireByTime();
+		expect(actor.deleteEmbeddedDocuments).toHaveBeenCalledWith("ActiveEffect", ["e1"]);
+	});
+
+	it("takes no failure for an effect core expired a moment before, only for one still there (F-292)", async () => {
+		const outside = { time: 0, combat: null, combatant: null, round: null, turn: null };
+		const error = vi.spyOn(console, "error").mockImplementation(() => {});
+		const effects = Object.assign([v14Timed("e1", 1, "rounds", outside)], { size: 1, has: () => false });
+		const actor = { uuid: "Actor.raced", effects, deleteEmbeddedDocuments: vi.fn(async () => {
+			throw new Error("does not exist");
+		}) };
+		stubCore(14, { actors: [actor], worldTime: 60 });
+		await expireByTime();
+		expect(actor.deleteEmbeddedDocuments).toHaveBeenCalled();
+		expect(error).not.toHaveBeenCalled();
+		effects.has = () => true;
+		await expireByTime();
+		expect(error).toHaveBeenCalled();
+		error.mockRestore();
+	});
+
 	it("on v14 leaves minutes, and rounds begun in a fight, to core", async () => {
 		const outside = { time: 0, combat: null, combatant: null, round: null, turn: null };
 		const inFight = { time: 0, combat: "f1", combatant: "c", round: 1, turn: 0 };

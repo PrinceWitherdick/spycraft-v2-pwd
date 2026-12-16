@@ -326,6 +326,9 @@ Hooks.once("init", () => {
 	CONFIG.JournalEntryPage.dataModels[BRIEFING_TYPE] = BriefingPageModel;
 	CONFIG.JournalEntryPage.typeIcons[BRIEFING_TYPE] = "fa-solid fa-satellite-dish";
 	CONFIG.Combat.initiative = { formula: "1d20", decimals: 0 };
+	// A round is 6 seconds (p367; 10 to a minute). Core's is 0, which ended every rounds effect outside a fight at the
+	// clock's first step on v14 and never on v13 (F-292, F-323); core also moves the clock a round's time each round.
+	CONFIG.time.roundTime = conflictRules.ROUND_SECONDS;
 	CONFIG.ui.combat = SpycraftCombatTracker;
 
 	// Vitality and wound values are derived, so the schema alone doesn't show them as bars.

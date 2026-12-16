@@ -31,6 +31,10 @@ describe("boot", () => {
 		expect(CONFIG.specialStatusEffects.DEFEATED).toBe("dead");
 	});
 
+	it("makes a round 6 seconds, so rounds effects outside a fight last their time (F-292, F-323)", () => {
+		expect(CONFIG.time.roundTime).toBe(6);
+	});
+
 	it("registers the queries", () => {
 		for (const name of QUERIES) expect(typeof CONFIG.queries[`${SYSTEM_ID}.${name}`], name).toBe("function");
 	});

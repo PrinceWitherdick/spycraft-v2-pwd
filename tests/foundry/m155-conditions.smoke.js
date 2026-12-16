@@ -313,6 +313,30 @@ describe("m155-conditions", () => {
 		await gone(agent, "dazed", "dazed ended three rounds' time on");
 	}, SLOW);
 
+	it("out of a fight, 10 rounds last a minute of the clock, not its first step (F-292, p367)", async () => {
+		const agent = await agentWithGear();
+		await addStatus(agent, "stunned", { rounds: 5 });
+		await addStatus(agent, "shaken1", { rounds: 10 });
+		await advanceClock(6);
+		expect(await stillHeld(agent, "stunned"), "stunned 6 seconds in").toBe(true);
+		expect(await stillHeld(agent, "shaken1"), "shaken 6 seconds in").toBe(true);
+		await advanceClock(24);
+		await gone(agent, "stunned", "stunned ended 30 seconds on");
+		expect(await stillHeld(agent, "shaken1"), "shaken 30 seconds in").toBe(true);
+		await advanceClock(30);
+		await gone(agent, "shaken1", "shaken ended a minute on");
+	}, SLOW);
+
+	it("a rounds condition from a fight ends by the clock once the fight is over (F-323, p348)", async () => {
+		const { target, combat } = await countedFight(20, 10);
+		await addStatus(target, "stunned", { rounds: 6 });
+		await combat.delete();
+		await waitFor(() => !game.combats.has(combat.id), { message: "the fight over" });
+		expect(await stillHeld(target, "stunned"), "still stunned as the fight ends").toBe(true);
+		await advanceClock(3600);
+		await gone(target, "stunned", "stunned ended an hour after the fight");
+	}, SLOW);
+
 	it("an effect lasting minutes ends when the clock passes it, as a subplot's compulsion does", async () => {
 		const agent = await agentWithGear();
 		const [effect] = await agent.createEmbeddedDocuments("ActiveEffect", [{ name: "Smoke compulsion", img: "icons/svg/aura.svg", ...effectTiming(2, "minutes") }]);

@@ -86,7 +86,7 @@ l.212–1077), v14 `client/canvas/layers/regions.mjs` (`placeRegion`), `common/d
     `coneRing`). A cone Region is drawn as the squares it reaches, outlined along the grid lines, as blasts already are
     (`area.js:229–234` `blastShape`, p346), on both cores. No Region uses core's `cone` shape any more.
   - Where the book says nothing, keep v14's present behaviour on both: a rounds effect outside a fight ends once the
-    clock passes `value × CONFIG.time.roundTime` s; v13 Regions show no on-map measurements (`displayMeasurements` is
+    clock passes `value × CONFIG.time.roundTime` s (the system sets `roundTime` to 6, p367; core's is 0, F-292/F-323); v13 Regions show no on-map measurements (`displayMeasurements` is
     v14-only and not a rule).
 - Project conventions (CLAUDE.md): tabs, double quotes, LF; system id only via `module/system-id.js`; CSS `spycraft-`;
   new strings in `languages/en.json` by hand (memory "en.json hand format"); pure code in `module/rules/` with tests in
