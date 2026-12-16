@@ -51,7 +51,8 @@ const DERIVED_TARGETS = Object.freeze([
 	// A dodge bonus to Defense, kept apart from the rest so vulnerability, lasers and flechette reach it (p344).
 	"vitality", "wounds", "speed", "defense", "dodge", "initiative", "knowledge", "actionDice",
 	...SAVE_KEYS,
-	"drMelee", "drRanged", "armorDefense", "armorAcp", "armorSpeed",
+	// armorDefenseRaise raises the armor's Defense modifier past 0 (Armor Grace, p80; F-255).
+	"drMelee", "drRanged", "armorDefense", "armorDefenseRaise", "armorAcp", "armorSpeed",
 	"stressThreshold", "subdualThreshold",
 	// Sneak attack dice (Ambush Basics, p195), and steps up the action die (Fortune Favors the Bold, p191).
 	"sneakAttack", "actionDieStep",

@@ -2728,6 +2728,7 @@
         "drMelee": "DR against melee",
         "drRanged": "DR against ranged",
         "armorDefense": "Armor's Defense penalty",
+        "armorDefenseRaise": "Armor's Defense modifier",
         "armorAcp": "Armor check penalty",
         "armorSpeed": "Armor's Speed penalty",
         "stressResistance": "Stress resistance",

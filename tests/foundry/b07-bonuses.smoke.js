@@ -112,6 +112,22 @@ describe("B7 Defense", () => {
 	});
 });
 
+describe("B7 armor", () => {
+	it("F-255: Armor Grace raises a partial armor's Defense modifier past 0 (p80)", async () => {
+		const raptor = await classAgent("Raptor", 6);
+		const bare = raptor.system.defense.total;
+		const grace = await waitFor(() => raptor.system.rules?.find((rule) => rule.target === "armorDefenseRaise"), { message: "Armor Grace" });
+		const dice = Number(grace.value);
+		expect(dice, "the starting action dice").toBeGreaterThan(1);
+		const [vest] = await giveItems(raptor, "armor", "Duty vest, Class II");
+		await vest.update({ "system.worn": true });
+		const penalty = Number(vest.system.defense) || 0;
+		await waitFor(() => raptor.system.defense.total === bare + penalty + dice, {
+			message: `Defense ${bare} ${penalty} + ${dice}, not ${raptor.system.defense.total}`
+		});
+	}, SLOW);
+});
+
 describe("B7 dodge bonuses", () => {
 	it("F-220: Eye of the Storm's dodge bonuses go while flat-footed (p86, p344)", async () => {
 		const triggerman = await classAgent("Triggerman", 10);

@@ -1001,7 +1001,8 @@ function deriveOnce(input, lapsed) {
 	const fromRules = (key) => derivedBy[key] ?? 0;
 	// Armor's own numbers: a feat brings its penalties toward 0, never past it.
 	const towardZero = (value, change) => (value < 0 ? Math.min(0, value + change) : value);
-	const armorDefense = towardZero(protection.defense, fromRules("armorDefense"));
+	// An ability that raises the armor's Defense modifier itself goes past 0 (Armor Grace, p80; F-255).
+	const armorDefense = towardZero(protection.defense, fromRules("armorDefense")) + fromRules("armorDefenseRaise");
 	const armorAcp = towardZero(protection.acp, fromRules("armorAcp"));
 	const armorSpeed = protection.speed === null ? null : towardZero(protection.speed, fromRules("armorSpeed"));
 	// A worn diving hardsuit's thrusters, underwater (p286).
