@@ -1329,7 +1329,7 @@ export function doubledDiceOf(rules) {
  */
 export function weaponDescriptor(weapon, { name = "", id = null, category = weapon?.category ?? "unarmed", qualityList = weapon?.qualityList ?? [] } = {}) {
 	// Destructured, not spread: underTest and assembled are the gear model's getters.
-	const { subCategory = "", hands = 0, pick = null, unpolished = false, underTest = 0, assembled = false, sizeCategory = "", switched = false, installedIn = "" } = weapon ?? {};
+	const { subCategory = "", hands = 0, pick = null, unpolished = false, underTest = 0, assembled = false, sizeCategory = "", switched = false, installedIn = "", fireModes } = weapon ?? {};
 	const kind = attackKind(category);
 	const melee = kind === "melee" || kind === "unarmed";
 	// One of the character's Possessions, and whether Clean and Polished still counts for it (p199; M92).
@@ -1346,6 +1346,8 @@ export function weaponDescriptor(weapon, { name = "", id = null, category = weap
 		// A vehicle weapon, or one installed on a vehicle's mount, a firmpoint's machine gun among them (p295; Drivers Only,
 		// p53–54; F-217).
 		vehicleMounted: category === "vehicle" || Boolean(installedIn),
+		// The fire modes it may fire in ("S", "B", "F"), where its data says: Two-Shot Burst's Single-Shot or Burst (p182).
+		modes: Array.isArray(fireModes) ? [...fireModes] : undefined,
 		qualities: (qualityList ?? []).map((quality) => quality.code), ranged: !melee, melee
 	};
 }
@@ -1846,6 +1848,8 @@ const stanceKeyOf = (rules, ref) => (ref ? rules.find((rule) => rule.kind === "s
  */
 export const derivedContextOf = (input, rules, { armor = "none", obviousArmor, feats }) => ({
 	armor, obviousArmor, statuses: input.conditions ?? [], marks: input.marks ?? [], feats: feats.map((feat) => feat.name),
+	// Dressed according to the Lifestyle, as the agent says (Bloodstain Resistant, p203; F-091); unknown for one with none.
+	dressed: input.wealth ? input.wealth.dressed !== false : undefined,
 	// The weapons held ready, with those its rules count as always readied (Knife Basics, Steel Rain, p181, p184).
 	armed: input.weapons ? armedWith(input.weapons, { rules, improvised: (weapon) => Boolean(weapon.improvised) }) : input.armed ?? [],
 	// What it drives, or null (module/rules/vehicle-feats.js drivingFacts): Death Ride's DR (p194).
@@ -2449,8 +2453,9 @@ export function hitSaves(onHit, damage) {
 		save: rule.save.key,
 		dc: Number(resolveValue(rule.save.dc ?? "10 + @damage", { damage })) || 10,
 		consequence: rule.save.consequence
-			// A named critical injury goes with its key (Snap!'s broken limb, p190; F-174).
-			? { type: rule.save.consequence, name: rule.name, ...(rule.save.injury ? { key: rule.save.injury } : {}) }
+			// A named critical injury goes with its key, and who picks its limb (Snap!'s broken limb of the attacker's
+			// choice, p190; F-174).
+			? { type: rule.save.consequence, name: rule.name, ...(rule.save.injury ? { key: rule.save.injury } : {}), ...(rule.save.limbBy ? { limbBy: rule.save.limbBy } : {}) }
 			: { type: "featCondition", condition: rule.save.condition, rounds: rule.save.rounds ?? "", name: rule.name }
 	}));
 }

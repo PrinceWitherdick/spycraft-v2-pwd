@@ -108,6 +108,7 @@ import { COMPASS, SETTING } from "../../rules/explosives.js";
 import { coupDeGraceAllowed, coupOnPinned, coupOnSprawled } from "./coup.js";
 import { inReach, measuredFeet, targetSituation, weaponSituation } from "./situation.js";
 import { reachGap } from "../../rules/strikes.js";
+import { trickWithoutMove } from "../../rules/style-moves.js";
 import { defenseFor, defenseRulesFor } from "./defense.js";
 import { adjustmentsOn, findLock, guidedBlind, guidedSignature, tooSmallToGuide } from "./guidance.js";
 import { carrierMph, combatOf, fireBasics, installedModifiers, weaponRange, weaponRanges } from "./weapons.js";
@@ -254,8 +255,11 @@ async function attackWeapon(state) {
 	const bash = isShield(owned);
 	if (bash && !owned.system.worn) return { result: warn("spycraft.shieldBash.notWorn", { shield: owned.name }) };
 	// This… is my Boom Stick!: a readied shotgun may club an opponent in reach, as a heavy club (p185; M90).
-	const way = owned && !bash && !preset && !opposed && !charge && !command && !quick
-		? await fireOrClub(actor, owned, () => clubReach(actor, currentTargets()[0] ?? null, situationOf)) : "fire";
+	// A reaction's attack after a clubbing clubs again, as the same melee attack (Cleave, p179; module/rules/strikes.js
+	// reactionAttack).
+	const way = owned && !bash && preset?.club && owned.system.ready === "drawn" ? "club"
+		: owned && !bash && !preset && !opposed && !charge && !command && !quick
+			? await fireOrClub(actor, owned, () => clubReach(actor, currentTargets()[0] ?? null, situationOf)) : "fire";
 	if (!way) return { result: null };
 	const weapon = bash ? shieldStandIn(actor, owned) : way === "club" ? clubStandIn(actor, owned) : owned;
 	const system = weapon?.system;
@@ -573,11 +577,12 @@ async function askAttack(state) {
 		convertible: kind === "unarmed" || kind === "melee" || kind === "hurled",
 		actionOptions: actions.map((action) => ({ value: action, label: t(`spycraft.attack.actions.${action}`) })),
 		// Each with the actions it goes with, so the dialog lists only those of the action chosen (toggleAttackFields;
-		// F-148): the book's with a Standard Attack (p356), a feat's with its own. A trick that moves first is made from its
-		// own button, which checks the move (Driving Punch, Spear Charge, p181, p187; F-178), unless that opened the dialog.
+		// F-148): the book's with a Standard Attack (p356), a feat's with its own. A trick that must move toward its target
+		// first is made from its own button, which checks the move (Driving Punch, Spear Charge, p181, p187; F-178), unless
+		// that opened the dialog; one whose move is optional (Roll, Leap, Shadow Walk, p189–190) may be picked here too.
 		trickOptions: [
 			...tricks.map((trick) => ({ value: trick, label: t(`spycraft.attack.tricks.${trick}`), actions: trick === "none" ? "" : "standardAttack" })),
-			...featTricks.filter((rule) => trickActionsOf(rule).some((action) => actions.includes(action)) && (!rule.moveFirst || preset?.trick === rule.key))
+			...featTricks.filter((rule) => trickActionsOf(rule).some((action) => actions.includes(action)) && (trickWithoutMove(rule) || preset?.trick === rule.key))
 				.map((rule) => ({ value: rule.key, label: `${rule.text} (${rule.name})`, actions: trickActionsOf(rule).join(" ") }))
 		],
 		trickActions,

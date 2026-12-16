@@ -30,6 +30,15 @@ export const LEAD_IN_PROBLEMS = Object.freeze(["tooFar", "taken", "walled", "mus
 export const leadInFeet = (moveFirst, speed) => Math.max(0, moveFirst?.speed ? Number(speed) || 0 : Number(moveFirst?.feet) || 0);
 
 /**
+ * Whether a trick that moves before its attack may be picked in the attack dialog with no move made: one whose move the
+ * book makes optional ("you may move": Roll, Leap, Shadow Walk, p189–190), not one that must move toward its target
+ * first (Driving Punch, Spear Charge, p181, p187), which is made from its own button that checks the move (F-178).
+ * @param {{moveFirst?: MoveFirst}} trick
+ * @returns {boolean}
+ */
+export const trickWithoutMove = (trick) => !(Number(trick?.moveFirst?.toward) > 0);
+
+/**
  * Whether a trick's move before its attack may end in a square (p181, p187, p189). The move goes the straightest way
  * there, a square at a time. It may not end in a taken square, cross a wall, or go past an opponent beside whom the
  * character would have to stop (p328), unless it passes freely (`through`). With `toward`, it must bring the character

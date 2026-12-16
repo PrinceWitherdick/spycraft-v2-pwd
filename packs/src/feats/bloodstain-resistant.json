@@ -18,13 +18,13 @@
 				"target": "defense",
 				"value": "max(0, @appearance)",
 				"when": {
-					"likely": true,
+					"dressed": true,
 					"obviousArmor": false
 				},
 				"text": "Dressed to your Lifestyle"
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

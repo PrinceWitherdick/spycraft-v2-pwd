@@ -18,6 +18,7 @@
 				"text": "An extra half action that isn't an attack",
 				"label": "Extra half action",
 				"time": "free",
+				"ownCount": true,
 				"extraHalf": true,
 				"uses": {
 					"per": "session",
@@ -28,7 +29,7 @@
 				"surge": true
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

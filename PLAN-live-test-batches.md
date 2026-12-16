@@ -237,10 +237,24 @@ Questions:
   use. The holder can't see a passive check, so the alternative was telling them it happened (and that it succeeded).
   Answered 2026-12-16 (rules as written): Convincing (p36) makes an opponent re-roll a successful check that would see through the cover; a passive check is the GC's to roll and the player hears of it only if its success tells him something (p91). The book doesn't say who offers the re-roll. No change.
 - **F-107**: Two-Shot Burst needs a firearm; the book's "Single-Shot or Burst modes" isn't checked against the weapon's modes.
+  Answered 2026-12-16 (rules as written): Autofire Basics' trick is for a weapon fired in Single-Shot or Burst mode
+  (p182), which a firearm alone doesn't make sure of. A weapon's descriptor now carries its fire modes and the weapon
+  condition `mode` reads them, so a Full Auto only weapon (a Gatling) gets no Two-Shot Burst; the feat and the
+  Mercenary's and Special Forces Trooper's copies changed (4e7fcba; needs npm run pack).
 - **F-178**: Leap, Roll and Shadow Walk also leave the Trick select (their move is the trick); say if those should stay with
   the move left to the table.
+  Answered 2026-12-16 (rules as written): the book labels all five "(Trick)". Driving Punch and Spear Charge must move
+  at least 10 ft. toward the target (p187, p181), while Roll, Leap and Shadow Walk only "may" move (p189–190), so
+  they're tricks to pick with no move made. Roll, Leap and Shadow Walk are back in the Trick select; Driving Punch and
+  Spear Charge still come only from their buttons (trickWithoutMove, 4e7fcba).
 - **F-130**: Open Stance's Grapple and Trip beyond Reach, and The Notebook's button with no uses (Also seen), weren't changed.
+  Answered 2026-12-16 (rules as written): Open Stance answers only a miss by an opponent within the holder's Reach
+  (p191), and its press already refuses one beyond it; The Notebook is once a session (p35), and with no use left it
+  does nothing. Both keep to the book; whether a button that can't apply is drawn is display, not a rule: no change.
 - **F-141**: out of a fight the round's move isn't known, so both feats are the player's call there, as before.
+  Answered 2026-12-16 (rules as written): Mobile Defense trades Initiative Count for a dodge bonus each Standard Move or
+  Run, and Mobile Offense's final attack comes once a round with a Standard Move (p177): both are a fight's. The book
+  says nothing of them outside one: no change.
 
 ### B5 · Moves and reactions on a player's page
 
@@ -264,12 +278,20 @@ Questions:
   now skips the occupancy check on a player's client, as it always did on the GC's. Each picks its square by its own
   rules (leadInProblem, shiftSquares, blockedAround), so none should end in a taken square; a gap in one of those would
   now show as two tokens on a square rather than a refusal.
+  Answered 2026-12-16 (rules as written): the book says where each move may end and what it may pass (p328, p182,
+  p189–190), not whose client makes it, and each move the system makes picks its square by those rules: no change.
 - **F-161**: with the book's "only 1 character … may occupy" read literally, a dead, unconscious or helpless body fills
   its square too: a player can't end a move on a fallen opponent's token (the GC still can). Hidden characters (hidden
   from the mover, or hidden by the GC) still don't count, so as not to give them away.
+  Answered 2026-12-16 (rules as written): only 1 character of Medium or greater Size a square, and a bound, flat-footed,
+  helpless, hidden, invisible, stunned, unconscious or dead occupant may only be passed through (p328): the code
+  matches. The book doesn't say how a mover finds out about a hidden character in the square they move to (p344), so
+  those still don't count: no change.
 - **F-121**: distanceBetween now measures every token from its document's position (also a TokenDocument passed in,
   which used to read its top-left corner). Everything that measures through it reads where tokens stand, not where the
   map has drawn them so far.
+  Answered 2026-12-16 (rules as written): no rule decides it; distances are counted between the squares characters stand
+  in (p328), as distanceBetween now reads them: no change.
 - **F-138**: the strike back is aimed at the attacker; that it opened as Unarmed with a knife drawn is F-112's shape,
   left to that finding.
 - **F-139**: a reaction whose card mark is refused (taken meanwhile) does nothing for the plain final attack, Hand of
@@ -279,6 +301,9 @@ Questions:
   dialog opened later is in front anyway.
 - **F-164**: the 15 ft. are measured from the grapple's square, the GC picks (as for Throw), and with no pick the
   nearest empty square is taken. A wall between the grapple and the square rules it out.
+  Answered 2026-12-16 (rules as written): the holder throws the held character into an unoccupied square up to 15 ft.
+  away (p191), as Throw does into an adjacent one (p360). The grapple's square is where both stand, so the 15 ft. count
+  from it; the book doesn't say who works the map, and the GC places the token where the holder says: no change.
 
 ### B6 · When and how often in a fight
 
@@ -313,24 +338,54 @@ Questions:
   A count's start is the actions it had as the turn began (set on the GC's client as the turn starts); a count whose
   start isn't recorded yet is taken to be at its start. A count-start action taken moves the start on past its own
   final attack, so Hail of Fire's second shot (or another count-start feat) may follow at once.
+  Answered 2026-12-16 (rules as written): Follow-Up Shot, Two-Hit Combo and the like come "at the start of your
+  Initiative Count" (p183, p190), and Hail of Fire's second final attack comes with Follow-Up Shot's (p184): the one
+  record reads them as the book does: no change.
 - **F-114**: every reaction on an attack card made in a fight is now offered only in that card's round (Snap Shot's
   "immediately"); a card made outside a fight keeps its buttons. Say if any reaction should outlast its round.
 - **F-140**: re-taking Combat Expertise on one's own count still replaces the first trade (the book doesn't say once a
   count); off the count it's refused.
+  Answered 2026-12-16 (rules as written): a trade during your Initiative Count as a free action, for 1 full round, up to
+  +6 (p174). The book neither limits it to once a count nor says two trades add up, so a second replaces the first: no
+  change.
 - **F-143**: the weapon drawn is a stowed one not readied this combat as far as the combatant knows (`readied` holds only
   weapons whose holster or sling changed the count); the player picks among them. With none, the Feint goes on and the
   die is asked at the attack as before.
+  Answered 2026-12-16 (rules as written): the draw is of a weapon "not yet used" this combat (p177), not one not
+  readied. The combatant now keeps the weapons it attacked with this combat (`usedWeapons`), and the draw offers any
+  stowed weapon not among them, one drawn and put away unused included (snakeDrawable, 7a84a09). With none, the Feint
+  goes on as before.
 - **F-241**: Tempo's teammate may take any non-attack action on the Tactician's count, once; unused, it lapses as the
   Tactician's turn ends. A Surge pressed off the Tactician's own count gives a gift that can't be taken (and lasts the
   round as an extra half action), since the book puts it on the Tactician's count.
+  Answered 2026-12-16 (rules as written): the teammate's half action is taken during the Tactician's count, right after
+  his own extra one (p83), and a character takes free actions during his own count (p325). Surge of Speed, a free action
+  (p177), is now refused off one's own count (`ownCount` on the feat, Tempo's copy and the Team Leader premade's;
+  7a84a09; needs npm run pack), so no gift that can't be taken is given. The gift lapsing as the count ends matches the
+  book.
 - **F-242**: only the gate is changed: the cheaper rule is still asked, and its die paid, as the action is taken. A
   cheaper rule whose die can't be paid lets the action through the gate, which then charges its full time with the
   over-budget warning.
+  Answered 2026-12-16 (rules as written): Wily makes the Joint Action or Regroup free for 1 action die (p83). The gate
+  now counts a cheaper time only when its dice can be paid (affordable: no die left, shaken IV or Undermine rule it
+  out), so at enforce an action with no room and no payable die is refused first (7a84a09). The die is still asked and
+  paid as the action is taken.
 - **F-282**: "the start of the first round" is read as the surprise round's or the first standard round's start, before
   anyone acts in it; the terrain is refused when the map names another, and asked when none is set.
+  Answered 2026-12-16 (rules as written): Overrun is declared "only at the start of the first round of combat;
+  thereafter, the option is no longer available" (p46). It was allowed at both an opening surprise round's start and the
+  first standard round's, and at a later Ambush's surprise round; now only in the fight's first round (the surprise
+  round, if there was one), before anyone acts (overrunMoment, 7a84a09). The terrain is the book's (p46): asked where
+  the map sets none, as before.
 - **F-311**: a later Ambush's surprise round doubles the dice too (it's a surprise round); the round after it doesn't.
+  Answered 2026-12-16 (rules as written): Shoot First doubles the dice "during the surprise round or first standard
+  round of any combat" (p71), and a fight's Ambush makes "1 additional surprise round" (p170). That is a surprise round,
+  and the book doesn't except it: no change.
 - **F-315**: the idle round refuses every action through the shared gate, the GC's NPCs included (a Counter-Terrorist
   NPC built from the class). Saves and reactions that aren't actions aren't refused.
+  Answered 2026-12-16 (rules as written): "You may not act in any way during the round after" (p72): the gate refuses
+  every action, attacks made as reactions included (rollAttack asks it). A save isn't something the character does, and
+  the book is silent on a feat's reroll that isn't an action: no change.
 
 ### B7 · Attack, defense and damage bonuses
 
@@ -370,33 +425,78 @@ Questions:
 - **F-091**: Bloodstain Resistant now counts on the sheet's Defense unless obvious armor is worn; whether the agent is
   dressed to their Lifestyle isn't asked anywhere (a toggle on the sheet would be a new field). An agent dressed down
   keeps the bonus; say if you want the toggle.
+  Answered 2026-12-16 (rules as written): the bonus counts only "while dressed according to your Lifestyle" (p203),
+  which the system can't see. The agent now says so: a tick "Dressed to my Lifestyle" by the appearance modifier on the
+  Classic Wealth panel and in the agent file's Lifestyle row (`wealth.dressed`, on by default; the `dressed` condition),
+  drawn only where a rule reads it; Bloodstain Resistant needs it ticked and no obvious armor (60a9fb5; needs npm run
+  pack; smoke: b07-bonuses, layout).
 - **F-112**: a reaction whose card's weapon is no longer ready (dropped, given away) is refused with "no weapon ready";
   a shotgun's clubbing card strikes again with the shotgun as a firearm. Combat Instincts asks which ready weapon (or
   unarmed) when there's more than one.
+  Answered 2026-12-16 (rules as written): Snap Shot's and Cleave's attack is with "the same weapon" (p184, p179), and a
+  weapon no longer ready can't make it: refusing is the book's. A shotgun's clubbing is a melee attack (p185), so Snap
+  Shot (a ranged attack's) doesn't answer it, and Cleave's "melee attack with the same weapon" clubs again rather than
+  firing (reactionAttack's `club`, 60a9fb5). Combat Instincts lets the target attack with a weapon of theirs (p174):
+  asking which is the book's.
 - **F-127**: Equilibrium Mastery, Great Sword Basics and Still Standing now apply by themselves on the resisting check
   and no longer show a box on other Acrobatics/Athletics checks. Axe, Spear and Whip Basics' Trip bonuses ("skill
   checks made as part of a Trip action") still count only on the tripper's own check. You Better Think Again counts only
   where the map shows the cargo within 15 ft.: a cargo with no token or an item cargo gets nothing on the card.
+  Answered 2026-12-16 (rules as written): the book words the resisting bonuses "to resist" or "to defend against" a Trip
+  (p196, p181, p68), and Axe, Spear and Whip Basics' "skill checks made as part of a Trip action" (p178, p181–182),
+  which reads as the tripper's own: no change there. You Better Think Again needs the cargo within 15 ft. (p85): an item
+  cargo the Transporter carries is with them, so it now counts, map or no map (cargoWithin, 60a9fb5); a cargo the map
+  can't place is still unknown.
 - **F-159**: Mud in Your Eye is picked from the Feint's trick list as it starts, not as the contest is rolled; a Fan
   Service sweep's Feint offers no tricks.
+  Answered 2026-12-16 (rules as written): Mud in Your Eye is a trick (p187), and a trick is chosen with its action, so
+  picking it as the Feint starts is the book's. Fan Service's Feint at every opponent (p205) is still a Feint, but the
+  book doesn't say how a once-per-opponent trick goes with an action at several: no change.
 - **F-220**: dodge bonuses from rules add up with each other (Eye of the Storm's +3 and +3) and with the better of an
   Anticipate's or a round's dodge.
+  Answered 2026-12-16 (rules as written): "Unlike all other named bonuses, dodge bonuses do stack" (p330). The rules'
+  dodge bonuses already added up; a round's dodge entries now add up too, and with an Anticipate's, rather than the best
+  counting (dodgeAgainst, defenseFor; 60a9fb5). Each source still holds one entry.
 - **F-253**: with no answer in 60 seconds (or no one to ask), none of the damage is turned; a standard character's hits
   and silent hits turn half as before.
+  Answered 2026-12-16 (rules as written): Juggernaut is the Brawler's choice to convert "up to 1/2" (p68): with no
+  answer, nothing is chosen, so none is turned. A GC's character's choice is the GC's, and the book gives no default: no
+  change.
 - **F-256**: only the cyclone counts feats' damage in a weapon's standard damage; a grapple's Injure, a swarm's and an
   area's standard damage don't (say if they should).
+  Answered 2026-12-16 (rules as written): the book's "standard damage" is one term for a cyclone (p80), a grapple's
+  Injure (p359) and a swarm (p453), with nothing that leaves feats out of one of them. A grapple's benefit and a swarm
+  now count the damage the character's rules certainly add with the weapon, as the cyclone does; a grapple reads rules
+  bound to a Standard Attack as not applying (e816d02). An untargeted area attack's figure is only for aiming, and its
+  hit is the attack's own.
 - **F-160**: Head Butt's flash is twice the damage rolled before DR, on the card's button (once), for any unarmed damage
   card to someone the attacker holds, including a Body Slam's or Torpedo's.
+  Answered 2026-12-16 (rules as written): Head Butt is "twice the same amount" of flash when "you inflict unarmed
+  damage" on an opponent you hold (p187); the book doesn't say whether that's before or after DR, and any unarmed damage
+  (a Body Slam's, a Torpedo's) counts: no change.
 - **F-239**: only the GC's Deal damage keeps its dice. A crash's or collision's share for those aboard is half the
   vehicle's damage, so it has no dice of its own, and still takes the total's way (cutTotal).
+  Answered 2026-12-16 (rules as written): Fall Guy cuts 2 points a die of falling or collision damage (p83). A crash's
+  share for those aboard is "1/2 the damage inflicted upon the vehicle" (p367), with no dice of its own, and the book
+  doesn't say how a cut a die goes with it: no change.
 - **F-257**: with several Favored Gear and no Signature Gear yet, the cyclone may use any weapon they pick, and no
   kind warning is given, since which is the secret weapon can't be told.
+  Answered 2026-12-16 (rules as written): the cyclone needs "one of your signature weapons" (p80), the type chosen at
+  Level 1 for Secret Weapon's Favored Gear. The book doesn't tell a Favored Gear taken as a feat from the one Secret
+  Weapon grants, and the system holds them alike: no change.
 - **F-274**: a hurled weapon is taken to burst on contact when it has a blast and its name doesn't say grenade or bomb
   (the molotov cocktail, in the core book). A Bag Full of Guns entry that differs needs its own look.
+  Answered 2026-12-16 (rules as written): Bounce is for "a hurled weapon that doesn't burst or explode on contact"
+  (p356); the book marks no weapon as one or the other, so the reading by blast and name stays: no change.
 - **F-310**: the first class's source is kept, with the options and picks made there; the Abilities tab still shows each
   class's own numeral on its row.
+  Answered 2026-12-16 (rules as written): a legacy ability from two classes adds the numerals to one stage, up to the
+  highest any class offers (p31); the book says nothing of which class's options and picks it keeps: no change.
 - **F-313**: 5 dice reach the same rows as 4 (the hit beside the target and the chamber explosion); 6 reach the hit
   within 30 ft. and the chamber explosion, the table's last row being "4 or more".
+  Answered 2026-12-16 (rules as written): Table 5.4 prices each effect in dice spent, and Safe Attack adds 2 to those
+  that strike another character (p332, p71): 4 for the hit beside the target, 6 within 30 ft. The book doesn't say what
+  more dice than an effect's price buy: no change.
 
 ### B8 · Conditions, saves and rage
 
@@ -423,25 +523,52 @@ Questions:
 - **F-173**: the rage's mark now lasts the scene rather than the fight, so End the rage works after the fight ends; the
   enraged status still ends by its rounds on the clock (B1) or with the scene's end. The wrap-up's "As the scene ends,
   Carrier calm down." (one name) is left to B14's words.
+  Answered 2026-12-16 (rules as written): the rage lasts its 2d4+2 rounds, ending sooner by a half action to calm down
+  (p185), and the enraged condition ends with the scene at the latest (p343): a mark lasting the scene and the status
+  ending by its rounds is the book's. The wrap-up's words are B14's: no change.
 - **F-272**: the book's rule was chosen over refusing the button: raging while enraged makes the agent frenzied for the
   new roll's rounds, and the rage is lengthened to at least as long, so frenzy never outlasts it; the use and the action
   are spent. The exhaustion still counts the rage from when it began.
+  Answered 2026-12-16 (rules as written): "if he is enraged a second time, he instead becomes frenzied" (p343); the
+  second rage is still a rage, so its use and its action are spent. The book doesn't say how long the frenzy runs, so
+  the new roll's rounds stand: no change.
 - **F-271**: only Intimidate is lifted out of the Language bar, and only by the new rageIntimidate effect (Berserker
   Mastery's); Stone Cold's and Martial Arts' armedIntimidate don't lift it, and a mute character still can't.
+  Answered 2026-12-16 (rules as written): the enraged bar on Language checks (p343) gives way only where Berserker
+  Mastery lets its holder make Intimidate checks in a rage (p186). Stone Cold only counts an Intimidate check as armed
+  (p207), with nothing about rages: no change.
 - **F-174**: the limb is asked on the GC's client when the save card's Apply is pressed (the Apply is the GC's), not of
   Carrier's player, though the book says the attacker picks. A standard NPC's broken limb is recorded on its injuries
   with its condition, with no wounds or stress changed. Should the player be asked instead?
+  Answered 2026-12-16 (rules as written): Snap! breaks "a limb of your choice" (p190), the attacker's. Its save now
+  carries `limbBy: "attacker"` and the GC's Apply asks the attacker's player which limb (60 s, left unknown with no
+  answer), while a Table of Ouch limb stays the GC's pick (p334) (9385b00; needs npm run pack). A standard NPC's broken
+  limb is an injury with no wounds of its own, as the book gives none: no change there.
 - **F-175**: the three tricks no longer appear among a won check's benefits (they'd waste it). Their buttons show on the
   Field tab and turn panel only while the character holds someone; with two held, the player picks. Back Breaker's free
   Coup de Grace and Sleeper Hold's run use the existing code, run on the GC's client.
+  Answered 2026-12-16 (rules as written): Sleeper Hold, Breathtaking Hold and Back Breaker are each "as a free action"
+  on an opponent held or pinned by you (p187, p190, p191), not a grapple check's benefit: buttons while holding, out of
+  the benefits, are the book's. Who runs the card is no rule: no change.
 - **F-179/F-286**: four more marks had the same "round" duration for a book "1 full round": Flashing Weapon, Hail of
   Fire, Two-Weapon Mastery (their −4) and Combat Expertise's trade (p174); all are fullRound now. A fullRound mark set
   outside a fight still lasts the scene, as before.
+  Answered 2026-12-16 (rules as written): "1 full round" lasts until the start of the character's Initiative Count next
+  round (p348), so fullRound is the book's. Outside a fight there's no count to reach, and the book doesn't say how long
+  it lasts there: no change.
 - **F-198**: acid with a made save and Evasion now does nothing at all and starts no lingering acid; the book says only
   that Evasion leaves no damage. Standard NPCs' blast saves (flatSave) don't read Evasion, as before.
+  Answered 2026-12-16 (rules as written): with Evasion a made save leaves no damage (p39), and acid hurts each round
+  from what it first dealt, halving as it goes (p335–336): no damage dealt means no acid lingering, as the code does.
+  Evasion's share applies to a standard NPC that holds it as the blast is applied: no change.
 - **F-200**: a save rolled with no dialog is taken as 10 only when 10 makes the DC (the choice a player would make); when
   it can't, it's rolled. A save with no known DC is rolled. A shaken character rolls.
+  Answered 2026-12-16 (rules as written): Evasion III lets the holder take 10 with any Reflex save (p39), a choice: a
+  save rolled with no dialog takes 10 where it makes the DC and rolls where it can't, as the player would choose. A
+  shaken character may not take 10 (p344): no change.
 - **F-236**: an NPC's thresholds come from its derived stressThreshold and subdualThreshold too (module/rules/npc.js).
+  Answered 2026-12-16 (rules as written): a save is due when stress or subdual damage exceeds the threshold (p341), the
+  raised one where a rule raises it (No Fear, p83); an NPC's thresholds are its own, worked out the same way: no change.
 
 ### B9 · Error ranges, retries and dice
 

@@ -33,6 +33,10 @@ Wealth tab is modern/wealth.hbs. --}}
 			<div class="spycraft-wealth-block">
 				<h3 class="spycraft-chip" data-tooltip="{{localize 'spycraft.agent.appearanceHint'}}">{{localize "spycraft.agent.appearanceMod"}}</h3>
 				<div class="spycraft-wealth-block__body spycraft-wealth-block__body--value">{{appearanceLabel}}</div>
+				{{!-- Asked only where a rule reads it (Bloodstain Resistant, p203; F-091). --}}
+				{{#if readsDressed}}
+				<label class="spycraft-muted"><input type="checkbox" name="system.wealth.dressed" {{checked system.wealth.dressed}}><span data-tooltip="{{localize 'spycraft.agent.dressedHint'}}">{{localize "spycraft.agent.dressed"}}</span></label>
+				{{/if}}
 			</div>
 		</div>
 

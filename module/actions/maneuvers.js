@@ -25,7 +25,7 @@ import { vehicleAboard } from "./vehicle-qualities.js";
 import { findCheck } from "../rules/checks-table.js";
 import { maneuverCheck } from "../rules/vehicles.js";
 import { reachesUnhurt } from "../rules/standing.js";
-import { opponentOnceKey } from "../rules/close-combat.js";
+import { opponentOnceKey, snakeDrawable } from "../rules/close-combat.js";
 import { THREATEN_UNHURT, threatenRefusal } from "./standing.js";
 
 /**
@@ -216,16 +216,18 @@ export async function startManeuver(actor, key, { free = false, against = null, 
 }
 
 /**
- * Snake Strike's draw, part of its free Feint (p177; F-143): a weapon in hand the character hasn't readied yet this
- * combat, picked when there's more than one, drawn at no cost of its own and kept for the die the Feint's win gives.
+ * Snake Strike's draw, part of its free Feint (p177; F-143): a stowed weapon the character hasn't used (attacked with)
+ * yet this combat, picked when there's more than one, drawn at no cost of its own and kept for the die the Feint's win gives.
  * With none to draw, the Feint goes ahead and the die is asked at the attack.
  * @param {Actor} actor
  * @param {object} rule The Snake Strike rule taken.
  */
 async function snakeDraw(actor, rule) {
 	const { drawWeapon, handHeld } = await import("./readiness.js");
-	const readied = combatantOf(actor)?.system.readied ?? new Set();
-	const unused = actor.items.filter((item) => handHeld(item) && item.system.ready === "stowed" && item.system.carried !== false && !readied.has(item.id));
+	const drawable = new Set(snakeDrawable(actor.items.filter(handHeld).map((item) => ({
+		id: item.id, stowed: item.system.ready === "stowed", carried: item.system.carried
+	})), combatantOf(actor)?.system.usedWeapons ?? []));
+	const unused = actor.items.filter((item) => drawable.has(item.id));
 	if (!unused.length) return void ui.notifications.info(t("spycraft.closeCombat.snakeNoDraw", { name: actor.name }));
 	const picked = unused.length === 1 ? unused[0].id : await chooseOption({
 		title: rule.name ?? rule.text, label: t("spycraft.closeCombat.snakeDraw"),

@@ -176,6 +176,23 @@ describe("B4 tricks offered where they can't apply", () => {
 		expect(seen["Knife, throwing"]).not.toContain("twoShotBurst");
 	});
 
+	it("F-107 (rules as written): Two-Shot Burst only from a weapon that fires Single-Shot or Burst (p182)", async () => {
+		const agent = await agentWithGear([PISTOL]);
+		await giveFeats(agent, ["Autofire Basics"]);
+		await besideThug(agent, { gap: 3 });
+		const pistol = agent.items.find((item) => item.name === PISTOL);
+		// The same pistol made Full Auto only, as a Gatling is.
+		await pistol.update({ "system.qualities": [pistol.system.qualities, "NFM (F)"].filter(Boolean).join(", ") });
+		expect(pistol.system.fireModes, "the pistol fires Full Auto only").toEqual(["F"]);
+		const seen = {};
+		answerDialog((_dialog, element) => {
+			seen.tricks = shownTricks(element);
+			return "cancel";
+		});
+		await rollAttack(agent, { weapon: pistol.id });
+		expect(seen.tricks).not.toContain("twoShotBurst");
+	});
+
 	it("F-148, F-178: an unarmed trick only with its action, and Driving Punch only from its own button (p186–188)", async () => {
 		const agent = await agentWithGear([]);
 		await giveFeats(agent, ["Kicking Basics", "Kicking Moves", "Boxing Basics", "Boxing Moves", "Boxing Supremacy"]);
@@ -192,6 +209,21 @@ describe("B4 tricks offered where they can't apply", () => {
 		expect(seen.standard).not.toContain("sweep");
 		expect(seen.standard, "a trick that moves first").not.toContain("drivingPunch");
 		expect(seen.kick).toContain("guillotineKick");
+	});
+
+	it("F-178 (rules as written): Roll and Leap stay in the Trick select, their move being optional (p189)", async () => {
+		const agent = await agentWithGear([]);
+		await giveFeats(agent, ["Rolling Basics", "Rolling Moves", "Boxing Basics", "Boxing Moves", "Boxing Supremacy"]);
+		await besideThug(agent);
+		const seen = {};
+		answerDialog((_dialog, element) => {
+			seen.tricks = shownTricks(element);
+			return "cancel";
+		});
+		await rollAttack(agent);
+		expect(seen.tricks, "Roll").toContain("roll");
+		expect(seen.tricks, "Leap").toContain("leap");
+		expect(seen.tricks, "Driving Punch must move toward its target first").not.toContain("drivingPunch");
 	});
 
 	it("F-115: Bullseye's field stands only beside a 1-shot Standard Attack (p182)", async () => {

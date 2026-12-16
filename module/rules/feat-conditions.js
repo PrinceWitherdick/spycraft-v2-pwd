@@ -58,7 +58,7 @@ const sizeAtMost = (max, size) => {
  * not match, `any` a list of them one of which must, and `maxSize` the biggest Size letter that counts (Smartgun's
  * Medium or smaller non-tactical weapon, assembled or under test, p78).
  * @param {object} expected {kind, category, proficiency, quality, noQuality, hands, ranged, melee, readied, improvised,
- *   name, assembled, underTest, maxSize, not, any}
+ *   name, assembled, underTest, maxSize, not, any, mode}
  * @param {object|undefined} weapon
  * @returns {boolean|undefined}
  */
@@ -69,6 +69,8 @@ function weaponMatches(expected, weapon) {
 	for (const [key, value] of Object.entries(expected ?? {})) {
 		let result;
 		if (key === "quality") result = anyIn(value, weapon.qualities);
+		// It may fire in one of these modes (Two-Shot Burst's Single-Shot or Burst, p182; F-107).
+		else if (key === "mode") result = anyIn(value, weapon.modes);
 		else if (key === "noQuality") result = weapon.qualities === undefined ? undefined : !list(value).some((code) => weapon.qualities.includes(code));
 		else if (key === "not") {
 			const inner = weaponMatches(value, weapon);
@@ -94,7 +96,7 @@ function weaponMatches(expected, weapon) {
  */
 const WEAPON_CONDITION_KEYS = Object.freeze([
 	"id", "pickedItem", "kind", "category", "sub", "proficiency", "name", "hands", "possession", "polished", "assembled", "underTest", "size", "ranged", "melee",
-	"readied", "improvised", "autofire", "quality", "noQuality", "maxSize", "not", "any", "vehicleMounted",
+	"readied", "improvised", "autofire", "quality", "noQuality", "maxSize", "not", "any", "vehicleMounted", "mode",
 	// Trained in the weapon's proficiency, as an attack reads it (a flamethrower's unlit spray, p315; M146).
 	"trained"
 ]);
@@ -209,6 +211,8 @@ export const CONDITION_READERS = Object.freeze({
 	cargoNear: (expected, context) => flag(expected, context.cargoNear),
 	// Worn armor whose Notice/Search DC is "obvious" (p227; Bloodstain Resistant, p203; F-091).
 	obviousArmor: (expected, context) => flag(expected, context.obviousArmor),
+	// Dressed according to the character's Lifestyle, as the agent's sheet says (Bloodstain Resistant, p203; F-091).
+	dressed: (expected, context) => flag(expected, context.dressed),
 	stance: (expected, context) => oneOf(expected, context.stance),
 	status: (expected, context) => anyIn(expected, context.statuses),
 	notStatus: (expected, context) => {

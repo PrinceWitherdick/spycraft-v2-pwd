@@ -51,15 +51,19 @@ export function finalChoices(ready, kinds) {
  * @param {{side?: string, trigger?: string}} rule
  * @param {string|null} cardWeapon The id of the weapon the card's attack was made with; null unarmed.
  * @param {string[]} ready The ids of the weapons the reacting character holds ready.
- * @returns {{weapon: string|null|undefined|false, aim: "attacker"|"target"|null}} The weapon's id, null unarmed,
- *   undefined to be chosen (module/actions/feat-rules.js finalWeapon), false when the card's weapon is no longer
- *   ready; and whom to aim at: the card's attacker, its target, or whoever the user targets.
+ * @param {object} [options]
+ * @param {boolean} [options.clubbing=false] The card's attack clubbed with a shotgun (This… is my Boom Stick!, p185): the
+ *   attack again with "the same weapon" is the same melee attack, so a Cleave's is a club's, not a shot (p179).
+ * @returns {{weapon: string|null|undefined|false, aim: "attacker"|"target"|null, club: boolean}} The weapon's id, null
+ *   unarmed, undefined to be chosen (module/actions/feat-rules.js finalWeapon), false when the card's weapon is no
+ *   longer ready; whom to aim at: the card's attacker, its target, or whoever the user targets; and whether it clubs.
  */
-export function reactionAttack(rule, cardWeapon, ready) {
-	if ((rule?.side ?? "attacker") === "target") return { weapon: undefined, aim: "attacker" };
+export function reactionAttack(rule, cardWeapon, ready, { clubbing = false } = {}) {
+	if ((rule?.side ?? "attacker") === "target") return { weapon: undefined, aim: "attacker", club: false };
 	const aim = rule?.trigger === "miss" ? "target" : null;
-	if (!cardWeapon) return { weapon: null, aim };
-	return { weapon: (ready ?? []).includes(cardWeapon) ? cardWeapon : false, aim };
+	if (!cardWeapon) return { weapon: null, aim, club: false };
+	const weapon = (ready ?? []).includes(cardWeapon) ? cardWeapon : false;
+	return { weapon, aim, club: Boolean(clubbing && weapon) };
 }
 
 /**

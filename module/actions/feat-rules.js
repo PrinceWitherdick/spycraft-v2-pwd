@@ -991,11 +991,12 @@ async function setRuleStatus(actor, rule) {
  * @param {{penalty: number, penaltyName: string}|null} [options.penalty] A penalty on it (a critical Trip's −4, p363).
  * @param {string} [options.finalRule=""] The key of the action rule whose button opened it, "" for any other (M151):
  *   a rule bound to it reads it (`finalRule`, Opportunist's half damage, p177).
+ * @param {boolean} [options.club=false] A shotgun clubs with it, as the attack it answers did (p179, p185).
  * @returns {Promise<ChatMessage|null>} The attack card, or null when the dialog was closed.
  */
-export async function featFinalAttack(actor, { weapon = null, penalty = null, finalRule = "" } = {}) {
+export async function featFinalAttack(actor, { weapon = null, penalty = null, finalRule = "", club = false } = {}) {
 	const { rollAttack } = await import("./attack.js");
-	return rollAttack(actor, { weapon, preset: { action: "finalAttack", finalFrom: "feat", finalRule, ...penalty } });
+	return rollAttack(actor, { weapon, preset: { action: "finalAttack", finalFrom: "feat", finalRule, ...penalty, ...(club ? { club: true } : {}) } });
 }
 
 /**
@@ -1344,9 +1345,12 @@ async function react(message, actor, rule) {
 			// p179–184), one the target picks for theirs (Combat Instincts, p174; F-112).
 			let weapon = null;
 			let aim = null;
+			let club = false;
 			if (rule.attack !== false) {
 				const { reactionAttack } = await import("../rules/strikes.js");
-				({ weapon, aim } = reactionAttack(rule, current?.attack?.weapon?.id ?? null, armedOf(actor).map((entry) => entry.id)));
+				// A shotgun that clubbed clubs again (p179, p185).
+				({ weapon, aim, club } = reactionAttack(rule, current?.attack?.weapon?.id ?? null, armedOf(actor).map((entry) => entry.id),
+					{ clubbing: Boolean(current?.attack?.weapon?.clubbing) }));
 				if (weapon === undefined) weapon = await finalWeapon(actor, rule);
 				if (weapon === false) {
 					if (aim !== "attacker") warn("spycraft.strikes.noFinalWeapon", { name: actor.name, action: rule.text });
@@ -1359,7 +1363,7 @@ async function react(message, actor, rule) {
 			// (Combat Instincts, p174; F-138); Remiss's and Double Twirl's at the same opponent (p180).
 			if (aim === "attacker") aimAt(actorToken(fromUuidSync(current?.actor ?? "")));
 			if (aim === "target") aimAt(actorToken(fromUuidSync(current?.attack?.target?.uuid ?? "")));
-			return featFinalAttack(actor, { weapon });
+			return featFinalAttack(actor, { weapon, club });
 		};
 		const reaction = REACTIONS.find((entry) => reactionApplies(entry, rule));
 		if (!reaction) return await finish();

@@ -1032,6 +1032,8 @@
       "appearance": "Appearance modifier",
       "appearanceMod": "Appearance mod",
       "appearanceHint": "Applies to Cultures, Impress, Networking and Profession checks",
+      "dressed": "Dressed to my Lifestyle",
+      "dressedHint": "Untick while dressed down: Bloodstain Resistant's Defense bonus counts only while dressed according to your Lifestyle (p203)",
       "housing": "Home",
       "housingValue": "Houses {count}",
       "vehicle": "Personal vehicle",
@@ -2772,6 +2774,7 @@
         "sneak": "sneak attack",
         "armor": "armor",
         "obviousArmor": "obvious armor",
+        "dressed": "dressed to your Lifestyle",
         "cargoNear": "cargo within 15 ft.",
         "finalFrom": "final attack from",
         "stance": "stance",
@@ -5945,6 +5948,8 @@
       "noItems": "{name} carries nothing that can save.",
       "nowConditionRounds": "Now {condition} for {rounds} rounds",
       "limbTitle": "{injury}: which limb? (the GC picks)",
+      "limbTitleYours": "{injury}: which limb do you break?",
+      "limbWaiting": "Asking {name}'s player which limb they break.",
       "limbs": {
         "arm": "arm",
         "leg": "leg"

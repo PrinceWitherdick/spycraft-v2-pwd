@@ -70,3 +70,21 @@ export function certainTime(rules, action, time, { matches = () => true, left = 
 		.find((entry) => !(Number(entry.value?.dice) > 0) && (!entry.uses || left(entry) > 0) && matches(entry) === true);
 	return rule ? rule.value.time : time;
 }
+
+/**
+ * Whether a character can pay the action dice an `actionTime` rule costs (Wily's 1, p83): a rule that costs none always
+ * can; one that does needs that many dice in the roller's pool, more while shaken (p344), and none at all while no die
+ * may be spent. For the budget's gate, which lets an action through only by a cheaper time it can really take (F-242).
+ * @param {object} rule An `actionTime` effect.
+ * @param {object} input
+ * @param {number} input.have Dice in the roller's pool.
+ * @param {number} [input.surcharge=0] Extra dice each benefit costs (shaken II and III); Infinity for none allowed.
+ * @param {boolean} [input.noDice=false] No dice may be spent at all (Undermine, p207).
+ * @returns {boolean}
+ */
+export function affordable(rule, { have, surcharge = 0, noDice = false }) {
+	const dice = Math.max(0, Number(rule?.value?.dice) || 0);
+	if (!dice) return true;
+	if (noDice || !Number.isFinite(Number(surcharge))) return false;
+	return (Number(have) || 0) >= dice + (Number(surcharge) || 0);
+}

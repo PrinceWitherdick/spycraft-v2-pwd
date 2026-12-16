@@ -311,7 +311,8 @@ export async function swarmAttack(animal) {
 	const multiplier = swarmMultiplier(Math.trunc(Number(form.squares)) || 0);
 	if (!multiplier) return warn("spycraft.npc.swarm.tooFew");
 	const weapon = form.weapon ? animal.items.get(form.weapon) : null;
-	const damage = standardDamage(animal, weapon);
+	// The attack's standard damage, its feats' certain damage in it (p453; F-256).
+	const damage = standardDamage(animal, weapon, { feats: true });
 	if (!damage.formula) return warn("spycraft.npc.swarm.noDamage");
 	const formula = multiplier > 1 ? `(${damage.formula}) * ${multiplier}` : damage.formula;
 	const roll = await new Roll(formula).evaluate();

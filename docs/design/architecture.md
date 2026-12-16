@@ -2527,8 +2527,8 @@ the squares a push or shift goes to, the round-long dodge entries); `module/acti
   against its attacker, `turnDamage` in damage-roll.js). Its use is spent only once it can go ahead (`reactWith`'s
   `commit`). The trigger `attack` fires on a hit or a miss.
 - The combatant's `dodges` ({source, opponent, dodge}) last until its count comes round (`turnStartReset`). An attack
-  card's `hitDodge` and an action's `dodge` write them; `defenseFor` takes the best one against the attacker, or an
-  Anticipate's if better. The active GM's `watchCards` keeps a card's entry, and an opponent's `missedInitiative`
+  card's `hitDodge` and an action's `dodge` write them; `defenseFor` adds up those against the attacker and an
+  Anticipate's, as dodge bonuses stack (p330; F-220). The active GM's `watchCards` keeps a card's entry, and an opponent's `missedInitiative`
   on an adjacent miss, in step with the card's outcome, filed under the card's id.
 - A stance's `enterInitiative` (an attribute key) goes on the count as it's entered; `attackInitiative` adds to an
   attack's fluid. `sprawlProne` on a stance swaps sprawled for prone (`statusInPlaceOf`). Statuses whose condition
@@ -2558,8 +2558,8 @@ rest:
   `after`), and name the `actions` that may still run then (`afterActions`). A maneuver's follow-ups are these: the
   final attack opens the attack dialog with the opponent targeted and a `preset.penalty`, and a follow-up is marked
   used once its card posts.
-- Dodge entries may be `plain` (Fake Out's +2, `plainDefenseAgainst`), which add to the best dodge rather than
-  compete with it.
+- Dodge entries may be `plain` (Fake Out's +2, `plainDefenseAgainst`), which add apart from the dodge, so a dodge
+  bonus's losses (vulnerable, laser damage) don't take them.
 
 **Hits, threats and drops (M65).** `module/rules/hit-triggers.js` holds the pure parts, `module/actions/hit-triggers.js`
 the rest:
@@ -7516,8 +7516,9 @@ descends.
   target flag `meleeHurtBy` (a `HurtBy` record, as `hurtBy`) when the hit cost anything; `meleeHurtBy` reads it.
 - **Opportunist.** `featFinalAttack` takes `finalRule` into `preset`, and `useFeatAction` passes the action's key.
 - **Snake Strike.** Its `actionTime` rule (the Feint's alone since F-143) has `keepsDraw`: once the Feint takes it,
-  maneuvers.js `snakeDraw` draws a stowed weapon not readied this combat (`drawWeapon` with `free`, asked when there's
-  more than one) and calls `recordSnakeDraw`, the
+  maneuvers.js `snakeDraw` draws a stowed weapon not used this combat (close-combat.js `snakeDrawable`, against the
+  combatant's `usedWeapons`, which `recordAttack` adds each attack's weapon to; `drawWeapon` with `free`, asked when
+  there's more than one) and calls `recordSnakeDraw`, the
   actor flag `snakeDraw` ({weapon, combat, round}); `recordFeint` puts that weapon on a Snake Strike Feint's entry.
   `snakeFeintOf` reads it, and the FACT gives `snakeFeint`, which `rollAttack` turns into `snakeFeinted` with its weapon
   (`snakeDie`). A card the die went with carries `snakeStrike`; `syncHit` marks the entry `snakeSpent` on a hit

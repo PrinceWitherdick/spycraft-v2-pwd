@@ -344,15 +344,44 @@ export function onHitLanded(listener) {
 /**
  * Ask which limb a broken or maimed limb is (Table 5.5, p334): the GC's call, made by whoever applies the hit.
  * @param {string} key The injury's Table of Ouch key.
+ * @param {string} [title] The question's localization key: the GC's, or an attacker's own pick (limbChooser).
  * @returns {Promise<"arm"|"leg"|null>} Null when the dialog is closed, which leaves the limb unknown.
  */
-async function chooseLimb(key) {
+async function chooseLimb(key, title = "spycraft.damage.limbTitle") {
 	const { chooseOption } = await import("./check.js");
 	const picked = await chooseOption({
-		title: t("spycraft.damage.limbTitle", { injury: t(`spycraft.injuries.${key}`) }),
+		title: t(title, { injury: t(`spycraft.injuries.${key}`) }),
 		options: LIMBS.map((limb) => ({ value: limb, label: t(`spycraft.damage.limbs.${limb}`) }))
 	});
 	return LIMBS.includes(picked) ? picked : null;
+}
+
+/** The query asking Snap!'s attacker which limb they break (p190; F-174). */
+const LIMB_QUERY = `${SYSTEM_ID}.chooseLimb`;
+
+/** How long the GC's Apply waits for that answer, in ms, before the limb is left unknown. */
+const LIMB_TIMEOUT = 60_000;
+
+/**
+ * On the attacker's client: which limb Snap! breaks, "a limb of your choice" (p190; F-174).
+ * @param {{key: string}} data
+ * @returns {Promise<"arm"|"leg"|null>}
+ */
+const askLimb = ({ key }) => chooseLimb(key, "spycraft.damage.limbTitleYours");
+
+/**
+ * Who picks a named injury's limb: the attacker, where the rule says so (`limbBy`), asked on their player's client
+ * (Snap!'s "a limb of your choice", p190; F-174), or else the GC, as the Table of Ouch has it (p334).
+ * @param {{limbBy?: string}} consequence The save's consequence.
+ * @param {string|null} prompter The attacker's uuid, from the save's consequence.
+ * @returns {(key: string) => Promise<"arm"|"leg"|null>}
+ */
+function limbChooser(consequence, prompter) {
+	const attacker = consequence.limbBy === "attacker" && prompter ? fromUuidSync(prompter) : null;
+	if (!(attacker instanceof Actor)) return chooseLimb;
+	return (key) => askAnswerer(attacker, LIMB_QUERY, askLimb, { key }, {
+		timeout: LIMB_TIMEOUT, waiting: t("spycraft.damage.limbWaiting", { name: attacker.name }), fallback: null
+	});
 }
 
 /** The query asking a Juggernaut's player how much of a hit to turn to subdual (p68; F-253). */
@@ -666,9 +695,10 @@ async function resolveSave(message, state) {
 			break;
 		}
 		case "injury": {
-			// A named critical injury, with no Table of Ouch roll (Snap!'s broken limb, p190; F-174).
+			// A named critical injury, with no Table of Ouch roll (Snap!'s broken limb, p190; F-174): the limb is the
+			// attacker's choice, asked of their player.
 			const dice = foundryDice();
-			const plan = await planNamedInjury({ ...hitTarget(actor), chooseLimb }, consequence.key, dice, { standard: targetKind(actor) !== "special" });
+			const plan = await planNamedInjury({ ...hitTarget(actor), chooseLimb: limbChooser(consequence, prompter) }, consequence.key, dice, { standard: targetKind(actor) !== "special" });
 			await applyPlan(actor, plan, { title: t("spycraft.damage.injuryTitle", { name: actor.name }), rolls: dice.rolls, prompter });
 			break;
 		}
@@ -744,6 +774,7 @@ async function resolveSave(message, state) {
 /** Called during init. */
 export function registerDamage() {
 	CONFIG.queries[JUGGERNAUT_QUERY] = askJuggernaut;
+	CONFIG.queries[LIMB_QUERY] = askLimb;
 	registerCardAction("resolve", {
 		icon: "fa-solid fa-gavel",
 		label: (state) => t("spycraft.save.apply", { consequence: consequenceLabel(state.save.consequence) }),

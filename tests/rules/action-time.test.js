@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TIME_ORDER, cheaper, timeOverrides } from "../../module/rules/action-time.js";
+import { TIME_ORDER, affordable, cheaper, timeOverrides } from "../../module/rules/action-time.js";
 
 /** An `actionTime` effect as module/rules/feat-rules.js would produce it. */
 const rule = (id, actions, time, extra = {}) => ({ id, kind: "effect", key: "actionTime", value: { actions, time, ...extra } });
@@ -74,5 +74,21 @@ describe("timeOverrides", () => {
 		const rules = [rule("half", ["feint"], "half"), rule("free", ["feint"], "free")];
 		timeOverrides(rules, "feint", "round");
 		expect(rules.map((entry) => entry.id)).toEqual(["half", "free"]);
+	});
+});
+
+describe("affordable (Wily's die, p83; F-242)", () => {
+	const wily = { kind: "effect", key: "actionTime", value: { actions: ["regroup"], time: "free", dice: 1 } };
+	const free = { kind: "effect", key: "actionTime", value: { actions: ["diversion"], time: "free" } };
+	it("lets a rule that costs no dice through always", () => {
+		expect(affordable(free, { have: 0, noDice: true })).toBe(true);
+	});
+	it("needs the die in the pool, more while shaken, and none while no die may be spent", () => {
+		expect(affordable(wily, { have: 1 })).toBe(true);
+		expect(affordable(wily, { have: 0 })).toBe(false);
+		expect(affordable(wily, { have: 1, surcharge: 1 })).toBe(false);
+		expect(affordable(wily, { have: 2, surcharge: 1 })).toBe(true);
+		expect(affordable(wily, { have: 5, surcharge: Infinity })).toBe(false);
+		expect(affordable(wily, { have: 5, noDice: true })).toBe(false);
 	});
 });

@@ -69,6 +69,19 @@ export function cargoCoverFrom(held, before) {
 export const cargoNear = (feet) => Number.isFinite(feet) && feet <= CARGO_REACH;
 
 /**
+ * Whether a Transporter's cargo is within 15 ft. of them (You Better Think Again, p85; F-127): an item cargo they carry
+ * is with them, wherever the map is; otherwise as the map measures it, and unknown where it can't.
+ * @param {object} input
+ * @param {boolean} [input.carried=false] The cargo is an item the Transporter carries.
+ * @param {number|null} [input.feet=null] Feet between them on the map, null when it can't tell.
+ * @returns {boolean|undefined}
+ */
+export function cargoWithin({ carried = false, feet = null }) {
+	if (carried) return true;
+	return feet === null || feet === undefined ? undefined : cargoNear(feet);
+}
+
+/**
  * The Reflex save DC Take the Hit asks (p85): ½ the attack result rounded up against a melee or unarmed hit, the full
  * result against a ranged one.
  * @param {number} result The attack check's result.

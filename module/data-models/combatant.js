@@ -48,6 +48,8 @@ export class CombatantModel extends foundry.abstract.TypeDataModel {
 			untrained: new fields.SetField(new fields.StringField({ required: true, blank: false })),
 			// Weapons readied from where they're carried this combat, whose first readying a sling or grip speeds (p318–321).
 			readied: new fields.SetField(new fields.StringField({ required: true, blank: false })),
+			// Weapons attacked with this combat, which Snake Strike's draw may not take (p177; F-143).
+			usedWeapons: new fields.SetField(new fields.StringField({ required: true, blank: false })),
 			// Whether it attacked, and the squares it moved, this round: bleeding hurts more after either (p342).
 			attacked: new fields.BooleanField({ initial: false }),
 			moved: countField(),

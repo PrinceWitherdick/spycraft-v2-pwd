@@ -80,6 +80,17 @@ export function openingRound({ round, surprise = false, firstStandard = 1 }) {
 }
 
 /**
+ * Whether Overrun may be declared now (p46): only at the start of the fight's first round, and never after, so in its
+ * first round (an opening surprise round, if there was one, for it's the fight's first seconds) before anyone has acted.
+ * A later round, an Ambush's later surprise round among them (p170), is too late.
+ * @param {object} input
+ * @param {number} input.round The fight's round under way.
+ * @param {boolean} [input.acted=false] Someone has acted in it (roundUnderWay).
+ * @returns {boolean}
+ */
+export const overrunMoment = ({ round, acted = false }) => round === 1 && !acted;
+
+/**
  * Whether an attack card is stale for what answers it. The book's reactions all answer the attack at once: "immediately"
  * (Snap Shot, p184; Cleave, p179; Combat Instincts, p174), "when he misses you" (Hand of God, p189), "before any threat is
  * activated" (Peculiar Dodge, p192), and none may be kept for later. So a card is stale once its fight is gone, its round

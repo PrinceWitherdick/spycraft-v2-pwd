@@ -431,7 +431,8 @@ async function stepIn(grapplers, target) {
  */
 function benefitDamage(effect, winner, loser, weapon) {
 	const dealt = (item, extra = 0) => {
-		const damage = standardDamage(winner, item);
+		// The book's standard damage, the character's feats' certain damage in it, as a cyclone's has (p359; F-256).
+		const damage = standardDamage(winner, item, { feats: true, action: "grapple" });
 		if (!damage.formula) return null;
 		// Unarmed damage, which Head Butt may follow with flash (p187; F-160).
 		return { ...damage, formula: withModifier(damage.formula, extra), label: item?.name ?? t("spycraft.attack.unarmed"), ...(item ? {} : { unarmed: true }) };

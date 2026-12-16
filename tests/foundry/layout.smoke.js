@@ -1603,6 +1603,33 @@ describe("layout", () => {
 		expect(homes, "the homes' selects, three a layout").toBe(3 * Object.keys(CONFIG.Actor.sheetClasses.agent).length);
 	}, BUILDING);
 
+	// Bloodstain Resistant asks whether the agent is dressed according to their Lifestyle (p203; F-091): a tick beside the
+	// appearance modifier on the Classic Wealth panel and in the agent file's Lifestyle row.
+	it("the Wealth panel's and tab's dressed tick (F-091)", async () => {
+		const actor = await makeActor("agent");
+		await giveItems(actor, "feats", "Bloodstain Resistant");
+		await waitFor(() => actor.system.rules?.some((rule) => rule.when?.dressed !== undefined), { message: "Bloodstain Resistant's rule" });
+		const findings = [];
+		const ticked = [];
+		let drawn = 0;
+		for (const sheetClass of Object.keys(CONFIG.Actor.sheetClasses.agent)) {
+			await actor.update({ "flags.core.sheetClass": sheetClass });
+			const sheet = await renderSheet(actor);
+			const name = sheetClass.split(".").pop();
+			for (const { id } of sheet.constructor.TABS?.primary?.tabs ?? [{}]) {
+				if (id) await openTab(sheet, id);
+				const tick = [...sheet.element.querySelectorAll("input[name='system.wealth.dressed']")].find((input) => input.offsetParent);
+				if (!tick) continue;
+				drawn += 1;
+				for (const { kind, text } of measure(findings, `${name} ${id ?? ""}`, sheet.element)) if (kind === "tick") ticked.push(text);
+			}
+			await sheet.close({ animate: false });
+		}
+		expect(findings, listed(findings)).toEqual([]);
+		expect(drawn, "the tick on each layout").toBe(Object.keys(CONFIG.Actor.sheetClasses.agent).length);
+		expect(ticked, "the tick beside its words").toContain(game.i18n.localize("spycraft.agent.dressed"));
+	}, BUILDING);
+
 	// What M122 adds: the play buttons of Flight, a Hologram, Weather control, a loaded Chemical transfer and a Proteus
 	// modification, each switched on, and the Damage save a wall's sheet now holds.
 	it("the gadget Mechanisms' buttons and a wall's Damage save (M122)", async () => {

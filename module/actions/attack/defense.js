@@ -64,12 +64,12 @@ export function defenseFor(target, attacker, { ignoreDodge, effects, ranged, rul
 	// A fixated target is vulnerable to all but their focus, which their own Defense doesn't count (p343), and one unaware
 	// of any enemy to an attack from hiding (p344).
 	const exposed = !theirs?.vulnerable && (unaware || Boolean(effectsToward(target, attacker)?.vulnerable));
-	// An Anticipate's dodge, or a hit's or a feat's for 1 full round (p187, p189): the better, as dodge bonuses don't add up.
+	// An Anticipate's dodge, and a hit's or a feat's for 1 full round (p187, p189): added up, as dodge bonuses stack (p330).
 	const round = roundDefenses(target, attacker);
 	// The target's rules' dodge bonuses join their dodge bonus, which a vulnerable character loses and laser damage
 	// ignores (Eye of the Storm, Foibles, p86, p51, p344; F-220); their other bonuses add as they are.
 	const { dodge: ruleDodge, plain: rulePlain } = dodgeApart(rules.modifiers);
-	const extraDodge = theirs?.vulnerable || exposed ? 0 : Math.max(anticipatedBy(target, attacker).dodge, round.dodge) + ruleDodge;
+	const extraDodge = theirs?.vulnerable || exposed ? 0 : anticipatedBy(target, attacker).dodge + round.dodge + ruleDodge;
 	// Night Training: never blinded against a target within 10 ft., unless deafened (p209).
 	const closeSight = seesClose(attacker, target);
 	return defenseAgainst(target, {
