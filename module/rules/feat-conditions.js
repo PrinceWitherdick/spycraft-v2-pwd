@@ -288,6 +288,8 @@ export const CONDITION_READERS = Object.freeze({
 	// Read from the map where the GC lets the system (module/actions/map-reading.js); asked otherwise.
 	odds: (expected, context) => (context.odds === undefined ? undefined : context.odds >= Number(expected)),
 	terrain: (expected, context) => oneOf(expected, context.terrain),
+	// The terrain, or anywhere while underwater: Aquatic Training's "in aquatic terrain and while underwater" (p208; F-101).
+	terrainOrUnderwater: (expected, context) => (context.statuses?.includes("underwater") || context.underwater === true ? true : oneOf(expected, context.terrain)),
 	// Any terrain but these: Jungle Training's non-urban terrain (p209).
 	notTerrain: (expected, context) => {
 		const result = oneOf(expected, context.terrain);

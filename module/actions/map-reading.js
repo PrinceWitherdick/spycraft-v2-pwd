@@ -455,7 +455,7 @@ function tokenFor(actor) {
 }
 
 /** The `when` conditions read from the map, which only the rules that use them pay for. */
-const MAP_CONDITIONS = Object.freeze(["terrain", "notTerrain", "light", "odds"]);
+const MAP_CONDITIONS = Object.freeze(["terrain", "terrainOrUnderwater", "notTerrain", "light", "odds"]);
 
 /**
  * Whether any of these rules has a `when` condition read from the map (mapContext).

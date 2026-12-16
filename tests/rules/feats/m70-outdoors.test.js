@@ -134,6 +134,17 @@ describe("Terrain Training (p208–209)", () => {
 		expect(rollModifiers(shark, "skill", { skill: "profession" }).modifiers.map((entry) => entry.value)).toEqual([2]);
 	});
 
+	it("Aquatic Training's insight, surprise, navigation and ambush count underwater wherever the water is (p208; F-101)", () => {
+		const aquatic = rulesOf(["aquatic-training"]);
+		const survival = (context) => rollModifiers(aquatic, "skill", { skill: "survival", ...context }).modifiers.map((entry) => entry.value);
+		expect(survival({ terrain: "urban", statuses: ["underwater"] }), "underwater in a city").toEqual([2]);
+		expect(survival({ terrain: "aquatic", statuses: [] })).toEqual([2]);
+		expect(survival({ terrain: "urban", statuses: [] }), "dry in a city").toEqual([]);
+		expect(rollModifiers(aquatic, "knowledge", { terrain: "urban", statuses: ["underwater"] }).offered).toHaveLength(1);
+		expect(effectsOf(aquatic, "check", { skill: "tactics", check: "ambush", terrain: "urban", statuses: ["underwater"] }).terrainAmbush).toBe(true);
+		expect(effectsOf(aquatic, "check", { skill: "tactics", check: "ambush", terrain: "urban", statuses: [] }).terrainAmbush).toBeUndefined();
+	});
+
 	it("Aquatic Training holds the breath longer by the Athletics ranks", () => {
 		expect(effectsOf(rulesOf(["aquatic-training"], { context: { ranks: { athletics: 7 } } }), "actor", {}).breathRounds).toBe(7);
 	});

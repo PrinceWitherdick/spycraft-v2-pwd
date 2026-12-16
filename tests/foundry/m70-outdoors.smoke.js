@@ -8,6 +8,7 @@ import { rollSkillCheck } from "../../module/actions/check.js";
 import { addStatus } from "../../module/actions/conditions.js";
 import { applyDamage } from "../../module/actions/damage.js";
 import { openFall } from "../../module/actions/falling.js";
+import { rollRules, rollerContext } from "../../module/actions/feat-rules.js";
 import { initiativeBonus } from "../../module/actions/initiative.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
@@ -140,5 +141,31 @@ describe("M70 climbing, footing and the outdoors", () => {
 		const start = loc("spycraft.exertion.overlandFeats", { rates: "" }).split(":")[0];
 		await waitFor(() => messagesSince(count).some((message) => message.content.includes(start)), { message: "the Terrain feat's travel" });
 		expect(agent.getFlag(SYSTEM_ID, "exertion")?.forcedMarch, "the boost").toBeTruthy();
+	});
+
+	it("F-100: Swamp Training's hearing synergy adds nothing to a passive Notice check, and its +3 to an active one (p94)", async () => {
+		const agent = await agentWith(["Swamp Training"], (actor) => actor.system.rules?.some((rule) => rule.id === "hearing"));
+		await agent.update({ "system.skills.survival.ranks": 15 });
+		const notice = async (mode, tick) => {
+			const count = game.messages.size;
+			if (tick) fillWithBox({ mode }, "A Notice check by hearing");
+			else fillNext({ mode });
+			await withDice([[10, 20]], () => rollSkillCheck(agent, "notice", { check: "awareness" }));
+			const card = await newMessage(count, (message) => cardState(message)?.skill === "notice", "the Notice card");
+			expect(cardState(card).mode).toBe(mode);
+			return cardState(card).bonus;
+		};
+		expect(await notice("passive", true), "passive: the box adds nothing").toBe(await notice("passive", false));
+		expect(await notice("active", true) - await notice("active", false), "active: +3 synergy").toBe(3);
+	});
+
+	it("F-101: Aquatic Training's +2 insight with Survival counts underwater outside aquatic terrain (p208)", async () => {
+		const agent = await agentWith(["Aquatic Training"], (actor) => actor.system.rules?.some((rule) => rule.name === "Aquatic Training" && rule.id === "insight"));
+		const survival = () => rollRules(agent, "skill", { ...rollerContext(agent), skill: "survival" }).modifiers
+			.filter((modifier) => modifier.type === "insight" && modifier.value === 2);
+		expect(survival(), "dry, with no aquatic terrain").toEqual([]);
+		await addStatus(agent, "underwater");
+		await waitFor(() => agent.statuses.has("underwater"), { message: "underwater" });
+		expect(survival(), "underwater").toHaveLength(1);
 	});
 });

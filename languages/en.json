@@ -2775,6 +2775,7 @@
         "combat": "in combat",
         "odds": "numerical advantage",
         "terrain": "terrain",
+        "terrainOrUnderwater": "underwater, or in terrain",
         "light": "light",
         "ask": "when",
         "likely": "likely",

@@ -19,9 +19,9 @@
 				"value": 2,
 				"when": {
 					"skill": "survival",
-					"terrain": "aquatic"
+					"terrainOrUnderwater": "aquatic"
 				},
-				"text": "You're in aquatic terrain"
+				"text": "You're in aquatic terrain or underwater"
 			},
 			{
 				"id": "surprise",
@@ -34,10 +34,10 @@
 						"blend",
 						"sneak"
 					],
-					"terrain": "aquatic",
+					"terrainOrUnderwater": "aquatic",
 					"ask": true
 				},
-				"text": "A check to determine surprise in aquatic terrain"
+				"text": "A check to determine surprise in aquatic terrain or underwater"
 			},
 			{
 				"id": "ambush",
@@ -45,9 +45,9 @@
 				"key": "terrainAmbush",
 				"when": {
 					"check": "tactics.ambush",
-					"terrain": "aquatic"
+					"terrainOrUnderwater": "aquatic"
 				},
-				"text": "An ambush you plan in aquatic terrain"
+				"text": "An ambush you plan in aquatic terrain or underwater"
 			},
 			{
 				"id": "cover",
@@ -82,7 +82,7 @@
 				"type": "insight",
 				"value": 2,
 				"when": {
-					"terrain": "aquatic",
+					"terrainOrUnderwater": "aquatic",
 					"ask": true
 				},
 				"text": "Navigating or finding your way in aquatic terrain or underwater"
