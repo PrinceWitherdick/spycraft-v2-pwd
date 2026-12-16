@@ -5626,6 +5626,7 @@
           "frightened": "What frightened {name} has been out of sight for {rounds} rounds, so the fear ends."
         },
         "sceneEnds": "As the scene ends, {names} calm down.",
+        "sceneEndsOne": "As the scene ends, {names} calms down.",
         "rageSubdual": "{name} is enraged and must deal lethal damage (p343).",
         "rageDefensive": "{name} is enraged and can't Fight Defensively (p343).",
         "ragePenalty": "{name} is enraged and can't take an option that costs the attack check (p343).",
@@ -6764,7 +6765,19 @@
         "converted": "the conversion",
         "lecture": "fixated on the lecturer",
         "condition": "the condition",
-        "weaponContagion": "exposure"
+        "conditionRounds": "{condition} for {rounds} round(s)",
+        "conditionRolled": "{condition} for {rounds} rounds",
+        "weaponContagion": "exposure",
+        "crash": "the crash's damage",
+        "bailOut": "still aboard",
+        "caltrops": "the caltrops' damage and slowed",
+        "needs": "the need's harm",
+        "pressure": "the pressure's subdual damage",
+        "stimulantCrash": "unconscious for hours",
+        "surfaceHarm": "the razor wire's damage",
+        "tread": "drowning",
+        "vacuum": "the vacuum's full damage",
+        "cheapShot": "still suffering the Cheap Shot"
       },
       "resists": "Resisting",
       "resistsHint": "A save against a condition the character already has gains +8 against baffled or enraged and +6 against fatigued or exhausted.",

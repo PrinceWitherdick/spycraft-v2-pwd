@@ -540,10 +540,28 @@ function renderCheckCard(state) {
 		untrained: state.untrained,
 		pending: outcome.success === null,
 		reason: state.save?.reason ?? state.reason ?? "",
-		consequence: state.save?.consequence ? t(`spycraft.save.consequences.${state.save.consequence.type}`) : "",
+		consequence: consequenceLabel(state.save?.consequence),
 		applied: Boolean(state.save?.applied),
 		attack: attackContext(state, outcome)
 	});
+}
+
+/**
+ * What failing a save brings, in words: a condition by its name and rounds (F-149), anything else by its type's label.
+ * @param {{type: string, condition?: string, rounds?: string|number}} consequence
+ * @returns {string}
+ */
+export function consequenceLabel(consequence) {
+	if (!consequence?.type) return "";
+	if (["condition", "featCondition"].includes(consequence.type) && consequence.condition) {
+		const condition = t(`spycraft.conditions.${consequence.condition}`);
+		const rounds = String(consequence.rounds ?? "").trim();
+		if (!rounds) return condition;
+		return /^\d+$/.test(rounds)
+			? t("spycraft.save.consequences.conditionRounds", { condition, rounds: Number(rounds) })
+			: t("spycraft.save.consequences.conditionRolled", { condition, rounds });
+	}
+	return t(`spycraft.save.consequences.${consequence.type}`);
 }
 
 /**

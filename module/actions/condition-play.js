@@ -625,7 +625,8 @@ export function registerConditionPlay() {
 	registerSceneEnd(async ({ actors }) => {
 		// Rage, fixation and fear end with the scene (p343–344).
 		const calmed = await endSceneConditions(actors);
-		if (calmed.length) await postNote(null, t("spycraft.conditions.play.sceneEnds", { names: calmed.join(", ") }), { mode: "gm" });
+		// One name takes "calms", two or more "calm" (B8's F-173 left this to B14).
+		if (calmed.length) await postNote(null, t(calmed.length === 1 ? "spycraft.conditions.play.sceneEndsOne" : "spycraft.conditions.play.sceneEnds", { names: calmed.join(", ") }), { mode: "gm" });
 		// So do the statuses that last a scene, such as a Cheap Shot's weakness (p357). An actor may be listed once per token.
 		// One at a time: an unlinked token's actor holds its world actor's effects too, so side by side both would delete
 		// the same effect, and the second fails. In turn, the second finds it gone.

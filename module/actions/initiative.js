@@ -58,7 +58,8 @@ function keptFluid(entries) {
 export function fluidCostLine(actor, entries) {
 	const kept = keptFluid(entries ?? []);
 	if (!kept.length || !inCombat(actor)) return "";
-	return t("spycraft.combat.cardLine", { list: fluidList(kept) });
+	// What the count will really lose: Uncanny Dodge IV's halving, as fluidUpdate writes it (F-213).
+	return t("spycraft.combat.cardLine", { list: fluidList(kept.map((entry) => ({ ...entry, value: takenFluid(actor, entry) }))) });
 }
 
 /** @returns {"fluid"|"static"} */
@@ -177,6 +178,18 @@ const OTHERS_FLUID = new Set(["criticalInjury", "loseWounds", "criticalWounds", 
 	"failedExplosiveSave"]);
 
 /**
+ * What a count change is once it lands: Uncanny Dodge IV halves what others' attacks and effects take off (p86).
+ * @param {Actor|null} actor
+ * @param {{event: string, value: number, byOthers?: boolean}} entry
+ * @returns {number}
+ */
+function takenFluid(actor, entry) {
+	const halved = Boolean(actor?.system?.featEffects?.halfFluidLoss);
+	const fromOthers = OTHERS_FLUID.has(entry.event) || Boolean(entry.byOthers);
+	return (halved && entry.value < 0 && fromOthers ? Math.trunc(entry.value / 2) : Math.trunc(entry.value)) || 0;
+}
+
+/**
  * The update that replaces the modifiers a source has given a combatant this
  * round, leaving out events the static variant ignores; null if nothing changes.
  * @param {Combatant} combatant
@@ -187,12 +200,9 @@ const OTHERS_FLUID = new Set(["criticalInjury", "loseWounds", "criticalWounds", 
  */
 export function fluidUpdate(combatant, source, entries) {
 	const key = fluidKey(source);
-	// Uncanny Dodge IV: what others' attacks and effects take off the count is halved (p86).
-	const halved = Boolean(combatant.actor?.system?.featEffects?.halfFluidLoss);
-	const fromOthers = (entry) => OTHERS_FLUID.has(entry.event) || Boolean(entry.byOthers);
 	const next = keptFluid(entries).map((entry) => ({
 		event: entry.event in FLUID_EVENTS ? entry.event : "other",
-		value: halved && entry.value < 0 && fromOthers(entry) ? Math.trunc(entry.value / 2) : Math.trunc(entry.value),
+		value: takenFluid(combatant.actor, entry),
 		label: entry.label ?? ""
 	}));
 	const current = combatant.system.pending[key] ?? [];

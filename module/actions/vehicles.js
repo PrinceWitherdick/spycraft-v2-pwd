@@ -8,6 +8,7 @@ import { hasQuality, qualityValue } from "../rules/gear-codes.js";
 import { FIRE_SUPPRESSION, OPEN_CRASH_DAMAGE, crashDcFor, ejectionDamage, openCover } from "../rules/vehicle-qualities.js";
 import { boxRef } from "../rules/feat-rules.js";
 import { harmOf } from "../rules/vehicle-damage.js";
+import { cutHit, ownDamageCuts } from "../rules/hits.js";
 import {
 	BAIL_OUT_DC,
 	FOOT_CRASH,
@@ -793,12 +794,11 @@ async function resolveCrash(actor, consequence, { lines }) {
 		damage: consequence.damage, saved: false, dice: consequence.dice, bailOut: Boolean(actor.system.featEffects?.bailOut),
 		protection: consequence.protection, trap: Boolean(consequence.trap)
 	});
-	lines.push(t(consequence.kind === "collision" ? "spycraft.collision.hurt" : "spycraft.crash.hurt", { name: actor.name, amount }));
-	if (amount > 0) {
-		await applyDamage(actor, {
-			amounts: [amount], types: ["collision"], ap: consequence.ap || null, dice: consequence.dice ?? 0, reason: crashTitle(consequence)
-		});
-	}
+	const hit = { amounts: [amount], types: ["collision"], ap: consequence.ap || null, dice: consequence.dice ?? 0, reason: crashTitle(consequence) };
+	// The line names what's left after the character's own cuts (Fall Guy, p83), as the damage report does (F-240).
+	const taken = cutHit(hit, ownDamageCuts(actor.system.featEffects)).amounts[0];
+	lines.push(t(consequence.kind === "collision" ? "spycraft.collision.hurt" : "spycraft.crash.hurt", { name: actor.name, amount: taken }));
+	if (amount > 0) await applyDamage(actor, hit);
 }
 
 /**

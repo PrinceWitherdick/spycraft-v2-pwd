@@ -567,6 +567,18 @@ describe("localization", () => {
 		expect(twice).toEqual([]);
 	});
 
+	it("names every save's consequence, so a save card never shows a raw key (F-089)", () => {
+		const types = new Set();
+		for (const file of scripts) {
+			const text = readFileSync(file, "utf8");
+			for (const [, type] of text.matchAll(/registerSaveConsequence\("(\w+)"/g)) types.add(type);
+			for (const [, type] of text.matchAll(/consequence:\s*(?:\(\w*\)\s*=>\s*\(\s*)?\{\s*type:\s*"(\w+)"/g)) types.add(type);
+		}
+		types.add("cheapShot");
+		expect(types.size).toBeGreaterThan(25);
+		expect([...types].filter((type) => typeof lookup(`spycraft.save.consequences.${type}`) !== "string")).toEqual([]);
+	});
+
 	it("passes a value for every placeholder a template's string has", () => {
 		for (const file of templates) {
 			for (const [, key] of readFileSync(file, "utf8").matchAll(/\{\{localize ["'](spycraft\.[\w.]+)["']\s*\}\}/g)) {

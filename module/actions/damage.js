@@ -1,4 +1,4 @@
-import { commitCheckChange, registerCardAction } from "../chat/check-card.js";
+import { commitCheckChange, consequenceLabel, registerCardAction } from "../chat/check-card.js";
 import { postCard, renderCard } from "../chat/cards.js";
 import { localizeMessage, t, warn } from "../i18n.js";
 import { keyedQueue } from "../queries.js";
@@ -719,7 +719,7 @@ async function resolveSave(message, state) {
 export function registerDamage() {
 	registerCardAction("resolve", {
 		icon: "fa-solid fa-gavel",
-		label: (state) => t("spycraft.save.apply", { consequence: t(`spycraft.save.consequences.${state.save.consequence.type}`) }),
+		label: (state) => t("spycraft.save.apply", { consequence: consequenceLabel(state.save.consequence) }),
 		run: resolveSave
 	});
 	registerVehicleDamage();
