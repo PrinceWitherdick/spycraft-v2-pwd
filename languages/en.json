@@ -3390,7 +3390,7 @@
       "noUses": "No uses of {name} are left this period.",
       "react": "{name}: {text}",
       "reactionTaken": "{name} has already been taken on this card.",
-      "reactionLate": "That attack's round is over: {name} answers it only at once.",
+      "reactionLate": "That attack's moment has passed: {name} answers it only at once, in the turn it was made.",
       "inStance": "In {stance}",
       "tradeoffs": "Trade-offs",
       "watchful": "Watchful",

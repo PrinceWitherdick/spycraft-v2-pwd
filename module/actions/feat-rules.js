@@ -1256,10 +1256,14 @@ function reactionLate(message, rule) {
 	const charge = message.getFlag?.(SYSTEM_ID, ATTACK_CHARGE_FLAG);
 	if (!charge) return "";
 	const combat = game.combats.get(charge.combat) ?? null;
-	if (staleCard(charge, combat)) return "spycraft.featRules.reactionLate";
-	const attacker = rule.next ? combat.combatants.get(charge.combatant) : null;
-	if (attacker && !nextActionOpen(charge, { round: combat.round, actions: attacker.system.actions })) return "spycraft.featRules.nextAction";
-	return "";
+	// Strut's is the attacker's next half action, whenever that comes (p68); every other answers the attack at once.
+	if (rule.next) {
+		const attacker = combat?.started ? combat.combatants.get(charge.combatant) : null;
+		if (!attacker) return "spycraft.featRules.reactionLate";
+		return nextActionOpen(charge, { round: combat.round, actions: attacker.system.actions }) ? "" : "spycraft.featRules.nextAction";
+	}
+	const now = combat ? { id: combat.id, round: combat.round, started: combat.started, turnOf: combat.combatant?.id ?? null } : null;
+	return staleCard(charge, now) ? "spycraft.featRules.reactionLate" : "";
 }
 
 /**

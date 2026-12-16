@@ -228,6 +228,26 @@ describe("B6 what answers an attack card", () => {
 		await combat.delete();
 	}, SLOW);
 
+	it("F-114: a card's reactions go with the turn it was made in: the book's answer at once (p174)", async () => {
+		const agent = await makeActor("agent", linked);
+		await giveFeats(agent, ["Combat Instincts"]);
+		const npc = await importFromPack("npcs", "Thug");
+		releaseTargets();
+		await viewScene([{ actor: agent, x: 5, y: 5, disposition: FRIENDLY }, { actor: npc, x: 6, y: 5, disposition: HOSTILE }]);
+		const tokens = await tokensDrawn(agent, npc);
+		const combat = await fight(tokens, [10, 20]);
+		await combat.startCombat();
+		tokenOf(agent).setTarget(true, { releaseOthers: true });
+		const missed = await attack(npc, 2);
+		await rendered(missed, (element) => element.querySelector(REACTION));
+		await combat.nextTurn();
+		await waitFor(() => combat.combatant?.actor?.id === agent.id, { message: "the agent's turn" });
+		ui.chat?.updateMessage?.(game.messages.get(missed.id));
+		await pause(500);
+		expect(cardElement(missed)?.querySelector(REACTION), "no strike back once the turn has passed").toBeFalsy();
+		await combat.delete();
+	}, SLOW);
+
 	it("F-252: Strut is the half action right after the threat, not after another attack (p68)", async () => {
 		const brawler = await classAgent("Brawler", 3, [["Ploy", "strut"]]);
 		const [club] = await arm(brawler, [CLUB]);

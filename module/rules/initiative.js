@@ -341,6 +341,7 @@ export function staleFight(stamp, now) {
  * @property {number} spent     Half actions spent.
  * @property {number} actions   Actions counted.
  * @property {number} [after]   The actions taken this round once it was counted (Strut's next action, p68; F-252).
+ * @property {string} [turnOf]  The combatant whose turn it was, for what answers the attack at once (F-114).
  * @property {boolean} attacked Whether it first marked the round as one with an attack (bleeding, p342).
  * @property {string} weapon    The weapon's id, or "".
  * @property {boolean} finalAttack

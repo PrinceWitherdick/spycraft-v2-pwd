@@ -123,10 +123,24 @@ describe("what answers an attack card (p68, p184; F-114, F-252)", () => {
 		expect(staleCard({}, { id: "c", round: 4, started: true })).toBe(false);
 	});
 
+	it("does so in the turn the attack was made: every reaction in the book answers at once (p174, p179, p184, p189, p192)", () => {
+		const inTurn = { ...charge, turnOf: "x" };
+		expect(staleCard(inTurn, { id: "c", round: 3, started: true, turnOf: "x" })).toBe(false);
+		expect(staleCard(inTurn, { id: "c", round: 3, started: true, turnOf: "y" })).toBe(true);
+		expect(staleCard(inTurn, { id: "c", round: 3, started: true, turnOf: null })).toBe(true);
+		// An attack out of turn (Striking Stance's final attack on the mover's count, p181) is answered in that turn.
+		expect(staleCard({ ...charge, combatant: "z", turnOf: "x" }, { id: "c", round: 3, started: true, turnOf: "x" })).toBe(false);
+		// A card from before the turn was kept on it goes by its round alone.
+		expect(staleCard(charge, { id: "c", round: 3, started: true, turnOf: "y" })).toBe(false);
+	});
+
 	it("takes Strut only as the attacker's next action", () => {
 		expect(nextActionOpen(charge, { round: 3, actions: 2 })).toBe(true);
 		expect(nextActionOpen(charge, { round: 3, actions: 3 })).toBe(false);
-		expect(nextActionOpen(charge, { round: 4, actions: 0 })).toBe(false);
+		// "Your next half action" may come in the next round, while nothing's been done in it yet (p68).
+		expect(nextActionOpen(charge, { round: 4, actions: 0 })).toBe(true);
+		expect(nextActionOpen(charge, { round: 4, actions: 1 })).toBe(false);
+		expect(nextActionOpen(charge, { round: 5, actions: 0 })).toBe(false);
 		expect(nextActionOpen({ round: 3 }, { round: 3, actions: 9 })).toBe(true);
 		expect(classRule("brawler", "strut")).toMatchObject({ kind: "reaction", trigger: "threat", next: true, time: "half" });
 	});

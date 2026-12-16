@@ -80,23 +80,28 @@ export function openingRound({ round, surprise = false, firstStandard = 1 }) {
 }
 
 /**
- * Whether an attack card is stale for what answers it: made in a fight, in a round that's over, or a fight that's gone
- * (Snap Shot's "immediately", p184). A card made outside a fight never is.
- * @param {{combat?: string, round?: number}|null|undefined} charge What the card charged its attacker's round
- *   (module/actions/combat-actions.js recordAttack).
- * @param {{id: string, round: number, started: boolean}|null} combat The card's fight now, if it's still there.
+ * Whether an attack card is stale for what answers it. The book's reactions all answer the attack at once: "immediately"
+ * (Snap Shot, p184; Cleave, p179; Combat Instincts, p174), "when he misses you" (Hand of God, p189), "before any threat is
+ * activated" (Peculiar Dodge, p192), and none may be kept for later. So a card is stale once its fight is gone, its round
+ * is over, or the turn it was made in has passed to another combatant. A card made outside a fight never is, nor one
+ * from before the turn was kept on it (no `turnOf`), past its round.
+ * @param {{combat?: string, round?: number, turnOf?: string}|null|undefined} charge What the card charged its attacker's
+ *   round (module/actions/combat-actions.js recordAttack), with the combatant whose turn it was.
+ * @param {{id: string, round: number, started: boolean, turnOf?: string|null}|null} combat The card's fight now, if it's
+ *   still there, with the combatant whose turn it is.
  * @returns {boolean}
  */
 export function staleCard(charge, combat) {
 	if (!charge?.combat) return false;
 	if (!combat?.started || combat.id !== charge.combat) return true;
-	return combat.round !== charge.round;
+	if (combat.round !== charge.round) return true;
+	return Boolean(charge.turnOf) && combat.turnOf !== undefined && (combat.turnOf ?? "") !== charge.turnOf;
 }
 
 /**
  * Whether the attacker's next action is still to come since a card, for a reaction that is that action (Strut's
- * "your next half action", p68): the same round, and no action taken since. Unknown (an older card, made before the
- * count was kept on it) counts as open.
+ * "your next half action", p68): no action taken since in the card's round, or, the round over, none yet in the next.
+ * Unknown (an older card, made before the count was kept on it) counts as open in the card's round.
  * @param {{round?: number, after?: number}|null|undefined} charge As staleCard's, with `after`: the attacker's actions
  *   once the attack was counted.
  * @param {{round: number, actions: number}|null} now The attacker's round and actions now.
@@ -104,7 +109,9 @@ export function staleCard(charge, combat) {
  */
 export function nextActionOpen(charge, now) {
 	if (!charge || !now) return true;
+	const actions = Number(now.actions) || 0;
+	if (now.round === (charge.round ?? 0) + 1) return actions === 0;
 	if (charge.round !== now.round) return false;
 	if (!Number.isInteger(charge.after)) return true;
-	return (Number(now.actions) || 0) <= charge.after;
+	return actions <= charge.after;
 }

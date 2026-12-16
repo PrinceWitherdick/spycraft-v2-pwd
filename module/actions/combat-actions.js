@@ -316,6 +316,8 @@ export async function recordAttack(actor, time, { untrained = null, action = nul
 		combat: combatant.combat.id,
 		round: combatant.combat.round,
 		combatant: combatant.id,
+		// Whose turn it was, since what answers the attack does so at once, in this turn (staleCard; F-114).
+		turnOf: combatant.combat.combatant?.id ?? "",
 		spent: spent ? spent["system.spent"] - system.spent : 0,
 		actions: spent ? spent["system.actions"] - system.actions : 0,
 		attacked: !system.attacked,
