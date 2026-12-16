@@ -1064,6 +1064,7 @@ export function durationMessage(seconds) {
  * @param {string[]|null} [facts.abilities] Class ability keys; null when they can't be known (a flat side).
  * @param {Record<string, number>} [facts.software] Power Rating of each software the side runs.
  * @param {string} [facts.role] The side's role, for an ability open in one role alone (heldAbilities).
+ * @param {string|null} [facts.mode] A chase side's mode (CHASE_MODES), for an ability open in some alone (heldAbilities).
  * @param {Record<string, number|null>} [facts.ruleUses] Uses left of the rules class abilities' Strategies spend (M108).
  * @returns {boolean|null} Null when it can't be told.
  */
@@ -1094,14 +1095,17 @@ export function termMet(term, facts) {
 }
 
 /**
- * The class abilities of an ability term the side holds and may use in its role: The Getaway opens "That's Impossible!"
- * only to a chase's Prey (p85; the term's `onlyAs`).
- * @param {{ability: string[], onlyAs?: Record<string, string>}} term
- * @param {{abilities?: string[]|null, role?: string}} facts
+ * The class abilities of an ability term the side holds and may use in its role and chase mode: The Getaway opens
+ * "That's Impossible!" only to a chase's Prey (p85; the term's `onlyAs`), Insane Stunt only on foot or driving a
+ * personal vehicle (p83; `onlyIn`, F-238). An unknown role or mode doesn't rule one out.
+ * @param {{ability: string[], onlyAs?: Record<string, string>, onlyIn?: Record<string, string[]>}} term
+ * @param {{abilities?: string[]|null, role?: string, mode?: string|null}} facts
  * @returns {string[]}
  */
 export function heldAbilities(term, facts) {
-	return (term.ability ?? []).filter((key) => (facts.abilities ?? []).includes(key) && (!term.onlyAs?.[key] || !facts.role || term.onlyAs[key] === facts.role));
+	return (term.ability ?? []).filter((key) => (facts.abilities ?? []).includes(key)
+		&& (!term.onlyAs?.[key] || !facts.role || term.onlyAs[key] === facts.role)
+		&& (!term.onlyIn?.[key] || !facts.mode || term.onlyIn[key].includes(facts.mode)));
 }
 
 /**
@@ -1130,11 +1134,20 @@ export function abilityUsesLeft(term, facts) {
  * @param {object} facts As for termMet, with `ruleUses`.
  * @returns {string|null}
  */
-export function strategyUseRule(strategy, facts) {
+export const strategyUseRule = (strategy, facts) => strategyUse(strategy, facts)?.rule ?? null;
+
+/**
+ * strategyUseRule's rule, and when its use is spent: "win" for most, "choice" for an ability whose use is choosing the
+ * Strategy (Insane Stunt, The Getaway, p83, p85; F-300).
+ * @param {object|null} strategy
+ * @param {object} facts As for termMet, with `ruleUses`.
+ * @returns {{rule: string, on: "win"|"choice"}|null}
+ */
+export function strategyUse(strategy, facts) {
 	const term = (strategy?.requires ?? []).find((entry) => entry.ability && entry.uses);
 	if (!term) return null;
 	const key = heldAbilities(term, facts).find((entry) => facts.ruleUses?.[term.uses[entry]] > 0);
-	return key ? term.uses[key] : null;
+	return key ? { rule: term.uses[key], on: term.spendOn?.[key] === "choice" ? "choice" : "win" } : null;
 }
 
 /**

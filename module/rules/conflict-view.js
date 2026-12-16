@@ -288,7 +288,11 @@ export function describeTerm(term, format) {
 	if (term.feat) return format("spycraft.conflict.requires.feat", { name: term.feat });
 	if (term.ability) {
 		// An ability that opens it in one role alone says which (The Getaway's Prey, p85; M108).
-		const names = term.ability.map((key) => (term.onlyAs?.[key]
+		// …and one open on foot or in some vehicles alone says where (Insane Stunt, p83; F-238).
+		const where = (key, name) => (term.onlyIn?.[key]
+			? format("spycraft.conflict.requires.onlyIn", { name, modes: term.onlyIn[key].map((mode) => format(`spycraft.conflict.requires.modes.${mode}`)).join(or) })
+			: name);
+		const names = term.ability.map((key) => where(key, term.onlyAs?.[key]
 			? format("spycraft.conflict.requires.onlyAs", { name: titleCase(key), role: format(`spycraft.conflict.roles.${term.onlyAs[key]}`) })
 			: titleCase(key)));
 		return format("spycraft.conflict.requires.ability", { names: names.join(or) });

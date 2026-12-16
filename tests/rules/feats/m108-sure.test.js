@@ -12,7 +12,7 @@ import { EFFECTS, abilitySource, ruleEffects, sourceRules } from "../../../modul
 import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import { SUCCEED_OVER, convincingDue, declareOpposed, skipCheckReaches, skippedResult } from "../../../module/rules/sure-success.js";
 import { allowedActions, cardOutcome, changeCard } from "../../../module/rules/check-card.js";
-import { MOVE_CONFLICTS, abilityUsesLeft, checkStrategy, heldAbilities, strategyUseKeys, strategyUseRule, termMet } from "../../../module/rules/conflicts.js";
+import { MOVE_CONFLICTS, abilityUsesLeft, checkStrategy, heldAbilities, strategyUse, strategyUseKeys, strategyUseRule, termMet } from "../../../module/rules/conflicts.js";
 import { STRATEGIES, findStrategy } from "../../../module/rules/conflict-strategies.js";
 import { describeTerm, strategyCardData } from "../../../module/rules/conflict-view.js";
 import { babiedDue, harmOf, harmWith } from "../../../module/rules/vehicle-damage.js";
@@ -116,6 +116,25 @@ describe("M108 the class abilities' Strategies spend their uses (p481, p482, p48
 		expect(termMet(term, { abilities: ["the getaway"], role: "predator" })).toBe(false);
 		expect(heldAbilities(term, { abilities: ["the getaway", "that's impossible"], role: "predator" })).toEqual(["that's impossible"]);
 		expect(termMet(term, { abilities: null })).toBeNull();
+	});
+
+	it("opens it to Insane Stunt on foot or driving a personal vehicle alone (p83; F-238)", () => {
+		expect(termMet(term, { abilities: ["insane stunt"], role: "prey", mode: "foot" })).toBe(true);
+		expect(termMet(term, { abilities: ["insane stunt"], role: "prey", mode: "personal" })).toBe(true);
+		expect(termMet(term, { abilities: ["insane stunt"], role: "prey", mode: "vehicle" })).toBe(false);
+		expect(termMet(term, { abilities: ["insane stunt"], role: "prey", mode: "crewed" })).toBe(false);
+		expect(termMet(term, { abilities: ["insane stunt", "the getaway"], role: "prey", mode: "vehicle" }), "The Getaway still opens it in a sedan").toBe(true);
+		expect(termMet(term, { abilities: ["insane stunt"], role: "prey", mode: null }), "an unknown mode rules nothing out").toBe(true);
+		const words = describeTerm(term, (key, data) => (data ? `${key}(${Object.values(data).join("; ")})` : key));
+		expect(words).toContain("spycraft.conflict.requires.onlyIn(Insane Stunt; spycraft.conflict.requires.modes.foot");
+	});
+
+	it("spends Insane Stunt's and The Getaway's use as the Strategy is chosen, That's Impossible!'s as it wins (p83, p85, p369; F-300)", () => {
+		const facts = (abilities, ruleUses) => ({ abilities, role: "prey", mode: "personal", ruleUses });
+		expect(strategyUse(impossible, facts(["the getaway"], { getaway: 1 }))).toEqual({ rule: "getaway", on: "choice" });
+		expect(strategyUse(impossible, facts(["insane stunt"], { insaneStunt: 1 }))).toEqual({ rule: "insaneStunt", on: "choice" });
+		expect(strategyUse(impossible, facts(["that's impossible"], { thatsImpossible: 1 }))).toEqual({ rule: "thatsImpossible", on: "win" });
+		expect(strategyUse(impossible, facts(["the getaway"], { getaway: 0 }))).toBeNull();
 	});
 
 	it("closes the Strategy once none of the uses is left, saying so", () => {

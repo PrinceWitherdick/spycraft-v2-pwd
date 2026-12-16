@@ -6,7 +6,7 @@
  *
  * The abilities and feats come from the compendium.
  */
-import { conflictAction, getConflict, readRoll, rollForSide, sideStrategies } from "../../module/actions/conflict.js";
+import { conflictAction, getConflict, readRoll, rollForSide, sideName, sideStrategies } from "../../module/actions/conflict.js";
 import { rollSkillCheck } from "../../module/actions/check.js";
 import { postContest, registerContestKind } from "../../module/actions/contest.js";
 import { useFeatAction, usesLeftFor } from "../../module/actions/feat-rules.js";
@@ -216,6 +216,40 @@ describe("m108 class-ability Strategies", () => {
 		expect(resolved.outcome.advantages, "2 more than the margin gives").toBe(advantageCount(resolved.outcome.margin) + 2);
 		await cardWith(`${rule.name}:`, count);
 		await waitFor(() => usesLeftFor(transporter)(rule) === 0, { message: "the use spent" });
+	}, SLOW);
+
+	it("F-300: The Getaway's use is choosing That's Impossible!, so a lost round spends it too (p85)", async () => {
+		const transporter = await classAgent("Transporter", 4);
+		const rule = await ruleOf(transporter, "getaway");
+		const conflict = await start("chase", flat(100, "Smoke hunters"), side(transporter));
+		const count = game.messages.size;
+		await pickAndReveal(conflict.id, { a: "buyTime", b: "thatsImpossible" });
+		await waitFor(() => usesLeftFor(transporter)(rule) === 0, { message: "the use spent at the reveal" });
+		expect(getConflict(conflict.id).strategyChosen?.b?.round).toBe(1);
+		// The reveal's card says so (its Strategy's name holds an apostrophe, which the card may write as an entity).
+		await cardWith(loc("spycraft.conflict.strategyChosenUse", { name: sideName(getConflict(conflict.id), "b"), ability: rule.name, strategy: "" }).trim().replace(/\.$/, ""), count);
+		const resolved = await rollAndResolve(conflict.id, "a", "b");
+		expect(resolved.outcome?.winner, "the hunters win the round").toBe("a");
+		expect(usesLeftFor(transporter)(rule), "one use, spent once").toBe(0);
+		const option = sideStrategies(getConflict(conflict.id), "b").find((entry) => entry.strategy.key === "thatsImpossible");
+		expect(option.met, "closed for the session's next round").toBe(false);
+	}, SLOW);
+
+	it("F-238: Insane Stunt opens That's Impossible! on foot or driving a personal vehicle, not in a sedan (p83)", async () => {
+		const stuntman = await classAgent("Stuntman", 5);
+		await ruleOf(stuntman, "insaneStunt");
+		const open = (conflict) => sideStrategies(conflict, "b").find((entry) => entry.strategy.key === "thatsImpossible").met;
+		const onFoot = await start("chase", flat(0, "Smoke hunters"), side(stuntman));
+		expect(open(onFoot), "on foot").toBe(true);
+		const car = (vehicleType, name) => makeActor("vehicle", {
+			name, system: { vehicleType, size: "M", mph: "50/100", accelerationTurning: "3/3", defenseSave: "10/+5", rangeFuel: "5/G", driver: stuntman.uuid }
+		});
+		const sedan = await start("chase", flat(0, "Smoke hunters"), side(await car("standardGround", "Smoke sedan")));
+		expect(sedan.sides.b.stats.mode).toBe("vehicle");
+		expect(open(sedan), "in a sedan").toBe(false);
+		const bike = await start("chase", flat(0, "Smoke hunters"), side(await car("personalGround", "Smoke bike")));
+		expect(bike.sides.b.stats.mode).toBe("personal");
+		expect(open(bike), "on a motorcycle").toBe(true);
 	}, SLOW);
 
 	it("Defensive Driving puts a Crisis on an opponent between rounds; Offensive Driving gets through it (p194)", async () => {

@@ -21,7 +21,9 @@
  * - `requires`: terms that must all hold. A term is `{lead: [min, max]}`,
  *   `{stat, min}`, `{any: [terms]}`, `{feat}`, `{ability: [keys]}` (class
  *   ability keys, as abilityKey gives them, with `uses`, each one's rule id,
- *   and `onlyAs`, a role one of them opens it in alone), `{software}` or
+ *   `onlyAs`, a role one of them opens it in alone, `onlyIn`, the chase modes
+ *   one opens it in alone, and `spendOn`, "choice" for one whose use is
+ *   choosing the Strategy rather than winning with it), `{software}` or
  *   `{approach}`.
  * - `time`: the round's length in seconds when the Predator picks it
  *   (interrogations and seductions). `favorTime`: a successful favor adds
@@ -50,8 +52,11 @@ const min = (stat, value) => ({ stat, min: value });
 const cluedWill = (value) => ({ stat: "will", min: value, clues: true });
 const any = (...terms) => ({ any: terms });
 // A class ability's Strategy: the abilities that open it, each with the id of its rule, whose use the Strategy spends
-// when it wins (p369, p374, p377–378, p386; M108), and the role an ability opens it in alone.
-const ability = (uses, onlyAs = null) => ({ ability: Object.keys(uses), uses, ...(onlyAs ? { onlyAs } : {}) });
+// when it wins (p369, p374, p377–378, p386; M108), or as it's chosen (`spendOn`), and the role or chase modes an
+// ability opens it in alone.
+const ability = (uses, { onlyAs = null, onlyIn = null, spendOn = null } = {}) => ({
+	ability: Object.keys(uses), uses, ...(onlyAs ? { onlyAs } : {}), ...(onlyIn ? { onlyIn } : {}), ...(spendOn ? { spendOn } : {})
+});
 
 /**
  * One row.
@@ -91,9 +96,14 @@ export const STRATEGIES = Object.freeze([
 		requires: [{ feat: "Daredevil" }, any(min("acceleration", 6), min("turning", 6))]
 	}),
 	chase("general", "tacticalPloy", -6, ["attack", "defense", "room"], 481, { requires: [any(min("acceleration", 8), min("turning", 8))] }),
-	// Insane Stunt opens it too (p83), and The Getaway to the Prey (p85).
+	// Insane Stunt opens it too on foot or in a personal vehicle (p83), and The Getaway to the Prey (p85). Their uses are
+	// choosing it, where the ability That's Impossible! spends one on a win (p369; F-238, F-300).
 	chase("general", "thatsImpossible", 0, "any", 481, {
-		requires: [ability({ "that's impossible": "thatsImpossible", "insane stunt": "insaneStunt", "the getaway": "getaway" }, { "the getaway": "prey" })]
+		requires: [ability({ "that's impossible": "thatsImpossible", "insane stunt": "insaneStunt", "the getaway": "getaway" }, {
+			onlyAs: { "the getaway": "prey" },
+			onlyIn: { "insane stunt": ["foot", "personal"] },
+			spendOn: { "insane stunt": "choice", "the getaway": "choice" }
+		})]
 	}),
 	chase("general", "weave", -4, ["defense", "crisis"], 481, { requires: [lead(6, 9)] }),
 	// Attack Run and Close In interleave on their cards too; Table 6.3 gives Attack Run Attack and Lead.

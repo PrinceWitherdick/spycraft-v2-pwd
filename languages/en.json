@@ -7502,6 +7502,9 @@
       "noUsesLeft": "No uses of the ability left",
       "strategyUse": "{ability}: {name} spends a use to choose any Advantages but Victory.",
       "strategyUseMore": "{ability}: {name} spends a use to choose any Advantages but Victory, and gains {count} more.",
+      "strategyChosenUse": "{ability}: {name} spends a use choosing {strategy}.",
+      "strategyChosenWin": "{ability}: {name} chooses any Advantages but Victory.",
+      "strategyChosenWinMore": "{ability}: {name} chooses any Advantages but Victory, and gains {count} more.",
       "requirementsUnmet": "This side doesn't meet that Strategy's requirements.",
       "notBothPicked": "Both sides must choose a Strategy first.",
       "pickLost": "A Strategy was chosen on another GC's client and couldn't be read here. That side must choose again.",
@@ -7891,6 +7894,14 @@
         "feat": "{name} feat",
         "ability": "{names} class ability",
         "onlyAs": "{name} (as {role})",
+        "onlyIn": "{name} ({modes})",
+        "modes": {
+          "foot": "on foot",
+          "personal": "in a personal vehicle",
+          "vehicle": "in a vehicle",
+          "animal": "on an animal",
+          "crewed": "in a crewed vehicle"
+        },
         "software": {
           "trace": "Trace software",
           "probe": "Probe software"

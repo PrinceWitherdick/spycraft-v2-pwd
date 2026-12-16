@@ -277,6 +277,8 @@ export function sideFacts(conflict, sideKey) {
 		lead: conflict.lead,
 		approach: setup.approach,
 		role,
+		// A chase side's mode, for Insane Stunt, open on foot or in a personal vehicle alone (p83; F-238).
+		mode: conflict.type === "chase" ? side.stats?.mode ?? "foot" : null,
 		// The uses left of the rules the class abilities' Strategies spend (M108).
 		// Once for the code running now: a render reads both sides many times.
 		ruleUses: agent ? perRun(`strategyRuleUses:${agent.uuid}`, () => strategyRuleUses(agent)) : null,

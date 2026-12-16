@@ -4,7 +4,7 @@ import { edgeLapsed } from "../../rules/conflict-scenes.js";
 import { findStrategy } from "../../rules/conflict-strategies.js";
 import { parseCount } from "../../rules/modifiers.js";
 import {
-	CONFLICT_TYPES, PACES, ROLES, SIDES, clampLead, crisisPrompts, incentivesOf, moneyOffer, otherSide, roleOf, sideOf, smashAfter, strategyUseRule
+	CONFLICT_TYPES, PACES, ROLES, SIDES, clampLead, crisisPrompts, incentivesOf, moneyOffer, otherSide, roleOf, sideOf, smashAfter, strategyUse
 } from "../../rules/conflicts.js";
 import { sureRound } from "../../rules/sure-success.js";
 import { PHOTO_FINISH, calledPenalty, greatEscape, photoFinished } from "../../rules/vehicle-feats.js";
@@ -132,20 +132,25 @@ async function makeFeatMove(conflict, { side, move, strategy = "", value = 0, ty
 // ---------- The actions ----------
 
 /**
- * Spend the use a class ability's Strategy costs its winner (p369, p374, p377–378, p386; M108): 1 use of the first
- * ability holding one, as strategyUseRule picks it. The Getaway adds its Advantages (p85). An NPC, or a side with no
- * character, spends nothing.
+ * Spend the use a class ability's Strategy costs (p369, p374, p377–378, p386; M108): 1 use of the first ability holding
+ * one, as strategyUse picks it, when `on` is when that ability spends it. The Getaway adds its Advantages (p85). An NPC,
+ * or a side with no character, spends nothing.
  * @param {object} conflict
- * @param {string} side The winner.
+ * @param {string} side
+ * @param {"win"|"choice"} [on="win"] As the side wins, or as its Strategy is revealed (Insane Stunt, The Getaway; F-300).
  * @returns {Promise<{name: string, more: number, actor: string, spent: object[]}|null>}
  */
-async function spendStrategyUse(conflict, side) {
+async function spendStrategyUse(conflict, side, on = "win") {
 	const strategy = findStrategy(conflict.type, conflict.strategies?.[side]);
 	const actor = actorOf(conflict.sides[side]?.roller);
 	if (!strategy?.requires.some((term) => term.uses) || actor?.type !== "agent") return null;
-	const id = strategyUseRule(strategy, sideFacts(conflict, side));
+	// A use spent choosing the Strategy this round isn't spent again by its win, which keeps its extra Advantages.
+	const chosen = conflict.strategyChosen?.[side];
+	if (on === "win" && chosen?.round === conflict.round) return { ...chosen, chosen: true };
+	const use = strategyUse(strategy, sideFacts(conflict, side));
+	if (!use || use.on !== on) return null;
 	const left = usesLeftFor(actor);
-	const rule = id ? actorRules(actor).find((entry) => entry.id === id && entry.uses && left(entry) > 0) : null;
+	const rule = actorRules(actor).find((entry) => entry.id === use.rule && entry.uses && left(entry) > 0);
 	if (!rule) return null;
 	noteLeftover("uses");
 	const spent = await spendRuleUses(actor, [rule]);
@@ -163,7 +168,8 @@ async function spendStrategyUse(conflict, side) {
  */
 async function strategyUseAgain(conflict, side, before) {
 	if (before?.side === side) return before;
-	if (before?.spent?.length) await refundRuleUses(actorOf(before.actor), before.spent);
+	// A use spent choosing the Strategy stays spent, whoever wins (F-300).
+	if (before?.spent?.length && !before.chosen) await refundRuleUses(actorOf(before.actor), before.spent);
 	return spendStrategyUse(conflict, side);
 }
 
@@ -394,6 +400,15 @@ Object.assign(HANDLERS, {
 				return { text: t(penalty ? "spycraft.vehicleFeats.calledRight" : "spycraft.vehicleFeats.calledWrong", { name: sideName(conflict, side), other: sideName(conflict, otherSide(side)), penalty: signed(penalty) }) };
 			});
 			for (const side of bailing) calls.push({ text: t("spycraft.drivers.bailingOut", { name: sideName(conflict, side) }), tone: "bad" });
+			// Insane Stunt's and The Getaway's use is choosing That's Impossible!, won or lost (p83, p85; F-300).
+			for (const side of SIDES) {
+				const chosen = await spendStrategyUse(conflict, side, "choice");
+				if (!chosen) continue;
+				conflict.strategyChosen = { ...(conflict.strategyChosen ?? {}), [side]: { ...chosen, round: conflict.round } };
+				calls.push({ text: t("spycraft.conflict.strategyChosenUse", {
+					name: sideName(conflict, side), ability: chosen.name, strategy: t(`spycraft.conflict.strategies.${conflict.strategies[side]}`)
+				}) });
+			}
 			delete picks[conflict.id];
 			await setSetting(SETTINGS.conflictPicks, picks);
 
@@ -530,7 +545,7 @@ Object.assign(HANDLERS, {
 			if (lockBefore?.winner === winner) conflict.lockNext = lockBefore.lockNext;
 			if (used?.more) conflict.outcome.advantages += used.more;
 			const sure = [
-				used ? t(used.more ? "spycraft.conflict.strategyUseMore" : "spycraft.conflict.strategyUse", { name: sideName(conflict, winner), ability: used.name, count: used.more }) : "",
+				used ? t(`spycraft.conflict.${used.chosen ? "strategyChosenWin" : "strategyUse"}${used.more ? "More" : ""}`, { name: sideName(conflict, winner), ability: used.name, count: used.more }) : "",
 				round.declared ? t("spycraft.sureSuccess.conflictDeclared", { name: sideName(conflict, sideOf(conflict, round.declared)), result: round.rolls[round.declared].result }) : "",
 				round.rescued ? t("spycraft.sureSuccess.conflictRescued", { name: sideName(conflict, winner) }) : "",
 				round.moreAdvantages ? t("spycraft.sureSuccess.conflictMoreAdvantages", { name: sideName(conflict, winner), count: round.moreAdvantages }) : "",
