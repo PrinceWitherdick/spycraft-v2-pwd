@@ -11,6 +11,7 @@ All or With an action, hide the rows that don't match (ModernAgentSheet#bindAbil
 its stances and actions, its tree, and edit mode's Edit and Delete. --}}
 {{#*inline "spycraft-file-feat-line"}}
 <button type="button" class="spycraft-file-row-name spycraft-item__name" data-action="viewItem">{{name}}</button>
+{{> spycraft-file-chosen}}
 {{#if holdLabel}}<span class="spycraft-file-note">{{holdLabel}}</span>{{/if}}
 {{#if unchosen}}<span class="spycraft-warning-text spycraft-file-row-icon" data-tooltip="{{localize 'spycraft.featRules.unchosen'}}"><i class="fa-solid fa-list-check" inert></i></span>{{/if}}
 {{#if status}}<span class="{{#if unmet}}spycraft-warning-text{{else}}spycraft-muted{{/if}} spycraft-file-row-icon" data-tooltip="{{status}}"><i class="fa-solid {{icon}}" inert></i></span>{{/if}}
@@ -19,6 +20,10 @@ its stances and actions, its tree, and edit mode's Edit and Delete. --}}
 <span class="spycraft-file-note spycraft-file-row__tree">{{treeLabel}}</span>
 {{> spycraft-file-edit-delete}}
 {{/inline}}
+{{!-- What was chosen for a feat, class ability, Talent or Specialty (F-155): its option, pick or abilities. --}}
+{{#*inline "spycraft-file-chosen"}}
+{{#if chosen}}<span class="spycraft-file-note spycraft-file-row__chosen" data-tooltip="{{localize 'spycraft.agent.chosenHint'}}">{{chosen}}</span>{{/if}}
+{{/inline}}
 {{!-- Edit mode's Edit and Delete, at a row's end. --}}
 {{#*inline "spycraft-file-edit-delete"}}
 {{#if @root.editable}}
@@ -26,8 +31,14 @@ its stances and actions, its tree, and edit mode's Edit and Delete. --}}
 <button type="button" class="spycraft-plain-button spycraft-icon spycraft-edit-only" data-action="deleteItem" data-tooltip="{{localize 'spycraft.agent.delete'}}" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></button>
 {{/if}}
 {{/inline}}
-{{!-- What a feat, Talent or Specialty reminds the player of. --}}
+{{!-- What a feat, Talent or Specialty reminds the player of; a Talent's or Specialty's, also what it gives without a
+button, with its uses left (F-307). --}}
 {{#*inline "spycraft-file-reminders"}}
+{{#if gives.length}}
+<ul class="spycraft-feat-rules spycraft-list__more">
+	{{#each gives}}<li><span data-tooltip="{{localize 'spycraft.featRules.givesHint'}}">{{this}}</span></li>{{/each}}
+</ul>
+{{/if}}
 {{#if reminders.length}}
 <ul class="spycraft-feat-rules spycraft-list__more">
 	{{#each reminders}}<li><span data-tooltip="{{localize 'spycraft.featRules.remindersHint'}}">{{this}}</span></li>{{/each}}
@@ -37,9 +48,11 @@ its stances and actions, its tree, and edit mode's Edit and Delete. --}}
 {{!-- A class ability's line: its name, a legacy class's tag, its stances and actions, and the levels it's gained at. --}}
 {{#*inline "spycraft-file-ability-line"}}
 <span class="spycraft-ability__name spycraft-list__name">{{text}}</span>
+{{> spycraft-file-chosen}}
 {{#if legacy}}<span class="spycraft-tag">{{legacy}}</span>{{/if}}
 {{> spycraft-file-row-controls}}
-<span class="spycraft-file-note">{{localize "spycraft.agent.gainedAt" levels=levels}}</span>
+{{!-- The levels give way before the name does (F-269). --}}
+<span class="spycraft-file-note spycraft-file-row__levels">{{localize "spycraft.agent.gainedAt" levels=levels}}</span>
 {{/inline}}
 <section class="tab spycraft-tab spycraft-file-abilities {{tabs.abilities.cssClass}}" data-tab="abilities" data-group="primary">
 	{{#if powers.any}}
@@ -105,6 +118,7 @@ its stances and actions, its tree, and edit mode's Edit and Delete. --}}
 					<li class="spycraft-file-row spycraft-origin__half" data-item-id="{{item.id}}" data-search="{{search}}" data-has-action="{{hasAction}}">
 						<div class="spycraft-list__row">
 							<button type="button" class="spycraft-file-row-name spycraft-item__name" data-action="viewItem">{{item.name}}</button>
+							{{> spycraft-file-chosen chosen=item.chosen}}
 							<span class="spycraft-file-note">{{label}}</span>
 							<span class="spycraft-file-row__spacer"></span>
 							{{> spycraft-file-row-controls}}

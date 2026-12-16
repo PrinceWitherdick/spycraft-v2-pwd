@@ -2311,6 +2311,22 @@ pushed Delete off the line and the tab sideways. */
 	flex-shrink: 1000;
 }
 
+/* What was chosen for a row (F-155), and a class ability's levels (F-269): dim notes cut short, the levels first, all but
+wholly before the name gives way. */
+.spycraft-file-sheet.spycraft-ops .spycraft-file-abilities :is(.spycraft-file-row__chosen, .spycraft-file-row__levels) {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.spycraft-file-sheet.spycraft-ops .spycraft-file-abilities .spycraft-file-row__chosen {
+	flex: 0 100 auto;
+}
+
+.spycraft-file-sheet.spycraft-ops .spycraft-file-abilities .spycraft-file-row__levels {
+	flex: 0 1000 auto;
+}
+
 /* The Talent's and Specialty's lines don't fold, so their actions wrap under the name when the line is short of room. */
 .spycraft-file-sheet.spycraft-ops .spycraft-file-origins .spycraft-file-row > .spycraft-list__row {
 	flex-wrap: wrap;

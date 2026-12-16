@@ -533,6 +533,7 @@ export class ModernAgentSheet extends FileSheetMixin(AgentSheet, { fieldTab: "ma
 				label,
 				...own(row?.buttons),
 				reminders: row?.reminders ?? [],
+				gives: row?.gives ?? [],
 				search: item ? searchIndex(item.name, label) : ""
 			};
 		});

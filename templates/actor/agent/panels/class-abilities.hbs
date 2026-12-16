@@ -14,6 +14,7 @@
 			<details class="spycraft-ability">
 				<summary>
 					<span class="spycraft-ability__name">{{text}}</span>
+					{{#if chosen}}<span class="spycraft-muted"><span data-tooltip="{{localize 'spycraft.agent.chosenHint'}}">{{chosen}}</span> ·</span>{{/if}}
 					<span class="spycraft-muted">{{localize "spycraft.agent.gainedAt" levels=levels}}</span>
 					{{#if legacy}}<span class="spycraft-tag">{{legacy}}</span>{{/if}}
 				</summary>
@@ -21,6 +22,7 @@
 			</details>
 			{{else}}
 			<span class="spycraft-ability__name">{{text}}</span>
+			{{#if chosen}}<span class="spycraft-muted"><span data-tooltip="{{localize 'spycraft.agent.chosenHint'}}">{{chosen}}</span> ·</span>{{/if}}
 			<span class="spycraft-muted">{{localize "spycraft.agent.gainedAt" levels=levels}}</span>
 			{{#if legacy}}<span class="spycraft-tag">{{legacy}}</span>{{/if}}
 			{{/if}}

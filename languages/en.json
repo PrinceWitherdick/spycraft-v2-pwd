@@ -87,6 +87,7 @@
       "folds": {
         "move": "Move and stance",
         "prepare": "Prepare and defend",
+        "abilities": "Feats and abilities",
         "initiative": "Initiative"
       },
       "foldState": {
@@ -96,8 +97,10 @@
         "aiming": "Aiming at {name}",
         "refreshing": "Refreshing",
         "mustPress": "Press first",
-        "pending": "{total} this round"
+        "pending": "{total} this round",
+        "featStance": "In {name}"
       },
+      "abilityHint": "From {source}. Its own rules say when and how often it may be used.",
       "attackHint": "Attack at your target. Shift-click to roll the dialog's defaults without it.",
       "stanceHint": "A half action on your turn (p355, p358, p362).",
       "undoHint": "Takes the count back to where it was. Only until you act again.",
@@ -963,6 +966,8 @@
       "toggleClassAbilities": "Open or close all of this class's abilities",
       "gainedAt": "Level {levels}",
       "legacyStage": "Legacy stage {stage}",
+      "chosenTimes": "{name} ×{count}",
+      "chosenHint": "What was chosen for it",
       "requirementsUnmet": "Prerequisites not met: {list}",
       "classLapsed": "Prerequisites lost: {list}. The class keeps its numbers, but its abilities do nothing until they're met again.",
       "origin": "Origin",
@@ -3343,6 +3348,7 @@
       "combatStartDiceMany": "{names} each gain {count} bonus action dice as the fight starts ({source}).",
       "unchosen": "Choose this feat's option or pick on its sheet.",
       "remindersHint": "What the system leaves to you and the GC.",
+      "givesHint": "What it gives, which the system counts where it applies; a use spent shows here.",
       "enteredStance": "{name} takes {stance}.",
       "leftStance": "{name} leaves {stance}.",
       "usedAction": "{name}: {action}",

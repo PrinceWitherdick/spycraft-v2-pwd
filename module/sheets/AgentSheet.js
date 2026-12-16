@@ -1,4 +1,4 @@
-import { actorRules, ruleButtons } from "../actions/feat-rules.js";
+import { actorRules, ruleButtons, usesLeftFor } from "../actions/feat-rules.js";
 import { regionOptions } from "./region-options.js";
 import { loadedAmmoName, reloadSources, reloadWeapon, shotsLabel } from "../actions/ammo.js";
 import { attackLabel, isVehicleWeapon, weaponSlots, weaponsOf } from "../actions/attack.js";
@@ -17,6 +17,8 @@ import { FeatTreeApp } from "../apps/FeatTreeApp.js";
 import { RespecApp } from "../apps/RespecApp.js";
 import { campaignRecordContext } from "./campaign-context.js";
 import { featHoldLabel, featStatus, featTreeLabel } from "./feat-labels.js";
+import { chosenLabel } from "./ability-pick-labels.js";
+import { featChosenLabel } from "./feat-pick-options.js";
 import { gearCheck, requestCheck } from "../actions/gear.js";
 import { callContact, directPerson } from "../actions/contacts.js";
 import { rollSubplot, setSubplotRaise, toggleSubplot } from "../actions/dossier.js";
@@ -32,7 +34,7 @@ import { extraDice, extraLabel, spendExtraDice } from "../actions/bonus-dice.js"
 import { bookTable, bookTextFor } from "../importer/book-text.js";
 import { abilityLayout } from "../rules/book-text.js";
 import { abilityTitle, canGainLevel } from "../rules/classes.js";
-import { classPickInput, picksAtLevel } from "../rules/ability-picks.js";
+import { abilityPickParts, classPickInput, picksAtLevel } from "../rules/ability-picks.js";
 import { formatRanges } from "../rules/checks.js";
 import { pointBuyCost } from "../rules/core-tables.js";
 import { distributeRanks } from "../rules/skills.js";
@@ -50,7 +52,7 @@ import { armorInfo, carryControl, categoryLabel, isWearable, kitSummary, pickSou
 import { gearPicksContext } from "./gear-picks-context.js";
 import { VEHICLE_RECORD_HEADS } from "./gear-columns.js";
 import { dossierLists } from "./dossier-context.js";
-import { attributeTiesOn, describeGrant } from "./grant-labels.js";
+import { attributeTiesOn, describeGrant, describeRule, originChosenLabel } from "./grant-labels.js";
 import { membershipContext, organizationFormData } from "./membership-context.js";
 import { EditModeMixin } from "./edit-mode.js";
 import { keepDetailsOpen } from "./file-parts.js";
@@ -65,6 +67,16 @@ import { featsInForce } from "../actions/lent-feats.js";
  * @returns {string}
  */
 const standingPickLabel = (system) => t(`spycraft.standingPick.button.${standingKey(system.allegiance)}`);
+
+/**
+ * Where a class ability's rules are on the agent: under its own key, and the Cross-Class Ability's also under each
+ * ability it may pick, which is a rule source of its own (module/rules/feat-rules.js heldAbilities; p42, p81; F-277).
+ * @param {string} classId
+ * @param {string} key The ability's abilityKey.
+ * @param {{crossClass?: {key: string}[]}|undefined} definition The ability as the class item holds it.
+ * @returns {string[]} Ref prefixes.
+ */
+const ownRefs = (classId, key, definition) => [key, ...(definition?.crossClass ?? []).map((entry) => entry.key)].map((each) => `ability:${classId}:${each}/`);
 
 /**
  * The homes a Lifestyle 5 or 10 agent keeps from lower Lifestyles in place of its own (Table 4.1 *, p218; M120): what's
@@ -359,7 +371,12 @@ export class AgentSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(Ha
 			if (!item) return item;
 			// A "lowest" or "highest" names the attribute it lands on, not a stored pick outside the tie (p19).
 			const ties = attributeTiesOn(actor, item.type, item.system.grants);
-			return { ...item, grants: item.system.grants.map((grant, index) => describeGrant(grant, system.careerLevel, { ties: ties.get(index) })) };
+			return {
+				...item,
+				grants: item.system.grants.map((grant, index) => describeGrant(grant, system.careerLevel, { ties: ties.get(index) })),
+				// Its options picked, named on its row (Test Subject's NPC qualities, p27; F-155).
+				chosen: originChosenLabel(item.system)
+			};
 		};
 		const classes = await this.#classesContext();
 		const levels = this.#levelsContext();
@@ -487,6 +504,8 @@ export class AgentSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(Ha
 		return Promise.all(system.classes.map(async (cls) => {
 			const item = actor.items.get(cls.id);
 			const book = item ? await bookTextFor(item) : null;
+			// What's chosen for each ability, named on its row as a feat's option is (F-155, F-277).
+			const parts = item ? new Map(abilityPickParts(classPickInput(item.system, cls.level, system.proficiencies)).map((part) => [part.key, part])) : new Map();
 			const abilities = await Promise.all(cls.abilities.map(async (ability) => {
 				const own = item?.system.ability(ability.text);
 				const description = own?.description ?? "";
@@ -501,9 +520,11 @@ export class AgentSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(Ha
 						paragraphs: layout.paragraphs.map((paragraph) => ({ ...paragraph, label: abilityTitle(paragraph.label) }))
 					},
 					levels: ability.levels.join(", "),
+					chosen: chosenLabel(parts.get(ability.key)),
 					legacy: shared[ability.key] ? t("spycraft.agent.legacyStage", { stage: shared[ability.key].stage }) : "",
-					// Its stances and actions, as a feat's (Battle Cry, p37).
-					buttons: ruleButtons(actor, (system.rules ?? []).filter((rule) => rule.ref.startsWith(`ability:${cls.id}:${ability.key}/`))),
+					// Its stances and actions, as a feat's (Battle Cry, p37), and the Cross-Class Ability's those of the
+					// abilities picked with it, whose rules are each under its own key (p42, p81; F-277).
+					buttons: ruleButtons(actor, (system.rules ?? []).filter((rule) => ownRefs(cls.id, ability.key, own).some((prefix) => rule.ref.startsWith(prefix)))),
 					// The book's text shows in place of a description, so only enrich one that shows.
 					description: !layout && description && await this.#enrich(item, description, `${cls.id}.${ability.key}`)
 				};
@@ -1127,22 +1148,31 @@ export class AgentSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(Ha
 	async #originRows(origins) {
 		const rules = this.actor.system.rules ?? [];
 		const rows = await Promise.all(origins.filter(Boolean).map(async (origin) => {
-			const own = rules.filter((rule) => rule.ref.startsWith(`origin:${origin.id}/`));
+			// A picked option's rules are a source of their own (Test Subject's NPC qualities, p27; F-327).
+			const own = rules.filter((rule) => rule.ref.startsWith(`origin:${origin.id}/`) || rule.ref.startsWith(`origin:${origin.id}:`));
 			const reminders = [
 				...own.filter((rule) => rule.kind === "note").map((rule) => rule.text),
 				// A note asking for an answer is the grant's row, with the answer (Clergyman's religion; F-333).
 				...origin.system.grants.filter((grant) => grant.type === "note" && grant.text && !grant.asks).map((grant) => grant.text)
 			];
 			const buttons = ruleButtons(this.actor, own);
+			// What it gives without a button, which the rolls and loadout count where they apply, with any uses left: Caustic's
+			// free Cheap Shot, Persistent's retries, Veteran's free Request, the Specialties' bonuses (F-307).
+			const pressed = new Set(buttons.map((button) => button.ref));
+			const left = usesLeftFor(this.actor);
+			const gives = own.filter((rule) => !["note", "action", "stance"].includes(rule.kind) && !pressed.has(rule.ref)).map((rule) => [
+				describeRule({ ...rule, uses: null }),
+				rule.uses ? t("spycraft.featRules.usesLeft", { left: left(rule), max: rule.uses.max, per: t(`spycraft.featRules.per.${rule.uses.per}`) }) : ""
+			].filter(Boolean).join(" · ")).filter(Boolean);
 			const description = buttons.length && origin.system.description;
 			return {
 				id: origin.id, name: origin.name, img: origin.img, label: t(`TYPES.Item.${origin.type}`),
-				buttons, reminders,
+				buttons, reminders, gives,
 				description: description ? await this.#enrich(origin, description) : "",
 				book: buttons.length ? await bookLayout(this.actor.items.get(origin.id)) : null
 			};
 		}));
-		return rows.filter((row) => row.buttons.length || row.reminders.length);
+		return rows.filter((row) => row.buttons.length || row.reminders.length || row.gives.length);
 	}
 
 	/**
@@ -1158,6 +1188,8 @@ export class AgentSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(Ha
 		const buttons = ruleButtons(this.actor, own);
 		return {
 			...feat,
+			// Its option and pick, so two copies read apart (F-155).
+			chosen: featChosenLabel(this.actor.items.get(feat.id) ?? feat),
 			reminders,
 			buttons,
 			unchosen: feat.system.unchosen,
