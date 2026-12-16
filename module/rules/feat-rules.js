@@ -1674,6 +1674,25 @@ export function heldAbilities({ classes, sources, legacy = {}, picks = {}, nativ
 }
 
 /**
+ * A legacy ability held from more than one class comes once (p31; F-310): at the stage its numerals add up to, which
+ * each class's source already has, so a second class's would give its Defense, uses and free pieces again. The first
+ * class's source is kept, with the options and picks made there.
+ * @param {RuleSource[]} sources Class abilities' sources (heldAbilities), in the order of the classes.
+ * @param {Record<string, {classes: string[]}>} legacy legacyAbilities's.
+ * @returns {RuleSource[]}
+ */
+export function legacyOnce(sources, legacy) {
+	const seen = new Set();
+	return (sources ?? []).filter((source) => {
+		const key = /^ability:[^:]+:(.+)$/.exec(source.ref ?? "")?.[1];
+		if (!key || !(legacy?.[key]?.classes?.length > 1)) return true;
+		if (seen.has(key)) return false;
+		seen.add(key);
+		return true;
+	});
+}
+
+/**
  * The feats a character holds as rule sources.
  * @param {{id: string, name: string, grants?: object[], rules?: object[], choice?: string, pick?: string}[]} feats
  * @returns {RuleSource[]}

@@ -52,6 +52,7 @@ import {
 	apartBest,
 	apartModifiers,
 	classFeatCounts,
+	legacyOnce,
 	derivedContextOf,
 	derivedModifiers,
 	doubledDiceOf,
@@ -667,7 +668,8 @@ function deriveOnce(input, lapsed) {
 	// Glib Explanation and Statesman extend a Basic Skill feat, and its Skill Mastery feats, to another skill (p68, p78).
 	const covers = featCovers(classes.filter(({ id }) => !lapsed.classes.has(id)).flatMap(({ id }) => classSources.get(id)));
 	const featSources = withoutCaliberShifts(ruleSources(input, idle, proficienciesHeld).map((source) => widenFeatSource(source, covers)), profile);
-	const sourcesOf = (list) => [...featSources, ...list.flatMap(({ id }) => classSources.get(id))];
+	// A legacy ability shared by two classes comes once, at its added-up stage (p31; F-310).
+	const sourcesOf = (list) => [...featSources, ...legacyOnce(list.flatMap(({ id }) => classSources.get(id)), legacy)];
 	const sources = sourcesOf(classes.filter(({ id }) => !lapsed.classes.has(id)));
 	// Feats' changes to attribute scores while their circumstances hold (a rage), as temporary changes are.
 	// The rules as far as the Career Level alone works them out; the full set comes once the numbers are known, below.

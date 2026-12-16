@@ -128,6 +128,24 @@ describe("B7 armor", () => {
 	}, SLOW);
 });
 
+describe("B7 legacy abilities", () => {
+	it("F-310: Armor Use from Soldier 10 and Counter-Terrorist 10 counts once, at stage IV (p31, p51, p71)", async () => {
+		const agent = await makeActor("agent", { ...linked, name: "Smoke Cnt" });
+		const [soldier, counter] = await giveItems(agent, "classes", ["Soldier", "Counter-Terrorist"]);
+		await counter.update({ "system.prerequisites": "" });
+		const levels = (cls) => Array.from({ length: 10 }, () => ({ class: cls.id, vitality: 6, attribute: "" }));
+		await agent.update({ "system.advancement": [...levels(soldier), ...levels(counter)].map((entry, index) => (index ? entry : { ...entry, vitality: 0 })) });
+		await waitFor(() => agent.system.careerLevel === 20, { message: "Level 20" });
+		const freeArmor = agent.system.rules.filter((rule) => rule.key === "armorUse");
+		expect(freeArmor, "one free piece of armor").toHaveLength(1);
+		const bare = agent.system.defense.total;
+		const [vest] = await giveItems(agent, "armor", "Duty vest, Class IIA");
+		await vest.update({ "system.worn": true });
+		const penalty = Number(vest.system.defense) || 0;
+		await waitFor(() => agent.system.defense.total === bare + penalty + 4, { message: `Defense ${bare} ${penalty} + 4, not ${agent.system.defense.total}` });
+	}, SLOW);
+});
+
 describe("B7 dodge bonuses", () => {
 	it("F-220: Eye of the Storm's dodge bonuses go while flat-footed (p86, p344)", async () => {
 		const triggerman = await classAgent("Triggerman", 10);

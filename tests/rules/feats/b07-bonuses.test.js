@@ -6,7 +6,8 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { matchWhen } from "../../../module/rules/feat-conditions.js";
-import { abilitySource, sourceRules } from "../../../module/rules/feat-rules.js";
+import { abilitySource, heldAbilities, legacyOnce, sourceRules } from "../../../module/rules/feat-rules.js";
+import { abilityLevels, legacyAbilities } from "../../../module/rules/classes.js";
 import { maneuverTricks } from "../../../module/rules/maneuvers.js";
 import { dodgeApart } from "../../../module/rules/modifiers.js";
 import { attackDefense } from "../../../module/rules/combat.js";
@@ -126,5 +127,36 @@ describe("dodge bonuses from rules go with the dodge bonus (p86, p51, p344; F-22
 		const defense = { total: 24, dodge: 0, size: 0 };
 		expect(attackDefense(defense, { extraDodge: 6 })).toBe(30);
 		expect(attackDefense(defense, { extraDodge: 6, ignoreDodge: true })).toBe(24);
+	});
+});
+
+describe("a legacy ability from two classes comes once, at its added-up stage (p31; F-310)", () => {
+	const doc = (file) => JSON.parse(readFileSync(`${CLASSES}${file}.json`, "utf8"));
+	const classAt = (id, file, level) => {
+		const entry = doc(file);
+		return { id, name: entry.name, level, table: entry.system.table, abilities: abilityLevels(entry.system.table.slice(0, level)), definitions: entry.system.abilities };
+	};
+	const classes = [classAt("s", "soldier", 10), classAt("c", "counter-terrorist", 10)];
+	const legacy = legacyAbilities(classes);
+	const perClass = classes.flatMap((cls) => heldAbilities({ classes: [cls], sources: { [cls.id]: cls.definitions }, legacy, picks: { [cls.id]: [] } }));
+	const armorUse = (sources) => sources.filter((source) => /armor use/i.test(source.ref));
+
+	it("each class's source has the added-up stage", () => {
+		expect(legacy["armor use"]?.classes).toHaveLength(2);
+		expect(armorUse(perClass)).toHaveLength(2);
+	});
+
+	it("only the first class's counts: Armor Use IV's +4 Defense, 1 off the penalty and one free piece", () => {
+		const once = legacyOnce(perClass, legacy);
+		expect(armorUse(once)).toHaveLength(1);
+		const rules = sourceRules(once, { startingDice: 3 });
+		expect(derivedModifiers(rules, { armor: "P" })).toMatchObject({ armorAcp: 1 });
+		expect(derivedModifiers(rules, { armor: "P" }).defense).toBe(legacy["armor use"].stage);
+		expect(rules.filter((rule) => rule.key === "armorUse")).toHaveLength(1);
+	});
+
+	it("leaves an ability held from one class alone", () => {
+		const soldier = heldAbilities({ classes: [classes[0]], sources: { s: classes[0].definitions }, legacy: legacyAbilities([classes[0]]), picks: { s: [] } });
+		expect(legacyOnce(soldier, legacyAbilities([classes[0]]))).toEqual(soldier);
 	});
 });
