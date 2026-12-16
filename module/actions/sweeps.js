@@ -223,7 +223,8 @@ async function prepareCyclone(actor, rule) {
 	const weapon = picked ? actor.items.get(picked.id) : null;
 	if (!weapon) return false;
 	const { standardDamage } = await import("./attack/damage.js");
-	const damage = standardDamage(actor, weapon);
+	// With the damage the Raptor's feats add with it (Signature and Trademark Gear, p199; F-256).
+	const damage = standardDamage(actor, weapon, { feats: true });
 	if (!damage.formula || !Roll.validate(damage.formula)) return refuse("spycraft.sweeps.cycloneNoDamage", { weapon: weapon.name });
 	return { attack, weapon, damage, token };
 }

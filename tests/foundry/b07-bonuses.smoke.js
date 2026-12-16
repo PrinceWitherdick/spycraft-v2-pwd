@@ -6,6 +6,7 @@
 import { defenseFor, defenseRulesFor, rollAttack } from "../../module/actions/attack.js";
 import { addStatus } from "../../module/actions/conditions.js";
 import { applyDamage } from "../../module/actions/damage.js";
+import { standardDamage } from "../../module/actions/attack/damage.js";
 import { rollRules, rollerContext } from "../../module/actions/feat-rules.js";
 import { weaponDescriptor } from "../../module/rules/feat-rules.js";
 import { startManeuver } from "../../module/actions/maneuvers.js";
@@ -263,6 +264,19 @@ describe("B7 reactions", () => {
 });
 
 describe("B7 damage", () => {
+	it("F-256: a cyclone's standard damage counts Signature and Trademark Gear's morale bonus (p80, p199)", async () => {
+		const agent = await agentWithGear([PISTOL]);
+		const gun = agent.items.find((item) => item.type === "weapon");
+		await gun.update({ "system.pick.source": "possession" });
+		const plain = standardDamage(agent, agent.items.get(gun.id), { feats: true }).formula;
+		const feats = await giveFeats(agent, ["Favored Gear", "Signature Gear", "Trademark Gear"]);
+		await agent.updateEmbeddedDocuments("Item", feats.map((feat) => ({ _id: feat.id, "system.pick": gun.name })));
+		await waitFor(() => agent.system.rules?.some((rule) => rule.key === "damageDoubleBoost"), { message: "Trademark Gear's rules" });
+		const most = (formula) => new Roll(formula).evaluateSync({ maximize: true }).total;
+		expect(most(standardDamage(agent, agent.items.get(gun.id), { feats: true }).formula), "+2, the best morale bonus").toBe(most(plain) + 2);
+		expect(standardDamage(agent, agent.items.get(gun.id)).formula, "a swarm's or grapple's standard damage as before").toBe(plain);
+	}, SLOW);
+
 	it("F-253: Juggernaut asks how much of the lethal damage to turn to subdual (p68)", async () => {
 		const brawler = await classAgent("Brawler", 10);
 		await waitFor(() => brawler.system.featEffects?.lethalToSubdual, { message: "Juggernaut" });
