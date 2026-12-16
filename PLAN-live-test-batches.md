@@ -9,6 +9,23 @@ The branch is `claude/nifty-hopper-asl2ut`. Each batch is worked on a local bran
 (`/home/user/wt/bNN`), then merged into it. Don't merge into `develop`, push a tag or release anything: Alex reviews the
 branch and runs the Foundry checks on his machine.
 
+## Status (2026-12-16)
+
+All 14 batches are built and merged into `claude/nifty-hopper-asl2ut`. Of the 252 findings, 241 are fixed, 10 are
+partly fixed (F-003, F-095, F-125, F-153, F-155, F-156, F-169, F-182, F-266, F-280; each entry says what's left), and
+F-008 still waits for the warning's stack trace on Foundry. `npm test`, `npm run lint`, `npm run build` and
+`npm run cross-class -- --check` pass on the merged branch. No smoke test has run: every batch's table below names its
+batches, and 11 new smoke files (`tests/foundry/b02-use` … `b14-words`) hold one test per finding.
+
+On Alex's machine, in this order:
+
+1. `npm run pack` (feats, classes, NPCs, organizations, premades and icons changed in nearly every batch).
+2. `npm run smoke:all` on Foundry 14. The batches changed shared check, attack, reaction and condition code, so a full
+   run is the honest check rather than `--changed`.
+3. On Foundry 13: `boot`, `m155-conditions`, `org` and `queries` (B1).
+4. `npm run premades` (B4, B7, B10 changed the classes and gear the premades copy), then the `premades` batch.
+5. The Questions under each batch: the choices made where the book is silent.
+
 ## Order
 
 Batches that touch the same code don't run side by side. Waves:

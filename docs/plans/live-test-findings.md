@@ -16,7 +16,7 @@ By severity, then number. "Fixed, not re-tested" is the pull request of 2026-12-
 |---|---|---|---|---|---|
 | F-027 | S1 | bug | Agent tokens | Agents' tokens have no vision and are Hostile by default: on a scene with token vision (v14's default) players see a black map | fixed, held live |
 | F-028 | S1 | bug | Damage, cover | "Through the cover" makes the GC's selected token the cover: an NPC shooting a target behind a wall takes its own damage, and a standard NPC dies of it | fixed, not re-tested |
-| F-322 | S1 | compat | Conditions, v13 | On Foundry 13 nothing in the system can give a condition: no dying, stunned, prone, flat-footed or anything else | open |
+| F-322 | S1 | compat | Conditions, v13 | On Foundry 13 nothing in the system can give a condition: no dying, stunned, prone, flat-footed or anything else | fixed, not re-tested |
 | F-001 | S2 | smoke | Conditions | Five of M211's new round-length tests in `m155-conditions` fail, alone as in the full run | fixed, not re-tested |
 | F-002 | S2 | smoke | Security devices | `m53-gear`'s sensor Move test reads the moved area's `x` and finds none | fixed, not re-tested |
 | F-010 | S2 | rules | Builder, Level 0 | A Level 0 agent with a home region can't be finished: the homeland Cultures focus is demanded, and can't be taken | fixed, held live |
@@ -27,44 +27,44 @@ By severity, then number. "Fixed, not re-tested" is the pull request of 2026-12-
 | F-048 | S2 | bug | Conflicts, Intel | Nothing opens the Intel window since M199: a won hack's core commands, late returns, memories, reveals out of reach | fixed, not re-tested |
 | F-060 | S2 | rules | Wealth, Net Worth scale | At a 1/100 or 1/1,000 Net Worth scale, a pick bought with Net Worth still costs $100,000 a Caliber | fixed, not re-tested |
 | F-062 | S2 | rules | Weapons, reach | A reach weapon takes the −5 "adjacent target" penalty at any distance | fixed, not re-tested |
-| F-091 | S2 | rules | Feats | Bloodstain Resistant's Defense bonus never applies: not on the sheet, not offered when attacked | open |
-| F-092 | S2 | rules | Contacts feats | A Contacts feat's favored contact keeps error range 1 on a Contact check; the feat's −2 should bring an associate's 2 to 0 | open |
-| F-111 | S2 | rules | Follow-Up Shot, Hail of Fire | Repeatable on one count | open |
-| F-112 | S2 | rules | Feat final attacks | Snap Shot, Cleave, Remiss and Double Twirl attack unarmed, not with the weapon | open |
-| F-120 | S2 | bug | Sword Basics, player | From the player's page the far-side move posts "moves" but the token stays | open |
-| F-127 | S2 | rules | Combat | Equilibrium Mastery's dodge bonus never reaches the check that resists a Trip | open |
-| F-138 | S2 | rules | Combat Instincts | The strike back isn't aimed at the attacker who missed | open |
-| F-139 | S2 | bug | Combat Instincts, player | The card isn't marked used after a player's press | open |
-| F-150 | S2 | rules | Mother Hen | Its +4 never reaches a Possession's Damage save when a hit lands on the item | open |
-| F-151 | S2 | rules | Signature and Trademark Gear | Their damage bonuses add up to +3, where the book's total is +2 | open |
-| F-152 | S2 | rules | Signature Gear, critical miss | An attack's critical miss destroys the Signature Gear weapon | open |
-| F-158 | S2 | bug | Leap, player | The move through an opponent's square is refused and the attack goes off from the old square | open |
-| F-159 | S2 | rules | Mud in Your Eye | The +4 is never offered on the Feint it's for | open |
-| F-166 | S2 | rules | Candidate | The two lowest attributes are read before the Talent, so the wrong one rises | open |
-| F-172 | S2 | rules | Berserker rage, aftermath | A rage in a fight always counts as 1 round on v14 | open |
-| F-174 | S2 | bug | Snap! | The failed save breaks no limb | open |
-| F-183 | S2 | rules | Political Clout, Favors, Immunity | Each gives any item of its category, never the one thing it is for | open |
-| F-184 | S2 | rules | Mark of a Professional, Skill Mastery | They take the error range to 0: a natural 1 is no longer an error, where the book stops it at 1 | open |
-| F-197 | S2 | bug | Eye in the Sky | The button never hands out the spy satellite | open |
-| F-198 | S2 | rules | Evasion | It works only against blasts: a trap's damage is still halved on a made save | open |
-| F-216 | S2 | rules | Repair, vehicles | A broken vehicle in play can't be repaired with a Repair check | open |
-| F-220 | S2 | rules | Eye of the Storm | The dodge bonus stays while flat-footed or held | open |
-| F-236 | S2 | rules | No Fear, Iron Will | A raised stress or subdual threshold doesn't change when a save is due | open |
-| F-251 | S2 | rules | Takedown quality | A subdual hit on an agent never asks for the takedown save | open |
-| F-255 | S2 | rules | Armor Grace | The bonus only cancels the armor's penalty | open |
-| F-277 | S2 | bug | Cross-Class Ability | A picked ability with a button has none: the player can't use it | open |
-| F-278 | S2 | rules | Master Key | It doesn't lower the DC of software you write | open |
-| F-279 | S2 | bug | Synchronized | Whoever was backed in an earlier round stays backed in every later one | open |
-| F-286 | S2 | rules | Fortunes of War | The doubled DR ends with the round, not at the Soldier's next count | open |
-| F-308 | S2 | rules | Brainy | Its Knowledge bonus is treated as insight, so Photographic Memory's +2 adds nothing or 1 | open |
-| F-310 | S2 | rules | Armor Use, legacy abilities | Held from two classes, each class gives the full added-up stage again | open |
-| F-319 | S2 | rules | Assembly | A tank, a jet fighter or a hotel can be built out of 5 Common Items | open |
-| F-321 | S2 | compat | Organizations, v13 | No organization can be made, opened or imported on Foundry 13 | open |
-| F-325 | S2 | rules | Serviceman | Its Suppressive Fire bonus never reaches a roll | open |
-| F-326 | S2 | bug | Playboy | The free civilians are always refused | open |
-| F-327 | S2 | bug | Test Subject | Natural attack and Alternate identity have no button, so the natural attack can't be had | open |
-| F-003 | S3 | bug | Premades | The premade agents pack is stale: rebuilt today, all 14 change, 7 with their armor now worn | open |
-| F-004 | S3 | compat | Packs, v13 | 21 core icons the packs use don't exist on Foundry 13: about 1,036 compendium entries show a broken picture | open |
+| F-091 | S2 | rules | Feats | Bloodstain Resistant's Defense bonus never applies: not on the sheet, not offered when attacked | fixed, not re-tested |
+| F-092 | S2 | rules | Contacts feats | A Contacts feat's favored contact keeps error range 1 on a Contact check; the feat's −2 should bring an associate's 2 to 0 | fixed, not re-tested |
+| F-111 | S2 | rules | Follow-Up Shot, Hail of Fire | Repeatable on one count | fixed, not re-tested |
+| F-112 | S2 | rules | Feat final attacks | Snap Shot, Cleave, Remiss and Double Twirl attack unarmed, not with the weapon | fixed, not re-tested |
+| F-120 | S2 | bug | Sword Basics, player | From the player's page the far-side move posts "moves" but the token stays | fixed, not re-tested |
+| F-127 | S2 | rules | Combat | Equilibrium Mastery's dodge bonus never reaches the check that resists a Trip | fixed, not re-tested |
+| F-138 | S2 | rules | Combat Instincts | The strike back isn't aimed at the attacker who missed | fixed, not re-tested |
+| F-139 | S2 | bug | Combat Instincts, player | The card isn't marked used after a player's press | fixed, not re-tested |
+| F-150 | S2 | rules | Mother Hen | Its +4 never reaches a Possession's Damage save when a hit lands on the item | fixed, not re-tested |
+| F-151 | S2 | rules | Signature and Trademark Gear | Their damage bonuses add up to +3, where the book's total is +2 | fixed, not re-tested |
+| F-152 | S2 | rules | Signature Gear, critical miss | An attack's critical miss destroys the Signature Gear weapon | fixed, not re-tested |
+| F-158 | S2 | bug | Leap, player | The move through an opponent's square is refused and the attack goes off from the old square | fixed, not re-tested |
+| F-159 | S2 | rules | Mud in Your Eye | The +4 is never offered on the Feint it's for | fixed, not re-tested |
+| F-166 | S2 | rules | Candidate | The two lowest attributes are read before the Talent, so the wrong one rises | fixed, not re-tested |
+| F-172 | S2 | rules | Berserker rage, aftermath | A rage in a fight always counts as 1 round on v14 | fixed, not re-tested |
+| F-174 | S2 | bug | Snap! | The failed save breaks no limb | fixed, not re-tested |
+| F-183 | S2 | rules | Political Clout, Favors, Immunity | Each gives any item of its category, never the one thing it is for | fixed, not re-tested |
+| F-184 | S2 | rules | Mark of a Professional, Skill Mastery | They take the error range to 0: a natural 1 is no longer an error, where the book stops it at 1 | fixed, not re-tested |
+| F-197 | S2 | bug | Eye in the Sky | The button never hands out the spy satellite | fixed, not re-tested |
+| F-198 | S2 | rules | Evasion | It works only against blasts: a trap's damage is still halved on a made save | fixed, not re-tested |
+| F-216 | S2 | rules | Repair, vehicles | A broken vehicle in play can't be repaired with a Repair check | fixed, not re-tested |
+| F-220 | S2 | rules | Eye of the Storm | The dodge bonus stays while flat-footed or held | fixed, not re-tested |
+| F-236 | S2 | rules | No Fear, Iron Will | A raised stress or subdual threshold doesn't change when a save is due | fixed, not re-tested |
+| F-251 | S2 | rules | Takedown quality | A subdual hit on an agent never asks for the takedown save | fixed, not re-tested |
+| F-255 | S2 | rules | Armor Grace | The bonus only cancels the armor's penalty | fixed, not re-tested |
+| F-277 | S2 | bug | Cross-Class Ability | A picked ability with a button has none: the player can't use it | fixed, not re-tested |
+| F-278 | S2 | rules | Master Key | It doesn't lower the DC of software you write | fixed, not re-tested |
+| F-279 | S2 | bug | Synchronized | Whoever was backed in an earlier round stays backed in every later one | fixed, not re-tested |
+| F-286 | S2 | rules | Fortunes of War | The doubled DR ends with the round, not at the Soldier's next count | fixed, not re-tested |
+| F-308 | S2 | rules | Brainy | Its Knowledge bonus is treated as insight, so Photographic Memory's +2 adds nothing or 1 | fixed, not re-tested |
+| F-310 | S2 | rules | Armor Use, legacy abilities | Held from two classes, each class gives the full added-up stage again | fixed, not re-tested |
+| F-319 | S2 | rules | Assembly | A tank, a jet fighter or a hotel can be built out of 5 Common Items | fixed, not re-tested |
+| F-321 | S2 | compat | Organizations, v13 | No organization can be made, opened or imported on Foundry 13 | fixed, not re-tested |
+| F-325 | S2 | rules | Serviceman | Its Suppressive Fire bonus never reaches a roll | fixed, not re-tested |
+| F-326 | S2 | bug | Playboy | The free civilians are always refused | fixed, not re-tested |
+| F-327 | S2 | bug | Test Subject | Natural attack and Alternate identity have no button, so the natural attack can't be had | fixed, not re-tested |
+| F-003 | S3 | bug | Premades | The premade agents pack is stale: rebuilt today, all 14 change, 7 with their armor now worn | partly fixed, not re-tested |
+| F-004 | S3 | compat | Packs, v13 | 21 core icons the packs use don't exist on Foundry 13: about 1,036 compendium entries show a broken picture | fixed, not re-tested |
 | F-005 | S3 | compat | Macros, v13 | Foundry 13's server rejects the 5 macros of the Macros compendium: no `author` | fixed, held live |
 | F-009 | S3 | bug | Archetypes | 6 of 14 archetypes finish with steps left open; Crusading Analyst's agent starts with a warning (its Contacts feat's contact missing) | fixed, not re-tested |
 | F-012 | S3 | bug | Sheets, Agent Sheet setting | Changing the "Agent Sheet" setting with a sheet open reopens every agent sheet closed earlier, and logs `offsetWidth` errors | fixed, not re-tested |
@@ -101,127 +101,127 @@ By severity, then number. "Fixed, not re-tested" is the pull request of 2026-12-
 | F-081 | S3 | docs | Guides, Rules Quick Reference | Four rules are wrong: the GC's dice per Caliber rise, deafened, an organization's Security, the Table of Ouch's lost attributes | fixed, not re-tested |
 | F-082 | S3 | docs | Guides, GC's Guide | Instructions that no longer match: NPCs open on Modern, one Create button on the Conflicts page, no Intel Phase tick, no Testing group, no droplets | fixed, not re-tested |
 | F-083 | S3 | docs | Guides, Player's Guide | Written for the Classic sheet: agents open on the Modern file, no "Derived values" step, Strategies aren't in a header menu | fixed, not re-tested |
-| F-085 | S3 | ux | Driving Instincts, conflict auto-reveal | The call is cut off by the 5-second auto-reveal: the count runs on while the call dialog is open | open |
-| F-086 | S3 | bug | Check dialog, Maneuver checks | The dialog's DC and read-out disagree with the card when chase feats change the check (DC 55 and +49 shown, the card rolls +19 against DC 25) | open |
-| F-088 | S3 | ux | Bail Out!, chase hand | Long Gone opened by Bail Out! still shows its unmet requirement, and nothing says that picking it costs a crash | open |
-| F-089 | S3 | text | Crash save card | The occupant's Reflex save card shows "spycraft.save.consequences.crash" on its failure line and its Apply button | open |
-| F-093 | S3 | rules | Silver Tongue | Silver Tongue's wider Sense Motive error range is missed when the NPC's Sense Motive resists the holder's Taunt | open |
-| F-094 | S3 | rules | Venomous Dialogue | Venomous Dialogue leaves the target Taunted, and the Taunt card still says it must attack the taunter | open |
-| F-095 | S3 | rules | Glint of Madness | Glint of Madness's free Threaten can be taken again and again from one drop | open |
-| F-096 | S3 | rules | Hard Core and Charmer | Hard Core (and Charmer) scale the disposition-adjusted time by 1/10, so a 1-minute Influence at an Unfriendly NPC takes 2 rounds | open |
-| F-099 | S3 | ux | Check and save dialogs | A ticked feat box never changes the read-out | open |
-| F-100 | S3 | rules | Swamp Training | Its hearing synergy is added to a passive Notice check | open |
-| F-101 | S3 | rules | Aquatic Training | Nothing of it works underwater outside aquatic terrain | open |
-| F-104 | S3 | ux | Turn panel | No feat or class ability actions on it | open |
-| F-106 | S3 | bug | Attack dialog | Autofire Mastery's teammate +2 is missing from the read-out | open |
-| F-107 | S3 | rules | Autofire Basics | Two-Shot Burst offered for hurled weapons and grenades | open |
-| F-109 | S3 | bug | This… is my Boom Stick! | The club attack's read-out and card disagree | open |
-| F-110 | S3 | bug | Flamethrower Basics | Read-out keeps imprecise's melee penalties | open |
-| F-113 | S3 | rules | Snap Shot | Offered on any hit | open |
-| F-114 | S3 | bug | Snap Shot | Once a round beaten by an older card | open |
-| F-117 | S3 | rules | Attack dialog, Melee Combat tricks | Every melee feat trick is offered for every melee weapon; with the wrong weapon it is rolled with no bonus | open |
-| F-118 | S3 | rules | Cleave Basics, Cleave Mastery | The cleave button is offered on every melee hit, before damage, the target unhurt | open |
-| F-119 | S3 | rules | Fencing Basics, Flail Basics | Remiss and Double Twirl are offered after a miss that is an error | open |
-| F-121 | S3 | bug | Spear Charge | The attack after the move keeps the distance from before it | open |
-| F-122 | S3 | rules | Dueling Basics | The attack 5 ft. beyond Reach is treated as without the feat; its miss doesn't leave the attacker flat-footed | open |
-| F-128 | S3 | rules | Feat Tree | A sneak attack dice prerequisite is never unmet, so an agent with none takes Bludgeon, Crippling Strike, Whack… unwarned | open |
-| F-129 | S3 | rules | Check dialogs | Spider Basics: "Without it" in the kit choice brings back the −4 the feat waives, and the read-out counts a one-hand penalty the card drops | open |
-| F-130 | S3 | ux | Peculiar Dodge, Misfortune | Reaction buttons stay on cards they can't change | open |
-| F-131 | S3 | rules | Fortunate | The GC's die is a full GC die that outlasts the scene | open |
-| F-132 | S3 | text | Fortunate, Fortune's Fool | "d4" said when a d6 arrives | open |
-| F-133 | S3 | text | Attack card | A forced miss "fell short of the target's Defense" | open |
-| F-134 | S3 | rules | Marks | "Career Level 1 only" not enforced when added later | open |
-| F-137 | S3 | rules | The Dice are Hot | Synergy counts only the pool | open |
-| F-140 | S3 | rules | Combat Expertise | Taken outside the Initiative Count, and −10 for +6 | open |
-| F-141 | S3 | rules | Mobile Defense, Mobile Offense | Pressed with no Standard Move | open |
-| F-142 | S3 | rules | Horde Supremacy | No +2 at Melee Range | open |
-| F-143 | S3 | rules | Snake Strike | The die needs its own draw, which comes last | open |
-| F-148 | S3 | rules | Attack dialog, Unarmed Combat tricks | Every trick offered for every action, a wrong pick rolled as no trick | open |
-| F-153 | S3 | rules | Favored, Signature, Trademark Gear | The pick is a name, so a second item of the same name gets the bonuses and spends the favored die | open |
-| F-160 | S3 | rules | Head Butt | In place of the unarmed damage, not on top of it | open |
-| F-161 | S3 | rules | Movement, occupied squares | A player can end a move in a flat-footed character's square | open |
-| F-162 | S3 | bug | Brawling Basics, Initiative | The sheet's Initiative leaves out the +2 the roll adds | open |
-| F-173 | S3 | rules | Berserker rage, the fight's end | The bonus goes, the rage stays and can't be ended | open |
-| F-175 | S3 | rules | Free-action grapple tricks | Only as the benefit of a won grapple check | open |
-| F-177 | S3 | rules | Hand of God | A shot from 20 ft. away is turned back | open |
-| F-178 | S3 | rules | Driving Punch | Picked in the attack dialog, no move is needed | open |
-| F-179 | S3 | rules | Warrior's Grace | Its extra −2 ends with the round | open |
-| F-190 | S3 | bug | I Can Swim, check dialog | Buying a banked rank leaves the read-out and the odds at the old bonus; the card rolls the new one | open |
-| F-191 | S3 | bug | Well-Rounded, Field tab | The sheet's Cap stays at 15 for skills with 0 ranks; the card uses 20 | open |
-| F-193 | S3 | bug | Photographic Memory, Field tab | The sheet's Knowledge total leaves out the feat's +2, which every Knowledge check adds | open |
-| F-195 | S3 | ux | Training, level window | Nothing says the feat's 5 skill points are there to spend: "4 of 4 skill points spent", and nothing warns that they are left | open |
-| F-196 | S3 | rules | Talented, Well-Rounded | Taken after Level 1, they reach back: free ranks for those bought before, and refunded points | open |
-| F-199 | S3 | rules | Skill Mastery | Which skill it is for is never asked, and its box is on every skill | open |
-| F-200 | S3 | rules | Evasion III | Take 10 is offered only on the sheet's own save, never on a blast's or a trap's | open |
-| F-201 | S3 | rules | Procure | The 2 extra in Reserve may only be Common Items, never gear picks | open |
-| F-202 | S3 | ux | Gear Picker, Gear Prep | The pick a Caliber higher can't be made there | open |
-| F-203 | S3 | text | Master Thief | Refused on a check with no DC, in another ability's name | open |
-| F-204 | S3 | bug | Feat Tree, Intense Study | A feat the +2 career levels allow shows as locked | open |
-| F-205 | S3 | rules | Ph.D. | Every skill is offered, not only the class's | open |
-| F-206 | S3 | bug | Electronics Familiarity | The sheet's Electronics leaves out the +1 the roll adds | open |
-| F-207 | S3 | rules | Stash It, Wired for Sound | The card charges a half action for a full action | open |
-| F-208 | S3 | bug | Faculty | The helpers' token is Hostile | open |
-| F-217 | S3 | rules | Drivers Only, firmpoints | Gunnery, Most Lethal and Vehicular Instinct pass over a weapon mounted on a firmpoint | open |
-| F-218 | S3 | bug | Soup Her Up | The car's own unlinked token counts as another vehicle | open |
-| F-221 | S3 | rules | Trigger-Happy | The final attack can be taken on someone else's Initiative Count | open |
-| F-222 | S3 | rules | No Hard Feelings | Domination's aftermath and the GC's Shift disposition aren't softened | open |
-| F-223 | S3 | ux | Gun-Fu | The free final attack is only a line on the card | open |
-| F-224 | S3 | rules | Gun-Fu | A firearm somebody else dropped can't be picked up | open |
-| F-227 | S3 | bug | Cover identity | Given a name of its own it stops being a cover identity | open |
-| F-228 | S3 | rules | Perfect Cover | A second die replaces the first, and can lower the identity | open |
-| F-229 | S3 | rules | Perfect Cover | A Dramatic Conflict reads the printed Power Rating | open |
-| F-230 | S3 | rules | Plausible Deniability | Looking into his own cover identity errs no more than usual | open |
-| F-233 | S3 | rules | Circumstantial Evidence | The immunity is offered by a blown identity, and by one not in use | open |
-| F-234 | S3 | ux | Turn panel | It opens over the question a fight's start asks the player who goes first | open |
-| F-235 | S3 | text | Interpreter, Trust Me… | The team check's card names the wrong roller | open |
-| F-237 | S3 | rules | …I Know What I'm Doing | The bonus d10 is given at any DC | open |
-| F-238 | S3 | rules | Insane Stunt | "That's Impossible!" is open in any vehicle, not only a personal one | open |
-| F-241 | S3 | rules | Tempo, Surge of Speed | The extra half action is lost when nothing was spent yet, and a teammate may not take theirs on the Tactician's count | open |
-| F-242 | S3 | rules | Wily, budget dial | With the dial at Enforce, Regroup and Joint Action are refused before Wily can make them free | open |
-| F-243 | S3 | bug | Turn panel | It stays open after the fight ends, and still takes presses in the next fight | open |
-| F-244 | S3 | bug | Field of Expertise | The sheet leaves its bonus out, and so does the dialog when the key skill has focuses | open |
-| F-246 | S3 | rules | Breakthrough, Bamboozle | The key skill's total leaves out the field's own bonus, and Breakthrough misses checks it is for | open |
-| F-247 | S3 | bug | Directed check | One on "Other use" helps nobody and says "spycraft.checks.null" | open |
-| F-250 | S3 | bug | Attack card, Cheap Shot | Activating the threat after the damage roll wastes the die, and Cheap Shot's benefits stay | open |
-| F-253 | S3 | rules | Juggernaut | Half the damage is always converted, without asking | open |
-| F-256 | S3 | rules | Cyclone | The secret weapon's Signature and Trademark Gear damage is left out | open |
-| F-258 | S3 | rules | True Believer | The better disposition outlasts its minutes, willing special characters are left out, and "Other use" checks miss the +4 | open |
-| F-259 | S3 | rules | Crusade | Never offered when the Advocate resists, and not for a skill By Any Means made a class skill | open |
-| F-260 | S3 | rules | Cover-Up | Search checks can't be made harder | open |
-| F-261 | S3 | rules | Behind the Scenes | The city ability works from more than 500 miles away | open |
-| F-263 | S3 | rules | Convincing | Never offered against a Notice check, the one that spots a disguise | open |
-| F-264 | S3 | rules | Quick Change | It takes a disguise the dialog itself puts at 3d4 + 3d6 minutes | open |
-| F-265 | S3 | rules | 1,000 Faces | A persona is made with no disguise on | open |
-| F-270 | S3 | rules | Traceless | It bars trackers while its holder is still there | open |
-| F-271 | S3 | rules | Berserker Mastery | Its Intimidate checks are refused while raging | open |
-| F-272 | S3 | rules | Enraged, Berserker Basics | A second rage changes nothing, where it should make the agent frenzied | open |
-| F-273 | S3 | rules | Martial Arts, Kick | Only one of the Kick's two Strength modifiers is replaced | open |
-| F-274 | S3 | rules | Bounce, Grenade Basics | Grenades are never offered the Bounce trick | open |
-| F-275 | S3 | rules | CQB Supremacy, Sharpshooter Basics | Together they take 1/4 off cover, not 1/2 | open |
-| F-280 | S3 | rules | Complex Substitution | A requested code doesn't get the +5 | open |
-| F-282 | S3 | rules | Overrun | It can be declared in any round and in any terrain | open |
-| F-287 | S3 | rules | Mow Down | The extra final attack is allowed against a special character | open |
-| F-288 | S3 | rules | Big Stick | The pick a Caliber higher can be any weapon, not only one of the chosen proficiencies | open |
-| F-289 | S3 | rules | Weapon Specialist | A proficiency the agent doesn't have is offered and works | open |
-| F-290 | S3 | rules | Drained | Class ability choices of the drained levels stay | open |
-| F-292 | S3 | bug | Conditions in rounds, Mental Leap | Outside a fight they end as soon as the clock moves at all | open |
-| F-296 | S3 | bug | Protect the Package | Named by the player during a fight, the cargo's Initiative Count doesn't rise | open |
-| F-297 | S3 | rules | Protect the Package | An item can't be named as cargo | open |
-| F-300 | S3 | rules | The Getaway | A lost round doesn't spend its use | open |
-| F-301 | S3 | ux | Reliable, Retired | The lowest and highest attribute choices offer all six, a wrong one is accepted and named on the sheet though another attribute changed, and a tie is settled without a word | open |
-| F-302 | S3 | rules | Gifted | Its one skill is asked twice, so the class skill and the raised result cap can go to two different skills | open |
-| F-304 | S3 | rules | Clever, Vigilant | The surprise bonus can't be added to an Ambush, nor to the Notice or Search check that opposes one | open |
-| F-311 | S3 | rules | Shoot First | After a surprise round, the first standard round gives no doubled dice | open |
-| F-312 | S3 | rules | Armor Use | The free piece of armor can be taken in the field | open |
-| F-317 | S3 | rules | Sum Up | Intel Phase abilities used already this mission stay used | open |
-| F-320 | S3 | rules | Assembly | The armor table is split in five, and compendium folders count as gear tables | open |
-| F-323 | S3 | compat | Conditions in rounds, v13 | Outside a fight, and once the fight is over, they never end, however far the clock moves | open |
-| F-324 | S3 | compat | Second GC, v13 | Starting or playing a conflict and ending a round are refused to a second GC, in words that say something else | open |
-| F-328 | S3 | bug | Builder, Origin step | The focus a Specialty names stays ticked when another Specialty is chosen | open |
-| F-329 | S3 | rules | Test Subject, Seductive | The +4 counts on checks that don't shift disposition, and not on Slander | open |
+| F-085 | S3 | ux | Driving Instincts, conflict auto-reveal | The call is cut off by the 5-second auto-reveal: the count runs on while the call dialog is open | fixed, not re-tested |
+| F-086 | S3 | bug | Check dialog, Maneuver checks | The dialog's DC and read-out disagree with the card when chase feats change the check (DC 55 and +49 shown, the card rolls +19 against DC 25) | fixed, not re-tested |
+| F-088 | S3 | ux | Bail Out!, chase hand | Long Gone opened by Bail Out! still shows its unmet requirement, and nothing says that picking it costs a crash | fixed, not re-tested |
+| F-089 | S3 | text | Crash save card | The occupant's Reflex save card shows "spycraft.save.consequences.crash" on its failure line and its Apply button | fixed, not re-tested |
+| F-093 | S3 | rules | Silver Tongue | Silver Tongue's wider Sense Motive error range is missed when the NPC's Sense Motive resists the holder's Taunt | fixed, not re-tested |
+| F-094 | S3 | rules | Venomous Dialogue | Venomous Dialogue leaves the target Taunted, and the Taunt card still says it must attack the taunter | fixed, not re-tested |
+| F-095 | S3 | rules | Glint of Madness | Glint of Madness's free Threaten can be taken again and again from one drop | partly fixed, not re-tested |
+| F-096 | S3 | rules | Hard Core and Charmer | Hard Core (and Charmer) scale the disposition-adjusted time by 1/10, so a 1-minute Influence at an Unfriendly NPC takes 2 rounds | fixed, not re-tested |
+| F-099 | S3 | ux | Check and save dialogs | A ticked feat box never changes the read-out | fixed, not re-tested |
+| F-100 | S3 | rules | Swamp Training | Its hearing synergy is added to a passive Notice check | fixed, not re-tested |
+| F-101 | S3 | rules | Aquatic Training | Nothing of it works underwater outside aquatic terrain | fixed, not re-tested |
+| F-104 | S3 | ux | Turn panel | No feat or class ability actions on it | fixed, not re-tested |
+| F-106 | S3 | bug | Attack dialog | Autofire Mastery's teammate +2 is missing from the read-out | fixed, not re-tested |
+| F-107 | S3 | rules | Autofire Basics | Two-Shot Burst offered for hurled weapons and grenades | fixed, not re-tested |
+| F-109 | S3 | bug | This… is my Boom Stick! | The club attack's read-out and card disagree | fixed, not re-tested |
+| F-110 | S3 | bug | Flamethrower Basics | Read-out keeps imprecise's melee penalties | fixed, not re-tested |
+| F-113 | S3 | rules | Snap Shot | Offered on any hit | fixed, not re-tested |
+| F-114 | S3 | bug | Snap Shot | Once a round beaten by an older card | fixed, not re-tested |
+| F-117 | S3 | rules | Attack dialog, Melee Combat tricks | Every melee feat trick is offered for every melee weapon; with the wrong weapon it is rolled with no bonus | fixed, not re-tested |
+| F-118 | S3 | rules | Cleave Basics, Cleave Mastery | The cleave button is offered on every melee hit, before damage, the target unhurt | fixed, not re-tested |
+| F-119 | S3 | rules | Fencing Basics, Flail Basics | Remiss and Double Twirl are offered after a miss that is an error | fixed, not re-tested |
+| F-121 | S3 | bug | Spear Charge | The attack after the move keeps the distance from before it | fixed, not re-tested |
+| F-122 | S3 | rules | Dueling Basics | The attack 5 ft. beyond Reach is treated as without the feat; its miss doesn't leave the attacker flat-footed | fixed, not re-tested |
+| F-128 | S3 | rules | Feat Tree | A sneak attack dice prerequisite is never unmet, so an agent with none takes Bludgeon, Crippling Strike, Whack… unwarned | fixed, not re-tested |
+| F-129 | S3 | rules | Check dialogs | Spider Basics: "Without it" in the kit choice brings back the −4 the feat waives, and the read-out counts a one-hand penalty the card drops | fixed, not re-tested |
+| F-130 | S3 | ux | Peculiar Dodge, Misfortune | Reaction buttons stay on cards they can't change | fixed, not re-tested |
+| F-131 | S3 | rules | Fortunate | The GC's die is a full GC die that outlasts the scene | fixed, not re-tested |
+| F-132 | S3 | text | Fortunate, Fortune's Fool | "d4" said when a d6 arrives | fixed, not re-tested |
+| F-133 | S3 | text | Attack card | A forced miss "fell short of the target's Defense" | fixed, not re-tested |
+| F-134 | S3 | rules | Marks | "Career Level 1 only" not enforced when added later | fixed, not re-tested |
+| F-137 | S3 | rules | The Dice are Hot | Synergy counts only the pool | fixed, not re-tested |
+| F-140 | S3 | rules | Combat Expertise | Taken outside the Initiative Count, and −10 for +6 | fixed, not re-tested |
+| F-141 | S3 | rules | Mobile Defense, Mobile Offense | Pressed with no Standard Move | fixed, not re-tested |
+| F-142 | S3 | rules | Horde Supremacy | No +2 at Melee Range | fixed, not re-tested |
+| F-143 | S3 | rules | Snake Strike | The die needs its own draw, which comes last | fixed, not re-tested |
+| F-148 | S3 | rules | Attack dialog, Unarmed Combat tricks | Every trick offered for every action, a wrong pick rolled as no trick | fixed, not re-tested |
+| F-153 | S3 | rules | Favored, Signature, Trademark Gear | The pick is a name, so a second item of the same name gets the bonuses and spends the favored die | partly fixed, not re-tested |
+| F-160 | S3 | rules | Head Butt | In place of the unarmed damage, not on top of it | fixed, not re-tested |
+| F-161 | S3 | rules | Movement, occupied squares | A player can end a move in a flat-footed character's square | fixed, not re-tested |
+| F-162 | S3 | bug | Brawling Basics, Initiative | The sheet's Initiative leaves out the +2 the roll adds | fixed, not re-tested |
+| F-173 | S3 | rules | Berserker rage, the fight's end | The bonus goes, the rage stays and can't be ended | fixed, not re-tested |
+| F-175 | S3 | rules | Free-action grapple tricks | Only as the benefit of a won grapple check | fixed, not re-tested |
+| F-177 | S3 | rules | Hand of God | A shot from 20 ft. away is turned back | fixed, not re-tested |
+| F-178 | S3 | rules | Driving Punch | Picked in the attack dialog, no move is needed | fixed, not re-tested |
+| F-179 | S3 | rules | Warrior's Grace | Its extra −2 ends with the round | fixed, not re-tested |
+| F-190 | S3 | bug | I Can Swim, check dialog | Buying a banked rank leaves the read-out and the odds at the old bonus; the card rolls the new one | fixed, not re-tested |
+| F-191 | S3 | bug | Well-Rounded, Field tab | The sheet's Cap stays at 15 for skills with 0 ranks; the card uses 20 | fixed, not re-tested |
+| F-193 | S3 | bug | Photographic Memory, Field tab | The sheet's Knowledge total leaves out the feat's +2, which every Knowledge check adds | fixed, not re-tested |
+| F-195 | S3 | ux | Training, level window | Nothing says the feat's 5 skill points are there to spend: "4 of 4 skill points spent", and nothing warns that they are left | fixed, not re-tested |
+| F-196 | S3 | rules | Talented, Well-Rounded | Taken after Level 1, they reach back: free ranks for those bought before, and refunded points | fixed, not re-tested |
+| F-199 | S3 | rules | Skill Mastery | Which skill it is for is never asked, and its box is on every skill | fixed, not re-tested |
+| F-200 | S3 | rules | Evasion III | Take 10 is offered only on the sheet's own save, never on a blast's or a trap's | fixed, not re-tested |
+| F-201 | S3 | rules | Procure | The 2 extra in Reserve may only be Common Items, never gear picks | fixed, not re-tested |
+| F-202 | S3 | ux | Gear Picker, Gear Prep | The pick a Caliber higher can't be made there | fixed, not re-tested |
+| F-203 | S3 | text | Master Thief | Refused on a check with no DC, in another ability's name | fixed, not re-tested |
+| F-204 | S3 | bug | Feat Tree, Intense Study | A feat the +2 career levels allow shows as locked | fixed, not re-tested |
+| F-205 | S3 | rules | Ph.D. | Every skill is offered, not only the class's | fixed, not re-tested |
+| F-206 | S3 | bug | Electronics Familiarity | The sheet's Electronics leaves out the +1 the roll adds | fixed, not re-tested |
+| F-207 | S3 | rules | Stash It, Wired for Sound | The card charges a half action for a full action | fixed, not re-tested |
+| F-208 | S3 | bug | Faculty | The helpers' token is Hostile | fixed, not re-tested |
+| F-217 | S3 | rules | Drivers Only, firmpoints | Gunnery, Most Lethal and Vehicular Instinct pass over a weapon mounted on a firmpoint | fixed, not re-tested |
+| F-218 | S3 | bug | Soup Her Up | The car's own unlinked token counts as another vehicle | fixed, not re-tested |
+| F-221 | S3 | rules | Trigger-Happy | The final attack can be taken on someone else's Initiative Count | fixed, not re-tested |
+| F-222 | S3 | rules | No Hard Feelings | Domination's aftermath and the GC's Shift disposition aren't softened | fixed, not re-tested |
+| F-223 | S3 | ux | Gun-Fu | The free final attack is only a line on the card | fixed, not re-tested |
+| F-224 | S3 | rules | Gun-Fu | A firearm somebody else dropped can't be picked up | fixed, not re-tested |
+| F-227 | S3 | bug | Cover identity | Given a name of its own it stops being a cover identity | fixed, not re-tested |
+| F-228 | S3 | rules | Perfect Cover | A second die replaces the first, and can lower the identity | fixed, not re-tested |
+| F-229 | S3 | rules | Perfect Cover | A Dramatic Conflict reads the printed Power Rating | fixed, not re-tested |
+| F-230 | S3 | rules | Plausible Deniability | Looking into his own cover identity errs no more than usual | fixed, not re-tested |
+| F-233 | S3 | rules | Circumstantial Evidence | The immunity is offered by a blown identity, and by one not in use | fixed, not re-tested |
+| F-234 | S3 | ux | Turn panel | It opens over the question a fight's start asks the player who goes first | fixed, not re-tested |
+| F-235 | S3 | text | Interpreter, Trust Me… | The team check's card names the wrong roller | fixed, not re-tested |
+| F-237 | S3 | rules | …I Know What I'm Doing | The bonus d10 is given at any DC | fixed, not re-tested |
+| F-238 | S3 | rules | Insane Stunt | "That's Impossible!" is open in any vehicle, not only a personal one | fixed, not re-tested |
+| F-241 | S3 | rules | Tempo, Surge of Speed | The extra half action is lost when nothing was spent yet, and a teammate may not take theirs on the Tactician's count | fixed, not re-tested |
+| F-242 | S3 | rules | Wily, budget dial | With the dial at Enforce, Regroup and Joint Action are refused before Wily can make them free | fixed, not re-tested |
+| F-243 | S3 | bug | Turn panel | It stays open after the fight ends, and still takes presses in the next fight | fixed, not re-tested |
+| F-244 | S3 | bug | Field of Expertise | The sheet leaves its bonus out, and so does the dialog when the key skill has focuses | fixed, not re-tested |
+| F-246 | S3 | rules | Breakthrough, Bamboozle | The key skill's total leaves out the field's own bonus, and Breakthrough misses checks it is for | fixed, not re-tested |
+| F-247 | S3 | bug | Directed check | One on "Other use" helps nobody and says "spycraft.checks.null" | fixed, not re-tested |
+| F-250 | S3 | bug | Attack card, Cheap Shot | Activating the threat after the damage roll wastes the die, and Cheap Shot's benefits stay | fixed, not re-tested |
+| F-253 | S3 | rules | Juggernaut | Half the damage is always converted, without asking | fixed, not re-tested |
+| F-256 | S3 | rules | Cyclone | The secret weapon's Signature and Trademark Gear damage is left out | fixed, not re-tested |
+| F-258 | S3 | rules | True Believer | The better disposition outlasts its minutes, willing special characters are left out, and "Other use" checks miss the +4 | fixed, not re-tested |
+| F-259 | S3 | rules | Crusade | Never offered when the Advocate resists, and not for a skill By Any Means made a class skill | fixed, not re-tested |
+| F-260 | S3 | rules | Cover-Up | Search checks can't be made harder | fixed, not re-tested |
+| F-261 | S3 | rules | Behind the Scenes | The city ability works from more than 500 miles away | fixed, not re-tested |
+| F-263 | S3 | rules | Convincing | Never offered against a Notice check, the one that spots a disguise | fixed, not re-tested |
+| F-264 | S3 | rules | Quick Change | It takes a disguise the dialog itself puts at 3d4 + 3d6 minutes | fixed, not re-tested |
+| F-265 | S3 | rules | 1,000 Faces | A persona is made with no disguise on | fixed, not re-tested |
+| F-270 | S3 | rules | Traceless | It bars trackers while its holder is still there | fixed, not re-tested |
+| F-271 | S3 | rules | Berserker Mastery | Its Intimidate checks are refused while raging | fixed, not re-tested |
+| F-272 | S3 | rules | Enraged, Berserker Basics | A second rage changes nothing, where it should make the agent frenzied | fixed, not re-tested |
+| F-273 | S3 | rules | Martial Arts, Kick | Only one of the Kick's two Strength modifiers is replaced | fixed, not re-tested |
+| F-274 | S3 | rules | Bounce, Grenade Basics | Grenades are never offered the Bounce trick | fixed, not re-tested |
+| F-275 | S3 | rules | CQB Supremacy, Sharpshooter Basics | Together they take 1/4 off cover, not 1/2 | fixed, not re-tested |
+| F-280 | S3 | rules | Complex Substitution | A requested code doesn't get the +5 | partly fixed, not re-tested |
+| F-282 | S3 | rules | Overrun | It can be declared in any round and in any terrain | fixed, not re-tested |
+| F-287 | S3 | rules | Mow Down | The extra final attack is allowed against a special character | fixed, not re-tested |
+| F-288 | S3 | rules | Big Stick | The pick a Caliber higher can be any weapon, not only one of the chosen proficiencies | fixed, not re-tested |
+| F-289 | S3 | rules | Weapon Specialist | A proficiency the agent doesn't have is offered and works | fixed, not re-tested |
+| F-290 | S3 | rules | Drained | Class ability choices of the drained levels stay | fixed, not re-tested |
+| F-292 | S3 | bug | Conditions in rounds, Mental Leap | Outside a fight they end as soon as the clock moves at all | fixed, not re-tested |
+| F-296 | S3 | bug | Protect the Package | Named by the player during a fight, the cargo's Initiative Count doesn't rise | fixed, not re-tested |
+| F-297 | S3 | rules | Protect the Package | An item can't be named as cargo | fixed, not re-tested |
+| F-300 | S3 | rules | The Getaway | A lost round doesn't spend its use | fixed, not re-tested |
+| F-301 | S3 | ux | Reliable, Retired | The lowest and highest attribute choices offer all six, a wrong one is accepted and named on the sheet though another attribute changed, and a tie is settled without a word | fixed, not re-tested |
+| F-302 | S3 | rules | Gifted | Its one skill is asked twice, so the class skill and the raised result cap can go to two different skills | fixed, not re-tested |
+| F-304 | S3 | rules | Clever, Vigilant | The surprise bonus can't be added to an Ambush, nor to the Notice or Search check that opposes one | fixed, not re-tested |
+| F-311 | S3 | rules | Shoot First | After a surprise round, the first standard round gives no doubled dice | fixed, not re-tested |
+| F-312 | S3 | rules | Armor Use | The free piece of armor can be taken in the field | fixed, not re-tested |
+| F-317 | S3 | rules | Sum Up | Intel Phase abilities used already this mission stay used | fixed, not re-tested |
+| F-320 | S3 | rules | Assembly | The armor table is split in five, and compendium folders count as gear tables | fixed, not re-tested |
+| F-323 | S3 | compat | Conditions in rounds, v13 | Outside a fight, and once the fight is over, they never end, however far the clock moves | fixed, not re-tested |
+| F-324 | S3 | compat | Second GC, v13 | Starting or playing a conflict and ending a round are refused to a second GC, in words that say something else | fixed, not re-tested |
+| F-328 | S3 | bug | Builder, Origin step | The focus a Specialty names stays ticked when another Specialty is chosen | fixed, not re-tested |
+| F-329 | S3 | rules | Test Subject, Seductive | The +4 counts on checks that don't shift disposition, and not on Slander | fixed, not re-tested |
 | F-006 | S4 | compat | Core API, v14 | 12 calls to `foundry.utils.objectsEqual` log v14's deprecation warning, on every page as it loads | fixed, not re-tested |
 | F-007 | S4 | ux | Builder, Gear Picker | With "Only what still fits" off, the Gear Picker takes a Possession too high for the picks without a word | fixed, not re-tested |
-| F-008 | S4 | compat | Builder, archetypes | Building Impossible Operative, Digital Ghost or Jungle Commando logs core's `flags.exportSource` deprecation 3 times | open |
+| F-008 | S4 | compat | Builder, archetypes | Building Impossible Operative, Digital Ghost or Jungle Commando logs core's `flags.exportSource` deprecation 3 times | open (local: needs a stack trace) |
 | F-013 | S4 | text | Level window, Level 20 | The Level 20 window's Review ends "The next level needs — XP." | fixed, not re-tested |
 | F-016 | S4 | ux | Mission Ledger | An agent made while the Mission Ledger is open isn't on it until the ledger is closed and reopened | fixed, not re-tested |
 | F-018 | S4 | bug | Test macros | The "(TEST ONLY) Level 5 Agents" macro's 12 agents all start with sheet warnings (mission picks over, open class choices, missing feats) | fixed, not re-tested |
@@ -252,100 +252,100 @@ By severity, then number. "Fixed, not re-tested" is the pull request of 2026-12-
 | F-079 | S4 | ux | New mission | A dramatic scene left on carries into the next mission's Intel Phase, the Mission page's tick still ticked | fixed, not re-tested |
 | F-080 | S4 | text | Agent file, Dossier | The Subplots panel says "1 of 1 active" for a Subplot the GC hasn't activated ("Not active this mission") | fixed, not re-tested |
 | F-084 | S4 | bug | Test macros, McGunz | McGunz's two Attack Mechanism weapons can't fire ("no working Mechanism behind it"), so the laser and arc animations can't be tried | fixed, not re-tested |
-| F-087 | S4 | ux | Check dialog, feat boxes | Boxes for Maneuver-only feats on every skill check, ticked or not to no effect; "One Hand on the Wheel: One Hand on the Wheel: …" | open |
-| F-090 | S4 | rules | Crew Dog | Crew Dog's d6 stays after its holder leaves the vehicle; the card itself says it's lost then | open |
-| F-097 | S4 | rules | Simply Irresistible | Simply Irresistible's cheaper error activation for opponents isn't encoded | open |
-| F-098 | S4 | text | Style feats | Style feat wording: "a academic/exotic/entertainment", "Contacts's", "partners" for a lieutenant, Glint's button names the feat twice | open |
-| F-102 | S4 | text | Heat exposure card | Firefighter Training's slower doses are shown at the usual rate | open |
-| F-103 | S4 | text | Forensics card | Tracking Mastery's −1 Challenge is credited to "the campaign" | open |
-| F-105 | S4 | ux | Agent file rail | A three-digit vitality is clipped | open |
-| F-108 | S4 | text | Attack dialog | Feat lines' words | open |
-| F-115 | S4 | ux | Bullseye | Trade-off offered where it can't apply | open |
-| F-116 | S4 | ux | Agent file, Field tab | Attacks table cramped | open |
-| F-123 | S4 | ux | Trip card, gear bonuses | A gear bonus that doesn't count is listed as if it did | open |
-| F-124 | S4 | text | Knife Basics | The final-attack dialog says a stowed knife "isn't in hand" | open |
-| F-125 | S4 | text | Furious Stance | Its count entries carry no label | open |
-| F-126 | S4 | rules | Polearm Basics | Its +1 Defense isn't typed as a gear bonus | open |
-| F-135 | S4 | text | Chance feats on cards | Changes shown with no source | open |
-| F-136 | S4 | text | Black Cat, Fortunate | Card grammar | open |
-| F-144 | S4 | text | Cards | A raw formula, a hidden die, a wrong reason | open |
-| F-145 | S4 | ux | Check card, Activate error | Spending fewer dice than an error's price does nothing and says nothing | open |
-| F-146 | S4 | ux | Item sheet, gear feats | A Possession's sheet shows the printed numbers, not the owner's | open |
-| F-147 | S4 | text | Attack card, Set Defense | The "Set Defense" button opens a dialog titled "Set DC" | open |
-| F-149 | S4 | text | Feat save cards | "the condition" in place of its name | open |
-| F-154 | S4 | ux | Agent file, set-aside gear | A favored item set aside for the mission looks ready on the Field and Gear tabs | open |
-| F-155 | S4 | ux | Abilities tab, feat rows | A feat's chosen option or item isn't on its row, so two copies read the same | open |
-| F-156 | S4 | rules | Clean and Polished, Tool Shed | Their hour doesn't move the game clock, though other timed abilities' time does | open |
-| F-157 | S4 | text | Gear Check, Tool Shed and Favored Gear dialogs | A box with no amount and a stray colon, a cut-off title, a doubled Caliber | open |
-| F-163 | S4 | ux | Shatter Weapon | The Smash starts on scenery, the attacker's weapon last in the list | open |
-| F-164 | S4 | ux | Fling | The thrown character's token stays where it was | open |
-| F-165 | S4 | text | Atemi | "Someone's Vital Points Basics" | open |
-| F-167 | S4 | text | Check and save cards, insight | Every insight bonus is labelled "Origin", whatever feat gave it (all 15 Basic Skill feats, Career Agent) | open |
-| F-168 | S4 | text | Breaking Points, Hold Out | The round's pace line names both feats, whichever was used | open |
-| F-169 | S4 | rules | Safe House | It can be declared again and again in one scene, and where the agent is isn't asked | open |
-| F-170 | S4 | ux | Candidate | A tie is settled by itself, with no warning, and the feat always says "not chosen yet" | open |
-| F-171 | S4 | ux | Feat Tree window | A tree's count reads as "taken of total": "Basic Skill 15/0" once all 15 are taken | open |
-| F-176 | S4 | text | Prone Stance, Trip card | "is Sprawled" when the agent is made prone | open |
-| F-180 | S4 | ux | Master's Art | The attribute is asked twice | open |
-| F-181 | S4 | ux | Attack dialog, read-out | The words for other actions are cut off | open |
-| F-182 | S4 | text | Black Palm | "poisons" after the save shrugged it off | open |
-| F-185 | S4 | ux | Check card, Re-roll | On an older card the re-roll choice still lists, first, the feat with no uses left; picked, it is refused and nothing is re-rolled | open |
-| F-186 | S4 | text | Check dialog, taking 20 | With Attention to Detail the refusal still says an error range of 1–2 is too wide, the very range the feat allows | open |
-| F-187 | S4 | ux | Knowledge dialog | The Skill Masteries' boxes don't say which skills they are about, and two copies read the same | open |
-| F-188 | S4 | text | Agent file, ranks over the maximum | The warning names no skill and gives the wrong limit (4) for Unlocked Potential's skill, whose limit is 7 | open |
-| F-189 | S4 | ux | Depth of Study | Its extra fortes are shown nowhere: "Free focuses: 0 of 0 left", then "Cultures 4/2" | open |
-| F-192 | S4 | rules | Talented | Its +5 result cap stops at 60, a limit the book gives the origins and Well-Rounded but not Talented | open |
-| F-194 | S4 | text | Photographic Memory, Knowledge dialog | The dialog still says Knowledge checks are passive and seen by the GC, though the feat makes them active | open |
-| F-209 | S4 | ux | Subvert | A Strategy it bars gives no reason | open |
-| F-210 | S4 | ux | Flawless Search | The dialog says 0% for a check that can't fail but on an error | open |
-| F-211 | S4 | ux | Request Check, Procure | "In a city" is asked twice, and the refusal doesn't name the box | open |
-| F-212 | S4 | text | Flawless Search | "a Analysis" in its description | open |
-| F-213 | S4 | text | Uncanny Dodge IV | The save's card says the count drops 2 when it drops 1 | open |
-| F-214 | S4 | ux | Check dialog, class options | Ticks with only the ability's name, for rules that apply by themselves | open |
-| F-215 | S4 | text | Global Search | Its name says "2/session" at Level 20; the uses are per mission | open |
-| F-219 | S4 | text | Soup Her Up | The card charges 30 minutes for every improvement each time, not for those changed | open |
-| F-225 | S4 | ux | Executive Decision | At Caliber V its upgrades are shown nowhere | open |
-| F-226 | S4 | text | Gun-Fu | The Disarm and pick-up words contradict themselves | open |
-| F-231 | S4 | ux | Perfect Cover, Permanent Record | The item shows its printed Power Rating while it is raised | open |
-| F-232 | S4 | rules | Usual Suspects | The team's identities leave out what Perfect Cover adds | open |
-| F-239 | S4 | rules | Fall Guy | Collision and dealt falling damage is cut off the total, not off each die | open |
-| F-240 | S4 | text | Crash save card | It says the full damage was taken after Fall Guy cut it | open |
-| F-245 | S4 | ux | Field of Expertise, Re-roll | Two re-rolls with the same name | open |
-| F-248 | S4 | rules | Brain Trust | A key skill with focuses never stands in for a team check | open |
-| F-249 | S4 | ux | Versatility | It offers and takes skills that are class skills already | open |
-| F-252 | S4 | rules | Strut | It can be taken rounds later, not only with the next half action | open |
-| F-254 | S4 | ux | Nimble, Jump card | The die is spent when the Acrobatics check is closed, and two wrong words on its cards | open |
-| F-257 | S4 | rules | Secret Weapon, Cyclone | Before Level 5 any melee or hurled weapon will do | open |
-| F-262 | S4 | text | Behind the Scenes | Its row says DC 30 at most where it reaches 40 | open |
-| F-266 | S4 | text | Bald-Faced Lie | The card says the NPC believes it, also where a Will save is due, and after it's made | open |
-| F-267 | S4 | rules | Smooth Operator | Its feats go on working after End mission, until New mission | open |
-| F-268 | S4 | ux | Cold Read | Refused for a character with no token, where the Faceman's other abilities take a name | open |
-| F-269 | S4 | ux | Abilities tab | An ability with a button has its name cut short by its list of levels | open |
-| F-276 | S4 | rules | Bug Basics | Its Possession is a pack of four bugs, not one | open |
-| F-281 | S4 | rules | Synchronized | It can be declared late in the round, after the others have acted | open |
-| F-283 | S4 | rules | Serendipity | The Pointman can't turn the GC's 4 dice down and keep the use | open |
-| F-284 | S4 | ux | Orders | An order with no words closes without a word and nothing is given | open |
-| F-285 | S4 | text | Custom 'Ware, Request Check | Two warnings say the wrong thing | open |
-| F-291 | S4 | rules | Calculating | Each die spent on one roll is replaced, not only the lowest | open |
-| F-293 | S4 | rules | Bait and Switch | A teammate's check counts as an opponent's | open |
-| F-294 | S4 | ux | Bait and Switch, 100 Moves Ahead | The d4 waits on a card the player can't see, and a failed check doesn't say who decides what it tells | open |
-| F-295 | S4 | rules | Cool Customer | It can be used in the middle of a scene | open |
-| F-298 | S4 | rules | You Better Think Again | The free Stand Off doesn't lower the Initiative Count by 5 | open |
-| F-299 | S4 | rules | Protect the Package | A new cargo gets the matching cover identity of the old one | open |
-| F-303 | S4 | ux | Disciplined | A choice of focus skill that changes nothing, and the sheet goes on saying it isn't made | open |
-| F-305 | S4 | rules | Caustic | The free Cheap Shot works on any attribute or Speed, not only Charisma | open |
-| F-306 | S4 | rules | Persistent | Its use is spent on a retry that had no penalty to waive, when the GC hasn't applied the failed check | open |
-| F-307 | S4 | ux | Caustic, Persistent, Veteran | The once-a-session rule isn't on the Talent's row | open |
-| F-309 | S4 | ux | Classic sheet, Feat abilities | The feat tree icon is drawn over the count | open |
-| F-313 | S4 | rules | Safe Attack | The miss that hits an adjacent character can't be had at any price | open |
-| F-314 | S4 | ux | Crowd Control | The GC's reminder leaves out the instructed NPCs who aren't in the fight | open |
-| F-315 | S4 | ux | First Strike | The round after, without any action, is only a note | open |
-| F-316 | S4 | rules | Plan of Action | A Knowledge check's error still costs 1 die | open |
-| F-318 | S4 | rules | Sum Up | That it needs a city is said nowhere | open |
-| F-330 | S4 | rules | Contract Professional, Jack-of-all-Trades | The same skill can be chosen again at a later level | open |
-| F-331 | S4 | rules | Pilot, Sailor and others | The Specialty's forte can go in any focus | open |
-| F-332 | S4 | rules | Student | His own skills' synergy isn't raised, and the card promises more than counts | open |
-| F-333 | S4 | ux | Clergyman | The religion is never asked for, and the reminder to choose it never goes | open |
+| F-087 | S4 | ux | Check dialog, feat boxes | Boxes for Maneuver-only feats on every skill check, ticked or not to no effect; "One Hand on the Wheel: One Hand on the Wheel: …" | fixed, not re-tested |
+| F-090 | S4 | rules | Crew Dog | Crew Dog's d6 stays after its holder leaves the vehicle; the card itself says it's lost then | fixed, not re-tested |
+| F-097 | S4 | rules | Simply Irresistible | Simply Irresistible's cheaper error activation for opponents isn't encoded | fixed, not re-tested |
+| F-098 | S4 | text | Style feats | Style feat wording: "a academic/exotic/entertainment", "Contacts's", "partners" for a lieutenant, Glint's button names the feat twice | fixed, not re-tested |
+| F-102 | S4 | text | Heat exposure card | Firefighter Training's slower doses are shown at the usual rate | fixed, not re-tested |
+| F-103 | S4 | text | Forensics card | Tracking Mastery's −1 Challenge is credited to "the campaign" | fixed, not re-tested |
+| F-105 | S4 | ux | Agent file rail | A three-digit vitality is clipped | fixed, not re-tested |
+| F-108 | S4 | text | Attack dialog | Feat lines' words | fixed, not re-tested |
+| F-115 | S4 | ux | Bullseye | Trade-off offered where it can't apply | fixed, not re-tested |
+| F-116 | S4 | ux | Agent file, Field tab | Attacks table cramped | fixed, not re-tested |
+| F-123 | S4 | ux | Trip card, gear bonuses | A gear bonus that doesn't count is listed as if it did | fixed, not re-tested |
+| F-124 | S4 | text | Knife Basics | The final-attack dialog says a stowed knife "isn't in hand" | fixed, not re-tested |
+| F-125 | S4 | text | Furious Stance | Its count entries carry no label | partly fixed, not re-tested |
+| F-126 | S4 | rules | Polearm Basics | Its +1 Defense isn't typed as a gear bonus | fixed, not re-tested |
+| F-135 | S4 | text | Chance feats on cards | Changes shown with no source | fixed, not re-tested |
+| F-136 | S4 | text | Black Cat, Fortunate | Card grammar | fixed, not re-tested |
+| F-144 | S4 | text | Cards | A raw formula, a hidden die, a wrong reason | fixed, not re-tested |
+| F-145 | S4 | ux | Check card, Activate error | Spending fewer dice than an error's price does nothing and says nothing | fixed, not re-tested |
+| F-146 | S4 | ux | Item sheet, gear feats | A Possession's sheet shows the printed numbers, not the owner's | fixed, not re-tested |
+| F-147 | S4 | text | Attack card, Set Defense | The "Set Defense" button opens a dialog titled "Set DC" | fixed, not re-tested |
+| F-149 | S4 | text | Feat save cards | "the condition" in place of its name | fixed, not re-tested |
+| F-154 | S4 | ux | Agent file, set-aside gear | A favored item set aside for the mission looks ready on the Field and Gear tabs | fixed, not re-tested |
+| F-155 | S4 | ux | Abilities tab, feat rows | A feat's chosen option or item isn't on its row, so two copies read the same | partly fixed, not re-tested |
+| F-156 | S4 | rules | Clean and Polished, Tool Shed | Their hour doesn't move the game clock, though other timed abilities' time does | partly fixed, not re-tested |
+| F-157 | S4 | text | Gear Check, Tool Shed and Favored Gear dialogs | A box with no amount and a stray colon, a cut-off title, a doubled Caliber | fixed, not re-tested |
+| F-163 | S4 | ux | Shatter Weapon | The Smash starts on scenery, the attacker's weapon last in the list | fixed, not re-tested |
+| F-164 | S4 | ux | Fling | The thrown character's token stays where it was | fixed, not re-tested |
+| F-165 | S4 | text | Atemi | "Someone's Vital Points Basics" | fixed, not re-tested |
+| F-167 | S4 | text | Check and save cards, insight | Every insight bonus is labelled "Origin", whatever feat gave it (all 15 Basic Skill feats, Career Agent) | fixed, not re-tested |
+| F-168 | S4 | text | Breaking Points, Hold Out | The round's pace line names both feats, whichever was used | fixed, not re-tested |
+| F-169 | S4 | rules | Safe House | It can be declared again and again in one scene, and where the agent is isn't asked | partly fixed, not re-tested |
+| F-170 | S4 | ux | Candidate | A tie is settled by itself, with no warning, and the feat always says "not chosen yet" | fixed, not re-tested |
+| F-171 | S4 | ux | Feat Tree window | A tree's count reads as "taken of total": "Basic Skill 15/0" once all 15 are taken | fixed, not re-tested |
+| F-176 | S4 | text | Prone Stance, Trip card | "is Sprawled" when the agent is made prone | fixed, not re-tested |
+| F-180 | S4 | ux | Master's Art | The attribute is asked twice | fixed, not re-tested |
+| F-181 | S4 | ux | Attack dialog, read-out | The words for other actions are cut off | fixed, not re-tested |
+| F-182 | S4 | text | Black Palm | "poisons" after the save shrugged it off | partly fixed, not re-tested |
+| F-185 | S4 | ux | Check card, Re-roll | On an older card the re-roll choice still lists, first, the feat with no uses left; picked, it is refused and nothing is re-rolled | fixed, not re-tested |
+| F-186 | S4 | text | Check dialog, taking 20 | With Attention to Detail the refusal still says an error range of 1–2 is too wide, the very range the feat allows | fixed, not re-tested |
+| F-187 | S4 | ux | Knowledge dialog | The Skill Masteries' boxes don't say which skills they are about, and two copies read the same | fixed, not re-tested |
+| F-188 | S4 | text | Agent file, ranks over the maximum | The warning names no skill and gives the wrong limit (4) for Unlocked Potential's skill, whose limit is 7 | fixed, not re-tested |
+| F-189 | S4 | ux | Depth of Study | Its extra fortes are shown nowhere: "Free focuses: 0 of 0 left", then "Cultures 4/2" | fixed, not re-tested |
+| F-192 | S4 | rules | Talented | Its +5 result cap stops at 60, a limit the book gives the origins and Well-Rounded but not Talented | fixed, not re-tested |
+| F-194 | S4 | text | Photographic Memory, Knowledge dialog | The dialog still says Knowledge checks are passive and seen by the GC, though the feat makes them active | fixed, not re-tested |
+| F-209 | S4 | ux | Subvert | A Strategy it bars gives no reason | fixed, not re-tested |
+| F-210 | S4 | ux | Flawless Search | The dialog says 0% for a check that can't fail but on an error | fixed, not re-tested |
+| F-211 | S4 | ux | Request Check, Procure | "In a city" is asked twice, and the refusal doesn't name the box | fixed, not re-tested |
+| F-212 | S4 | text | Flawless Search | "a Analysis" in its description | fixed, not re-tested |
+| F-213 | S4 | text | Uncanny Dodge IV | The save's card says the count drops 2 when it drops 1 | fixed, not re-tested |
+| F-214 | S4 | ux | Check dialog, class options | Ticks with only the ability's name, for rules that apply by themselves | fixed, not re-tested |
+| F-215 | S4 | text | Global Search | Its name says "2/session" at Level 20; the uses are per mission | fixed, not re-tested |
+| F-219 | S4 | text | Soup Her Up | The card charges 30 minutes for every improvement each time, not for those changed | fixed, not re-tested |
+| F-225 | S4 | ux | Executive Decision | At Caliber V its upgrades are shown nowhere | fixed, not re-tested |
+| F-226 | S4 | text | Gun-Fu | The Disarm and pick-up words contradict themselves | fixed, not re-tested |
+| F-231 | S4 | ux | Perfect Cover, Permanent Record | The item shows its printed Power Rating while it is raised | fixed, not re-tested |
+| F-232 | S4 | rules | Usual Suspects | The team's identities leave out what Perfect Cover adds | fixed, not re-tested |
+| F-239 | S4 | rules | Fall Guy | Collision and dealt falling damage is cut off the total, not off each die | fixed, not re-tested |
+| F-240 | S4 | text | Crash save card | It says the full damage was taken after Fall Guy cut it | fixed, not re-tested |
+| F-245 | S4 | ux | Field of Expertise, Re-roll | Two re-rolls with the same name | fixed, not re-tested |
+| F-248 | S4 | rules | Brain Trust | A key skill with focuses never stands in for a team check | fixed, not re-tested |
+| F-249 | S4 | ux | Versatility | It offers and takes skills that are class skills already | fixed, not re-tested |
+| F-252 | S4 | rules | Strut | It can be taken rounds later, not only with the next half action | fixed, not re-tested |
+| F-254 | S4 | ux | Nimble, Jump card | The die is spent when the Acrobatics check is closed, and two wrong words on its cards | fixed, not re-tested |
+| F-257 | S4 | rules | Secret Weapon, Cyclone | Before Level 5 any melee or hurled weapon will do | fixed, not re-tested |
+| F-262 | S4 | text | Behind the Scenes | Its row says DC 30 at most where it reaches 40 | fixed, not re-tested |
+| F-266 | S4 | text | Bald-Faced Lie | The card says the NPC believes it, also where a Will save is due, and after it's made | partly fixed, not re-tested |
+| F-267 | S4 | rules | Smooth Operator | Its feats go on working after End mission, until New mission | fixed, not re-tested |
+| F-268 | S4 | ux | Cold Read | Refused for a character with no token, where the Faceman's other abilities take a name | fixed, not re-tested |
+| F-269 | S4 | ux | Abilities tab | An ability with a button has its name cut short by its list of levels | fixed, not re-tested |
+| F-276 | S4 | rules | Bug Basics | Its Possession is a pack of four bugs, not one | fixed, not re-tested |
+| F-281 | S4 | rules | Synchronized | It can be declared late in the round, after the others have acted | fixed, not re-tested |
+| F-283 | S4 | rules | Serendipity | The Pointman can't turn the GC's 4 dice down and keep the use | fixed, not re-tested |
+| F-284 | S4 | ux | Orders | An order with no words closes without a word and nothing is given | fixed, not re-tested |
+| F-285 | S4 | text | Custom 'Ware, Request Check | Two warnings say the wrong thing | fixed, not re-tested |
+| F-291 | S4 | rules | Calculating | Each die spent on one roll is replaced, not only the lowest | fixed, not re-tested |
+| F-293 | S4 | rules | Bait and Switch | A teammate's check counts as an opponent's | fixed, not re-tested |
+| F-294 | S4 | ux | Bait and Switch, 100 Moves Ahead | The d4 waits on a card the player can't see, and a failed check doesn't say who decides what it tells | fixed, not re-tested |
+| F-295 | S4 | rules | Cool Customer | It can be used in the middle of a scene | fixed, not re-tested |
+| F-298 | S4 | rules | You Better Think Again | The free Stand Off doesn't lower the Initiative Count by 5 | fixed, not re-tested |
+| F-299 | S4 | rules | Protect the Package | A new cargo gets the matching cover identity of the old one | fixed, not re-tested |
+| F-303 | S4 | ux | Disciplined | A choice of focus skill that changes nothing, and the sheet goes on saying it isn't made | fixed, not re-tested |
+| F-305 | S4 | rules | Caustic | The free Cheap Shot works on any attribute or Speed, not only Charisma | fixed, not re-tested |
+| F-306 | S4 | rules | Persistent | Its use is spent on a retry that had no penalty to waive, when the GC hasn't applied the failed check | fixed, not re-tested |
+| F-307 | S4 | ux | Caustic, Persistent, Veteran | The once-a-session rule isn't on the Talent's row | fixed, not re-tested |
+| F-309 | S4 | ux | Classic sheet, Feat abilities | The feat tree icon is drawn over the count | fixed, not re-tested |
+| F-313 | S4 | rules | Safe Attack | The miss that hits an adjacent character can't be had at any price | fixed, not re-tested |
+| F-314 | S4 | ux | Crowd Control | The GC's reminder leaves out the instructed NPCs who aren't in the fight | fixed, not re-tested |
+| F-315 | S4 | ux | First Strike | The round after, without any action, is only a note | fixed, not re-tested |
+| F-316 | S4 | rules | Plan of Action | A Knowledge check's error still costs 1 die | fixed, not re-tested |
+| F-318 | S4 | rules | Sum Up | That it needs a city is said nowhere | fixed, not re-tested |
+| F-330 | S4 | rules | Contract Professional, Jack-of-all-Trades | The same skill can be chosen again at a later level | fixed, not re-tested |
+| F-331 | S4 | rules | Pilot, Sailor and others | The Specialty's forte can go in any focus | fixed, not re-tested |
+| F-332 | S4 | rules | Student | His own skills' synergy isn't raised, and the card promises more than counts | fixed, not re-tested |
+| F-333 | S4 | ux | Clergyman | The religion is never asked for, and the reminder to choose it never goes | fixed, not re-tested |
 
 ## Fix batches
 
@@ -401,6 +401,10 @@ fix them in: what stops play first, then shared causes, then single rules, then 
 
 Status 2026-12-13 (closed): every phase is done, with 332 findings: 3 S1, 46 S2, 156 S3 and 127 S4. The fixes for F-001…F-084
 came into develop at 17:40 that day; 80 findings are fixed there and 252 are open: 1 S1, 36 S2, 120 S3 and 95 S4.
+
+Status 2026-12-16: the 14 fix batches are built on `claude/nifty-hopper-asl2ut` (`PLAN-live-test-batches.md`, which holds each
+batch's smoke batches and questions). Of the 252: 241 fixed and 10 partly fixed, none re-tested on Foundry yet; F-008 waits for
+a stack trace on Alex's machine.
 
 Which code was tested: everything up to F-320 on `04462d7a` or earlier, before those fixes (the last repeats for F-310…F-320 on
 `d5f8e1da`); phase 12 (F-321…F-324) and the Specialties (F-325…F-333) on `d5f8e1da`. F-085 on are unfixed in both. Open rules
