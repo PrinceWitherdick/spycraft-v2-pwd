@@ -33,6 +33,7 @@ import { storedTable } from "./dc-tables.js";
 import { coverIdentityInUse } from "./feat-rules.js";
 import { professionPoseInPlay } from "../rules/skills.js";
 import { actorsInPlay, onClockTick, sceneCharacters } from "./scene.js";
+import { isSpecialCharacter } from "../rules/sizing-up.js";
 
 import { actorRef, missionEpoch, patientOf, postResult, refuse, registerResult } from "./check-results.js";
 import { keyOf } from "./hazards.js";
@@ -75,6 +76,7 @@ const FORGERIES_FLAG = "forgeries";
  * @property {string} label       What's disguised or forged.
  * @property {string} by          The faker's UUID.
  * @property {string} [mission]   A disguise's mission: it comes off when the mission ends.
+ * @property {{uuid: string, name: string}|null} [as] Whom a disguise mimics, when its wearer said (1,000 Faces, p36).
  * @property {number} result
  * @property {number} bonus       The faker's check bonus, for ties (p91).
  * @property {{group: string, row: string, count?: number}[]} picks The card's Table 2.29 or 2.30 rows: what they give each
@@ -152,12 +154,42 @@ const facadeName = (facade, holder) => (facade.kind === "disguise"
 	? t("spycraft.facade.disguiseOf", { name: holder.name })
 	: t("spycraft.facade.forgeryOf", { label: facade.label || t("spycraft.facade.unnamed"), name: fromUuidSync(facade.by)?.name ?? holder.name }));
 
-/** Disguise (p131): the one disguised, the roller or the character aimed at. It has no DC. */
+/**
+ * The disguise a character wears now, as 1,000 Faces reads it (p36; F-265): whom it mimics, if that was said.
+ * @param {Actor|null} actor
+ * @returns {{as: {uuid: string, name: string}|null}|null} Null when they wear none this mission.
+ */
+export function disguiseWorn(actor) {
+	const worn = wornDisguise(actor);
+	return worn ? { as: worn.facade.as ?? null } : null;
+}
+
+/** Whether a character holds 1,000 Faces, which takes a persona from a special character they've disguised themselves as (p36). */
+const mimics = (actor) => (actor?.system?.rules ?? []).some((rule) => rule.kind === "action" && rule.newPersona?.from === "target");
+
+/**
+ * Disguise (p131): the one disguised, the roller or the character aimed at. It has no DC. A Faceman with 1,000 Faces
+ * disguising themself says whom they mimic, if anyone on the scene, so the persona can be taken from them (p36; F-265).
+ */
 async function disguiseSituation(actor, { aimedAt }) {
 	const patient = aimedAt && aimedAt !== actor && ["agent", "npc"].includes(aimedAt.type) ? aimedAt : actor;
+	let as = null;
+	if (patient === actor && mimics(actor)) {
+		const people = [...new Map(sceneCharacters((token) => token.actor !== actor && isSpecialCharacter(token.actor))
+			.map((token) => [token.actor.uuid, token])).values()];
+		if (people.length) {
+			const picked = await chooseOption({
+				title: t("spycraft.facade.mimicTitle"), label: t("spycraft.facade.mimic"), hint: t("spycraft.facade.mimicHint"),
+				options: [{ value: "", label: t("spycraft.facade.mimicNone") }, ...people.map((token) => ({ value: token.actor.uuid, label: token.name }))]
+			});
+			if (picked === null || picked === undefined) return false;
+			const token = people.find((entry) => entry.actor.uuid === picked);
+			as = token ? { uuid: token.actor.uuid, name: token.name } : null;
+		}
+	}
 	return {
 		reason: t("spycraft.facade.disguiseReason", { name: patient.name }),
-		state: { apply: { kind: "facade", by: "gm", noDc: true, facade: "disguise", patient: actorRef(patient) } }
+		state: { apply: { kind: "facade", by: "gm", noDc: true, facade: "disguise", patient: actorRef(patient), ...(as ? { as } : {}) } }
 	};
 }
 
@@ -191,7 +223,7 @@ async function applyFacade(message, state, tier) {
 	/** @type {Facade} */
 	const facade = {
 		id: message.id, kind, label: state.apply.label ?? "", by: faker.uuid,
-		...(kind === "forgery" ? { form: state.apply.form } : { mission: missionEpoch() }),
+		...(kind === "forgery" ? { form: state.apply.form } : { mission: missionEpoch(), as: state.apply.as ?? null }),
 		result: outcome.result, bonus: outcome.bonus, picks: cardReading(state, kind)?.picks ?? [], tier,
 		watches: {}
 	};

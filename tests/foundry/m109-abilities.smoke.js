@@ -188,6 +188,9 @@ describe("m109 class abilities", () => {
 		const asked = request.flags[SYSTEM_ID].rollRequest;
 		expect([asked.kind, asked.save, asked.dc]).toEqual(["save", "will", 20]);
 		const faces = await waitFor(() => faceman.system.rules?.find((entry) => entry.newPersona?.from === "target"), { message: "the 1,000 Faces rule" });
+		// Only from a special character he's disguised himself as (F-265): none yet, then one mimicking the boss.
+		expect(await useFeatAction(faceman, faces.ref), "no disguise").toBe(false);
+		await faceman.setFlag(SYSTEM_ID, "disguise", { id: "smokeDisguise", kind: "disguise", as: { uuid: boss.uuid, name: boss.name }, result: 25, bonus: 10, picks: [], tier: "success", watches: {} });
 		expect(await useFeatAction(faceman, faces.ref)).toBe(true);
 		const persona = await waitFor(() => faceman.items.find((item) => item.flags?.[SYSTEM_ID]?.persona?.from === boss.uuid), { message: "the persona" });
 		expect(persona.flags[SYSTEM_ID].persona.focus).toBe("Banker");
@@ -210,6 +213,7 @@ describe("m109 class abilities", () => {
 		expect(messagesSince(count).some((message) => message.flags?.[SYSTEM_ID]?.rollRequest)).toBe(false);
 		const faces = await waitFor(() => faceman.system.rules?.find((entry) => entry.newPersona?.from === "target"), { message: "the 1,000 Faces rule" });
 		const before = game.messages.size;
+		await faceman.setFlag(SYSTEM_ID, "disguise", { id: "smokeDisguise", kind: "disguise", result: 25, bonus: 10, picks: [], tier: "success", watches: {} });
 		fillNext({ name: "Count Smoke", focus: "Banker", interest0: "Opera", interest1: "Chess" });
 		expect(await useFeatAction(faceman, faces.ref)).toBe(true);
 		const persona = await waitFor(() => faceman.items.find((item) => item.flags?.[SYSTEM_ID]?.persona?.untilMission && item.name.includes("Count Smoke")),

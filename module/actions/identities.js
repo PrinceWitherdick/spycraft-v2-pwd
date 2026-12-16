@@ -34,6 +34,7 @@ import { askFields, chooseItem, confirm, rollQuickCheck } from "./check.js";
 import { postResult, refuse, registerResult } from "./check-results.js";
 import { contestState } from "./contest.js";
 import { registerDoppelganger } from "./doppelganger.js";
+import { disguiseWorn } from "./falsify.js";
 import { actorRules, missionNow, registerActionPart, spendRuleUses, usesLeftFor } from "./feat-rules.js";
 import { isSpecialCharacter } from "../rules/sizing-up.js";
 import { shownName, targetedActor } from "./scene.js";
@@ -199,10 +200,17 @@ async function prepareTargetPersona(actor, rule) {
 	if (target === actor) return refuse("spycraft.classAbilities.thousandFaces.targetSelf", { action: rule.label || rule.text });
 	if (!isSpecialCharacter(target)) return refuse("spycraft.classAbilities.thousandFaces.notSpecial", { name: shownName(target) });
 	if (personasOf(actor).some((item) => personaOf(item).from === target.uuid)) return refuse("spycraft.classAbilities.thousandFaces.already", { name: shownName(target) });
+	// Only a character the Faceman has disguised themself as, this mission (p36; F-265).
+	const worn = disguiseWorn(actor);
+	if (!worn) return refuse("spycraft.classAbilities.thousandFaces.noDisguise", { name: actor.name });
+	if (worn.as && worn.as.uuid !== target.uuid) return refuse("spycraft.classAbilities.thousandFaces.otherDisguise", { name: shownName(target), as: worn.as.name });
+	// A disguise that didn't say whom it mimics: the player says, and the card tells the GC.
+	const said = !worn.as;
+	if (said && !(await confirm(rule.label || rule.text, t("spycraft.classAbilities.thousandFaces.askDisguised", { name: shownName(target) })))) return false;
 	const known = personaDefinition(personaOfCharacter(target));
 	const definition = personaDefined(known) ? known : await askPersona(t("spycraft.classAbilities.thousandFaces.title", { name: shownName(target) }), known, false);
 	if (!definition) return false;
-	return { replace: null, definition: { ...definition, name: target.name }, extra: { untilMission: missionNow(), from: target.uuid } };
+	return { replace: null, definition: { ...definition, name: target.name }, extra: { untilMission: missionNow(), from: target.uuid }, said };
 }
 
 /**
@@ -212,7 +220,9 @@ async function prepareTargetPersona(actor, rule) {
  * @param {object} rule
  * @returns {Promise<{replace: null, definition: object, extra: object}|false>}
  */
-async function prepareUntargetedPersona(_actor, rule) {
+async function prepareUntargetedPersona(actor, rule) {
+	// Only a character the Faceman has disguised themself as, this mission (p36; F-265).
+	if (!disguiseWorn(actor)) return refuse("spycraft.classAbilities.thousandFaces.noDisguise", { name: actor.name });
 	const definition = await askPersona(rule.label || rule.text, {}, true, t("spycraft.classAbilities.thousandFaces.untargetedHint"));
 	return definition ? { replace: null, definition, extra: { untilMission: missionNow(), from: null } } : false;
 }
@@ -224,7 +234,7 @@ async function prepareUntargetedPersona(_actor, rule) {
  * @param {{replace: Item|null, definition: object}} state
  * @param {boolean} [untargeted] Made from a character with no actor (prepareUntargetedPersona).
  */
-async function runNewPersona(actor, rule, { replace, definition, extra = null }, untargeted = false) {
+async function runNewPersona(actor, rule, { replace, definition, extra = null, said = false }, untargeted = false) {
 	if (replace) {
 		if (inCharacterWith(replace)) await actor.unsetFlag(SYSTEM_ID, IN_CHARACTER_FLAG);
 		await replace.delete();
@@ -236,6 +246,8 @@ async function runNewPersona(actor, rule, { replace, definition, extra = null },
 	})];
 	// Only a special character may be a 1,000 Faces persona (p36): with no actor to read, the GC says.
 	if (untargeted) lines.push(t("spycraft.classAbilities.thousandFaces.untargetedGc", { name: definition.name }));
+	// The disguise kept didn't say whom it mimicked: the player said it was this one (F-265).
+	if (said) lines.push(t("spycraft.classAbilities.thousandFaces.saidGc", { name: actor.name, persona: definition.name }));
 	await postResult(actor, rule.name, lines);
 }
 

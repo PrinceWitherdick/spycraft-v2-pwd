@@ -2,14 +2,18 @@
  * B12 of the live test's fixes: identities, disguise and dealing with people (docs/plans/live-test-findings.md). Each
  * test names the finding it would have caught.
  */
+import { rollSkillCheck } from "../../module/actions/check.js";
 import { coverItemsOf } from "../../module/actions/conflict/changes.js";
-import { useFeatAction } from "../../module/actions/feat-rules.js";
+import { useFeatAction, usesLeftFor } from "../../module/actions/feat-rules.js";
+import { abilityKey } from "../../module/rules/classes.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { heldPowerOf } from "../../module/sheets/item-facts.js";
 import { gearPlayContext, runGearPlay } from "../../module/sheets/gear-play.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { describe, expect, it, makeActor, waitFor } from "./harness.js";
-import { SLOW, clickCard, everyDie, fight, fillNext, linked, newMessage, releaseTargets, tokensDrawn, viewScene, withDice } from "./helpers.js";
+import { answerDialog, describe, expect, giveItems, it, makeActor, messagesSince, waitFor } from "./harness.js";
+import {
+	SLOW, change, clickCard, everyDie, fight, fill, fillNext, linked, newMessage, pause, releaseTargets, tokensDrawn, viewScene, withDice
+} from "./helpers.js";
 
 /** An agent holding a homebrew feat with these rules, once they're worked out. */
 async function agentWithRules(rules, data = {}) {
@@ -28,6 +32,34 @@ async function own(actor, data) {
 /** A cover identity pick at a Power Rating. */
 const coverIdentity = (power, name = "Cover identity") => ({ name, type: "gear", system: { category: "T", caliber: 2, powerRating: String(power) } });
 
+/** An agent with levels in one compendium class, and options picked for its abilities. */
+async function classAgent(name, levels, picks = [], data = {}) {
+	const agent = await makeActor("agent", { ...linked, ...data });
+	const [cls] = await giveItems(agent, "classes", name);
+	if (cls.system.prerequisites) await cls.update({ "system.prerequisites": "" });
+	if (picks.length) await cls.update({ "system.picks": picks.map(([ability, option]) => ({ ability: abilityKey(ability), option })) });
+	await agent.update({ "system.advancement": Array.from({ length: levels }, (_, index) => ({ class: cls.id, vitality: index ? 6 : 0, attribute: "" })) });
+	await waitFor(() => agent.system.careerLevel === levels, { message: `${name} ${levels}` });
+	return agent;
+}
+
+/** The agent's rule with this key, once their rules hold it. */
+const ruleOf = (actor, key, kind = null) => waitFor(() => actor.system.rules?.find((rule) => rule.key === key && (!kind || rule.kind === kind)),
+	{ timeout: 20_000, message: `the ${key} rule` });
+
+/** Answer the next dialog: fill its fields, and tick the feat boxes whose labels hold these words. */
+function answerWith(values, boxes = []) {
+	answerDialog((_dialog, element) => {
+		fill(element, values);
+		for (const words of boxes) {
+			const box = [...element.querySelectorAll("input[name^='featRules']")].find((input) => input.closest("label, .form-group")?.textContent.includes(words));
+			expect(box, `a box for ${words}`).toBeTruthy();
+			change(box, true);
+		}
+		return undefined;
+	});
+}
+
 /** The action rule of an agent's with this key. */
 const actionOf = (agent, key) => agent.system.rules.find((rule) => rule.kind === "action" && rule.key === key);
 
@@ -38,6 +70,55 @@ const playButtons = (item) => (gearPlayContext(item)?.buttons ?? []).map((button
 const PERFECT_COVER = { id: "cover", kind: "action", key: "perfectCover", text: "Perfect cover", time: "free", dice: 1, boostItem: { kind: "coverIdentity", per: "scene", die: true } };
 
 describe("B12 identities, disguise and dealing with people", () => {
+	it("F-265: 1,000 Faces takes a persona only from a special character the Faceman's disguise mimics (p36)", async () => {
+		releaseTargets();
+		const faceman = await classAgent("Faceman", 1);
+		const spy = await makeActor("npc", { ...linked, name: "Smoke Spy", system: { category: "special", interests: ["Opera", "Chess"], skilled: [{ skill: "profession", grade: 2, focus: "Banker" }] } });
+		const other = await makeActor("npc", { ...linked, name: "Smoke Other", system: { category: "special" } });
+		await viewScene([{ actor: faceman, x: 5, y: 5 }, { actor: spy, x: 7, y: 5 }, { actor: other, x: 9, y: 5 }]);
+		const [, spyToken] = await tokensDrawn(faceman, spy, other);
+		const faces = await waitFor(() => faceman.system.rules?.find((entry) => entry.newPersona?.from === "target"), { message: "the 1,000 Faces rule" });
+		spyToken.setTarget(true, { releaseOthers: true });
+		expect(await useFeatAction(faceman, faces.ref), "no disguise this mission").toBe(false);
+		releaseTargets();
+		// The Disguise check asks whom it mimics; the GC's Apply keeps it.
+		const count = game.messages.size;
+		answerWith({});
+		fillNext({ choice: other.uuid });
+		const card = await withDice([[15, 20]], () => rollSkillCheck(faceman, "falsify", { check: "disguise" }));
+		expect(cardState(card).apply?.as?.uuid, "the card keeps whom it mimics").toBe(other.uuid);
+		await clickCard(card, "[data-check-action=applyResult]");
+		await waitFor(() => faceman.getFlag(SYSTEM_ID, "disguise")?.as?.uuid === other.uuid, { message: "the disguise kept" });
+		expect(messagesSince(count).length > 0).toBe(true);
+		spyToken.setTarget(true, { releaseOthers: true });
+		expect(await useFeatAction(faceman, faces.ref), "the disguise mimics another").toBe(false);
+		releaseTargets();
+		const [, , otherToken] = await tokensDrawn(faceman, spy, other);
+		otherToken.setTarget(true, { releaseOthers: true });
+		fillNext({ focus: "Clerk", interest0: "Golf", interest1: "Bridge" });
+		expect(await useFeatAction(faceman, faces.ref)).toBe(true);
+		await waitFor(() => faceman.items.find((item) => item.flags?.[SYSTEM_ID]?.persona?.from === other.uuid), { message: "the persona" });
+		releaseTargets();
+	}, SLOW);
+
+	it("F-264: Quick Change won't make a disguise of more than 2d4 minutes a free action (p36, p131)", async () => {
+		const faceman = await classAgent("Faceman", 3);
+		const rule = await ruleOf(faceman, "checkTimeFree");
+		const left = usesLeftFor(faceman)(rule);
+		const count = game.messages.size;
+		const picks = [{ group: "disguise", row: "major" }, { group: "alterations", row: "sex" }];
+		answerWith({ dcTable: JSON.stringify({ name: "disguise", picks }) }, ["Quick Change"]);
+		const card = await withDice([[15, 20]], () => rollSkillCheck(faceman, "falsify", { check: "disguise" }));
+		expect(card ?? null, "refused").toBe(null);
+		await pause(500);
+		expect(game.messages.size, "no card").toBe(count);
+		expect(usesLeftFor(faceman)(rule), "no use spent").toBe(left);
+		// A moderate disguise and nothing more is within it.
+		answerWith({ dcTable: JSON.stringify({ name: "disguise", picks: [{ group: "disguise", row: "moderate" }] }) }, ["Quick Change"]);
+		const quick = await withDice([[15, 20]], () => rollSkillCheck(faceman, "falsify", { check: "disguise" }));
+		expect(cardState(quick).time?.unit).toBe("free");
+	}, SLOW);
+
 	it("F-227: a cover identity given its own name is still one, to the actions and a conflict (p288)", async () => {
 		const agent = await agentWithRules([PERFECT_COVER]);
 		await agent.update({ "system.actionDice.value": 3 });

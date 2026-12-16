@@ -69,6 +69,8 @@ describe("m147-doppelganger", () => {
 		await tokensDrawn(faceman, target);
 		tokenOf(target).setTarget(true, { releaseOthers: true });
 		const faces = await waitFor(() => faceman.system.rules?.find((entry) => entry.newPersona?.from === "target"), { message: "the 1,000 Faces rule" });
+		// A disguise mimicking them, which 1,000 Faces takes the persona from (F-265).
+		await faceman.setFlag(SYSTEM_ID, "disguise", { id: "smokeDisguise", kind: "disguise", as: { uuid: target.uuid, name: target.name }, result: 25, bonus: 10, picks: [], tier: "success", watches: {} });
 		fillNext({ focus: "Banker", interest0: "Opera", interest1: "Chess" });
 		expect(await useFeatAction(faceman, faces.ref)).toBe(true);
 		const persona = await waitFor(() => faceman.items.find((item) => item.flags?.[SYSTEM_ID]?.persona?.from === target.uuid), { message: "the persona" });

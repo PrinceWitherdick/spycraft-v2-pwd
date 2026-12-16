@@ -13398,7 +13398,8 @@
       "impossibleWarn": "{check} can't be made in this situation (its table says impossible).",
       "useCheckWarn": "This situation calls for {check} instead.",
       "missingWarn": "Pick a row from each of the table's required groups, or clear the table and type a DC.",
-      "needsKit": "This can only be done with {gear}."
+      "needsKit": "This can only be done with {gear}.",
+      "tooLongForFree": "Quick Change makes only a check of 2d4 minutes or less a free action, and these picks take longer. Untick it to make the check in its usual time."
     },
     "detection": {
       "nothingFits": "Nothing can be stashed on {name}: no Size is small enough (p161).",
@@ -15613,6 +15614,10 @@
       "disguiseOf": "{name}'s disguise",
       "forgeryOf": "{name}'s forgery ({label})",
       "unnamed": "unnamed",
+      "mimicTitle": "Whom does the disguise mimic?",
+      "mimic": "Mimicking",
+      "mimicHint": "1,000 Faces may later take a persona from a special character you've disguised yourself as (p36).",
+      "mimicNone": "No one in particular",
       "disguiseReason": "Disguising {name}: no DC, the result is the DC to see through it",
       "forgeryTitle": "What's forged?",
       "forged": "The forged document, item or media",
@@ -17101,7 +17106,11 @@
         "title": "{name} as a persona",
         "made": "{name} adds {persona} as an extra persona until the mission ends: Profession ({focus}), Interests {interests}.",
         "untargetedHint": "No one is targeted. If the character has a token, close this and target it, and the system reads their focus and Interests. If not, give the persona their name, Profession focus and Interests here.",
-        "untargetedGc": "With no one targeted, the GC confirms that {name} is a special character. Only a special character can be a 1,000 Faces persona (p36)."
+        "untargetedGc": "With no one targeted, the GC confirms that {name} is a special character. Only a special character can be a 1,000 Faces persona (p36).",
+        "noDisguise": "{name} has made no disguise this mission. 1,000 Faces takes a persona only from a special character you've disguised yourself as with Falsify/Disguise (p36).",
+        "otherDisguise": "Your disguise this mission mimics {as}, not {name}. 1,000 Faces takes a persona only from the special character you've disguised yourself as (p36).",
+        "askDisguised": "1,000 Faces takes a persona only from a special character you've successfully disguised yourself as (p36). Your disguise doesn't say whom it mimics: was it {name}?",
+        "saidGc": "{name}'s disguise didn't record whom it mimicked: the player says it was {persona}. The GC may overrule it."
       },
       "doppelganger": {
         "notInPersona": "{name} isn't in a 1,000 Faces persona. Get into the persona you want to play first (p37).",
