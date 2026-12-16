@@ -2938,6 +2938,9 @@ describe("layout", () => {
 			"system.actionDice.fleeting": [{ count: 1, lasts: "combat", source: "Hot-Blooded" }],
 			"system.actionDice.extra": [{ id: "layoutBait", die: 4, count: 1, lasts: "scene", source: "Bait and Switch", item: "" }]
 		});
+		// The GC holds a Fortunate d4 apart, so the GC's row draws its Bonus dice list too (F-131).
+		const gcHeldBefore = game.settings.get(SYSTEM_ID, "gcHeldDice");
+		await game.settings.set(SYSTEM_ID, "gcHeldDice", { entries: [{ id: "layoutFortunate", die: 4, count: 1, lasts: "scene", source: "Fortunate" }] });
 		// A chase running, so the Dramatic Conflicts panel draws a row beside its chips (M166).
 		const chase = await game.system.api.startConflict({
 			type: "chase", name: "Layout chase", sides: { a: { actors: [agent.uuid] }, b: { actors: [], bonus: 0, label: "Layout pursuers" } }
@@ -2981,6 +2984,7 @@ describe("layout", () => {
 			await openTab(sheet, id);
 			if (id === "conflicts") await waitFor(() => sheet.element.querySelector(`[data-conflict-id="${chase.id}"]`), { message: "the chase's row" });
 			if (["conflicts", "dice", "mission", "campaign"].includes(id)) tally(id, sheet.element.querySelector(`.tab[data-tab="${id}"]`));
+			if (id === "dice") expect(sheet.element.querySelector("[data-holder=gc] [data-store=held] li"), "the GC's held d4 listed").toBeTruthy();
 			// Create Dramatic Conflict, in sight (its window's cards are measured with the diagrams' test).
 			if (id === "conflicts") cells = sheet.element.querySelectorAll("[data-action=createConflict]").length;
 			if (id === "intel") {
@@ -3000,6 +3004,7 @@ describe("layout", () => {
 		await sheet.close({ animate: false });
 		await game.settings.set(SYSTEM_ID, "campaignSetup", campaignBefore.setup);
 		await game.settings.set(SYSTEM_ID, "campaign", campaignBefore.campaign);
+		await game.settings.set(SYSTEM_ID, "gcHeldDice", gcHeldBefore);
 		await conflictAction("delete", { id: chase.id });
 		await agent.delete();
 		await folder.delete({ deleteSubfolders: true, deleteContents: true });

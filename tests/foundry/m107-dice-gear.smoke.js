@@ -74,7 +74,9 @@ describe("m107 dice gear", () => {
 		const fortunate = await ruleOf(schemer, "fortunate", "action");
 		expect(await useFeatAction(schemer, fortunate.ref)).toBe(true);
 		await waitFor(() => gainedFrom(schemer, fortunate.name) === 1, { message: "Fortunate's die" });
-		await waitFor(() => setting("gcActionDice") === 4, { message: "the GC's die" });
+		// The GC's is a d4 held apart for the scene, not a pool die (F-131).
+		await waitFor(() => setting("gcHeldDice")?.entries?.some((entry) => entry.die === 4 && entry.count === 1 && entry.lasts === "scene"), { message: "the GC's d4" });
+		expect(setting("gcActionDice"), "the GC's pool unchanged").toBe(3);
 	}, SLOW);
 
 	it("F-090: Crew Dog's die is lost on leaving the vehicle, not only at the scene's end (p193)", async () => {
