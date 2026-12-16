@@ -373,6 +373,7 @@ export async function removeFluid(combatant, source, index) {
  * @property {Combatant} combatant
  * @property {Roll} roll
  * @property {{total: number, modifiers: object[]}} stacked The Initiative bonus.
+ * @property {{kept: number, other: number, by: string}|null} [rolledTwice] Lightning Reflexes' two rolls (p176).
  * @property {object} update The combatant's new count and tie-breaking roll.
  */
 
@@ -391,7 +392,12 @@ export async function rollInitiativeCheck(combatant) {
 	const roll = second && second.total > first.total ? second : first;
 	// An opponent's count is doubled in a dramatic scene (p426).
 	const count = initiativeCount(combatant, roll.total + stacked.total);
-	return { combatant, roll, stacked, update: { _id: combatant.id, initiative: count, "system.rollOff": rollOff.total } };
+	// Both rolls and the feat named on the card (F-144).
+	const rolledTwice = second ? {
+		kept: roll.total, other: (roll === second ? first : second).total,
+		by: combatant.actor.system.rules?.find((rule) => rule.key === "initiativeTwice")?.name ?? ""
+	} : null;
+	return { combatant, roll, stacked, rolledTwice, update: { _id: combatant.id, initiative: count, "system.rollOff": rollOff.total } };
 }
 
 /**
@@ -403,7 +409,7 @@ export async function rollInitiativeCheck(combatant) {
  * @param {string} [options.messageMode]
  * @returns {Promise<ChatMessage|null>}
  */
-export async function postInitiativeCheck({ combatant, roll, stacked, group }, { messageMode } = {}) {
+export async function postInitiativeCheck({ combatant, roll, stacked, group, rolledTwice = null }, { messageMode } = {}) {
 	const actor = combatant.actor;
 	if (!actor) return null;
 	const combat = combatant.parent;
@@ -419,6 +425,7 @@ export async function postInitiativeCheck({ combatant, roll, stacked, group }, {
 		natural: roll.total,
 		bonus: stacked.total,
 		modifiers: stacked.modifiers,
+		...(rolledTwice ? { rolledTwice } : {}),
 		...PLAIN_CHECK,
 		dc: null,
 		...(reason ? { reason } : {}),

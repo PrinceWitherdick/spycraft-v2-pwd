@@ -17,7 +17,7 @@ import { inSight, readsMap } from "../actions/map-reading.js";
 import { actorToken } from "../actions/scene.js";
 import { showsDefense } from "../actions/targeting.js";
 import { boostBonus, cardGoalUse, goalPayments, refundGoalDice, spendGoalDice } from "../actions/membership.js";
-import { checkTitle, parseDc, saveTitle, signed, t, warn } from "../i18n.js";
+import { checkTitle, damageWords, parseDc, saveTitle, signed, t, warn } from "../i18n.js";
 import {
 	allowedActions, boostedCap, cardFluid, cardModifiers, cardOutcome, changeCard, errorDiceLeft, errorDiscount, isPlayerChange, threatCutsLeft,
 	typedDc
@@ -385,10 +385,13 @@ function attackContext(state, outcome) {
 		// a miss "only because of cover" (F-029).
 		coverLine: result.coverHit ? t(result.hit === true ? "spycraft.attack.coverTotalHit" : "spycraft.attack.coverHit") : "",
 		damage: damage?.formula ? t("spycraft.attack.damageLine", {
-			formula: damage.formula,
+			formula: damageWords(damage.formula),
 			types: damage.types.map((type) => t(`spycraft.damageTypes.${type}`)).join(", "),
 			ap: damage.ap ? ` (AP ${damage.ap})` : ""
 		}) : "",
+		// The feats and abilities in it, by name (Mark of Conflict's +1, p192; F-135).
+		damageFrom: damage?.formula && damage.sources?.length
+			? t("spycraft.attack.damageFrom", { list: damage.sources.map((source) => `${source.name} ${typeof source.value === "number" ? signed(source.value) : `+ ${source.value}`}`).join(", ") }) : "",
 		misses: outcome.criticalFailure
 			? criticalMissOptions(attack.kind, state.errorDice, state.error, state.errorCost ?? 1, state.strayCost ?? 0, { safe: Boolean(attack.safeAction) })
 				.map((row) => t(`spycraft.attack.criticalMisses.${row.key}`))
@@ -530,6 +533,8 @@ function renderCheckCard(state) {
 		showRanges: !state.noCriticals,
 		threatRange: ranges.threat,
 		errorRange: ranges.error,
+		// What moved them, by name (F-135).
+		rangeNotes: (state.rangeNotes ?? []).map((note) => t(`spycraft.check.rangeNotes.${note.part}`, { name: note.name, value: signed(note.value), floor: note.value })),
 		hailMary: state.hailMaryCost ? t("spycraft.check.hailMarySpent", { count: state.hailMaryCost }) : "",
 		threat: outcome.threat && !outcome.critical,
 		critical: outcome.critical,

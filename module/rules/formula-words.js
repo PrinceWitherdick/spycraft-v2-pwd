@@ -151,3 +151,30 @@ export const isFormula = (value) => typeof value === "string" && /@|\b(?:min|max
  * @returns {string}
  */
 export const keyWords = (key) => String(key).replace(/([a-z\d])([A-Z])/g, "$1 $2").replace(/[-_]+/g, " ").toLowerCase();
+
+/**
+ * @callback ScaledLabel
+ * @param {"halfUp"|"halfDown"|"partUp"|"partDown"} kind A half or another fraction, rounded up or down; "halfDown" is a
+ *   minimum-range round's, at least 1.
+ * @param {{formula: string, fraction: number}} data
+ * @returns {string}
+ */
+
+/**
+ * A damage roll's formula with its scaling said in words rather than as code (F-144): Opportunist's half damage,
+ * "ceil((1d6 + 7) * 0.5)", reads "half of 1d6 + 7, rounded up"; a minimum-range round's "max(1, floor((2d6) / 2))"
+ * "half of 2d6, rounded down, at least 1". The formula rolled is unchanged; this is for the cards alone.
+ * @param {string} formula
+ * @param {ScaledLabel} label
+ * @returns {string}
+ */
+export function damageFormulaWords(formula, label) {
+	if (typeof formula !== "string") return formula;
+	const inner = "([^()]*(?:\\([^()]*\\)[^()]*)*)";
+	return formula
+		.replace(new RegExp(`max\\(1, floor\\(\\(${inner}\\) / 2\\)\\)`, "g"), (_whole, part) => label("halfDown", { formula: part, fraction: 0.5 }))
+		.replace(new RegExp(`(ceil|floor)\\(\\(${inner}\\) \\* ([\\d.]+)\\)`, "g"), (_whole, round, part, fraction) => {
+			const half = Number(fraction) === 0.5;
+			return label(`${half ? "half" : "part"}${round === "ceil" ? "Up" : "Down"}`, { formula: part, fraction: Number(fraction) });
+		});
+}

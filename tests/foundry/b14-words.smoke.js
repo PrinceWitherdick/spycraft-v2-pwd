@@ -3,8 +3,10 @@
  * the finding it would have caught.
  */
 import { addStatus } from "../../module/actions/conditions.js";
+import { rollQuickCheck } from "../../module/actions/check.js";
 import { fluidList } from "../../module/actions/initiative.js";
 import { useFeatAction } from "../../module/actions/feat-rules.js";
+import { drawWeapon, dropWeapon } from "../../module/actions/readiness.js";
 import { rollSave } from "../../module/actions/save.js";
 import { endScene } from "../../module/actions/scene.js";
 import { cardState, commitCheckChange } from "../../module/chat/check-card.js";
@@ -129,6 +131,42 @@ describe("B14 card modifiers", () => {
 	});
 });
 
+describe("B14 range notes", () => {
+	it("F-135: a card names the rule that moved its error range, a Black Cat's curse and The Dice are Hot's lifted cap (p191)", async () => {
+		const agent = await makeActor("agent");
+		await ruleFeat(agent, [{ id: "wide", kind: "modifier", roll: "skill", field: "error", value: 2 }],
+			(actor) => actor.system.rules?.some((rule) => rule.field === "error"));
+		await addStatus(agent, "blackCat");
+		await waitFor(() => agent.system.conditionEffects?.error === 2, { message: "the curse" });
+		await giveFeats(agent, ["The Dice are Hot"]);
+		const count = game.messages.size;
+		await withDice([[10, 20]], () => rollQuickCheck(agent, { skill: "streetwise", check: "gambling", attribute: "cha" }));
+		const card = await newMessage(count, (message) => cardState(message)?.skill === "streetwise", "the Gambling card");
+		await rendered(card);
+		const text = cardElement(card).textContent;
+		expect(text).toContain(loc("spycraft.check.rangeNotes.error", { name: "Smoke Knack", value: "+2" }));
+		expect(text).toContain(loc("spycraft.check.rangeNotes.error", { name: loc("spycraft.conditions.blackCat"), value: "+2" }));
+		expect(text).toContain(loc("spycraft.check.rangeNotes.noCap", { name: "The Dice are Hot" }));
+		expect(cardState(card).cap, "no cap at all").toBeNull();
+	});
+
+	it("F-144: Lightning Reflexes' Initiative card shows both rolls and names the feat (p176)", async () => {
+		const agent = await makeActor("agent");
+		await giveFeats(agent, ["Lightning Reflexes"]);
+		await waitFor(() => agent.system.featEffects?.initiativeTwice, { message: "the feat's rule" });
+		const other = await makeActor("agent");
+		await viewScene([{ actor: agent, x: 5, y: 5 }, { actor: other, x: 9, y: 5 }]);
+		const tokens = await tokensDrawn(agent, other);
+		const combat = await fight(tokens);
+		const combatant = combat.combatants.find((entry) => entry.actorId === agent.id);
+		const count = game.messages.size;
+		// The first d20, the tie-breaker, then the second.
+		await withDice([[4, 20], [11, 20], [17, 20]], () => combat.rollInitiative([combatant.id]));
+		await newMessage(count, (message) => message.content.includes(loc("spycraft.check.rolledTwiceBy", { kept: 17, other: 4, name: "Lightning Reflexes" })), "both rolls named");
+		await combat.delete();
+	}, SLOW);
+});
+
 describe("B14 attack cards", () => {
 	it("F-147, F-133: Set Defense asks for a Defense; a hit made a miss by its activated error says so to the player", async () => {
 		await withSetting("targetReadoutDefense", false, async () => {
@@ -147,5 +185,26 @@ describe("B14 attack cards", () => {
 			await waitFor(() => game.messages.get(card.id).content.includes(loc("spycraft.bookends.veiled.critical")), { message: "the critical failure's miss" });
 			expect(game.messages.get(card.id).content).not.toContain(loc("spycraft.bookends.veiled.short"));
 		});
+	}, SLOW);
+});
+
+describe("B14 drawing and dropping", () => {
+	it("F-144, F-226: a draw Quick Draw makes free, and a drop, say \"free action\", not \"beside a move\" (p85, p354, p358)", async () => {
+		const agent = await agentWithGear([PISTOL]);
+		await giveFeats(agent, ["Quick Draw"]);
+		const pistol = agent.items.find((item) => item.name === PISTOL);
+		await pistol.update({ "system.ready": "stowed" });
+		const other = await makeActor("agent");
+		await viewScene([{ actor: agent, x: 5, y: 5 }, { actor: other, x: 9, y: 5 }]);
+		const tokens = await tokensDrawn(agent, other);
+		const combat = await fight(tokens, [20, 10]);
+		await combat.startCombat();
+		let count = game.messages.size;
+		expect(await drawWeapon(agent, pistol)).toBe(true);
+		await newMessage(count, (message) => message.content.includes(loc("spycraft.readiness.drew", { name: agent.name, weapon: pistol.name, time: loc("spycraft.readiness.times.freeAction") })), "the free draw's note");
+		count = game.messages.size;
+		await dropWeapon(agent, pistol);
+		await newMessage(count, (message) => message.content.includes(loc("spycraft.readiness.dropped", { name: agent.name, weapon: pistol.name, time: loc("spycraft.readiness.times.freeAction") })), "the drop's note");
+		await combat.delete();
 	}, SLOW);
 });

@@ -1,5 +1,6 @@
 import { signed, t, warn } from "../i18n.js";
 import { EFFECTS, armedWith, errorParts, reactionTriggered, rollFieldModifiers, ruleEffects } from "../rules/feat-rules.js";
+import { ruleRangeNotes } from "../rules/check-feats.js";
 import { markInForce, marksInForce, spendUses, spentRecords, useKey, usesLeft } from "../rules/feat-uses.js";
 import { PERIOD_HOOK, SETTINGS, safeSetting } from "../settings.js";
 import { postNote } from "../chat/cards.js";
@@ -328,7 +329,8 @@ export async function spendFor(actor, rules, act, { refused = "spycraft.check.ch
  * @param {object[]} [options.rules] The actor's rules, when the roll has already read them (actorRules).
  * @param {Actor|null} [options.target] The character the check is aimed at, if any; the roller themself counts as none.
  * @param {object[]} [options.later] Choices the roll may yet make that settle rules this context can't (splitRules).
- * @returns {{modifiers: object[], threat: number, error: number, errorToOne: number, cap: number, effects: object, offered: object[], applied: object[]}}
+ * @returns {{modifiers: object[], threat: number, error: number, errorToOne: number, cap: number, effects: object, offered: object[], applied: object[],
+ *   rangeNotes: ReturnType<typeof ruleRangeNotes>}}
  */
 export function rollRules(actor, roll, context, { ticked = new Set(), scope = null, base = {}, rules = actorRules(actor), target = null, later = [] } = {}) {
 	// A Complex Task's check counts uses a task on its card (Long Con, p70).
@@ -350,7 +352,9 @@ export function rollRules(actor, roll, context, { ticked = new Set(), scope = nu
 		// `against` effects have keys of their own (aimedPassive, aimedTime), so they never meet the roller's.
 		effects: aimed ? { ...effects.effects, ...aimed.effects } : effects.effects,
 		offered: [...offered.values()],
-		applied: [...Object.values(parts).flatMap((part) => part.applied), ...effects.applied]
+		applied: [...Object.values(parts).flatMap((part) => part.applied), ...effects.applied],
+		// The rules that moved the ranges or the cap, for the card to name (F-135).
+		rangeNotes: ruleRangeNotes([...Object.values(parts).flatMap((part) => part.applied), ...effects.applied])
 	};
 }
 

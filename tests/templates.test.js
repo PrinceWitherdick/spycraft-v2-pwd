@@ -519,6 +519,10 @@ describe("localization", () => {
 		...["budgetDial", "movementDial", "offTurnMovesFree", "npcCantActDial", "flatFootedDial", "actionNotes", "roundHeadline"].flatMap((key) => under(`bookends.settings.${key}`, ["name", "hint"])),
 		...under("bookends.headline", ["round", "fell", "reeling"]),
 		...under("bookends.veiled", ["beat", "met", "short", "critical", "turned", "strafeHit", "strafeMiss"]),
+		// F-135: what moved a card's ranges (module/rules/check-feats.js ruleRangeNotes).
+		...under("check.rangeNotes", ["threat", "error", "cap", "noCap", "naturalFloor"]),
+		// F-144: a halved damage in words (module/rules/formula-words.js damageFormulaWords).
+		...under("attack.damageWords", ["halfUp", "halfDown", "partUp", "partDown"]),
 		// M155: conditions at a glance (module/rules/condition-tips.js, module/actions/condition-tips.js).
 		...under("conditionTips.lines", TIP_LINE_KEYS),
 		...under("conditionTips.ends", ["round", "scene", "fight"]),

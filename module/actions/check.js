@@ -1412,6 +1412,18 @@ function quickRules(actor, skill, row, attribute, { tags = [], action = "", aime
 }
 
 /**
+ * What moved a check's or attack's ranges, for its card to name (F-135): the rules' changes (ruleRangeNotes) and a Black
+ * Cat's curse on the roller, 2 more error range (p191).
+ * @param {Actor} actor
+ * @param {{rangeNotes?: object[]}} featRules As rollRules gives them.
+ * @returns {{name: string, part: string, value: number}[]}
+ */
+export function cardRangeNotes(actor, featRules) {
+	const cursed = conditionCosts(actor?.system?.conditionEffects).error;
+	return [...(featRules?.rangeNotes ?? []), ...(cursed ? [{ name: t("spycraft.conditions.blackCat"), part: "error", value: cursed }] : [])];
+}
+
+/**
  * What a check's rules put on its card: the result it succeeds up to anyway (All Over the World and its kin,
  * p33), the natural roll it counts a lower one as (Practice Makes Perfect, p202), and whether its boosts roll 2
  * dice a die (p65): a core ability such as astute or dexterous (module/rules/classes.js) or a rule. The dialog's box for
@@ -1426,8 +1438,10 @@ function quickRules(actor, skill, row, attribute, { tags = [], action = "", aime
  *   boostCap?: number, challengeBonus?: number, moreAdvantages?: number, autoSucceedDc?: number, perDie: number}}
  */
 function ruleCardFields(actor, featRules, { attribute, skill, check = null }) {
+	const notes = cardRangeNotes(actor, featRules);
 	return {
 		...ruleCardNumbers(featRules.effects),
+		...(notes.length ? { rangeNotes: notes } : {}),
 		perDie: featRules.effects.doubleBoost || doublesDice(actor.system.doubledDice, { attribute, skill, check, firstRound: firstRound() }) ? 2 : 1
 	};
 }
@@ -1472,6 +1486,8 @@ function baseCheckChoices(actor, row, tagged, attribute, featRules, { gearChoice
 			focusEase: Boolean(effects.focusEase),
 			// A feat may raise the check's synergy maximum (Always Get Your Man, Escape and Evasion Training, p208).
 			synergyMax: effects.synergyMax ?? 0,
+			// Or lift its result cap (The Dice are Hot, p191).
+			noCap: Boolean(effects.noCap),
 			...gear.choices,
 			...conditions.choices,
 			...quality,

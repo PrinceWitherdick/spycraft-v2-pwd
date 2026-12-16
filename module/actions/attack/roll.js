@@ -66,7 +66,7 @@ import { aimArea } from "../area.js";
 import { activeCampaign, cqbRangeOf } from "../campaign.js";
 import { catchPhraseOffer, isPlayerOrSpecial } from "../campaign-play.js";
 import { rangeBand } from "../../rules/campaign-qualities.js";
-import { coverOptions, formDialog, naturalD20, num, steadyAttributeMod, underwaterOf } from "../check.js";
+import { cardRangeNotes, coverOptions, formDialog, naturalD20, num, steadyAttributeMod, underwaterOf } from "../check.js";
 import { guideRows } from "../check-dialog.js";
 import { CHEAP_SHOT_WEAKNESSES, UNDERWATER, attackBlock, conditionCosts } from "../../rules/conditions.js";
 import { hasCondition, hiddenFrom, removeStatuses } from "../conditions.js";
@@ -1231,6 +1231,8 @@ async function attackCard(state) {
 		cap: observer.cap,
 		threat: critical.threat,
 		error: assembled.error,
+		// What moved the ranges, named on the card (All or Nothing, a Black Cat's curse; F-135).
+		rangeNotes: cardRangeNotes(actor, attackRules),
 		// Clean and Polished makes an error with a Possession cost 1 more die (p199).
 		errorCost: Math.max(0, assembled.errorCost + (effects.missCost ?? 0)),
 		// Safe Attack makes the critical misses that hit someone else cost 2 more (p71).

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formulaWords, isFormula, keyWords } from "../../module/rules/formula-words.js";
+import { damageFormulaWords, formulaWords, isFormula, keyWords } from "../../module/rules/formula-words.js";
 
 // A stand-in for the sheet's labels (module/sheets/grant-labels.js), so the words read plainly here.
 const PHRASES = {
@@ -63,5 +63,21 @@ describe("formula words (item sheets' What it does)", () => {
 	it("puts a key in words", () => {
 		expect(keyWords("maneuverVehicle")).toBe("maneuver vehicle");
 		expect(keyWords("ranged-attack")).toBe("ranged attack");
+	});
+});
+
+describe("damageFormulaWords (F-144)", () => {
+	const label = (kind, { formula, fraction }) => `${kind}[${formula}|${fraction}]`;
+
+	it("says a halved damage in words, the formula inside kept", () => {
+		expect(damageFormulaWords("ceil((1d6 + 7) * 0.5)", label)).toBe("halfUp[1d6 + 7|0.5]");
+		expect(damageFormulaWords("max(1, floor((2d6 + 1) / 2))", label)).toBe("halfDown[2d6 + 1|0.5]");
+		expect(damageFormulaWords("floor((3d6) * 0.25)", label)).toBe("partDown[3d6|0.25]");
+	});
+
+	it("reads a part with a bracket of its own, and leaves a plain formula alone", () => {
+		expect(damageFormulaWords("ceil(((1d6 + 2) * 2) * 0.5)", label)).toBe("halfUp[(1d6 + 2) * 2|0.5]");
+		expect(damageFormulaWords("1d10 + 2", label)).toBe("1d10 + 2");
+		expect(damageFormulaWords(undefined, label)).toBeUndefined();
 	});
 });

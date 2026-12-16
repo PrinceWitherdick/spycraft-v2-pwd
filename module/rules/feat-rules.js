@@ -240,6 +240,8 @@ export const EFFECTS = Object.freeze({
 	sneakResistance: { scope: "actor", merge: "sum" },
 	// A natural roll below this counts as it, unless it's an error (Practice Makes Perfect's 10, p202).
 	naturalFloor: { scope: "check", merge: "max" },
+	// The check has no result cap at all (The Dice are Hot with Streetwise/Gambling, p191; F-135).
+	noCap: { scope: "check", merge: "any" },
 	// A retry free of its Retry entry's penalties: no wider error range, nothing paid again (Persistent, p22).
 	freeRetry: { scope: "check", merge: "any" },
 	// A Bribe check made at the minimum Bribe value, which isn't paid (Suit, p27).

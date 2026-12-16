@@ -331,6 +331,7 @@ export const TAKE_REFUSALS = Object.freeze(["check", "error", "concentration", "
  * @property {number} [conditions=0]   Conditions' penalties with the check (checkConditions in module/rules/conditions.js).
  * @property {number} [capPenalty=0]   Conditions lowering the result cap, never below 0 (p342).
  * @property {"zero"|"half"|null} [skillRule] Incompetent drops the bonus to +0, baffled halves it rounding up (p342, p344).
+ * @property {boolean} [noCap] A rule lifts the result cap (The Dice are Hot, p191).
  * @property {{noCap?: boolean, allActive?: boolean, halvePenalties?: boolean}} [campaign] What the omni-competent
  *   campaign quality does (p410): no result caps, every check active, and each penalty halved.
  */
@@ -433,7 +434,7 @@ export function assembleCheck({ skill, attributeMod, check = {}, ranksBySkill = 
 		untrained: focus.untrained,
 		bonus,
 		modifiers,
-		cap: hailMary.noCap || campaign.noCap ? null : Math.max(0, skill.resultCap + (choices.capBonus ?? 0) + (choices.capPenalty ?? 0)),
+		cap: hailMary.noCap || campaign.noCap || choices.noCap ? null : Math.max(0, skill.resultCap + (choices.capBonus ?? 0) + (choices.capPenalty ?? 0)),
 		threat,
 		error,
 		hailMaryCost,

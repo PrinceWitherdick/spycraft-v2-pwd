@@ -4,6 +4,7 @@
 
 import { settlePlurals } from "./plurals.js";
 import { withoutTables } from "./rules/book-tables.js";
+import { damageFormulaWords } from "./rules/formula-words.js";
 
 /**
  * A localized string, formatted when there's data. Its "word(s)" plurals are settled by the numbers it's filled with
@@ -92,6 +93,13 @@ export function localizeMessage(entry) {
  * @param {object} [data]
  */
 export const warn = (key, data) => ui.notifications.warn(t(key, data));
+
+/**
+ * A damage formula as the cards show it, its halving in words (module/rules/formula-words.js; F-144).
+ * @param {string} formula
+ * @returns {string}
+ */
+export const damageWords = (formula) => damageFormulaWords(formula, (kind, { formula: part, fraction }) => t(`spycraft.attack.damageWords.${kind}`, { formula: part, fraction }));
 
 /**
  * "+3", "+0" or "−2".

@@ -2259,6 +2259,13 @@
       "noCap": "No cap",
       "threatRange": "Threat {range}",
       "errorRange": "Error {range}",
+      "rangeNotes": {
+        "threat": "{name}: threat {value}",
+        "error": "{name}: error {value}",
+        "cap": "{name}: cap {value}",
+        "noCap": "{name}: no cap",
+        "naturalFloor": "{name}: a natural roll under {floor} counts as {floor}"
+      },
       "untrained": "Untrained",
       "success": "Succeeds against DC {dc}",
       "failure": "Fails against DC {dc}",
@@ -2336,6 +2343,7 @@
         "busy": "{name} assists {teammate} this round, which takes their round: no other non-free action, and no other teammate's check."
       },
       "rolledTwice": "Rolled twice: kept {kept} over {other}",
+      "rolledTwiceBy": "Rolled twice ({name}): kept {kept} over {other}",
       "conditionBlocked": "{name}'s condition rules that check out.",
       "villainLine": "Aimed at a {rank}: threat range {cut} narrower, and {cost} more action dice to activate a critical success (p449–450).",
       "advanced": "Advanced",
@@ -2921,6 +2929,7 @@
         "doubleBoost": "boosting dice roll twice",
         "sneakPerDie": "+{value} per sneak attack die",
         "naturalFloor": "natural rolls below {value} count as {value}",
+        "noCap": "no result cap",
         "freeRetry": "no Retry penalties",
         "freeBribe": "a Bribe at the minimum value, not paid",
         "synergyBoost": "+{value} to each synergy bonus from a cooperative or directed check",
@@ -4921,6 +4930,13 @@
       "coverTotalHit": "Behind total cover: the attack must get through the cover first, which takes the hit",
       "coverTag": "cover {cover}",
       "damageLine": "Damage {formula}, {types}{ap}",
+      "damageFrom": "With {list}",
+      "damageWords": {
+        "halfUp": "half of {formula}, rounded up",
+        "halfDown": "half of {formula}, rounded down, at least 1",
+        "partUp": "{fraction} × ({formula}), rounded up",
+        "partDown": "{fraction} × ({formula}), rounded down"
+      },
       "shots": "{count} shots",
       "defenseOutcome": "Hit (Defense {dc})",
       "missOutcome": "Miss (Defense {dc})",
@@ -11789,6 +11805,7 @@
       "dropped": "{name} drops the {weapon} ({time}).",
       "times": {
         "free": "free, beside a move",
+        "freeAction": "free action",
         "half": "half action",
         "full": "full action"
       },
@@ -11799,7 +11816,7 @@
       "hints": {
         "stowed": "Stowed: draw it (half action, or free once a round beside a move)",
         "drawn": "In hand: put it away (half action)",
-        "dropped": "On the ground: pick it up (half action)"
+        "dropped": "On the ground: pick it up (half action, or free once a round beside a move)"
       },
       "tooSmall": "{name} is too small to use the {weapon}: a Small character can't use a 2-handed weapon."
     },
