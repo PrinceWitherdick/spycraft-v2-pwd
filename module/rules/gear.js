@@ -1313,9 +1313,10 @@ function caliberProblems({ counted, picked, missionCaliber, peakCaliber, caliber
 		&& item.caliber > toolLimit(toolLimits, item.category)).map((item) => item.id) : [];
 	if (outsideTools.length) warning("spycraft.warnings.toolsOver", { count: outsideTools.length });
 	tooHigh.push(...outsideTools.filter((id) => !tooHigh.includes(id)));
-	// What only Reputation or Net Worth buys can't come from a pick, a Request, an origin, Possessions or Lifestyle
-	// (p227). The GC's bundle may hold anything (p431), and under Long-Term Gear what was bought is kept and brought (p224).
-	const standingOnly = longTerm ? [] : counted.filter((item) => item.reputationOnly && item.source && !["reputation", "bundle", KEPT_SOURCE].includes(item.source));
+	// What only Reputation or Net Worth buys can't come from a pick, a Request, Possessions or Lifestyle (p227). The GC's
+	// bundle may hold anything (p431), and under Long-Term Gear what was bought is kept and brought (p224). A free pick
+	// that names it hands it out itself (Eye in the Sky, the Playboy, Trap Door, p26, p38, p50; F-197, F-326).
+	const standingOnly = longTerm ? [] : counted.filter((item) => item.reputationOnly && item.source && !["reputation", "bundle", "origin", KEPT_SOURCE].includes(item.source));
 	if (standingOnly.length) {
 		warning("spycraft.warnings.standingOnly", { count: standingOnly.length, names: standingOnly.map((item) => item.name ?? "").filter(Boolean).join(", ") });
 	}

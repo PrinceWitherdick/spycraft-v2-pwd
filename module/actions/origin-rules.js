@@ -2,7 +2,7 @@ import { appendControls, flagState, postCard, postNote, renderCard } from "../ch
 import { t, warn } from "../i18n.js";
 import { packEntries } from "../apps/pack-entries.js";
 import { PICKED_TYPES } from "../rules/gear.js";
-import { freePickFits, freePickSize } from "../rules/requested-gear.js";
+import { freePickChoices, freePickSize } from "../rules/requested-gear.js";
 import { caliberNumeral } from "../rules/wealth.js";
 import { askOrRun } from "../queries.js";
 import { SETTINGS, getSetting } from "../settings.js";
@@ -94,14 +94,14 @@ function activateHint(message, html) {
 /*  Free picks (p20)                            */
 /* -------------------------------------------- */
 
-/** The index fields a free pick's entries are read with (module/rules/requested-gear.js freePickFits). */
+/** The index fields a free pick's entries are read with (module/rules/requested-gear.js freePickChoices). */
 const PICK_FIELDS = Object.freeze([
 	"system.caliber", "system.category", "system.sizeHands", "system.size", "system.powerRating", "system.grade", "system.reputationOnly"
 ]);
 
 /**
  * The pack entries a free pick may be: the one it names at its Caliber, or the
- * entries it lets the player choose from (module/rules/requested-gear.js freePickFits), from its `pack` or each of its
+ * entries it lets the player choose from (module/rules/requested-gear.js freePickChoices), from its `pack` or each of its
  * `packs` (Wildcard Gear's gear, weapons and gadgets, p41; M107).
  * @param {object} pick The rule's `freePick`.
  * @returns {Promise<object[]>} Pack entries (packEntries), by name.
@@ -110,7 +110,7 @@ async function freePickEntries(pick) {
 	const packs = [pick.packs ?? pick.pack].flat().filter(Boolean);
 	const entries = (await Promise.all(packs.map((pack) => packEntries(pack, PICK_FIELDS, PICKED_TYPES)))).flat();
 	const now = { missionCaliber: getSetting(SETTINGS.missionCaliber) };
-	return entries.filter((entry) => freePickFits(entry, pick, now)).sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));
+	return freePickChoices(entries, pick, now).sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));
 }
 
 /**
