@@ -12,11 +12,11 @@ import { maneuverTricks } from "../../../module/rules/maneuvers.js";
 import { headButtFlash } from "../../../module/rules/grapple.js";
 import { allowedActions, cardOutcome } from "../../../module/rules/check-card.js";
 import { dodgeApart } from "../../../module/rules/modifiers.js";
-import { attackDefense } from "../../../module/rules/combat.js";
+import { attackDefense, attributeDamage } from "../../../module/rules/combat.js";
 import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import { wornProtection } from "../../../module/rules/gear.js";
 import { reactionAttack } from "../../../module/rules/strikes.js";
-import { derivedModifiers, effectsOf, rulesOf } from "./feat-data.js";
+import { derivedModifiers, effectsOf, rulesOf, total } from "./feat-data.js";
 
 const CLASSES = fileURLToPath(new URL("../../../packs/src/classes/", import.meta.url));
 
@@ -235,5 +235,20 @@ describe("an attack's threat can't be activated once its damage is rolled (p68, 
 		expect(allowedActions(cardOutcome(before), user, before)).toContain("threat");
 		const after = card({ damageMessage: "abc" });
 		expect(allowedActions(cardOutcome(after), user, after)).not.toContain("threat");
+	});
+});
+
+describe("Martial Arts puts its attribute in both of a Kick's Strength modifiers (p188, p360; F-273)", () => {
+	const unarmed = { kind: "unarmed", melee: true, ranged: false };
+	const damage = (mods, action, strength) => attributeDamage({ strength, kick: action === "kick" })
+		+ total(rulesOf(["martial-arts"], { context: { mod: mods }, choices: { "martial-arts": "dex" } }), "damage", { weapon: unarmed, action, feats: [] });
+	it("a Kick adds the Dexterity modifier twice: +14 for Dex +7", () => {
+		expect(damage({ str: 4, dex: 7 }, "kick", 18)).toBe(14);
+		expect(damage({ str: 4, dex: 7 }, "standardAttack", 18)).toBe(7);
+	});
+
+	it("with no Strength bonus to double, still twice the chosen one", () => {
+		expect(damage({ str: -1, dex: 3 }, "kick", 8)).toBe(6);
+		expect(damage({ str: 2, dex: -1 }, "kick", 14)).toBe(-1);
 	});
 });

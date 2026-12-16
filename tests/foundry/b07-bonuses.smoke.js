@@ -264,6 +264,18 @@ describe("B7 reactions", () => {
 });
 
 describe("B7 damage", () => {
+	it("F-273: Martial Arts with Dexterity puts it in both of a Kick's Strength modifiers (p188, p360)", async () => {
+		const agent = await makeActor("agent", { ...linked, system: { attributes: { str: { base: 12 }, dex: { base: 18 } } } });
+		const [feat] = await giveFeats(agent, ["Martial Arts"]);
+		await feat.update({ "system.choice": "dex" });
+		await waitFor(() => agent.system.rules?.some((rule) => rule.id === "dexKick"), { message: "Martial Arts with Dex" });
+		const sum = (action) => rollRules(agent, "damage", { ...rollerContext(agent), weapon: { kind: "unarmed", melee: true, ranged: false }, action })
+			.modifiers.filter((modifier) => String(modifier.ref ?? "").includes(feat.id)).reduce((total, modifier) => total + modifier.value, 0);
+		const { str, dex } = agent.system.attributes;
+		expect(sum("standardAttack")).toBe(dex.mod - str.mod);
+		expect(sum("kick"), "the doubled Strength swapped too").toBe(2 * dex.mod - 2 * str.mod);
+	}, SLOW);
+
 	it("F-256: a cyclone's standard damage counts Signature and Trademark Gear's morale bonus (p80, p199)", async () => {
 		const agent = await agentWithGear([PISTOL]);
 		const gun = agent.items.find((item) => item.type === "weapon");
