@@ -609,5 +609,71 @@ Questions:
 
 | Finding | Commit | Smoke batch(es) to run | Notes |
 |---|---|---|---|
+| F-089 | 25b83ba | b14-words | every save consequence type has words; templates test lists them from the code |
+| F-132 | c3695b5 | b14-words | note per recipient's gained die; Fortune's Fool's button stepped |
+| F-133 | c3695b5 | b14-words | veiledOutcome `critical`/`turned` |
+| F-207 | 50648fa | b14-words | STASH_FULL_TIME |
+| F-235 | 590a824 | b14-words | standInOf at postGroupCard |
+| F-098 | 50648fa | b14-words | needs npm run pack; packs test for the articles |
+| F-102 | 0d97182 | b14-words | interval slowed on the card |
+| F-103 | 0d97182 | b14-words | complexRuleShift note |
+| F-105 | 0d97182 | layout | meter field width |
+| F-108 | 50648fa | b14-words, layout | trade-off words; boxes were F-214's |
+| F-116 | 0d97182 | layout | name column min-content |
+| F-123 | c3695b5 | b14-words, layout | "not counted", countedValue; B9's insight lines too |
+| F-124 | 590a824 | b14-words | alwaysReadied in the dialog |
+| F-125 | 590a824 | b14-words | attackFluid label |
+| F-135 | 70e48c7 | b14-words, layout | ruleRangeNotes, damage sources, noCap effect; needs npm run pack |
+| F-136 | c3695b5 | m68-luck | grammar; refused before the use when all are spared |
+| F-144 | 70e48c7 | b14-words | damageFormulaWords, rolledTwiceBy, freeAction |
+| F-147 | c3695b5 | b14-words | askDc for an attack |
+| F-149 | 25b83ba | b14-words | consequenceLabel |
+| F-157 | 50648fa | b14-words | bonus box amount, ruleTitle, kit Caliber, Caliber I |
+| F-163 | 590a824 | m74-strikes | cardExtra.smashItem |
+| F-165 | 590a824 | b14-words | the hit's attacker to Atemi |
+| F-167 | c9afe34 | b14-words | grant names (namesOf/grantNames), agents and NPCs |
+| F-168 | c9afe34 | m63-conflicts | pacedHalve/pacedDouble; conflict error on the card |
+| F-176 | 590a824 | m64-maneuvers | swappedCondition on the line |
+| F-182 | 590a824 | m74-strikes | exposed, said before the save |
+| F-186 | 590a824 | b14-words | canTake errorLimit |
+| F-194 | 590a824 | b14-words, layout | knowledgeHintActive |
+| F-212 | 50648fa | - | needs npm run pack; packs test |
+| F-213 | 25b83ba | b14-words | takenFluid on the card line |
+| F-215 | 50648fa | - | needs npm run pack; packs test |
+| F-226 | 50648fa, 70e48c7 | b02-use, b14-words | no landing for a taken weapon; free action |
+| F-240 | 25b83ba | b14-words | cutHit before the line |
+| F-262 | 50648fa | - | needs npm run pack; packs test |
+| F-266 | 590a824 | b14-words | toldUnlessSaved |
+| F-284 | 590a824 | b14-words | askText `required` |
+| F-285 | 50648fa | m111-asks | intelOnly, softwareCategory |
+| F-309 | 0d97182 | layout | spycraft-heading__tool |
+| B8's F-173 leftover | 25b83ba | b14-words | sceneEndsOne: one name "calms down" |
+
+Run: `npm run pack` first (The Dice are Hot, Academic, Local and Media Contacts, the Snoop, Sleuth, Schemer and Advocate
+classes, and the Surveillance Expert, Spymaster and Crusading Analyst premades changed), then b14-words (new:
+tests/foundry/b14-words.smoke.js), layout, m68-luck, m63-conflicts, m64-maneuvers, m74-strikes, m111-asks, b02-use. The
+card's range notes, "not counted" marks and insight names touch every check card, so rolls, check-tags and combat are worth
+a run.
 
 Questions:
+- **F-135**: The Dice are Hot now lifts the Gambling cap outright (a `noCap` effect, rulesVersion 3), as p191 says, in
+  place of +100; worlds keep the old rule until the feat is refreshed from the compendium. The range notes name the
+  rules' threat, error and cap changes, Practice Makes Perfect's floor and a Black Cat's curse; a quality's or the
+  campaign's own range changes aren't named yet.
+- **F-123**: a dropped modifier keeps its strike-through and now says "not counted"; one past its type's range reads
+  "+5 (of +6)". Nothing is hidden, so the card still lists every source.
+- **F-125**: the stance's +1 is named in the round's modifiers; the round-end line still gives only the count's total
+  change, as it does for every source.
+- **F-136**: the "no space after the full stop" was two of the card's list rows read as one text; nothing to fix there.
+  A Black Cat aimed only at characters another's curse holds is now refused before the use is spent.
+- **F-182**: the note says the target is exposed, before the save; the contagion's "shrugs off" line still doesn't give
+  the save's DC (the save card does).
+- **F-266**: the note says the lie holds unless the Will save sees through it; it isn't rewritten after the save, whose
+  own card says how it went.
+- **F-157**: rule dialogs take the rule's label or name as their title, the sentence below as a hint, for Tool Shed's
+  and every free pick's, War Chest's and a feat's final attack's weapon; other dialogs titled by a rule's whole sentence
+  (grapple, strikes, vehicle feats, dispositions) are left as they were.
+- **F-167**: an insight bonus is named for the grant's source (a feat, ability, Talent or Specialty); one that comes from
+  a rule's derived modifier rather than a grant keeps "Origin".
+- **F-284**: Crowd Control's instructions are held to the same rule as an order: an empty one is warned of and asked
+  again.
