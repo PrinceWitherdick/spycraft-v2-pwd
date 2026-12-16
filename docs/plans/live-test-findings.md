@@ -1738,6 +1738,7 @@ before it was written).
 - Suspect: the rule is `roll: "derived"` with `when: {ask: true}`; `derivedBy` (module/rules/feat-rules.js ~l.2227)
   counts only `matchWhen === true`, and `ask` is always undefined (module/rules/feat-conditions.js `ask: () => undefined`).
   module/actions/feat-rules.js ~l.371 says a target's Defense is never asked.
+- Fixed on claude/nifty-hopper-asl2ut (0fb2880): the rule is `likely` and counts in the derived Defense unless worn armor's Notice/Search DC is obvious (`obviousArmor`, from the gear's concealment); derived rules now count a likely rule. Dressing down isn't asked (see PLAN-live-test-batches.md); needs npm run pack; smoke: b07-bonuses, not yet run.
 
 ### F-092 · S2 · rules · Contacts feats — the favored contact's error range stays 1
 - Core and client: v14, GC (the contact added on Pat's page too)
@@ -1999,6 +2000,7 @@ before it was written).
   `module/actions/feat-rules.js:1168`).
 - Suspect: module/actions/feat-rules.js react() → finish() → featFinalAttack(actor) with no weapon (rollAttack falls back
   on unarmed).
+- Fixed on claude/nifty-hopper-asl2ut (7035bd1): a reaction's plain final attack uses the card's weapon while it's still ready (module/rules/strikes.js reactionAttack), Remiss and Double Twirl aimed at the same opponent, and a target's strike back (Combat Instincts, F-138's Also seen) asks which of their ready weapons; smoke: b07-bonuses, not yet run.
 
 ### F-113 · S3 · rules · Snap Shot — offered on any hit
 - Core and client: v14, player (Pat)
@@ -2163,6 +2165,7 @@ before it was written).
 - Also seen (unarmedCombat): the same cause keeps Mud in Your Eye's +4 off a Feint (F-159), there a choice the player must be asked.
 - Also seen (classesE): the Brawler's Still Standing (+4 against a Trip or Bull Rush) is never offered on the contest card; its box is on every Acrobatics check.
 - Also seen (classesI): a Stand Off's own card has the same fault: the Transporter's You Better Think Again (p85) adds half the class level to its Resolve checks, the only checks it is for, and the card rolls them with no dialog: +12 in two rounds where it should be +17 (c/p11-classesI/94-ta-pat2.js, 96-last.js). The contest card's fix won't reach it by itself. The system knows the cargo, the distance and the Stand Off, so it can apply it outright.
+- Fixed on claude/nifty-hopper-asl2ut (1293e34): Equilibrium Mastery, Great Sword Basics and Still Standing read the resisting check (`tripResist`, `bullRushResist`) and count on the contest card without a box; a Stand Off's check names its action and You Better Think Again reads `cargoNear` from the map; needs npm run pack; smoke: b07-bonuses, not yet run.
 
 ### F-128 · S3 · rules · Feat Tree — A sneak attack dice prerequisite is never unmet, so an agent with none takes Bludgeon, Crippling Strike, Whack… unwarned
 - Core and client: v14, GC
@@ -2560,6 +2563,7 @@ before it was written).
 - Suspect: the same cause as F-127: packs/src/feats/dirty-fighting-moves.json's `mudInYourEye` is `when: {action: "feint",
   ask: true}`, and a maneuver's contest card rolls without a dialog, so an "ask" rule can't be ticked. Great Sword Basics'
   Trip-resist +2 is written the same way. Unlike Equilibrium Mastery's, this one is a choice, so it needs asking.
+- Fixed on claude/nifty-hopper-asl2ut (1293e34): Mud in Your Eye is a Feint trick (+4, once per opponent a combat), picked as the Feint starts and on the contest card; the Street Brawler's copy too; needs npm run pack; smoke: b07-bonuses, not yet run.
 
 ### F-160 · S3 · rules · Head Butt — in place of the unarmed damage, not on top of it
 - Core and client: v14, GC
@@ -2572,6 +2576,7 @@ before it was written).
   one benefit the agent must choose between them. (The flash itself is right: Fortitude DC 14, blinded 3 rounds, 1 damage.)
 - Evidence: .smoke/live/c/p10-unarmed2/58-headbutt.js
 - Suspect: packs/src/feats/brawling-basics.json `headButt`: a trick with its own `damage`, not a rider on a damage card.
+- Fixed on claude/nifty-hopper-asl2ut (a9a9fba): Head Butt is a `headButt` effect, no longer a benefit of its own: a card of unarmed damage (an attack's or a grapple's Injure) to an opponent its attacker holds offers flash of twice the damage rolled, once; the pinned Head Butt stays a trick; needs npm run pack; smoke: b07-bonuses, not yet run.
 
 ### F-161 · S3 · rules · Movement, occupied squares — a player can end a move in a flat-footed character's square
 - Core and client: v14, player (Pat)
@@ -2764,6 +2769,7 @@ before it was written).
   on them"). Shatter Weapon, also for adjacent opponents, is rightly missing from the same card. Twice.
 - Evidence: .smoke/live/c/p10-unarmed3/44-hand-after.js ("far"), 45-hand-ap.js ("far")
 - Suspect: packs/src/feats/spirit-supremacy.json `handOfGodTurn` is `when: {status: "totalDefense"}` with nothing on distance.
+- Fixed on claude/nifty-hopper-asl2ut (b4c1e41): Hand of God's reaction needs `adjacent`, as Shatter Weapon's does; needs npm run pack; smoke: b07-bonuses, not yet run.
 
 ### F-178 · S3 · rules · Driving Punch — picked in the attack dialog, no move is needed
 - Core and client: v14, GC
@@ -3156,6 +3162,7 @@ before it was written).
 - Got: the vehicle weapon has them all (+1d4, a critical for 0 dice, a 75mm cannon fired in a half action). The M60, placed on the firmpoint by the sheet's own loadout, has none: 4d4+2 with no 1d4, a critical still 1 die.
 - Evidence: .smoke/live/c/p11-classesB/60-pat-gun.js, 61-gc-fmp.js
 - Suspect: the rules' `when: {weapon: {category: "vehicle"}}`; `isVehicleWeapon` and `onFirmpoint` already know an installed weapon
+- Fixed on claude/nifty-hopper-asl2ut (c67028a): the three options read `vehicleMounted`, which weaponDescriptor sets for a vehicle weapon or one installed on a vehicle; needs npm run pack (the Wheelman premade waits for npm run premades); smoke: b07-bonuses, not yet run.
 
 ### F-218 · S3 · bug · Soup Her Up — The car's own unlinked token counts as another vehicle
 - Core and client: v14, player and GC
@@ -3183,6 +3190,7 @@ before it was written).
 - Evidence: .smoke/live/c/p11-classesC/50-storm.js, 56-venge4.js
 - Suspect: the rules in packs/src/classes/triggerman.json are plain `roll: "defense"` modifiers with nothing marking them as dodge (Dueling and Equilibrium Supremacy use `target: "dodge"`). By the code, attacks that ignore or halve dodge bonuses (laser p340, flechette p322) would miss them too; not played
 - Also seen (classesH): Foibles' +1 stays while flat-footed and while held too.
+- Fixed on claude/nifty-hopper-asl2ut (a19ed46): Eye of the Storm's and Foibles' rules are `type: "dodge"` Defense modifiers, joining the dodge bonus that vulnerability, laser and flechette reach (dodgeApart); the premades' Soldier copies too; needs npm run pack; smoke: b07-bonuses, not yet run.
 
 ### F-221 · S3 · rules · Trigger-Happy — The final attack can be taken on someone else's Initiative Count
 - Core and client: v14, player
@@ -3355,6 +3363,7 @@ before it was written).
 - Got: 7 (17 less 10) before his DR, both types. The Fall tool does it by the die: 1+4+1 = 6, where the total's way would give 3. A crash takes the total's way too.
 - Evidence: .smoke/live/c/p11-classesD/59-coll.js, 31-stu-fall.js, 61-crash2.js
 - Suspect: module/rules/falling.js `cutTotal`, meant for a hit whose dice aren't known; Deal damage's card does know them
+- Fixed on claude/nifty-hopper-asl2ut (474e411): the GC's Deal damage keeps each hit's dice on the card, and a cut a die comes off each of them (cutRolled); a crash's or a collision's half of the vehicle's damage still comes off the total (see PLAN-live-test-batches.md); smoke: b07-bonuses, not yet run.
 
 ### F-240 · S4 · text · Crash save card — It says the full damage was taken after Fall Guy cut it
 - Core and client: v14, GC
@@ -3445,6 +3454,7 @@ before it was written).
 - Got: the attack card says "Critical success · dice spent: 1", but the damage card keeps 0 critical dice, so the hit lands as an ordinary one. It keeps the maximum 4 + 3, and the target is flat-footed. Twice.
 - Evidence: .smoke/live/c/p11-classesE/38-cheap2.js
 - Suspect: module/actions/attack/damage-roll.js settles the critical dice as the damage is rolled; the button stays. Any attack is open to it, not only a Brawler's.
+- Fixed on claude/nifty-hopper-asl2ut (7d21039): the card offers no threat activation once the attack's damage is rolled (allowedActions); smoke: b07-bonuses, not yet run.
 
 ### F-251 · S2 · rules · Takedown quality — A subdual hit on an agent never asks for the takedown save
 - Core and client: v14, GC
@@ -3469,6 +3479,7 @@ before it was written).
 - Got: "5 of it becomes subdual damage instead" at once. Nobody is asked, though near a subdual threshold it can knock the Brawler out.
 - Evidence: .smoke/live/c/p11-classesE/59b.js, 61b.js; 104-tkd.js (Level 9: none)
 - Suspect: module/rules/hits.js `lethalToSubdual`
+- Fixed on claude/nifty-hopper-asl2ut (3fec6cd): the hit asks the Brawler's player how much to turn, 0 to half, starting at half (askAnswerer, 60 s, none turned with no answer); smoke: b07-bonuses, not yet run.
 
 ### F-254 · S4 · ux · Nimble, Jump card — The die is spent when the Acrobatics check is closed, and two wrong words on its cards
 - Core and client: v14, player
@@ -3485,6 +3496,7 @@ before it was written).
 - Got: 29 and 32, the same as unarmored. At Level 5 it is 1 less, as it should be.
 - Evidence: .smoke/live/c/p11-classesE/90-arm.js
 - Suspect: module/rules/agent.js `towardZero` stops the modifier at 0, on purpose. The book names no such limit here, so it goes, for this ability (the rules as written, Alex 2026-12-13).
+- Fixed on claude/nifty-hopper-asl2ut (5834f31): Armor Grace raises the armor's modifier through a new derived target `armorDefenseRaise`, not capped at 0; needs npm run pack; smoke: b07-bonuses, not yet run.
 
 ### F-256 · S3 · rules · Cyclone — The secret weapon's Signature and Trademark Gear damage is left out
 - Core and client: v14, player and GC
@@ -3493,6 +3505,7 @@ before it was written).
 - Got: 9, half of it 4, then 2. The ordinary attack rolls 1d6 + 1 + 5 (F-151's +3).
 - Evidence: .smoke/live/c/p11-classesE/75-sec.js, 92-cyc.js
 - Suspect: module/actions/attack/damage.js `standardDamage` reads no feat damage
+- Fixed on claude/nifty-hopper-asl2ut (c36fbd1): standardDamage takes `feats` for the damage the character's rules certainly add with the weapon, and the cyclone asks for it; a grapple's or a swarm's standard damage is as before; smoke: b07-bonuses, not yet run.
 
 ### F-257 · S4 · rules · Secret Weapon, Cyclone — Before Level 5 any melee or hurled weapon will do
 - Core and client: v14, player and GC
@@ -3501,6 +3514,7 @@ before it was written).
 - Got: the sword's cyclone goes off, and the rifle passes without a word. Both are only checked against Signature and Trademark Gear, gained at 5 and 9.
 - Evidence: .smoke/live/c/p11-classesE/95-cyc-any.js, 73-pick2.js (`w3`)
 - Suspect: module/actions/sweeps.js `cycloneWeapons`; module/rules/gear-feats.js `SECRET_WEAPON_FEATS`
+- Fixed on claude/nifty-hopper-asl2ut (6571278): Secret Weapon's Favored Gear names the weapon from Level 1, when it's the only one held, for the cyclone's weapons and the sheet's warning (secretWeaponFeats, secretWeaponNames); smoke: b07-bonuses, not yet run.
 
 ### F-258 · S3 · rules · True Believer — The better disposition outlasts its minutes, willing special characters are left out, and "Other use" checks miss the +4
 - Core and client: v14, player and GC
@@ -3649,6 +3663,7 @@ before it was written).
 - Got: 1d6 + 11
 - Evidence: .smoke/live/c/p10-unarmed3/53-martial.js, 54-martial-num.js
 - Suspect: module/rules/combat.js `attributeDamage` doubles Strength, and the feat's change is added once after it
+- Fixed on claude/nifty-hopper-asl2ut (ef92692): Martial Arts gains a Kick rule for each attribute, max(0, chosen) − max(0, Str), so a Kick doubles the chosen modifier; the Martial Arts Master's copy too; needs npm run pack; smoke: b07-bonuses, not yet run.
 
 ### F-274 · S3 · rules · Bounce, Grenade Basics — Grenades are never offered the Bounce trick
 - Core and client: v14, GC
@@ -3658,6 +3673,7 @@ before it was written).
 - Got: no Bounce for any hurled weapon with a blast
 - Evidence: .smoke/live/c/p10-ranged/41-misc-weapons.js and the FT-grenade-basics ledger line
 - Suspect: module/actions/attack/roll.js, the `bounce` filter reads the BLS quality for "on contact"
+- Fixed on claude/nifty-hopper-asl2ut (6f88dfc): Bounce is barred only for a hurled weapon with a blast that isn't a grenade or bomb (burstsOnContact): the molotov cocktail; smoke: b07-bonuses, not yet run.
 
 ### F-275 · S3 · rules · CQB Supremacy, Sharpshooter Basics — Together they take 1/4 off cover, not 1/2
 - Core and client: v14, GC
@@ -3667,6 +3683,7 @@ before it was written).
 - Got: 1/2 cover is left
 - Evidence: .smoke/live/c/p10-ranged/11-cover-init.js
 - Suspect: `withoutFeat` on the cover rule in packs/src/feats/cqb-supremacy.json
+- Fixed on claude/nifty-hopper-asl2ut (6bb8602): CQB Supremacy's cover rule no longer gives way to Sharpshooter Basics', so the two take 1/2 off together within CQB Range; needs npm run pack; smoke: b07-bonuses, not yet run.
 
 ### F-276 · S4 · rules · Bug Basics — Its Possession is a pack of four bugs, not one
 - Core and client: v14, player
@@ -3765,6 +3782,7 @@ before it was written).
   rightly, and a second use in the round too.
 - Evidence: .smoke/live/c/p11-classesH/34-mow.js · out/206706237-34-mow.json
 - Suspect: packs/src/classes/soldier.json's `mowDown` has `when: {armed}` without Contempt's `targetSpecial: false`.
+- Fixed on claude/nifty-hopper-asl2ut (05ad707): Mow Down's action needs `targetSpecial: false`, as Contempt's does; the premades' Soldier copies too; needs npm run pack; smoke: b07-bonuses, not yet run.
 
 ### F-288 · S3 · rules · Big Stick — The pick a Caliber higher can be any weapon, not only one of the chosen proficiencies
 - Core and client: v14, GC
@@ -3978,6 +3996,7 @@ before it was written).
 - Got: the stage is worked out right (IV) and then given once per class: Defense 21 to 29 (+8), an EOD suit's penalty of 6 is 4 in place of 5, and two free pieces, each with a use of its own. A Counter-Terrorist 10 over a Snoop gets the right +2, 1 and one piece. The same for the uses of Orders (Pointman 10/Tactician 10: two rows of 4 uses, so 8) and Backup (Faceman 10/Guide 10: 4 and 4). On the Abilities tab both rows still say II.
 - Evidence: .smoke/live/c/p11-classesJ/05-armor2.js, 43-legacy.js, 44-legacy-pat.js
 - Suspect: module/rules/feat-rules.js `heldAbilities` pushes a source with the legacy stage for each class that holds the ability
+- Fixed on claude/nifty-hopper-asl2ut (a832344): a legacy ability shared by two classes comes once, from the first class (legacyOnce), with its added-up stage: one Defense bonus, one armor check cut, one free piece, one row of uses. The Abilities tab rows still show each class's own numeral; smoke: b07-bonuses, not yet run.
 
 ### F-311 · S3 · rules · Shoot First — After a surprise round, the first standard round gives no doubled dice
 - Core and client: v14, player
@@ -4003,6 +4022,7 @@ before it was written).
 - Got: 1 die: dud; 2: jam; 3: broken; 4 and 5: only the chamber explosion; 6: the explosion or a hit within 30 ft. The hit on an adjacent character is never offered, since the card offers only the rows of the highest printed price the dice reach.
 - Evidence: .smoke/live/c/p11-classesJ/24-err-pat.js, 25-err-gc.js, 26-err-more.js, r4-know.js; at Level 3, without the ability, r6-ctl.js
 - Suspect: module/rules/combat.js `criticalMissOptions` filters by `row.dice`, not by the raised price
+- Fixed on claude/nifty-hopper-asl2ut (1f4ca00): criticalMissOptions offers the rows at the highest price the dice reach, Safe Attack's raised prices included; the table's open-ended last row stays once reached; smoke: b07-bonuses, not yet run.
 
 ### F-314 · S4 · ux · Crowd Control — The GC's reminder leaves out the instructed NPCs who aren't in the fight
 - Core and client: v14, GC
@@ -4122,6 +4142,7 @@ before it was written).
 - Got: 10 +14: base attack, attribute, out of melee, final attack −4, and no Serviceman line; the same total as without the Specialty but for the proficiency. The matching bonuses of Soldier of Fortune (Autofire +5, +2, +1) and Warrior (Pummel +5, +2, +1) do count.
 - Evidence: .smoke/live/c/p11-specialties/51-supp-pat.js, 52-move-gc.js, 53-supp-ans.js (the whole chain), 50-attack.js (supp20, supp5, supp1)
 - Suspect: packs/src/specialties/serviceman.json's `when: {action: "suppressiveFire"}`: laying the fire rolls nothing, and the attack it opens has the action "finalAttack" (`finalFrom` "suppressiveFire"), which no `when` key reads. By the data, the Military Commander NPC has the same rule; not played
+- Fixed on claude/nifty-hopper-asl2ut (5695b3d): the rule reads `finalFrom: "suppressiveFire"`, which the attack's context now carries; the Military Commander and the Team Leader premade too; needs npm run pack; smoke: b07-bonuses, not yet run.
 
 ### F-326 · S2 · bug · Playboy — The free civilians are always refused
 - Core and client: v14, player

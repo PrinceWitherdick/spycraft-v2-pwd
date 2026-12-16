@@ -256,8 +256,67 @@ Questions:
 
 | Finding | Commit | Smoke batch(es) to run | Notes |
 |---|---|---|---|
+| F-091 | 0fb2880 | b07-bonuses | `likely` + `obviousArmor` (gear concealment); derivedBy counts likely rules; needs npm run pack |
+| F-112 | 7035bd1 | b07-bonuses, b05-moves | reactionAttack (module/rules/strikes.js): card's weapon, same opponent for `miss` triggers, target side asks (F-138's knife) |
+| F-127 | 1293e34 | b07-bonuses | `tripResist`/`bullRushResist` (Equilibrium Mastery, Great Sword Basics, Still Standing); Stand Off check `action: standOff`, `cargoNear` (rollerContext); needs npm run pack |
+| F-159 | 1293e34 | b07-bonuses | Mud in Your Eye a Feint trick (pickTrick, oncePerOpponent); Street Brawler synced; needs npm run pack |
+| F-220 | a19ed46 | b07-bonuses | `type: "dodge"` on `defense` modifiers (rule-problems allows it), dodgeApart into extraDodge; premades' Soldier synced; needs npm run pack |
+| F-255 | 5834f31 | b07-bonuses | derived target `armorDefenseRaise`; needs npm run pack |
+| F-310 | a832344 | b07-bonuses | legacyOnce (module/rules/feat-rules.js) in deriveAgent's sources |
+| F-325 | 5695b3d | b07-bonuses | condition `finalFrom`; Military Commander, Team Leader synced; needs npm run pack |
+| F-160 | a9a9fba | b07-bonuses, m110-grapple-chance, grapples | `headButt` effect; damage-card button (headButtFlash); grapple Injure cards marked `unarmed`; NPCs and premade synced; needs npm run pack |
+| F-177 | b4c1e41 | b07-bonuses | `adjacent` on handOfGodTurn; needs npm run pack |
+| F-217 | c67028a | b07-bonuses, m105-fixes | weaponDescriptor `vehicleMounted`; needs npm run pack, npm run premades (Wheelman courier) |
+| F-250 | 7d21039 | b07-bonuses, combat | allowedActions: no `threat` once `attack.damageMessage` |
+| F-253 | 3fec6cd | b07-bonuses | Juggernaut asked (planAndWrite's `juggernaut`, query `juggernaut`); juggernautShare |
+| F-256 | c36fbd1 | b07-bonuses, m88-sweeps | standardDamage `{ feats: true }` for the cyclone |
+| F-273 | ef92692 | b07-bonuses | Martial Arts' `*Kick` rules; Martial Arts Master synced; needs npm run pack |
+| F-274 | 6f88dfc | b07-bonuses | burstsOnContact (module/rules/combat.js) |
+| F-275 | 6bb8602 | b07-bonuses | CQB Supremacy's `withoutFeat` gone; needs npm run pack |
+| F-287 | 05ad707 | b07-bonuses | `targetSpecial: false` on mowDown; premades synced; needs npm run pack |
+| F-239 | 474e411 | b07-bonuses, m113-costs | card hits keep `rolled`; cutHit cuts them (cutRolled) |
+| F-257 | 6571278 | b07-bonuses, m88-sweeps, m126-long-tail | secretWeaponFeats/secretWeaponNames (module/rules/gear-feats.js) |
+| F-313 | 1f4ca00 | b07-bonuses, m113-costs | criticalMissOptions by price; open-ended last row kept |
+
+Run: `npm run pack` first (feats: Bloodstain Resistant, Dirty Fighting Moves, Equilibrium Mastery, Great Sword Basics, Brawling
+Basics, Spirit Supremacy, Martial Arts, CQB Supremacy; classes: Brawler, Transporter, Triggerman, Soldier, Raptor, Wheelman;
+specialty Serviceman; NPCs Street Brawler, Street Fighter, Military Commander, Martial Arts Master; premades Amnesiac
+Operative, Retired Hitman, Team Leader), then b07-bonuses (new: tests/foundry/b07-bonuses.smoke.js). Worth a run too:
+b05-moves, m110-grapple-chance, grapples, m105-fixes, m88-sweeps, m113-costs, m126-long-tail, combat, feats, m74-strikes.
+`npm run premades` brings the Wheelman courier's Drivers Only up to date.
 
 Questions:
+
+- **F-091**: Bloodstain Resistant now counts on the sheet's Defense unless obvious armor is worn; whether the agent is
+  dressed to their Lifestyle isn't asked anywhere (a toggle on the sheet would be a new field). An agent dressed down
+  keeps the bonus; say if you want the toggle.
+- **F-112**: a reaction whose card's weapon is no longer ready (dropped, given away) is refused with "no weapon ready";
+  a shotgun's clubbing card strikes again with the shotgun as a firearm. Combat Instincts asks which ready weapon (or
+  unarmed) when there's more than one.
+- **F-127**: Equilibrium Mastery, Great Sword Basics and Still Standing now apply by themselves on the resisting check
+  and no longer show a box on other Acrobatics/Athletics checks. Axe, Spear and Whip Basics' Trip bonuses ("skill
+  checks made as part of a Trip action") still count only on the tripper's own check. You Better Think Again counts only
+  where the map shows the cargo within 15 ft.: a cargo with no token or an item cargo gets nothing on the card.
+- **F-159**: Mud in Your Eye is picked from the Feint's trick list as it starts, not as the contest is rolled; a Fan
+  Service sweep's Feint offers no tricks.
+- **F-220**: dodge bonuses from rules add up with each other (Eye of the Storm's +3 and +3) and with the better of an
+  Anticipate's or a round's dodge.
+- **F-253**: with no answer in 60 seconds (or no one to ask), none of the damage is turned; a standard character's hits
+  and silent hits turn half as before.
+- **F-256**: only the cyclone counts feats' damage in a weapon's standard damage; a grapple's Injure, a swarm's and an
+  area's standard damage don't (say if they should).
+- **F-160**: Head Butt's flash is twice the damage rolled before DR, on the card's button (once), for any unarmed damage
+  card to someone the attacker holds, including a Body Slam's or Torpedo's.
+- **F-239**: only the GC's Deal damage keeps its dice. A crash's or collision's share for those aboard is half the
+  vehicle's damage, so it has no dice of its own, and still takes the total's way (cutTotal).
+- **F-257**: with several Favored Gear and no Signature Gear yet, the cyclone may use any weapon they pick, and no
+  kind warning is given, since which is the secret weapon can't be told.
+- **F-274**: a hurled weapon is taken to burst on contact when it has a blast and its name doesn't say grenade or bomb
+  (the molotov cocktail, in the core book). A Bag Full of Guns entry that differs needs its own look.
+- **F-310**: the first class's source is kept, with the options and picks made there; the Abilities tab still shows each
+  class's own numeral on its row.
+- **F-313**: 5 dice reach the same rows as 4 (the hit beside the target and the chamber explosion); 6 reach the hit
+  within 30 ft. and the chamber explosion, the table's last row being "4 or more".
 
 ### B8 · Conditions, saves and rage
 
