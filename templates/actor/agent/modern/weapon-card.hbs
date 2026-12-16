@@ -24,6 +24,7 @@ weapons on the Field tab and a vehicle's on the Gear tab. --}}
 			{{~#if qualities.length}}<span class="spycraft-weapon-card__tags">{{> spycraft-quality-tags}}</span>{{/if~}}
 		</span>
 		{{#if ready.drawn}}<span class="spycraft-ops__chip spycraft-weapon-card__in-hand">{{localize "spycraft.agent.file.inHand"}}</span>{{/if}}
+		{{#if aside}}<span class="spycraft-ops__chip spycraft-ops__chip--bad spycraft-weapon-card__in-hand"><span data-tooltip="{{localize 'spycraft.agent.file.setAsideHint'}}">{{localize "spycraft.agent.file.setAside"}}</span></span>{{/if}}
 		{{!-- Draw and drop: before Reload, shown on hover or focus (and while dropped), so at rest the line is the
 		mockup's. Their room is kept at rest, so showing them moves nothing. --}}
 		{{#if ready}}<span class="spycraft-weapon-card__tools">{{> spycraft-ready-buttons}}</span>{{/if}}

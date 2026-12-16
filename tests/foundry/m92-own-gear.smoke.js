@@ -116,6 +116,19 @@ describe("m92-own-gear", () => {
 			expect(checkItemChoices(aside.agent).map((item) => item.id), "not offered for checks").not.toContain(held.id);
 			const { gearPlayContext } = await import("../../module/sheets/gear-play.js");
 			expect(gearPlayContext(held)?.buttons ?? [], "no gear-play buttons").toEqual([]);
+			// The agent file's rows say it's set aside: no In hand, no draw or drop, no attack (F-154).
+			const { readyControl, weaponRow } = await import("../../module/sheets/combat-context.js");
+			expect(readyControl(aside.agent, held), "no ready control").toBe(null);
+			expect(weaponRow(aside.agent, held)).toMatchObject({ aside: true, rollable: false });
+			const sheet = await aside.agent.sheet.render({ force: true });
+			const { openTab } = await import("./helpers.js");
+			const field = await openTab(sheet, "main");
+			const card = field.querySelector(`.spycraft-weapon-card[data-item-id="${held.id}"]`);
+			if (card) {
+				expect(card.textContent, "the Field row").toContain(game.i18n.localize("spycraft.agent.file.setAside"));
+				expect(card.textContent).not.toContain(game.i18n.localize("spycraft.agent.file.inHand"));
+			}
+			await sheet.close({ animate: false });
 
 			answerDialog(() => "discard");
 			await startSession([pays.agent, plain]);
@@ -168,6 +181,23 @@ describe("m92-own-gear", () => {
 		const { unbreakableItem } = await import("../../module/rules/gear-feats.js");
 		expect(unbreakableItem(twin.name, agent.system.featEffects, twin.system.pick.source)).toBe(false);
 		expect(unbreakableItem(pistol.name, agent.system.featEffects, pistol.system.pick.source)).toBe(true);
+	}, SLOW);
+
+	it("A Possession's sheet shows what the owner's feats make of it: signal, device, save, lapsed polish (F-146, p199–200)", async () => {
+		const { ownerNumberFacts } = await import("../../module/sheets/item-facts.js");
+		const { agent, pistol } = await ownGearAgent(["Clean and Polished", "Mother Hen"]);
+		await waitFor(() => pistol.system.owned.saveBonus === 4, { message: "Mother Hen's +4" });
+		const label = (key) => game.i18n.localize(`spycraft.gear.ownedFacts.${key}`);
+		expect(ownerNumberFacts(pistol).map((entry) => entry.label), "the save").toContain(label("save"));
+		await pistol.update({ "system.carried": false });
+		await advanceClock(25 * 3600);
+		await pistol.update({ "system.carried": true });
+		expect(ownerNumberFacts(pistol).map((entry) => entry.label), "the lapsed polish").toContain(label("polish"));
+		await giveFeats(agent, ["Electronic Warrior"]);
+		const [radio] = await giveItems(agent, "gear", "Radio, base");
+		await radio.update({ "system.pick.source": "possession" });
+		await waitFor(() => radio.system.owned.signal.power !== radio.system.powerValue, { message: "Electronic Warrior's signal" });
+		expect(ownerNumberFacts(radio).map((entry) => entry.label), "the signal").toContain(label("signal"));
 	}, SLOW);
 
 	it("Clean and Polished lapses on a Possession away more than 24 hours, until it's cleaned (p199)", async () => {

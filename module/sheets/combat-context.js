@@ -58,7 +58,8 @@ const READY_ICONS = Object.freeze({ stowed: "fa-hand", drawn: "fa-hand-fist", dr
  * @returns {{state: string, drawn: boolean, owner: boolean, icon: string, hint: string}|null} Null for anything else.
  */
 export function readyControl(actor, item) {
-	if (!handHeld(item)) return null;
+	// A favored item set aside for the mission is out of reach: not in hand, and nothing to draw or drop (p199; F-154).
+	if (!handHeld(item) || item.system.setAside) return null;
 	const state = item.system.ready ?? "stowed";
 	return { state, drawn: state === "drawn", owner: actor.isOwner, icon: READY_ICONS[state] ?? READY_ICONS.stowed, hint: `spycraft.readiness.hints.${state}` };
 }
@@ -86,8 +87,9 @@ export function weaponRow(actor, item, attack = attackLabel(actor, item)) {
 		attack: attack.allowed ? attack.label : t("spycraft.loadout.cannotAttack"),
 		errorThreat: attack.errorThreat,
 		allowed: attack.allowed,
-		// Only the actor's owners attack with it; an observer sees the button greyed out.
-		rollable: attack.allowed && actor.isOwner,
+		// Only the actor's owners attack with it; an observer sees the button greyed out. Not one set aside (F-154).
+		rollable: attack.allowed && actor.isOwner && !system.setAside,
+		aside: Boolean(system.setAside),
 		untrained: !attack.trained
 	};
 }

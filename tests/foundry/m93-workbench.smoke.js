@@ -142,6 +142,17 @@ describe("m93-workbench", () => {
 		}
 	}, SLOW);
 
+	it("Complex Substitution's +5 shows on a code the Hacker requested, as their own (F-280, p38)", async () => {
+		const { ownerNumberFacts } = await import("../../module/sheets/item-facts.js");
+		const agent = await makeActor("agent");
+		await agent.createEmbeddedDocuments("Item", [{ name: "Smoke Substitution", type: "feat", system: { rules: [{ id: "sub", kind: "effect", key: "codeDcBonus", value: 5 }] } }]);
+		const [code] = await giveItems(agent, "gear", "Code");
+		await code.update({ "system.pick.source": "request" });
+		await waitFor(() => agent.system.featEffects?.codeDcBonus === 5, { message: "Complex Substitution" });
+		const decipher = ownerNumberFacts(code).find((entry) => entry.label === game.i18n.localize("spycraft.gear.ownedFacts.decipher"));
+		expect(decipher?.value ?? "", "the raised Decipher DC").toContain("+5");
+	}, SLOW);
+
 	it("Custom 'Ware loads only in the Intel Phase, and its computer runs security software of its Power Rating (p37–38)", async () => {
 		const agent = await classAgent("Hacker", 1);
 		await agent.update({ "system.actionDice.value": 3 });

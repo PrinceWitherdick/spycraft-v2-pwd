@@ -1025,7 +1025,9 @@ export class AgentSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(Ha
 			carried: system.carried,
 			wearable: isWearable(item),
 			worn: system.worn,
-			carry: carryControl(item)
+			// A favored item set aside for the mission is neither carried nor worn, whatever its box says (p199; F-154).
+			aside: Boolean(system.setAside),
+			carry: system.setAside ? null : carryControl(item)
 		};
 	}
 
