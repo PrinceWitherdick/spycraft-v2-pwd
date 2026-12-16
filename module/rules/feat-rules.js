@@ -1543,6 +1543,7 @@ export function readCell(text) {
  * @property {object[]} rules
  * @property {string[]} options The options chosen, if the source has any.
  * @property {string} [pick]    What a feat's choice names (a skill, proficiency, weapon…).
+ * @property {string} [pickItem] The one item a Possession pick names, by id, which its rules read as @pickItem (F-153).
  * @property {Record<string, string[]>} [optionPicks] An ability's options' own picks, by option key (Hard-Wired's skills).
  * @property {string[]} [abilityPicks] An ability's own picks beside its options (Weapon Specialist's proficiencies, M80).
  * @property {object} context   Its own part of the formula context: numeral, classLevel, cell.
@@ -1704,7 +1705,7 @@ export function legacyOnce(sources, legacy) {
 
 /**
  * The feats a character holds as rule sources.
- * @param {{id: string, name: string, grants?: object[], rules?: object[], choice?: string, pick?: string}[]} feats
+ * @param {{id: string, name: string, grants?: object[], rules?: object[], choice?: string, pick?: string, pickItem?: string}[]} feats
  * @returns {RuleSource[]}
  */
 export function heldFeats(feats) {
@@ -1716,6 +1717,7 @@ export function heldFeats(feats) {
 		rules: feat.rules ?? [],
 		options: feat.choice ? [feat.choice] : [],
 		pick: feat.pick ?? "",
+		pickItem: feat.pickItem ?? "",
 		context: {}
 	}));
 }
@@ -1758,10 +1760,16 @@ const chosen = (entry, options) => !entry.option || options.includes(entry.optio
  * The swaps that put a feat's pick in place of "@pick" in an entry's keys, so Weapon Focus's forte lands on the
  * proficiency chosen. A key that is the pick takes it whole; a text that names it ("Made with your favored item,
  * @pick") takes its words.
+ * "@pickItem", the one item a Possession pick names by its id (Signature Gear's, p199; F-153), goes first, as "" when the
+ * pick names none, so "@pick" never reads into it.
  * @param {string} [pick]
+ * @param {string} [pickItem]
  * @returns {[RegExp, () => string][]}
  */
-const pickSwaps = (pick) => (pick ? [[/"@pick"/g, () => JSON.stringify(pick)], [/@pick/g, () => JSON.stringify(pick).slice(1, -1)]] : []);
+const pickSwaps = (pick, pickItem = "") => (pick ? [
+	[/@pickItem\b/g, () => JSON.stringify(String(pickItem ?? "")).slice(1, -1)],
+	[/"@pick"/g, () => JSON.stringify(pick)], [/@pick/g, () => JSON.stringify(pick).slice(1, -1)]
+] : []);
 
 /**
  * A grant or rule once for each option chosen when it has `eachOption`, with the option's key in place of "@option";
@@ -1789,7 +1797,7 @@ export function sourceGrants(sources, context = {}) {
 		// A grant with `eachOption` counts once for each option chosen, as a rule does (Field of Expertise, p86).
 		for (const grant of source.grants.flatMap((entry) => optionCopies(entry, source.options).map(([copy]) => copy))) {
 			if (!chosen(grant, source.options) || !reached(grant, own)) continue;
-			const entry = substituteTokens(grant, pickSwaps(source.pick));
+			const entry = substituteTokens(grant, pickSwaps(source.pick, source.pickItem));
 			const value = entry.formula ? resolveValue(entry.formula, own) : entry.value;
 			// Its source's name, so a bonus it gives is named for it on a card (F-167).
 			grants.push({ ...entry, value: typeof value === "number" ? value : 0, source: source.ref, ...(source.name ? { sourceName: source.name } : {}) });
@@ -1916,7 +1924,7 @@ export function expandSourceRules(sources) {
 			// synergy with each skill picked, p43, p86).
 			for (const [copy, option] of optionCopies(rule, source.options)) {
 				if (!chosen(copy, source.options) || superseded(copy)) continue;
-				const entry = substituteTokens(withoutSettled(copy), [...optionPickSwaps(copy, source.optionPicks, source.abilityPicks), ...pickSwaps(source.pick)]);
+				const entry = substituteTokens(withoutSettled(copy), [...optionPickSwaps(copy, source.optionPicks, source.abilityPicks), ...pickSwaps(source.pick, source.pickItem)]);
 				const suffix = option === null ? "" : `:${option}`;
 				rules.push({ ...entry, ref: `${source.ref}/${entry.id ?? index}${suffix}`, name: source.name, source: source.source });
 			}

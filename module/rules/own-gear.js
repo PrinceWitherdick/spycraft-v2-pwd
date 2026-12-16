@@ -42,24 +42,79 @@ export function favoredSessionDice(itemCaliber, missionCaliber) {
 }
 
 /**
+ * Each own-gear feat's copy's pick, in order (blank and unpicked copies left out): its name, and the one item it names
+ * (`pickItem`, the item's id; "" for a pick only typed, or made before the feats named an item, F-153).
+ * @param {{rules?: {key?: string}[], pick?: string, pickItem?: string}[]} feats
+ * @param {"favored"|"signature"|"trademark"} which
+ * @returns {{pick: string, item: string}[]}
+ */
+export const ownGearPickEntries = (feats, which) => (feats ?? [])
+	.filter((feat) => (feat.rules ?? []).some((rule) => rule?.key === OWN_GEAR_KEYS[which]) && String(feat.pick ?? "").trim())
+	.map((feat) => ({ pick: String(feat.pick).trim(), item: String(feat.pickItem ?? "").trim() }));
+
+/**
  * The names each own-gear feat's copies pick, in order (blank and unpicked copies left out).
  * @param {{rules?: {key?: string}[], pick?: string}[]} feats
  * @param {"favored"|"signature"|"trademark"} which
  * @returns {string[]}
  */
-export const ownGearPicks = (feats, which) => (feats ?? [])
-	.filter((feat) => (feat.rules ?? []).some((rule) => rule?.key === OWN_GEAR_KEYS[which]) && String(feat.pick ?? "").trim())
-	.map((feat) => String(feat.pick).trim());
+export const ownGearPicks = (feats, which) => ownGearPickEntries(feats, which).map((entry) => entry.pick);
 
 /**
- * The Possession a feat's pick names, by its exact name (case aside).
- * @template {{name: string, source: string}} T
+ * The Possession a feat's pick names (p199): the one item it names by id, where it names one the inventory holds;
+ * otherwise the first Possession of its exact name (case aside), as a pick typed or made before F-153 reads.
+ * @template {{id?: string, name: string, source: string}} T
  * @param {T[]} inventory
  * @param {string} pick
+ * @param {string} [item] The pick's item id (`pickItem`).
  * @returns {T|null}
  */
-export const pickedPossession = (inventory, pick) => (inventory ?? [])
-	.find((item) => item.source === "possession" && String(item.name).toLowerCase() === String(pick).toLowerCase()) ?? null;
+export function pickedPossession(inventory, pick, item = "") {
+	const possessions = (inventory ?? []).filter((entry) => entry.source === "possession");
+	if (item) {
+		const named = possessions.find((entry) => entry.id === item);
+		if (named) return named;
+	}
+	return possessions.find((entry) => String(entry.name).toLowerCase() === String(pick).toLowerCase()) ?? null;
+}
+
+/**
+ * What a Possession pick keeps (F-153, p199: each of these feats chooses 1 item): a value that is one of the agent's
+ * Possessions' ids, as the pick's select offers them, keeps that item's name as the pick and its id as `pickItem`;
+ * anything else is a typed name, which names no one item.
+ * @param {string} value
+ * @param {{id: string, name: string}[]} possessions The agent's Possessions.
+ * @returns {{pick: string, pickItem: string}}
+ */
+export function possessionPick(value, possessions) {
+	const text = String(value ?? "").trim();
+	const item = (possessions ?? []).find((entry) => entry.id === text);
+	return item ? { pick: item.name, pickItem: item.id } : { pick: text, pickItem: "" };
+}
+
+/**
+ * A Possession pick's select (F-153): each of the agent's Possessions by id, two of one name told apart by a count, and
+ * which is chosen: the item the pick names, else the first Possession of its name (a pick made before F-153), else the
+ * typed name, kept as an option of its own so opening the feat doesn't lose it.
+ * @param {{id: string, name: string}[]} possessions
+ * @param {{pick?: string, pickItem?: string}} feat
+ * @returns {{options: {value: string, label: string}[], selected: string}}
+ */
+export function possessionPickChoices(possessions, { pick = "", pickItem = "" } = {}) {
+	const sorted = [...(possessions ?? [])].sort((a, b) => a.name.localeCompare(b.name));
+	const counts = new Map();
+	for (const entry of sorted) counts.set(entry.name.toLowerCase(), (counts.get(entry.name.toLowerCase()) ?? 0) + 1);
+	const seen = new Map();
+	const options = sorted.map((entry) => {
+		const key = entry.name.toLowerCase();
+		if (counts.get(key) < 2) return { value: entry.id, label: entry.name };
+		seen.set(key, (seen.get(key) ?? 0) + 1);
+		return { value: entry.id, label: `${entry.name} (${seen.get(key)})` };
+	});
+	const chosen = pickedPossession(sorted.map((entry) => ({ ...entry, source: "possession" })), pick, pickItem);
+	if (chosen) return { options, selected: chosen.id };
+	return { options: pick ? [...options, { value: pick, label: pick }] : options, selected: pick };
+}
 
 /**
  * Whether the own-gear feats' picks hold together (p199): each Favored Gear copy names a Possession no higher than
@@ -73,24 +128,29 @@ export const pickedPossession = (inventory, pick) => (inventory ?? [])
  */
 export function ownGearWarnings({ feats, inventory, favoredCaliber }) {
 	const warnings = [];
-	const favored = ownGearPicks(feats, "favored");
-	const favoredLower = favored.map((name) => name.toLowerCase());
-	for (const pick of favored) {
-		const item = pickedPossession(inventory, pick);
+	// Each pick as the item it names (F-153): two Possessions of one name are two items, so each may be favored.
+	const identity = (entry) => {
+		const item = pickedPossession(inventory, entry.pick, entry.item);
+		return item ? `item:${item.id ?? item.name.toLowerCase()}` : `name:${entry.pick.toLowerCase()}`;
+	};
+	const favored = ownGearPickEntries(feats, "favored");
+	for (const { pick, item: id } of favored) {
+		const item = pickedPossession(inventory, pick, id);
 		if (!item) warnings.push({ key: "spycraft.warnings.favoredNotPossession", data: { name: pick } });
 		// Caliber I, as the rest of the system writes it (F-157).
 		else if (item.caliber > favoredCaliber) warnings.push({ key: "spycraft.warnings.favoredCaliber", data: { name: pick, caliber: caliberNumeral(favoredCaliber) } });
 	}
-	const repeated = favored.filter((pick, index) => favoredLower.indexOf(pick.toLowerCase()) !== index);
+	const favoredKeys = favored.map(identity);
+	const repeated = favored.filter((entry, index) => favoredKeys.indexOf(favoredKeys[index]) !== index).map((entry) => entry.pick);
 	if (repeated.length) warnings.push({ key: "spycraft.warnings.favoredRepeated", data: { names: [...new Set(repeated)].join(", ") } });
-	const signature = ownGearPicks(feats, "signature");
-	const favoredSet = new Set(favoredLower);
-	for (const pick of signature) {
-		if (!favoredSet.has(pick.toLowerCase())) warnings.push({ key: "spycraft.warnings.signatureNotFavored", data: { name: pick } });
+	const signature = ownGearPickEntries(feats, "signature");
+	const favoredSet = new Set(favoredKeys);
+	for (const entry of signature) {
+		if (!favoredSet.has(identity(entry))) warnings.push({ key: "spycraft.warnings.signatureNotFavored", data: { name: entry.pick } });
 	}
-	const signatureSet = new Set(signature.map((name) => name.toLowerCase()));
-	for (const pick of ownGearPicks(feats, "trademark")) {
-		if (!signatureSet.has(pick.toLowerCase())) warnings.push({ key: "spycraft.warnings.trademarkNotSignature", data: { name: pick } });
+	const signatureSet = new Set(signature.map(identity));
+	for (const entry of ownGearPickEntries(feats, "trademark")) {
+		if (!signatureSet.has(identity(entry))) warnings.push({ key: "spycraft.warnings.trademarkNotSignature", data: { name: entry.pick } });
 	}
 	return warnings;
 }
@@ -125,7 +185,8 @@ export const leftForConfront = (type, source, personal) => CONFRONT_TYPES.includ
  * (F-153): the card's `madeWithSource` names its pick source (a card from before it was kept has none, and counts).
  * @template {{item?: string}} T
  * @param {T[]} extra The roller's dice held apart.
- * @param {{madeWith?: string, madeWithSource?: string, attack?: object}} state The card's.
+ * Dice kept with the item's id (`itemId`) go only to a card made with that very item (its `madeWithId`; F-153).
+ * @param {{madeWith?: string, madeWithId?: string, madeWithSource?: string, attack?: object}} state The card's.
  * @returns {(T & {threatOnly?: boolean})[]}
  */
 export function cardDice(extra, state) {
@@ -134,6 +195,8 @@ export function cardDice(extra, state) {
 	return (extra ?? []).flatMap((entry) => {
 		if (!entry.item) return [entry];
 		if (!used || String(entry.item).toLowerCase() !== used) return [];
+		// The one item the dice are for, where both say which (F-153): another item of its name gets none.
+		if (entry.itemId && state.madeWithId && entry.itemId !== state.madeWithId) return [];
 		return [state.attack ? { ...entry, threatOnly: true } : entry];
 	});
 }

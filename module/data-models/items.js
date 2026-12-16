@@ -2,6 +2,7 @@ import { CLASS_TIERS, FEAT_HOLDS, FEAT_TREES, GRANT_TYPES, ORIGIN_CATEGORIES, SK
 import { CLASS_TABLE_NUMBERS, abilityKey, blankClassRow, maxClassLevel } from "../rules/classes.js";
 import { linkGrantChoices, upgradeOriginGrants } from "../rules/grants.js";
 import { featChain, parsePrerequisites, sameOption } from "../rules/prerequisites.js";
+import { possessionPick } from "../rules/own-gear.js";
 import { countField, htmlField, rulesField, signedField, textField } from "./fields.js";
 
 const fields = foundry.data.fields;
@@ -259,6 +260,9 @@ export class FeatModel extends DescribedModel {
 			// On an agent: the option chosen, and the thing it names.
 			choice: textField(),
 			pick: textField(),
+			// A Possession pick's one item, by id, beside its name in `pick` (Favored, Signature and Trademark Gear each
+			// choose 1 item, p199; F-153). "" for a pick typed, or made before.
+			pickItem: textField(),
 			// Raised whenever the feat's data changes, so owned copies take the compendium's again (syncRules).
 			rulesVersion: countField()
 		};
@@ -299,6 +303,20 @@ export class FeatModel extends DescribedModel {
 		const held = actor.items.filter((item) => item.type === "feat").map((item) => ({ name: item.name, choice: item.system.choice }));
 		const same = sameOption({ requirements: parsePrerequisites(this.prerequisites), choice: "" }, held);
 		if (same && this.options.some((option) => option.key === same)) this.parent.updateSource({ "system.choice": same });
+	}
+
+	/**
+	 * A Possession pick made from its select names one item by id (F-153, p199): the feat keeps the item's name as its
+	 * pick and its id as `pickItem`. A typed name names none.
+	 * @override
+	 */
+	async _preUpdate(changes, options, user) {
+		if ((await super._preUpdate(changes, options, user)) === false) return false;
+		const value = changes.system?.pick;
+		if (value === undefined || this.pickKind !== "possession") return;
+		const actor = this.parent?.actor;
+		const possessions = (actor?.items ?? []).filter((item) => item.system?.pick?.source === "possession").map((item) => ({ id: item.id, name: item.name }));
+		Object.assign(changes.system, possessionPick(value, possessions));
 	}
 
 	/** Whether the feat's option or pick is still to be made; until then it does only what needs neither. */

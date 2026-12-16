@@ -289,11 +289,13 @@ export function builderOriginChoices(app, owned, campaign = activeCampaign()) {
  */
 function featFields(app, feat) {
 	const system = feat.system;
-	const { choiceOptions, pickOptions, pickLabel } = featChoiceContext(app.preview.items.get(feat._id) ?? feat);
+	const { choiceOptions, pickOptions, pickSelected, pickLabel } = featChoiceContext(app.preview.items.get(feat._id) ?? feat);
 	const fields = {};
 	if (choiceOptions.length) fields.choice = { name: `items.${feat._id}.system.choice`, value: system.choice ?? "", options: choiceOptions };
 	if (system.pickKind) {
-		fields.pick = { name: `items.${feat._id}.system.pick`, value: system.pick ?? "", label: pickLabel, options: pickOptions ?? [], typed: pickOptions === null };
+		// A Possession pick shows the one item it names (F-153).
+		const value = pickOptions === null ? system.pick ?? "" : pickSelected ?? system.pick ?? "";
+		fields.pick = { name: `items.${feat._id}.system.pick`, value, label: pickLabel, options: pickOptions ?? [], typed: pickOptions === null };
 	}
 	return fields;
 }

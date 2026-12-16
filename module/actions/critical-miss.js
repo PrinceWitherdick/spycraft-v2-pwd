@@ -167,7 +167,7 @@ export async function applyMiss(message, key) {
 			case "destroyed": {
 				// A critical failure can't destroy a Signature Gear item (p199): it's left as it was.
 				const spared = effect.weapon === "destroyed"
-					&& unbreakableItem(weapon.name, actor.system?.featEffects, weapon.system.pick?.source ?? "");
+					&& unbreakableItem(weapon.name, actor.system?.featEffects, weapon.system.pick?.source ?? "", weapon.id);
 				const condition = missWeaponCondition(effect, spared);
 				if (condition && weapon.isOwner) await weapon.update((condition === "broken" ? brokenUpdate : destroyedUpdate)(weapon));
 				if (condition) lines.push(t(condition === "broken" ? "spycraft.criticalMiss.broken" : "spycraft.criticalMiss.destroyed", { weapon: weapon.name }));

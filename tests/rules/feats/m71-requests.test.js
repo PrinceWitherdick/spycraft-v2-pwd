@@ -120,7 +120,8 @@ describe("finding gear in the field (p181, p199)", () => {
 
 	it("Signature Gear spares the item it names from a critical failure", () => {
 		const rules = rulesOf(["signature-gear"], { picks: { "signature-gear": "Walther PPK" } });
-		expect(effectsOf(rules, "actor", {}).unbreakable).toEqual([{ name: "Walther PPK" }]);
+		// A typed pick names no one item (F-153).
+		expect(effectsOf(rules, "actor", {}).unbreakable).toEqual([{ name: "Walther PPK", item: "" }]);
 		expect(notes(rules)).toEqual([]);
 	});
 });

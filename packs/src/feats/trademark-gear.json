@@ -20,6 +20,7 @@
 				"when": {
 					"madeWith": {
 						"name": "@pick",
+						"pickedItem": "@pickItem",
 						"possession": true
 					}
 				}
@@ -32,6 +33,7 @@
 				"when": {
 					"madeWith": {
 						"name": "@pick",
+						"pickedItem": "@pickItem",
 						"possession": true
 					}
 				}
@@ -45,6 +47,7 @@
 				"when": {
 					"weapon": {
 						"name": "@pick",
+						"pickedItem": "@pickItem",
 						"possession": true
 					}
 				}
@@ -57,13 +60,14 @@
 				"when": {
 					"weapon": {
 						"name": "@pick",
+						"pickedItem": "@pickItem",
 						"possession": true
 					}
 				}
 			}
 		],
 		"pickKind": "possession",
-		"rulesVersion": 5
+		"rulesVersion": 6
 	},
 	"effects": [],
 	"folder": "351438c732036254",

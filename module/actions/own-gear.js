@@ -1,7 +1,7 @@
 import { postNote } from "../chat/cards.js";
 import { t } from "../i18n.js";
 import { ANSWER_TIMEOUT, answererFor, askAnswerer } from "../queries.js";
-import { ASIDE_FLAG, CLEAN_HOURS, favoredSessionDice, motherHenSplit, ownGearPicks, pickedPossession } from "../rules/own-gear.js";
+import { ASIDE_FLAG, CLEAN_HOURS, favoredSessionDice, motherHenSplit, ownGearPickEntries, pickedPossession } from "../rules/own-gear.js";
 import { caliberNumeral } from "../rules/wealth.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { adjustAgentDice, agentDice, registerSessionStart } from "./action-dice.js";
@@ -53,9 +53,10 @@ const UNANSWERED = Symbol("unanswered");
  * @returns {Item[]}
  */
 export function favoredItems(actor) {
-	const feats = actor.items.filter((item) => item.type === "feat").map((item) => ({ rules: item.system.rules, pick: item.system.pick }));
-	const inventory = actor.items.map((item) => ({ name: item.name, source: item.system.pick?.source, item }));
-	const found = ownGearPicks(feats, "favored").map((pick) => pickedPossession(inventory, pick)?.item);
+	const feats = actor.items.filter((item) => item.type === "feat").map((item) => ({ rules: item.system.rules, pick: item.system.pick, pickItem: item.system.pickItem }));
+	const inventory = actor.items.map((item) => ({ id: item.id, name: item.name, source: item.system.pick?.source, item }));
+	// Each copy's one item (F-153): two Possessions of one name may each be favored.
+	const found = ownGearPickEntries(feats, "favored").map((entry) => pickedPossession(inventory, entry.pick, entry.item)?.item);
 	return [...new Set(found.filter(Boolean))];
 }
 
@@ -106,7 +107,7 @@ function favoredAtSessionStart(actor, caliber) {
 		const { owe, gain } = favoredSessionDice(item.system.caliber, caliber);
 		if (gain) {
 			result.extra.push({
-				id: foundry.utils.randomID(), die, count: gain * perGain, lasts: "session", item: item.name,
+				id: foundry.utils.randomID(), die, count: gain * perGain, lasts: "session", item: item.name, itemId: item.id,
 				source: t("spycraft.ownGear.diceSource", { name: item.name })
 			});
 			result.gained.push(t("spycraft.ownGear.gainedLine", { item: item.name, count: gain * perGain, die }));

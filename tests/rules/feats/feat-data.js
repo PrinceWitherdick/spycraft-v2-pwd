@@ -13,10 +13,10 @@ const FEATS = fileURLToPath(new URL("../../../packs/src/feats/", import.meta.url
  * @param {Record<string, string>} [options.picks] A feat's pick, by file name.
  * @returns {object[]}
  */
-export function rulesOf(files, { context = {}, choices = {}, picks = {} } = {}) {
+export function rulesOf(files, { context = {}, choices = {}, picks = {}, pickItems = {} } = {}) {
 	const feats = files.map((file) => {
 		const doc = JSON.parse(readFileSync(`${FEATS}${file}.json`, "utf8"));
-		return { id: file, name: doc.name, grants: doc.system.grants, rules: doc.system.rules, choice: choices[file] ?? "", pick: picks[file] ?? "" };
+		return { id: file, name: doc.name, grants: doc.system.grants, rules: doc.system.rules, choice: choices[file] ?? "", pick: picks[file] ?? "", pickItem: pickItems[file] ?? "" };
 	});
 	return sourceRules(heldFeats(feats), context);
 }

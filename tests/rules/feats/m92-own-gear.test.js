@@ -5,10 +5,11 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { addExtra } from "../../../module/rules/bonus-dice.js";
 import { ruleEffects, weaponDescriptor } from "../../../module/rules/feat-rules.js";
+import { unbreakableItem } from "../../../module/rules/gear-feats.js";
 import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import {
-	AWAY_LIMIT, CLEAN_HOURS, awayRecord, cardDice, favoredSessionDice, motherHenSplit, ownGearPicks, ownGearWarnings,
-	pickedPossession, polishLapsed
+	AWAY_LIMIT, CLEAN_HOURS, awayRecord, cardDice, favoredSessionDice, motherHenSplit, ownGearPickEntries, ownGearPicks, ownGearWarnings,
+	pickedPossession, polishLapsed, possessionPick, possessionPickChoices
 } from "../../../module/rules/own-gear.js";
 import { asked, effectsOf, rulesOf, total } from "./feat-data.js";
 
@@ -128,6 +129,69 @@ describe("M92 Signature and Trademark Gear (p199)", () => {
 		expect(ownGearWarnings({ feats: feats.slice(0, 1), inventory, favoredCaliber: 2 })).toEqual([]);
 		// The Caliber in the warning's words as a numeral (F-157).
 		expect(ownGearWarnings({ feats, inventory, favoredCaliber: 2 })[0].data.caliber).toBe("II");
+	});
+});
+
+describe("F-153 each gear feat names 1 item (p199)", () => {
+	const twin = (id, system = {}) => weaponDescriptor({ category: "handgun", pick: { source: "possession" }, ...system }, { name: "Colt", id });
+
+	it("gives Signature and Trademark Gear's bonuses to the one item picked, not another Possession of its name", () => {
+		const signature = rulesOf(["signature-gear"], { picks: { "signature-gear": "Colt" }, pickItems: { "signature-gear": "w1" } });
+		expect(total(signature, "damage", { weapon: twin("w1") })).toBe(1);
+		expect(total(signature, "damage", { weapon: twin("w2") }), "the other Colt").toBe(0);
+		const trademark = rulesOf(["trademark-gear"], { picks: { "trademark-gear": "Colt" }, pickItems: { "trademark-gear": "w1" } });
+		expect(effectsOf(trademark, "attack", { weapon: twin("w1") }).damageDoubleBoost).toBe(true);
+		expect(effectsOf(trademark, "attack", { weapon: twin("w2") }).damageDoubleBoost).toBeUndefined();
+		// A pick typed, or made before, names no item: its name decides, as it did.
+		const typed = rulesOf(["signature-gear"], { picks: { "signature-gear": "Colt" } });
+		expect(total(typed, "damage", { weapon: twin("w2") })).toBe(1);
+	});
+
+	it("spares only that item from a critical failure", () => {
+		const effects = effectsOf(rulesOf(["signature-gear"], { picks: { "signature-gear": "Colt" }, pickItems: { "signature-gear": "w1" } }), "actor", {});
+		expect(effects.unbreakable).toEqual([{ name: "Colt", item: "w1" }]);
+		expect(unbreakableItem("Colt", effects, "possession", "w1")).toBe(true);
+		expect(unbreakableItem("Colt", effects, "possession", "w2"), "the other Colt").toBe(false);
+	});
+
+	it("lets two Favored Gear copies name two Possessions of one name, and Signature Gear the second", () => {
+		const inventory = [
+			{ id: "w1", name: "Colt", source: "possession", caliber: 1 },
+			{ id: "w2", name: "Colt", source: "possession", caliber: 1 }
+		];
+		const rules = (file) => doc(file).system.rules;
+		const feats = [
+			{ rules: rules("favored-gear"), pick: "Colt", pickItem: "w1" },
+			{ rules: rules("favored-gear"), pick: "Colt", pickItem: "w2" },
+			{ rules: rules("signature-gear"), pick: "Colt", pickItem: "w2" }
+		];
+		expect(ownGearPickEntries(feats, "favored")).toEqual([{ pick: "Colt", item: "w1" }, { pick: "Colt", item: "w2" }]);
+		expect(pickedPossession(inventory, "Colt", "w2")).toBe(inventory[1]);
+		expect(pickedPossession(inventory, "Colt")).toBe(inventory[0]);
+		expect(ownGearWarnings({ feats, inventory, favoredCaliber: 2 })).toEqual([]);
+		// The same item twice is still repeated, and a Signature Gear item no Favored Gear names is still warned of.
+		const again = [feats[0], { ...feats[1], pickItem: "w1" }, { ...feats[2], pickItem: "w2" }];
+		expect(ownGearWarnings({ feats: again, inventory, favoredCaliber: 2 }).map((warning) => warning.key.split(".").at(-1)))
+			.toEqual(["favoredRepeated", "signatureNotFavored"]);
+	});
+
+	it("keeps a Possession picked from the select as its name and its id, and a typed name as a name alone", () => {
+		const possessions = [{ id: "w1", name: "Colt" }, { id: "w2", name: "Colt" }, { id: "r1", name: "Rifle" }];
+		expect(possessionPick("w2", possessions)).toEqual({ pick: "Colt", pickItem: "w2" });
+		expect(possessionPick("Knife", possessions)).toEqual({ pick: "Knife", pickItem: "" });
+		const { options, selected } = possessionPickChoices(possessions, { pick: "Colt", pickItem: "w2" });
+		expect(options).toEqual([{ value: "w1", label: "Colt (1)" }, { value: "w2", label: "Colt (2)" }, { value: "r1", label: "Rifle" }]);
+		expect(selected).toBe("w2");
+		expect(possessionPickChoices(possessions, { pick: "colt" }).selected, "a pick made before shows the first of its name").toBe("w1");
+		expect(possessionPickChoices(possessions, { pick: "Knife" })).toMatchObject({ selected: "Knife", options: expect.arrayContaining([{ value: "Knife", label: "Knife" }]) });
+	});
+
+	it("spends a favored item's dice on that item's cards alone", () => {
+		const extra = [{ id: "d1", die: 6, count: 1, item: "Colt", itemId: "w1" }];
+		expect(cardDice(extra, { madeWith: "Colt", madeWithId: "w1", madeWithSource: "possession" })).toHaveLength(1);
+		expect(cardDice(extra, { madeWith: "Colt", madeWithId: "w2", madeWithSource: "possession" }), "the other Colt").toEqual([]);
+		// A card from before kept no id: its name decides.
+		expect(cardDice(extra, { madeWith: "Colt", madeWithSource: "possession" })).toHaveLength(1);
 	});
 });
 

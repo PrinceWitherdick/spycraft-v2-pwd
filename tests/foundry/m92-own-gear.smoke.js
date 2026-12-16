@@ -183,6 +183,40 @@ describe("m92-own-gear", () => {
 		expect(unbreakableItem(pistol.name, agent.system.featEffects, pistol.system.pick.source)).toBe(true);
 	}, SLOW);
 
+	it("Each gear feat names 1 item: two Possessions of one name are favored apart, and Signature Gear covers only its own (F-153, p199)", async () => {
+		const agent = await agentWithGear([PISTOL]);
+		const first = agent.items.find((item) => item.name === PISTOL);
+		await first.update({ "system.pick.source": "possession", "system.ready": "drawn" });
+		const [second] = await giveItems(agent, "weapons", [PISTOL]);
+		await second.update({ "system.pick.source": "possession", "system.ready": "drawn" });
+		const [favoredA, favoredB, signature] = await giveFeats(agent, ["Favored Gear", "Favored Gear", "Signature Gear"]);
+		// The pick's select sends the item's id; the feat keeps its name and its id.
+		await agent.updateEmbeddedDocuments("Item", [
+			{ _id: favoredA.id, "system.pick": first.id }, { _id: favoredB.id, "system.pick": second.id }, { _id: signature.id, "system.pick": second.id }
+		]);
+		expect(favoredB.system.pick).toBe(PISTOL);
+		expect(favoredB.system.pickItem).toBe(second.id);
+		await waitFor(() => [agent.system.featEffects?.unbreakable ?? []].flat().some((entry) => entry.item === second.id), { message: "Signature Gear's item" });
+		const keys = (agent.system.warnings ?? []).map((warning) => warning.key);
+		expect(keys, "two items, not one repeated").not.toContain("spycraft.warnings.favoredRepeated");
+		expect(keys).not.toContain("spycraft.warnings.signatureNotFavored");
+		const { favoredItems } = await import("../../module/actions/own-gear.js");
+		expect(favoredItems(agent).map((item) => item.id).sort()).toEqual([first.id, second.id].sort());
+		const attackWith = async (weapon) => {
+			const count = game.messages.size;
+			fillNext({});
+			await withDice(everyDie(10), () => rollAttack(agent, { weapon: weapon.id }));
+			return cardState(await newMessage(count, (message) => cardState(message)?.attack, "the attack card"));
+		};
+		expect((await attackWith(second)).attack.damage.formula, "Signature Gear's item: +1 morale").toMatch(/\+ 1$/);
+		const other = await attackWith(first);
+		expect(other.attack.damage.formula, "the other pistol of its name: none").not.toMatch(/\+ \d+$/);
+		expect(other.madeWithId).toBe(first.id);
+		const { unbreakableItem } = await import("../../module/rules/gear-feats.js");
+		expect(unbreakableItem(second.name, agent.system.featEffects, "possession", second.id)).toBe(true);
+		expect(unbreakableItem(first.name, agent.system.featEffects, "possession", first.id), "not the other pistol").toBe(false);
+	}, SLOW);
+
 	it("A Possession's sheet shows what the owner's feats make of it: signal, device, save, lapsed polish (F-146, p199–200)", async () => {
 		const { ownerNumberFacts } = await import("../../module/sheets/item-facts.js");
 		const { agent, pistol } = await ownGearAgent(["Clean and Polished", "Mother Hen"]);

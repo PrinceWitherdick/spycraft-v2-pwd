@@ -328,16 +328,19 @@ export function boostedPower(power, boost) {
  * Whether a critical failure can't destroy one of the owner's items (Signature Gear, p199): its name is one an
  * `unbreakable` effect names, as the feat's pick matches a weapon (the name holds it, in any case), and it's one of the
  * owner's Possessions, since the feat names an item gained through Favored Gear: mission gear of the same name isn't
- * covered (F-153).
+ * covered (F-153). An effect that names one item by id (the feat's `pickItem`) covers that item alone, not another of
+ * its name.
  * @param {string} name The item's.
  * @param {object} [effects] The owner's "actor" effects.
  * @param {string} [source="possession"] The item's pick source.
+ * @param {string} [id=""] The item's id.
  * @returns {boolean}
  */
-export function unbreakableItem(name, effects = {}, source = "possession") {
+export function unbreakableItem(name, effects = {}, source = "possession", id = "") {
 	const value = String(name ?? "").toLowerCase();
 	return Boolean(value) && source === "possession" && [effects.unbreakable ?? []].flat()
-		.some((entry) => typeof entry?.name === "string" && entry.name.trim() && value.includes(entry.name.trim().toLowerCase()));
+		.some((entry) => (entry?.item ? entry.item === id
+			: typeof entry?.name === "string" && entry.name.trim() && value.includes(entry.name.trim().toLowerCase())));
 }
 
 /** The gear feats Secret Weapon grants, all for its one weapon type (Raptor, p80; M126). */

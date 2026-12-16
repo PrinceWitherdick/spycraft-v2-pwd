@@ -313,7 +313,7 @@ async function applyRepair(_message, state, tier) {
 		lines.push(t(save.failed ? "spycraft.repair.errorFailed" : "spycraft.repair.errorSaved", { item: item.name, dc: outcome.saveDc, result: save.total }));
 	} else if (outcome.barred) {
 		// A critical failure can't destroy a Signature Gear item (p199).
-		const spared = outcome.destroyed && unbreakableItem(item.name, item.parent?.system?.featEffects, item.system.pick?.source ?? "");
+		const spared = outcome.destroyed && unbreakableItem(item.name, item.parent?.system?.featEffects, item.system.pick?.source ?? "", item.id);
 		const destroyed = outcome.destroyed && !spared;
 		await item.update({ "system.repairBarred": true, ...(destroyed ? destroyedUpdate(item) : {}) });
 		lines.push(t(destroyed ? "spycraft.repair.destroyed" : "spycraft.repair.barred", { item: item.name }));

@@ -77,6 +77,8 @@ function weaponMatches(expected, weapon) {
 			const results = list(value).map((entry) => weaponMatches(entry, weapon));
 			result = results.includes(true) ? true : results.includes(undefined) ? undefined : false;
 		} else if (key === "maxSize") result = sizeAtMost(value, weapon.size);
+		// The one item a Possession pick names, by id (Signature Gear's, F-153): "" when the pick names none, so its name decides.
+		else if (key === "pickedItem") result = !value ? true : weapon.id === undefined ? undefined : weapon.id === value;
 		else if (key === "name") result = weapon.name === undefined ? undefined : list(value).some((name) => String(weapon.name).toLowerCase().includes(String(name).toLowerCase()));
 		else if (typeof value === "boolean") result = flag(value, weapon[key]);
 		else result = oneOf(value, weapon[key]);
@@ -91,7 +93,7 @@ function weaponMatches(expected, weapon) {
  * (readied, improvised, autofire), and the forms weaponMatches reads itself.
  */
 const WEAPON_CONDITION_KEYS = Object.freeze([
-	"id", "kind", "category", "sub", "proficiency", "name", "hands", "possession", "polished", "assembled", "underTest", "size", "ranged", "melee",
+	"id", "pickedItem", "kind", "category", "sub", "proficiency", "name", "hands", "possession", "polished", "assembled", "underTest", "size", "ranged", "melee",
 	"readied", "improvised", "autofire", "quality", "noQuality", "maxSize", "not", "any", "vehicleMounted",
 	// Trained in the weapon's proficiency, as an attack reads it (a flamethrower's unlit spray, p315; M146).
 	"trained"
