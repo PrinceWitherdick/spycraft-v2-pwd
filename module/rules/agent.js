@@ -1068,7 +1068,9 @@ function deriveOnce(input, lapsed) {
 		visionPenalty: protection.vision,
 		initiative: initiativeParts({ base: totals.initiative, dexMod: mod("dex"), insight: ruleInsight("initiative"), conditions }),
 		knowledge: careerLevel + mod("int") + ruleInsight("knowledge"),
-		knowledgeInsight: ruleInsight("knowledge"),
+		// The origin's insight bonus, and apart from it the untyped bonuses, which stack with any insight bonus (Brainy, p20).
+		knowledgeInsight: grants.insight.knowledge ?? 0,
+		knowledgeBonus: (grants.bonus.knowledge ?? 0) + fromRules("knowledge"),
 		request: careerLevel + mod("cha"),
 		gearCheck: careerLevel + mod("wis"),
 		vitality: { max: vitalityMax + fromRules("vitality") },

@@ -307,6 +307,15 @@ describe("assembleKnowledgeCheck (p101)", () => {
 		expect(assembleKnowledgeCheck({ careerLevel: 0, intMod: -1 }).bonus).toBe(-1);
 	});
 
+	it("adds Brainy's untyped bonus to Photographic Memory's insight bonus (p20, p202; F-308)", () => {
+		const memory = [{ label: "feat", name: "Photographic Memory", type: "insight", value: 2 }];
+		// Level 20, Int 14 (+2), Brainy +6: 10 + 28 rolls, 30 with the feat.
+		const check = assembleKnowledgeCheck({ careerLevel: 20, intMod: 2, bonus: 6, choices: { featModifiers: memory } });
+		expect(check.bonus).toBe(30);
+		// An origin's insight bonus doesn't stack with the feat's: the higher counts.
+		expect(assembleKnowledgeCheck({ careerLevel: 1, intMod: 2, insight: 1, choices: { featModifiers: memory } }).bonus).toBe(5);
+	});
+
 	it("takes the threat and error increases the GC asks for", () => {
 		const check = assembleKnowledgeCheck({ careerLevel: 5, intMod: 2, choices: { threatIncrease: 2, errorIncrease: 1 } });
 		expect(check).toMatchObject({ threat: 18, error: 2 });

@@ -276,7 +276,7 @@ export const FORTE_BONUS = 1;
 
 /** What each modifier on a check stands for; the chat card names them. Saves and Initiative checks share them. */
 export const CHECK_MODIFIER_LABELS = Object.freeze([
-	"ranks", "careerLevel", "attribute", "insight", "misc", "appearance", "forte", "synergy", "extraSynergy",
+	"ranks", "careerLevel", "attribute", "insight", "originBonus", "misc", "appearance", "forte", "synergy", "extraSynergy",
 	"multitasking", "discretionary", "gear", "kit", "armor", "morale", "quality", "unnamed", "helpers", "helperCriticals",
 	"conditions", "save", "initiative", "cover", "conflict", "disposition", "campaign", "organization", "interest", "consultant"
 ]);
@@ -443,14 +443,17 @@ export function assembleCheck({ skill, attributeMod, check = {}, ranksBySkill = 
  * @param {number} input.careerLevel
  * @param {number} input.intMod
  * @param {number} [input.insight=0]      Origin insight to Knowledge checks.
+ * @param {number} [input.bonus=0]        Origin bonuses with no type (Brainy, Jack-of-all-Trades, p20, p25), which stack
+ *   with an insight bonus such as Photographic Memory's (p202).
  * @param {number} [input.synergyRanks=0] Ranks in the skill the GC picked.
  * @param {CheckChoices} [input.choices]  Only the modifiers and the threat and error increases are used.
  */
-export function assembleKnowledgeCheck({ careerLevel, intMod, insight = 0, synergyRanks = 0, choices = {} }) {
+export function assembleKnowledgeCheck({ careerLevel, intMod, insight = 0, bonus = 0, synergyRanks = 0, choices = {} }) {
 	const stacked = stackModifiers([
 		{ label: "careerLevel", value: careerLevel },
 		{ label: "attribute", value: intMod },
 		{ label: "insight", type: "insight", value: insight },
+		{ label: "originBonus", value: bonus },
 		{ label: "synergy", type: "synergy", value: synergyBonus(synergyRanks), skill: choices.synergy },
 		{ label: "discretionary", type: "discretionary", value: choices.discretionary ?? 0 },
 		{ label: "unnamed", value: choices.unnamed ?? 0 },

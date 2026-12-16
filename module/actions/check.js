@@ -2335,6 +2335,7 @@ export async function rollKnowledgeCheck(actor, { request, fixed = null } = {}) 
 		careerLevel: actor.system.careerLevel,
 		intMod: actor.system.attributes.int.mod,
 		insight: actor.system.knowledgeInsight,
+		bonus: actor.system.knowledgeBonus ?? 0,
 		synergyRanks: synergy ? actor.system.skills[synergy]?.ranks ?? 0 : 0,
 		choices: { synergy, discretionary: requestDiscretionary(request), unnamed: num(unnamed), ...choices }
 	});
