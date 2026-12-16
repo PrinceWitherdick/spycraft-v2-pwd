@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lendPlan, lendableFeats, lentInForce } from "../../module/rules/lent-feats.js";
+import { endsWithMission, lendPlan, lendableFeats, lentInForce } from "../../module/rules/lent-feats.js";
 
 const now = { session: "4", combat: "c1" };
 const lent = (per, until) => ({ per, until, from: "Lender", source: "Professor" });
@@ -108,5 +108,14 @@ describe("lendPlan", () => {
 
 	it("lends each name once", () => {
 		expect(lendPlan([], ["Urban Basics", "Urban Basics"], now).give).toEqual(["Urban Basics"]);
+	});
+});
+
+describe("endsWithMission (p31, p37; F-267)", () => {
+	it("takes a mission's temporary feat at End Mission, and leaves a session's or a combat's", () => {
+		expect(endsWithMission({ per: "mission", until: "3" })).toBe(true);
+		expect(endsWithMission({ per: "session", until: "3" })).toBe(false);
+		expect(endsWithMission({ per: "combat", until: "abc" })).toBe(false);
+		expect(endsWithMission(null)).toBe(false);
 	});
 });

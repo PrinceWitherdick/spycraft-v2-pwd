@@ -203,7 +203,11 @@ async function makeCompanion(request, user, copied = null) {
 		if (item?.documentName === "Item") data.items = [...(data.items ?? []), { ...item.toObject(), _id: foundry.utils.randomID(), folder: null, _stats: { compendiumSource: uuid } }];
 	}
 	data.ownership = { default: 0, ...Object.fromEntries(players.map((other) => [other.id, CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER])) };
-	data.prototypeToken = { ...(data.prototypeToken ?? {}), name: data.name, actorLink: true };
+	// On the side of whoever called them: an agent's helpers stand Friendly, whatever the sample's token says (F-208, p44).
+	// A replacement vehicle keeps the lost one's.
+	const side = request.copy ? data.prototypeToken?.disposition
+		: owner?.type === "agent" ? CONST.TOKEN_DISPOSITIONS.FRIENDLY : owner?.prototypeToken?.disposition ?? data.prototypeToken?.disposition;
+	data.prototypeToken = { ...(data.prototypeToken ?? {}), name: data.name, actorLink: true, ...(side === undefined ? {} : { disposition: side }) };
 	data.flags = foundry.utils.mergeObject(data.flags ?? {}, {
 		[SYSTEM_ID]: {
 			[FLAG]: {

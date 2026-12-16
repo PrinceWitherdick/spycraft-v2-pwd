@@ -133,6 +133,10 @@ describe("m87-friends", () => {
 		expect(await useFeatAction(agent, action.ref), "in a city").toBe(true);
 		const academics = await firstCalled(agent, "the academics");
 		expect(academics.system.tier).toBe(2);
+		// On the team's side (F-208).
+		expect(academics.prototypeToken.disposition, "Friendly").toBe(CONST.TOKEN_DISPOSITIONS.FRIENDLY);
+		await waitFor(() => canvas.scene.tokens.some((token) => token.actorId === academics.id), { message: "the academics' token" });
+		expect(canvas.scene.tokens.find((token) => token.actorId === academics.id).disposition).toBe(CONST.TOKEN_DISPOSITIONS.FRIENDLY);
 	}, SLOW);
 
 	it("Security Detail's new detail: a Request check at DC 15, +10 for each new one, dismissing the old and arriving 2d6 hours later (p79)", async () => {

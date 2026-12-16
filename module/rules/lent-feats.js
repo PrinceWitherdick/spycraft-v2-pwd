@@ -35,6 +35,14 @@ export function lentInForce(lent, now, running = null) {
 }
 
 /**
+ * Whether a lent feat goes as the mission ends (End Mission), before a new one starts (p31, p37; F-267): one held for
+ * the mission, a class ability's temporary feat (SWAT, Smooth Operator, Renaissance Man).
+ * @param {LentStamp|null|undefined} lent
+ * @returns {boolean}
+ */
+export const endsWithMission = (lent) => lent?.per === "mission";
+
+/**
  * The feats a lender may lend from a tree, or from any of several (Fight Club's Melee or Unarmed Combat feats, p68;
  * M106): those held for good, not lent to them, one of each name.
  * @param {{id: string, name: string, tree: string, held?: string, lent?: LentStamp|null}[]} feats
