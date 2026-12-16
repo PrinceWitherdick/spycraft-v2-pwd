@@ -2087,6 +2087,7 @@
       "substitute": "{label}, by {source}",
       "knowledge": "Knowledge check",
       "knowledgeHint": "Career Level + Int modifier. Knowledge checks are passive, so the GC sees the result.",
+      "knowledgeHintActive": "Career Level + Int modifier. Your Knowledge checks are active, so you see the result.",
       "knowledgeSynergyHint": "The GC picks the one skill that fits the question best.",
       "knowledgeDc": {
         "10": "10: Common / easy",
@@ -2231,7 +2232,7 @@
       "capTooLow": "This check's result cap is {cap}. A check can't be made until its cap is 5 or more again.",
       "cantTake": {
         "check": "This check doesn't allow taking {take}.",
-        "error": "You can't take {take} with an error range of 1–2 or wider.",
+        "error": "You can't take {take} with an error range of 1–{widest} or wider.",
         "concentration": "You can't take {take} with a Concentration check.",
         "passive": "You can't take {take} with a passive check.",
         "opposed": "You can't take {take} in an opposed check.",
@@ -16547,7 +16548,7 @@
       "surgeNobody": "Nobody",
       "surgeGiven": "{name}'s Tempo gives {teammate} a free half action that isn't an attack.",
       "poisonImmune": "{name} is immune to {poison} until they heal all its damage.",
-      "poisoned": "{name}'s {trick} poisons {target} with {poison}.",
+      "poisoned": "{name}'s {trick} exposes {target} to {poison}; a save decides whether it takes.",
       "usedOnThisScene": "{name} has had your {trick} this scene already.",
       "healed": "{name}'s {trick} heals {target}.",
       "nothingToHeal": "{name} has no vitality or wounds for your {trick} to heal.",
@@ -17090,6 +17091,7 @@
       "orders": {
         "ask": "The order (something specific to do)",
         "give": "Give the order",
+        "empty": "Write the order first: something specific to do.",
         "tooMany": "Orders reaches at most {count} allies: target fewer.",
         "given": "{name} gives an order to {allies}: “{order}”. Until it's carried out, {name} and every teammate who can see or hear them gain +{bonus} synergy with checks that support it.",
         "givenSelf": "{name} gives themself an order: “{order}”. Until it's carried out, {name} gains +{bonus} synergy with checks that support it.",
@@ -17127,6 +17129,7 @@
       },
       "crowdControl": {
         "npcsOnly": "{name} instructs NPCs only.",
+        "empty": "Write the instructions first.",
         "none": "Target the NPCs to instruct.",
         "special": "{name} instructs standard NPCs only.",
         "combatant": "{name} instructs non-combatant NPCs only (the Non-Combatant quality).",
@@ -17169,6 +17172,8 @@
         "notNpc": "{action} is told to an NPC: target the one you lie to, or clear your targets to name one with no token.",
         "told": "{name} tells {target} 1 lie, and {target} believes it for {minutes} minutes (until {clock} on the game clock). After that they may start to doubt it, as the GC judges.",
         "toldNoClock": "{name} tells {target} 1 lie, and {target} believes it for {minutes} minutes. After that they may start to doubt it, as the GC judges.",
+        "toldUnlessSaved": "{name} tells {target} 1 lie. Unless {target} sees through it with a Will save (DC {dc}), they believe it for {minutes} minutes (until {clock} on the game clock).",
+        "toldUnlessSavedNoClock": "{name} tells {target} 1 lie. Unless {target} sees through it with a Will save (DC {dc}), they believe it for {minutes} minutes.",
         "saveDue": "{rule}: {target} is a special character of equal or higher career level, and may make a Will save (DC {dc}) to see through the lie.",
         "untargetedHint": "No NPC is targeted. If the NPC has a token, close this and target it, and the system works out their save. If not, name them here, and the GC calls for it.",
         "untargetedSave": "With no NPC targeted, the GC calls for the save: a special character of career level {level} or higher may make a Will save (DC {dc}) to see through the lie (p37)."

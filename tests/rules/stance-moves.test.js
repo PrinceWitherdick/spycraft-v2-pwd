@@ -105,7 +105,10 @@ describe("dodge for 1 full round (p177, p180, p187, p189)", () => {
 
 describe("Initiative and statuses", () => {
 	it("Furious Stance adds to the count for each attack (p179)", () => {
-		expect(attackFluid({ action: "standardAttack", effects: { attackInitiative: 1 } })).toContainEqual({ event: "other", value: 1 });
+		expect(attackFluid({ action: "standardAttack", effects: { attackInitiative: 1 } })).toContainEqual({ event: "other", value: 1, label: "" });
+		// Named for its stance on the round's modifiers and the round-end card (F-125).
+		expect(attackFluid({ action: "standardAttack", effects: { attackInitiative: 1, attackInitiativeLabel: "Furious Stance" } }))
+			.toContainEqual({ event: "other", value: 1, label: "Furious Stance" });
 		expect(attackFluid({ action: "standardAttack" })).toEqual([]);
 	});
 

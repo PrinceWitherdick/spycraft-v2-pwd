@@ -133,8 +133,8 @@ export function electricalFluid(damage) {
  * @param {boolean} [input.slowAttack=false] The weapon is SLA.
  * @param {number} [input.massive=0]   The MAS cost, from massiveFluid (0 or less).
  * @param {number} [input.manual=0]    The MAC quality's value.
- * @param {{noKickFluid?: boolean, noFinalPenalty?: boolean, noMassiveFluid?: boolean, attackInitiative?: number}} [input.effects={}]
- *   attackInitiative: what each attack adds to the count (Furious Stance, p179).
+ * @param {{noKickFluid?: boolean, noFinalPenalty?: boolean, noMassiveFluid?: boolean, attackInitiative?: number, attackInitiativeLabel?: string}} [input.effects={}]
+ *   attackInitiative: what each attack adds to the count (Furious Stance, p179), named by attackInitiativeLabel (F-125).
  * @returns {{event: string, value: number}[]}
  */
 export function attackFluid({ action, trick = "none", twoHands = false, tactical = false, untrained = false, slowAttack = false, massive = 0, manual = 0, effects = {} }) {
@@ -149,7 +149,7 @@ export function attackFluid({ action, trick = "none", twoHands = false, tactical
 	if (slowAttack) entries.push(cost("slowAttack"));
 	if (massive && !effects.noMassiveFluid) entries.push({ event: "massive", value: massive });
 	if (manual) entries.push({ event: "manualAction", value: -Math.abs(manual) });
-	if (effects.attackInitiative > 0) entries.push({ event: "other", value: Math.trunc(effects.attackInitiative) });
+	if (effects.attackInitiative > 0) entries.push({ event: "other", value: Math.trunc(effects.attackInitiative), label: effects.attackInitiativeLabel ?? "" });
 	return entries;
 }
 

@@ -293,7 +293,8 @@ async function prepareCrowd(actor, rule) {
 	if (problem) return refuse(`spycraft.classAbilities.crowdControl.${problem}`, { name, count: limit });
 	const text = await askText({
 		title: name, label: t("spycraft.classAbilities.crowdControl.ask"), hint: t("spycraft.classAbilities.crowdControl.hint"),
-		icon: "fa-solid fa-bullhorn", ok: { label: t("spycraft.classAbilities.crowdControl.give"), icon: "fa-solid fa-check" }
+		icon: "fa-solid fa-bullhorn", ok: { label: t("spycraft.classAbilities.crowdControl.give"), icon: "fa-solid fa-check" },
+		required: "spycraft.classAbilities.crowdControl.empty"
 	});
 	if (!text) return false;
 	return { targets: tokens.map((token) => ({ uuid: token.actor.uuid, name: token.name })), text };

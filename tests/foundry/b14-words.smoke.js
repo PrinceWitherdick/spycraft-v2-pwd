@@ -6,16 +6,17 @@ import { addStatus } from "../../module/actions/conditions.js";
 import { rollQuickCheck, rollSkillCheck } from "../../module/actions/check.js";
 import { fluidList } from "../../module/actions/initiative.js";
 import { startExposure } from "../../module/actions/environment.js";
-import { useFeatAction } from "../../module/actions/feat-rules.js";
+import { forceHitSaves, useFeatAction } from "../../module/actions/feat-rules.js";
 import { drawWeapon, dropWeapon } from "../../module/actions/readiness.js";
 import { rollSave } from "../../module/actions/save.js";
 import { endScene } from "../../module/actions/scene.js";
 import { cardState, commitCheckChange } from "../../module/chat/check-card.js";
+import { postGroupCard } from "../../module/chat/group-card.js";
 import { exposureInterval } from "../../module/rules/attribute-damage.js";
 import { crashOccupantDamage } from "../../module/rules/vehicles.js";
 import { answerDialog, describe, expect, it, makeActor, waitFor } from "./harness.js";
 import {
-	PISTOL, SLOW, agentWithGear, rollGcCheck, attackFromSheet, cardElement, clickCard, fight, fill, freshAgent, giveFeats, linked, loc, newMessage, rendered,
+	PISTOL, SLOW, agentWithGear, rollGcCheck, attackFromSheet, cardElement, clickCard, fight, fill, freshAgent, giveFeats, linked, loc, newMessage, refusedWith, rendered,
 	setSetting, tokensDrawn, viewScene, withDice, withSetting
 } from "./helpers.js";
 
@@ -289,5 +290,93 @@ describe("B14 insight names", () => {
 			await rendered(card);
 			expect(cardElement(card).textContent).toContain(named[1].insightName);
 		}
+	});
+});
+
+describe("B14 more words", () => {
+	it("F-124: with Knife Basics a stowed knife isn't said to need drawing first (p181)", async () => {
+		const agent = await agentWithGear(["Knife, switchblade"]);
+		await giveFeats(agent, ["Knife Basics"]);
+		await waitFor(() => agent.system.rules?.some((rule) => rule.key === "alwaysReady"), { message: "the feat's rules" });
+		const knife = agent.items.find((item) => item.name === "Knife, switchblade");
+		await knife.update({ "system.ready": "stowed" });
+		let hint = null;
+		answerDialog((_dialog, element) => {
+			hint = element.textContent;
+			return "cancel";
+		});
+		const { rollAttack } = await import("../../module/actions/attack.js");
+		await rollAttack(agent, { weapon: knife.id });
+		await waitFor(() => hint !== null, { message: "the attack dialog" });
+		expect(hint).not.toContain(loc("spycraft.readiness.drawFirst"));
+	}, SLOW);
+
+	it("F-125: what each attack adds to the count is named for its source", async () => {
+		const agent = await agentWithGear([PISTOL]);
+		await ruleFeat(agent, [{ id: "furious", kind: "effect", key: "attackInitiative", value: 1 }], (actor) => actor.system.rules?.some((rule) => rule.key === "attackInitiative"));
+		const pistol = agent.items.find((item) => item.name === PISTOL);
+		await pistol.update({ "system.ready": "drawn" });
+		const card = await withDice([[12, 20]], () => attackFromSheet(agent, pistol));
+		expect(cardState(card).attack.fluid).toContainEqual(expect.objectContaining({ event: "other", value: 1, label: "Smoke Knack" }));
+	}, SLOW);
+
+	it("F-165: Atemi's question names whose trick it is (p190)", async () => {
+		const attacker = await makeActor("agent", { name: "Smoke Atemi" });
+		const target = await makeActor("npc", { name: "Smoke Bodyguard", system: { category: "special" } });
+		let title = "";
+		answerDialog((dialog) => {
+			title = dialog.title;
+			return "cancel";
+		});
+		await forceHitSaves(target, [{ name: "Vital Points Basics", attributeHit: { choose: ["str", "dex", "wis"] } }], 5, attacker.uuid);
+		await waitFor(() => title, { message: "the attribute's question" });
+		expect(title).toContain("Smoke Atemi");
+		expect(title).not.toContain(loc("spycraft.cheapShot.someone"));
+	});
+
+	it("F-186: Attention to Detail's refusal to take 20 names the range it allows past (p202)", async () => {
+		const agent = await makeActor("agent");
+		await ruleFeat(agent, [{ id: "atd", kind: "effect", key: "take20Error", value: 2 }], (actor) => actor.system.rules?.some((rule) => rule.key === "take20Error"));
+		// Untrained: 1–3, wider than the feat's 1–2.
+		await refusedWith("spycraft.check.cantTake.error", { take: 20, widest: 3 }, () => rollGcCheck(agent, "analysis", "appraise", { values: { take: 20 } }));
+	});
+
+	it("F-194: with Photographic Memory the Knowledge dialog says the check is active (p202)", async () => {
+		const agent = await makeActor("agent");
+		await giveFeats(agent, ["Photographic Memory"]);
+		await waitFor(() => agent.system.rules?.some((rule) => rule.key === "knowledgeActive"), { message: "the feat's rules" });
+		let text = null;
+		answerDialog((_dialog, element) => {
+			text = element.textContent;
+			return "cancel";
+		});
+		const { rollKnowledgeCheck } = await import("../../module/actions/check.js");
+		await rollKnowledgeCheck(agent);
+		await waitFor(() => text !== null, { message: "the Knowledge dialog" });
+		expect(text).toContain(loc("spycraft.check.knowledgeHintActive"));
+		expect(text).not.toContain(loc("spycraft.check.knowledgeHint"));
+	});
+
+	it("F-235: the team card names the one whose bonus stands in as the roller from the start (p75, p93)", async () => {
+		const guide = await makeActor("agent", { ...linked, name: "Smoke Guide" });
+		await ruleFeat(guide, [{ id: "stand", kind: "effect", key: "teamStandIn", value: ["survival"] }], (actor) => (actor.system.featEffects?.teamStandIn ?? []).includes("survival"));
+		const others = [await makeActor("agent", { ...linked, name: "Smoke Stu" }), await makeActor("agent", { ...linked, name: "Smoke Tac" })];
+		const message = await postGroupCard({
+			mode: "team", need: "worst", skill: "survival", check: null, dc: 15,
+			participants: [guide, ...others].map((actor) => ({ actor: actor.uuid, name: actor.name, skill: "survival", check: null, attribute: "wis" }))
+		});
+		expect(message.content).toContain(loc("spycraft.group.teamRoller.worst", { names: guide.name }));
+	});
+
+	it("F-266: a lie the NPC may see through says so until the save is made (p37)", async () => {
+		const { lieSaveDc } = await import("../../module/rules/class-abilities.js");
+		expect(loc("spycraft.classAbilities.lie.toldUnlessSavedNoClock", { name: "A", target: "B", minutes: 10, dc: lieSaveDc(10) })).toContain(String(lieSaveDc(10)));
+	});
+
+	it("F-284: an order left empty is warned of, not given in silence", async () => {
+		const { askText } = await import("../../module/actions/check.js");
+		answerDialog((_dialog, element) => fill(element, { text: "" }));
+		answerDialog(() => "cancel");
+		await refusedWith("spycraft.classOptions.orders.empty", undefined, () => askText({ title: "Smoke order", required: "spycraft.classOptions.orders.empty" }));
 	});
 });

@@ -209,8 +209,9 @@ export function checkModeFor(effects, { forced = null, crossCheck = false, row =
  * Whether a character may take 10 or 20 (p99–100). Being distracted or in danger
  * also rules it out, but that's the GC's call.
  * @param {TakeOptions} options
- * @returns {{allowed: boolean, reason: string|null, needsApproval: boolean}}
- *   `reason` is one of "check", "error", "concentration", "passive", "opposed", "cooperative", "campaign".
+ * @returns {{allowed: boolean, reason: string|null, needsApproval: boolean, errorLimit?: number}}
+ *   `reason` is one of "check", "error", "concentration", "passive", "opposed", "cooperative", "campaign"; with "error",
+ *   `errorLimit` is the top of the narrowest error range refused (2 for 1–2, 3 with Attention to Detail).
  */
 export function canTake({ take, allowed, error, tags = [], mode = "active", opposed = false, cooperative = false, noTake10 = false, take10Error = 0, take20Error = 0 }) {
 	const refuse = (reason) => ({ allowed: false, reason, needsApproval: false });
@@ -222,7 +223,9 @@ export function canTake({ take, allowed, error, tags = [], mode = "active", oppo
 	if (cooperative) return refuse("cooperative");
 	if (tags.includes(CONCENTRATION_TAG)) return refuse("concentration");
 	// A feat may let taking 10 or 20 go with a wider error range (Well-Funded's any, Attention to Detail's 1–2, p200, p202).
-	if (error >= Math.max(TAKE_ERROR_LIMIT, (take === 20 ? take20Error : take10Error) + 1)) return refuse("error");
+	// The refusal says the range that's too wide, as the feat leaves it (F-186).
+	const widest = Math.max(TAKE_ERROR_LIMIT, (take === 20 ? take20Error : take10Error) + 1);
+	if (error >= widest) return { ...refuse("error"), errorLimit: widest };
 	return { allowed: true, reason: null, needsApproval: allowed === "gc" };
 }
 

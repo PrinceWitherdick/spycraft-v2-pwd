@@ -183,6 +183,12 @@ describe("canTake (p99–100)", () => {
 		expect(canTake({ ...base, ...change })).toMatchObject({ allowed: false, reason });
 	});
 
+	it("says the narrowest error range it refuses: 1–2, or 1–3 where Attention to Detail allows 1–2 (p202; F-186)", () => {
+		expect(canTake({ ...base, error: 2 }).errorLimit).toBe(2);
+		expect(canTake({ ...base, take: 20, error: 3, take20Error: 2 })).toMatchObject({ allowed: false, reason: "error", errorLimit: 3 });
+		expect(canTake({ ...base, take: 20, error: 2, take20Error: 2 }).allowed).toBe(true);
+	});
+
 	it("takes twice or twenty times as long; a forte spares taking 10 the doubling", () => {
 		expect(takeTimeMultiplier(10)).toBe(2);
 		expect(takeTimeMultiplier(10, true)).toBe(1);

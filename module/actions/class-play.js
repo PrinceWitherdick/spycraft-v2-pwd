@@ -298,13 +298,17 @@ async function prepareUntargetedLie(_actor, rule) {
  * @param {Actor} actor
  * @param {object} rule
  * @param {string} target Who it's told to.
+ * @param {{saving?: boolean}} [options] Whether the target may make the Will save to see through it.
  * @returns {{told: string, dc: number}}
  */
-function lieTold(actor, rule, target) {
+function lieTold(actor, rule, target, { saving = false } = {}) {
 	const minutes = wholeNumber(rule.value, { min: 1 });
 	const clock = clockAt(game.time.worldTime + minutes * TIME_UNITS.minute);
-	const told = t(clock ? "spycraft.classAbilities.lie.told" : "spycraft.classAbilities.lie.toldNoClock", { name: actor.name, target, minutes, clock });
-	return { told, dc: lieSaveDc(minutes) };
+	const dc = lieSaveDc(minutes);
+	// Where a Will save is due, the lie holds only if it fails (p37; F-266).
+	const key = saving ? (clock ? "toldUnlessSaved" : "toldUnlessSavedNoClock") : (clock ? "told" : "toldNoClock");
+	const told = t(`spycraft.classAbilities.lie.${key}`, { name: actor.name, target, minutes, clock, dc });
+	return { told, dc };
 }
 
 /**
@@ -314,8 +318,8 @@ function lieTold(actor, rule, target) {
  * @param {{target: Actor}} state
  */
 async function runLie(actor, rule, { target }) {
-	const { told, dc } = lieTold(actor, rule, shownName(target));
 	const due = lieSaveDue({ special: isSpecialCharacter(target), targetLevel: target.system?.careerLevel ?? 0, level: actor.system.careerLevel ?? 0 });
+	const { told, dc } = lieTold(actor, rule, shownName(target), { saving: due });
 	await postNote(actor, told);
 	if (due) await askOrRun(QUERY, answer, { op: "lieSave", target: target.uuid, dc, name: rule.name });
 }

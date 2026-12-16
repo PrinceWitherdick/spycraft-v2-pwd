@@ -97,7 +97,7 @@ import { actorToken, currentTargets, distanceBetween, shownName } from "../scene
 import { isCornered, readsMap, sightsOf } from "../map-reading.js";
 import { emptyBesideOf } from "../stance-moves.js";
 import { finalRuleOf } from "../../rules/known-boxes.js";
-import { drawnWeapons, isImprovised, readyForAttack, readyToUse } from "../readiness.js";
+import { alwaysReadied, drawnWeapons, isImprovised, readyForAttack, readyToUse } from "../readiness.js";
 import { handsFor, heldOneHanded } from "../../rules/readiness.js";
 import { manualCost, suppressorFitted } from "../weapon-quirks.js";
 import { startDisarm } from "../disarm.js";
@@ -640,7 +640,8 @@ async function askAttack(state) {
 		// A weapon found with Table 5.12 is improvised (p349).
 		improvisedSelected: isImprovised(weapon),
 		// A weapon not in hand is drawn first, which takes its own action (p358).
-		drawFirst: !untargeted && !readyToUse(weapon),
+		// Not one a feat counts as readied wherever it's carried (Knife Basics' knives, p181; F-124).
+		drawFirst: !untargeted && !readyToUse(weapon) && !alwaysReadied(actor, weapon),
 		// One on the ground is picked up first, by the same step as the sheet's button (p358; F-022).
 		pickUpFirst: weapon?.system?.ready === "dropped",
 		// A 2-handed weapon held beside another, or in the one hand a broken or maimed arm leaves (Table 5.5, p334), is used
@@ -1197,7 +1198,10 @@ async function attackCard(state) {
 		: criticalAgainst(target?.actor, damage.types);
 
 	const weaponKey = weapon?.id ?? UNARMED;
-	const fluid = fluidFor({ action, trick, twoHands, indirect }, effects);
+	// What each attack adds to the count, named for the stance it comes with (Furious Stance, p179; F-125).
+	const raising = attackRules.applied.find((rule) => rule.key === "attackInitiative");
+	const stance = raising?.when?.stance ? actor.system.rules?.find((rule) => rule.kind === "stance" && rule.key === raising.when.stance) : null;
+	const fluid = fluidFor({ action, trick, twoHands, indirect }, { ...effects, attackInitiativeLabel: stance?.text || raising?.name || "" });
 
 	// The features' steps once the attack could be made, before anything is spent: the target's Stand Off, then a
 	// Transporter's for their cargo.

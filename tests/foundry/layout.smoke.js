@@ -3781,7 +3781,7 @@ describe("layout", () => {
 		const entries = options.map((entry) => ({ ...entry, name: entry.label, options }));
 		// Handlebars asks a value for toHTML (a SafeString's) before it writes it.
 		const list = new Proxy(entries, { get: (target, key) => (key in target || typeof key === "symbol" || key === "toHTML" ? target[key] : options) });
-		const stub = new Proxy({ locationOptions: options, toggleLegend: "", hint: "", label: "" }, {
+		const stub = new Proxy({ locationOptions: options, toggleLegend: "", hint: "", label: "", knowledgeHint: "spycraft.check.knowledgeHint" }, {
 			get: (target, key) => (typeof key === "symbol" ? undefined : key in target ? target[key] : key === "length" ? 2 : list),
 			has: () => true
 		});

@@ -24,7 +24,7 @@ import { GEAR_TYPES, ORIGIN_TYPES } from "../config.js";
 /** The packs whose entries carry rules, which owned copies take again when they change. */
 const RULE_PACKS = Object.freeze(["feats", "classes", "talents", "specialties", "weapons", "armor", "gear", "gadgets", "upgrades", "vehicles"]);
 import { mapContext, rulesReadMap } from "./map-reading.js";
-import { actorToken, actorsInPlay, rederiveActors, targetedActor } from "./scene.js";
+import { actorToken, actorsInPlay, rederiveActors, shownName, targetedActor } from "./scene.js";
 import { aboardVehicleRules, camouflagedWeaponRules } from "./vehicle-qualities.js";
 import { drivingOf } from "./vehicle-feats.js";
 import { ambushRules } from "./ambush.js";
@@ -1103,7 +1103,15 @@ const HIT_PARTS = [
 		})
 	},
 	// An Atemi's temporary point off Str, Dex or Wis until the scene ends (p190).
-	{ applies: (rule) => Boolean(rule.attributeHit), run: async (target, entry) => (await import("./hit-triggers.js")).attributeHit(target, entry) },
+	// Named for the attacker whose pick it is, from the hit's own attacker where the rule doesn't carry one (F-165).
+	{
+		applies: (rule) => Boolean(rule.attributeHit),
+		run: async (target, entry, _damage, attacker) => {
+			const hitter = attacker ? fromUuidSync(attacker) : null;
+			const named = entry.attacker || (hitter ? shownName(hitter) : "");
+			return (await import("./hit-triggers.js")).attributeHit(target, { ...entry, attacker: named });
+		}
+	},
 	// Knock Out: more damage than a standard character's Constitution knocks them out for 1d4 minutes (p187).
 	{
 		applies: (rule) => Boolean(rule.knockOut), once: true,

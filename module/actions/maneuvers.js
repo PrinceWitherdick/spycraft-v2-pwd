@@ -1,5 +1,6 @@
 import { t, warn } from "../i18n.js";
 import { ACTIONS } from "../rules/combat.js";
+import { swappedCondition } from "../rules/conditions.js";
 import { timeOverrides } from "../rules/action-time.js";
 import { resolveValue, ruleEffects } from "../rules/feat-rules.js";
 import { sizeSteps } from "../rules/grapple.js";
@@ -411,7 +412,7 @@ async function trickWin(trick, { actor, target, names, source }) {
 	const { changeStatuses, dealTrickDamage } = await import("./grapple.js");
 	if (win.self) {
 		await changeStatuses(actor, target, { self: win.self });
-		for (const status of win.self.add ?? []) lines.push(t("spycraft.maneuvers.status", { name: names.actor, status: t(`spycraft.conditions.${status}`) }));
+		for (const status of win.self.add ?? []) lines.push(t("spycraft.maneuvers.status", { name: names.actor, status: t(`spycraft.conditions.${swappedCondition(status, actor?.system?.featEffects ?? {})}`) }));
 	}
 	let dealt = 0;
 	if (win.damage) {
@@ -492,7 +493,8 @@ async function resolveManeuver(message, state, summary) {
 		if (effect.status) {
 			// Whichever side it lands on, the maneuver's maker prompted it (p348, p363).
 			await addStatusFor(who, effect.status, effect.rounds, null, { prompter: actor });
-			lines.push(t("spycraft.maneuvers.status", { name: names[effect.to], status: t(`spycraft.conditions.${effect.status}`) }));
+			// The status it became, prone for sprawled in Prone Stance (p190; F-176).
+			lines.push(t("spycraft.maneuvers.status", { name: names[effect.to], status: t(`spycraft.conditions.${swappedCondition(effect.status, who?.system?.featEffects ?? {})}`) }));
 		}
 		if (effect.damage) {
 			// A feat's stress on top of a won Threaten's (Glint of Madness's Cha modifier, p205).

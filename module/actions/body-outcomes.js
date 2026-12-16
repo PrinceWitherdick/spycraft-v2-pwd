@@ -303,8 +303,16 @@ const smashBarredOf = (actor) => actor.getFlag(SYSTEM_ID, SMASH_BARRED_FLAG) ?? 
  * Smash (p118): an item of the smasher's or a targeted character's whose Damage save bonus is no more than the
  * smasher's Strength score, or a piece of scenery. It has no DC.
  */
-async function smashSituation(actor, { aimedAt }) {
+async function smashSituation(actor, { aimedAt, cardExtra }) {
 	const strength = actor.system.attributes?.str?.value ?? 10;
+	// Shatter Weapon names the weapon it smashes, the one the attacker just used: nothing to choose, and no touch first
+	// (p189; F-163).
+	const named = cardExtra?.smashItem ? fromUuidSync(cardExtra.smashItem) : null;
+	if (named) {
+		const bonus = saveBonusOf(named);
+		if (!smashable(bonus, strength)) return refuse("spycraft.smash.tooTough", { name: actor.name, bonus, strength });
+		return smashItemPart(actor, named, { touch: false });
+	}
 	const barred = smashBarredOf(actor);
 	const owners = [actor, ...(aimedAt && aimedAt !== actor ? [aimedAt] : [])];
 	const items = owners.flatMap((owner) => owner.items.filter((item) => ["gear", "weapon", "armor"].includes(item.type)
@@ -344,12 +352,23 @@ async function smashSituation(actor, { aimedAt }) {
 	}
 	const item = fromUuidSync(choice);
 	if (!item) return refuse("spycraft.check.gone");
+	return smashItemPart(actor, item);
+}
+
+/**
+ * A Smash check's part for an item: its reason and what its Apply smashes.
+ * @param {Actor} actor The smasher.
+ * @param {Item} item
+ * @param {{touch?: boolean}} [options] Whether another's item needs a touch attack first (Grasp, p103).
+ * @returns {Promise<object|false>}
+ */
+async function smashItemPart(actor, item, { touch = true } = {}) {
 	// Grasp: another's item needs a touch attack first, whose time adds to the check's (p103; M117).
-	const touched = item && item.parent !== actor;
+	const touched = touch && item.parent !== actor;
 	if (touched && !(await graspTouch(actor, item))) return false;
 	return {
-		reason: [t("spycraft.smash.reason", { target: item?.name ?? t("spycraft.smash.scenery") }), ...(touched ? [t("spycraft.itemDefense.touchTime")] : [])].join(" "),
-		state: { apply: { kind: "smash", by: !item || item.isOwner ? "owner" : "gm", noDc: true, item: item?.uuid ?? null, patient: actorRef(actor) } }
+		reason: [t("spycraft.smash.reason", { target: item.name }), ...(touched ? [t("spycraft.itemDefense.touchTime")] : [])].join(" "),
+		state: { apply: { kind: "smash", by: item.isOwner ? "owner" : "gm", noDc: true, item: item.uuid, patient: actorRef(actor) } }
 	};
 }
 

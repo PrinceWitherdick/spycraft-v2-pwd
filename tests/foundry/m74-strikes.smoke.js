@@ -228,7 +228,12 @@ describe("M74 final attacks and special strikes", () => {
 		await waitFor(() => hazardsOf(target).contagions.some((entry) => entry.contagion === "exotic.blackPalm"), { message: "the poison" });
 		await waitFor(() => agent.system.actionDice.value === dice - 1, { message: "the action die spent" });
 		// A special character's primary save comes at once.
-		await newMessage(count, (message) => cardState(message)?.save, "the Fortitude save");
+		const save = await newMessage(count, (message) => cardState(message)?.save, "the Fortitude save");
+		// The note says the target is exposed, before the save, not that it's poisoned whatever the save does (F-182).
+		const verb = game.i18n.localize("spycraft.strikes.poisoned").split("{trick}")[1].split("{target}")[0].trim();
+		const exposed = game.messages.contents.slice(count).find((message) => message.content.includes(verb) && message.content.includes(tokenOf(npc).name));
+		expect(exposed, "the exposure note").toBeTruthy();
+		expect(game.messages.contents.indexOf(exposed), "said before the save").toBeLessThan(game.messages.contents.indexOf(save));
 		const again = await attack(agent, 19, { action: "standardAttack", trick: "blackPalm" });
 		await warningsDuring(() => clickCard(again, "[data-card-extra^=reaction]"));
 		expect(agent.system.actionDice.value, "no die for an immune target").toBe(dice - 1);
@@ -245,7 +250,8 @@ describe("M74 final attacks and special strikes", () => {
 		const card = await attack(attacker, 15, { action: "standardAttack" }, pistol.id);
 		const count = game.messages.size;
 		fillNext({});
-		fillNext({ choice: pistol.uuid });
+		// The weapon is named for the Smash: no list to choose from (F-163).
+		const logged = dialogLog.length;
 		const buttons = () => [...(document.querySelector(`#chat [data-message-id="${card.id}"]`)?.querySelectorAll("[data-card-extra]") ?? [])].map((button) => button.textContent.trim());
 		// The click only starts the check, so the dice stay fixed until its card is posted.
 		const smash = await withDice(everyDie(15), async () => {
@@ -255,6 +261,7 @@ describe("M74 final attacks and special strikes", () => {
 			});
 		});
 		expect(cardState(smash).apply.item).toBe(pistol.uuid);
+		expect(dialogLog.slice(logged).map((entry) => entry.title), "no Smash list asked").not.toContain(game.i18n.localize("spycraft.smash.title"));
 	}, SLOW);
 
 	it("Dueling Basics reaches 5 ft. past Reach, a miss leaving the attacker flat-footed; further is out of reach (p180, p329)", async () => {
