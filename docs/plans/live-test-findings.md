@@ -1896,6 +1896,7 @@ before it was written).
 - Also seen (classesE): Cyclone, Quake Strike, Lend combat feat and Nimble Acrobatics aren't on it either.
 - Also seen (classesH): the Soldier's Double DR, Free armor and Mow down aren't on it either.
 - Also seen (talents): no Improve disposition, Ask for a hint or Free legal immunity on the turn panel; only the first's absence was seen on a drawn panel (c/p11-talents/68-move-pat.js).
+- Fixed on claude/nifty-hopper-asl2ut (632138e): a Feats and abilities fold on the turn panel lists the feats', class abilities' and origin's stances and actions by source, merged as on the Field tab, a stance held pressed and named on the fold's line, draggable to the hotbar; smoke: b02-use, layout, not yet run.
 
 ### F-105 · S4 · ux · Agent file rail — a three-digit vitality is clipped
 - Core and client: v14, GC, 1280 × 900
@@ -2487,6 +2488,7 @@ before it was written).
 - Also seen (classesH): Fight On's and Weapon Specialist's rows don't show what was chosen.
 - Also seen (classesI): the Cleaner's Skill Mastery rows don't name the feat they're for.
 - Also seen (specialties): Test Subject's row doesn't name the two NPC qualities chosen.
+- Fixed on claude/nifty-hopper-asl2ut (79caabc): partly: a feat's row names its option and pick (featChosenLabel), a class ability's its options, cross-class picks, option picks and own picks (chosenChoices), a Talent's or Specialty's its options; chat cards still credit the ability, not the option (see PLAN-live-test-batches.md); smoke: b02-use, layout, not yet run.
 
 ### F-156 · S4 · rules · Clean and Polished, Tool Shed — their hour doesn't move the game clock, though other timed abilities' time does
 - Core and client: v14, GC and player
@@ -2932,6 +2934,7 @@ before it was written).
 - Evidence: .smoke/live/c/p11-classesA/21-snoop-pat.js
 - Suspect: module/rules/requested-gear.js `freePickFits` returns false for any `reputationOnly` entry before it reads the pick's name; `packs/src/gear/reconnaissance-keyhole-rep.json` is one
 - Also seen (classesG): the Hacker's Trap Door never offers the cover identities of Power Rating 9-10 or the dossiers of 6-7, Reputation entries too, though from Level 11 he may take them.
+- Fixed on claude/nifty-hopper-asl2ut (a30671a): a free pick that names its item hands out a Reputation-only entry (freePickFits, freePickChoices, a pick's own entry first), and the loadout doesn't warn about one from an origin's or ability's pick; Trap Door's dossiers and cover identities past Caliber V come with it; smoke: b02-use, not yet run.
 
 ### F-198 · S2 · rules · Evasion — It works only against blasts: a trap's damage is still halved on a made save
 - Core and client: v14, GC
@@ -2977,6 +2980,7 @@ before it was written).
 - Also seen (classesB): Custom Ride and Heavily Armed use the same pick a Caliber higher (checked by data, the picker not opened).
 - Also seen (classesE): the Raptor's Cutting Edge uses the same pick (checked by data, the picker not opened).
 - Also seen (classesH): the Soldier's Big Stick uses the same pick (given by data, the picker not opened).
+- Fixed on claude/nifty-hopper-asl2ut (1b5dc18): the Intel Phase's picker offers "A Caliber higher" on an entry above the mission's Caliber while a feat's or ability's allowance for its category is left (loadout `raised`, raisedPickOpen), taken as a mission pick in mode "up"; the sidebar counts them. The builder's picker isn't changed; smoke: b02-use, not yet run.
 
 ### F-203 · S3 · text · Master Thief — Refused on a check with no DC, in another ability's name
 - Core and client: v14, player
@@ -3171,6 +3175,7 @@ before it was written).
 - Got: the card says he may fire it back, with no button. The player must open the Beretta's attack, pick Final attack, then "A feat or ability"; what the dialog offers first is "After Cover Fire (1 action die)". With a pistol in each hand the weapon simply falls and the card doesn't mention Gun-Fu or the full hands.
 - Evidence: .smoke/live/c/p11-classesC/41-disarm.js, 43-gcroll.js, 44-resolve.js, 45-gunfu-atk.js; two pistols: 46-rearm.js
 - Suspect: module/actions/disarm.js `resolveDisarm` (by the code, a critical Disarm, which takes the weapon by itself, loses the Gun-Fu line too; not played)
+- Fixed on claude/nifty-hopper-asl2ut (27737e0): Gun-Fu readies the taken firearm, a critical Disarm's too, and the card offers the winner's owners a final attack button that fires it (followUps `gunFuFinal`); with no hand free the card says it falls; smoke: b02-use, not yet run.
 
 ### F-224 · S3 · rules · Gun-Fu — A firearm somebody else dropped can't be picked up
 - Core and client: v14, player
@@ -3549,6 +3554,7 @@ before it was written).
 - Also seen (classesH): "Fortunes of …" beside Double DR.
 - Also seen (classesI): "Protect the..." beside its button.
 - Also seen (classesJ): "Intercept Communication 2/session" is cut short beside its button.
+- Fixed on claude/nifty-hopper-asl2ut (79caabc): a class ability's levels note (spycraft-file-row__levels) gives way before its name, as a feat's tree does; smoke: b02-use, layout, not yet run.
 
 ### F-270 · S3 · rules · Traceless — It bars trackers while its holder is still there
 - Core and client: v14, player
@@ -3618,6 +3624,7 @@ before it was written).
 - Evidence: .smoke/live/c/p11-classesG/04-trapdoor.js, 05-cross-acts.js
 - Suspect: module/sheets/AgentSheet.js `#classesContext` gives a row only the rules whose ref starts with its own ability's key; a cross-class pick's ref is "ability:<class>:hacker: trap door/…". By the code the Schemer has the same gap (p81)
 - Also seen (classesH): the Schemer too, played: Hacker: Trap Door, once picked, has no button, and the row names no pick.
+- Fixed on claude/nifty-hopper-asl2ut (79caabc): the Cross-Class Ability's row holds the buttons of the abilities picked with it, on both sheets and the Field tab (AgentSheet ownRefs), and names them (chosenChoices); the Schemer's the same; smoke: b02-use, not yet run.
 
 ### F-278 · S2 · rules · Master Key — It doesn't lower the DC of software you write
 - Core and client: v14, player
@@ -3878,6 +3885,7 @@ before it was written).
 - Got: attributes, skills and numbers only. The free Cheap Shot, the free retries and the free Request, with how many are left, show only in the dialog that can use them, or on the Talent's own sheet.
 - Evidence: .smoke/live/c/p11-talents/43-retry.js (row), 48-row-rules.js
 - Also seen (specialties): what a Specialty gives without a button isn't on its row either: the free Requests, the Financier's 20%, the free bribe, the thresholds, the attack bonuses, Instructor's, Student's and Tribesman's bonuses (c/p11-specialties/82-rows.js).
+- Fixed on claude/nifty-hopper-asl2ut (79caabc): a Talent's or Specialty's row lists what it gives without a button (describeRule), with uses left this period, on both sheets; smoke: b02-use, layout, not yet run.
 
 ### F-308 · S2 · rules · Brainy — Its Knowledge bonus is treated as insight, so Photographic Memory's +2 adds nothing or 1
 - Core and client: v14, player
@@ -4054,6 +4062,7 @@ before it was written).
 - Got: "The compendium has no Civilians, gaggle to hand out." Nothing arrives; the use isn't spent, and each press says the same. The other free picks (Celebrity, Clergyman, Rescuer, Tribesman) arrive.
 - Evidence: .smoke/live/c/p11-specialties/30-picks.js (Playboy), 120-repro-pat.js (play)
 - Suspect: the entry exists but is marked `reputationOnly`, and module/rules/requested-gear.js `freePickFits` turns every such entry away, also one the rule names
+- Fixed on claude/nifty-hopper-asl2ut (a30671a): the same fix as F-197 (a pick that names a Reputation entry brings it); smoke: b02-use, not yet run.
 
 ### F-327 · S2 · bug · Test Subject — Natural attack and Alternate identity have no button, so the natural attack can't be had
 - Core and client: v14, player and GC
@@ -4062,6 +4071,7 @@ before it was written).
 - Got: none anywhere; no warning either. The natural attack's weapon is made by its action alone, so the quality gives nothing. Alternate identity can only be switched with the condition tick "In alternate identity". Run by code the two actions do work (a Caliber II claw, 1d6; the identity, with +10 to the DC to see through it).
 - Evidence: .smoke/live/c/p11-specialties/120-repro-pat.js (ts), 87-ts-act.js, 89-ts-nobtn.js, 97-identity-gc.js · .smoke/live/s/p11-specialties/shots/89-field.png
 - Suspect: module/sheets/AgentSheet.js `#originRows` keeps the rules whose ref starts "origin:<id>/", but a picked option's ref is "origin:<id>:<option>/…". F-277 (a cross-class ability's missing button) looks like its sister
+- Fixed on claude/nifty-hopper-asl2ut (79caabc): a picked option's rules (ref origin:<id>:<option>/…) are on the Specialty's row, so its actions are buttons on both sheets and the Field tab; the row names the options picked; smoke: b02-use, not yet run.
 
 ### F-328 · S3 · bug · Builder, Origin step — The focus a Specialty names stays ticked when another Specialty is chosen
 - Core and client: v14, player
