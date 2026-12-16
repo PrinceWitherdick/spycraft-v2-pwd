@@ -168,15 +168,28 @@ export const sceneCharacters = (keep = () => true) => (canvas.scene?.tokens ?? [
 	.filter((token) => ["agent", "npc"].includes(token.actor?.type) && (!token.hidden || game.user.isGM) && keep(token));
 
 /**
+ * Where a token's centre is, by its document: where it stands, not where the map has drawn it so far. A token just
+ * moved is still sliding there, and its placeable's centre lags behind (F-121).
+ * @param {Token|TokenDocument|{x: number, y: number, center?: {x: number, y: number}}} place
+ * @returns {{x: number, y: number}}
+ */
+function centreOf(place) {
+	const doc = [place.document, place].find((entry) => entry?.documentName === "Token") ?? null;
+	const size = doc?.parent?.grid?.size;
+	if (size) return { x: doc.x + ((doc.width ?? 1) * size) / 2, y: doc.y + ((doc.height ?? 1) * size) / 2 };
+	return place.center ?? { x: place.x, y: place.y };
+}
+
+/**
  * The distance in feet, by the grid, between two tokens' centers, or a token
  * and a point (an area attack's aim).
- * @param {Token|{x: number, y: number}|null|undefined} from
- * @param {Token|{x: number, y: number}|null|undefined} to
+ * @param {Token|TokenDocument|{x: number, y: number}|null|undefined} from
+ * @param {Token|TokenDocument|{x: number, y: number}|null|undefined} to
  * @returns {number|null}
  */
 export function distanceBetween(from, to) {
 	if (!from || !to || !canvas.ready) return null;
-	const at = (place) => place.center ?? { x: place.x, y: place.y };
+	const at = centreOf;
 	try {
 		return Math.round(canvas.grid.measurePath([at(from), at(to)]).distance);
 	} catch {

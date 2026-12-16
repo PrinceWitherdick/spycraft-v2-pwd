@@ -403,7 +403,7 @@ export function registerHitTriggers() {
 	registerReaction({
 		fields: ["gainDice"],
 		run: async (message, actor, rule, { commit }) => {
-			await commit();
+			if (!(await commit())) return null;
 			return gainReactionDice(actor, rule);
 		}
 	});

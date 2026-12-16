@@ -23,7 +23,7 @@ import { GEAR_TYPES, ORIGIN_TYPES } from "../config.js";
 /** The packs whose entries carry rules, which owned copies take again when they change. */
 const RULE_PACKS = Object.freeze(["feats", "classes", "talents", "specialties", "weapons", "armor", "gear", "gadgets", "upgrades", "vehicles"]);
 import { mapContext, rulesReadMap } from "./map-reading.js";
-import { actorsInPlay, rederiveActors, targetedActor } from "./scene.js";
+import { actorToken, actorsInPlay, rederiveActors, targetedActor } from "./scene.js";
 import { aboardVehicleRules, camouflagedWeaponRules } from "./vehicle-qualities.js";
 import { drivingOf } from "./vehicle-feats.js";
 import { ambushRules } from "./ambush.js";
@@ -1165,7 +1165,8 @@ function reactionControls(message, state) {
 /**
  * @typedef {object} ReactionContext
  * @property {object|null} state The attack card's state.
- * @property {() => Promise<void>} commit Marks the reaction used on the card and spends its use.
+ * @property {() => Promise<boolean>} commit Marks the reaction used on the card and spends its use; false, spending
+ *   nothing, when the card refuses it (taken meanwhile).
  * @property {() => Promise<unknown>} finish The plain reaction: `commit`, then its final attack or the "used" note.
  */
 
@@ -1198,13 +1199,22 @@ async function react(message, actor, rule) {
 		const { cardState, recordCheckChange } = await import("../chat/check-card.js");
 		const current = cardState(game.messages.get(message.id) ?? message);
 		if ((current?.attack?.reactionsUsed ?? []).includes(rule.ref)) return null;
+		// Its uses are asked at the press, not only as the buttons are drawn: a player's card may not have been drawn
+		// again since the last (Combat Instincts' once a round, p174; F-139).
+		if (rule.uses && usesLeftFor(actor)(rule) <= 0) return warn("spycraft.featRules.noUses", { name: rule.text });
+		// Marked used on the card (through the GC's client for a player, who can't update the card) before its use is
+		// spent; false when the card refuses it, used meanwhile.
 		const commit = async () => {
-			await recordCheckChange(message, { type: "featReaction", ref: rule.ref });
+			if (!(await recordCheckChange(message, { type: "featReaction", ref: rule.ref }))) return false;
 			await spendRuleUses(actor, [rule]);
+			return true;
 		};
 		const finish = async () => {
-			await commit();
+			if (!(await commit())) return warn("spycraft.featRules.reactionTaken", { name: rule.name ?? rule.text });
 			if (rule.attack === false) return postNote(actor, t("spycraft.featRules.usedAction", { name: actor.name, action: rule.text }));
+			// The target's strike back goes at the attacker whose attack it answers, not at whoever this user targets
+			// (Combat Instincts, p174; F-138).
+			if ((rule.side ?? "attacker") === "target") aimAt(actorToken(fromUuidSync(current?.actor ?? "")));
 			return featFinalAttack(actor);
 		};
 		const reaction = REACTIONS.find((entry) => (entry.applies ?? ((r) => entry.fields.some((field) => Boolean(r[field]))))(rule));
@@ -1213,6 +1223,14 @@ async function react(message, actor, rule) {
 	} finally {
 		REACTING.delete(key);
 	}
+}
+
+/**
+ * Make a token this user's only target, on the scene being viewed.
+ * @param {TokenDocument|null} token
+ */
+function aimAt(token) {
+	if (token?.object && canvas.scene === token.parent) token.object.setTarget(true, { releaseOthers: true, groupSelection: false });
 }
 
 /** The reactions under way on this client, by card id and rule ref (react). */

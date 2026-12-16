@@ -24,6 +24,7 @@ import { actorSize } from "./grapple.js";
 import { tumbleFeetLeft } from "./body-outcomes.js";
 import { actorToken, distanceBetween, placedToken } from "./scene.js";
 import { sideEffect } from "./team-rules.js";
+import { forcedMove } from "./token-moves.js";
 
 /**
  * Reading the map (M22): cover from walls, blasts that walls stop, how
@@ -761,34 +762,45 @@ function passedThrough(doc, movement, held, size) {
 }
 
 /**
- * Stop a player ending a move in a square someone able already holds (p328), unless their Closed Stance or
- * Equilibrium Supremacy lets them share an opponent's (p186, p196), or there's room for them by Size (squareRoom, p351);
- * and moving through an opponent's square without a Tumble or the Size to pass (passedThrough). The GC moves freely.
- * Tokens the GC has hidden don't count, and one the player can't see isn't named.
+ * Stop a player ending a move in a square someone already holds (p328), unless their Closed Stance or Equilibrium
+ * Supremacy lets them share an opponent's (p186, p196), or there's room for them by Size (squareRoom, p351); and moving
+ * through an opponent's square without a Tumble or the Size to pass (passedThrough). A bound, flat-footed, helpless,
+ * stunned, unconscious or dead occupant may be passed through but still fills their square (F-161). The GC moves
+ * freely, and so does a move the system makes, which picked its square by its own rules: a trick's move through an
+ * opponent, a shift to their far side, a pull into a holder's square (token-moves.js FORCED_MOVE; F-120, F-158).
+ * Tokens the GC has hidden don't count, nor those hidden from the mover, and one the player can't see isn't named.
  * @param {TokenDocument} doc
  * @param {object} movement The pending TokenMovementOperation.
+ * @param {object} [operation] The update's options.
  * @returns {boolean|void}
  */
-function onPreMoveToken(doc, movement) {
-	if (game.user.isGM || !readsMap("occupancy") || !doc.parent?.grid || doc.parent.grid.type !== CONST.GRID_TYPES.SQUARE) return;
+function onPreMoveToken(doc, movement, operation) {
+	if (game.user.isGM || forcedMove(operation) || !readsMap("occupancy") || !doc.parent?.grid || doc.parent.grid.type !== CONST.GRID_TYPES.SQUARE) return;
 	const end = movement.destination ?? movement.pending?.waypoints?.at(-1);
 	if (!end) return;
 	const sharesOpponents = Boolean(doc.actor?.system?.featEffects?.shareOpponentSquare);
 	const size = actorSize(doc.actor);
-	// Those able to stop the mover, apart from a feat that lets them share an opponent's square.
-	const others = doc.parent.tokens.filter((other) => other !== doc && other.actor && !other.hidden
-		&& !harmless(other.actor, { hidden: hiddenFrom(other.actor, doc.actor) })
+	// Those on the map the mover would meet, apart from a feat that lets them share an opponent's square.
+	const there = doc.parent.tokens.filter((other) => other !== doc && other.actor && !other.hidden && !hiddenFrom(other.actor, doc.actor)
 		&& !(sharesOpponents && other.disposition !== doc.disposition));
-	const held = new Map();
-	for (const other of others) for (const { x, y } of tokenSquares(other)) held.set(`${x},${y}`, [...(held.get(`${x},${y}`) ?? []), other]);
+	const bySquare = (tokens) => {
+		const map = new Map();
+		for (const other of tokens) for (const { x, y } of tokenSquares(other)) map.set(`${x},${y}`, [...(map.get(`${x},${y}`) ?? []), other]);
+		return map;
+	};
+	// Every occupant fills their square; only those able to stop the mover bar the way through.
+	const filled = bySquare(there);
+	const held = bySquare(there.filter((other) => !harmless(other.actor, { hidden: false })));
 	// A square holds one Medium or bigger character, 2 Small, 4 Tiny and so on (p328, p351).
 	const mine = tokenSquares(doc, end).map(({ x, y }) => `${x},${y}`);
-	const crowded = mine.find((key) => held.has(key) && !squareRoom([size, ...held.get(key).map((other) => actorSize(other.actor))]));
-	const blocker = crowded ? held.get(crowded)[0] : passedThrough(doc, movement, held, size);
+	const crowded = mine.find((key) => filled.has(key) && !squareRoom([size, ...filled.get(key).map((other) => actorSize(other.actor))]));
+	const through = crowded ? null : passedThrough(doc, movement, held, size);
+	const blocker = crowded ? filled.get(crowded)[0] : through;
 	if (!blocker) return;
 	const seen = blocker.object?.visible ?? false;
-	ui.notifications.warn(seen ? t("spycraft.mapReading.occupied", { name: doc.name, other: blocker.name })
-		: t("spycraft.mapReading.occupiedUnseen", { name: doc.name }));
+	// Passing through is refused in its own words: the mover wasn't ending there (F-158).
+	const key = through ? (seen ? "passedThrough" : "passedThroughUnseen") : (seen ? "occupied" : "occupiedUnseen");
+	ui.notifications.warn(t(`spycraft.mapReading.${key}`, { name: doc.name, other: blocker.name }));
 	return false;
 }
 

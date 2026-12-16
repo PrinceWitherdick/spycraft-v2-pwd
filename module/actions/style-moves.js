@@ -94,6 +94,16 @@ async function pickLeadIn(actor, token, rule, allowed, target) {
 }
 
 /**
+ * Wait for a token's move on the map to finish drawing, so what's read of it next (the attack's distance, F-121) reads
+ * where it went.
+ * @param {TokenDocument} token
+ * @returns {Promise<void>}
+ */
+async function settled(token) {
+	await token.object?.movementAnimationPromise;
+}
+
+/**
  * Make a trick's move before its attack, then the attack (p181, p187, p189): the player picks the square on the map, or
  * none to attack from where they stand, and the attack dialog opens with the trick and its action chosen. The move is
  * the trick's, so it isn't the character's movement this round. Closing the dialog puts the token back. Off a square
@@ -116,8 +126,11 @@ export async function moveThenAttack(actor, ref) {
 		const square = await pickLeadIn(actor, token, rule, leadInFeet(rule.moveFirst, actor.system.speed), target);
 		if (square === false) return null;
 		if (square) {
-			back = squareOf(token);
-			await placeTokens(token.parent, [{ token, square }], "leadIn");
+			const from = squareOf(token);
+			// The attack goes off from the square moved to, or not at all (F-158).
+			if (!(await placeTokens(token.parent, [{ token, square }], "leadIn"))) return warn("spycraft.styleMoves.notMoved", { name: token.name, rule: rule.text });
+			back = from;
+			await settled(token);
 		}
 	} else if (token) await postNote(actor, t("spycraft.styleMoves.moveByHand", { name: token.name, rule: rule.text }));
 	const { rollAttack } = await import("./attack.js");
@@ -143,7 +156,11 @@ export async function cleaveStep(actor) {
 	const square = await pickLeadIn(actor, token, { text: t("spycraft.styleMoves.cleaveStep"), moveFirst: { feet: step } }, step, null);
 	if (square === false) return false;
 	if (!square) return true;
-	await placeTokens(token.parent, [{ token, square }], "cleaveStep");
+	if (!(await placeTokens(token.parent, [{ token, square }], "cleaveStep"))) {
+		warn("spycraft.styleMoves.notMoved", { name: token.name, rule: t("spycraft.styleMoves.cleaveStep") });
+		return false;
+	}
+	await settled(token);
 	if (combatant?.combat?.started && combatant.isOwner) await combatant.update({ "system.travelled": travelled + step }, { turnEvents: false });
 	return true;
 }
