@@ -11,6 +11,7 @@ import {
 	ATTACK_ACTIONS,
 	COUP_DE_GRACE,
 	ATTACK_TRICKS,
+	burstsOnContact,
 	RANGE_STEP,
 	AUTOFIRE,
 	FINAL_ATTACK,
@@ -435,8 +436,11 @@ async function attackOffers(state) {
 		if (submerged && SUBMERSIBLE.barredTricks.includes(trick)) return false;
 		// Revolver Basics and Steel Rain let weapons without it fire a Burst (p184).
 		if (trick === "burst") return (modes.includes("B") || Boolean(standardEffects.burstMode)) && loaded >= shotsUsed({ trick, twoRound: hasQuality(system?.qualityList ?? [], "2RB") });
-		// Not a hurled weapon that bursts or explodes on contact (p356; M150): one with a blast.
-		if (trick === "bounce") return (kind === "hurled" && !hasQuality(system?.qualityList ?? [], "BLS")) || Boolean(standardEffects.bounceMode);
+		// Not a hurled weapon that bursts or explodes on contact (p356; M150, F-274): a molotov cocktail, not a grenade.
+		if (trick === "bounce") {
+			return (kind === "hurled" && !burstsOnContact({ name: weapon?.name, qualityCodes: (system?.qualityList ?? []).map((quality) => quality.code) }))
+				|| Boolean(standardEffects.bounceMode);
+		}
 		return true;
 	});
 	const trickActions =[...new Set(["standardAttack", ...featTricks.flatMap(trickActionsOf)])].join(" ");

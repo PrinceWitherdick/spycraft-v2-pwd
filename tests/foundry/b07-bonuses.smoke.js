@@ -242,6 +242,28 @@ describe("B7 bonuses on a contest card's check", () => {
 	}, SLOW);
 });
 
+describe("B7 tricks", () => {
+	it("F-274: a fragmentation grenade is offered Bounce, a molotov cocktail isn't (p356)", async () => {
+		const agent = await agentWithGear([]);
+		await giveFeats(agent, ["Grenade Basics"]);
+		const [grenade, molotov] = await giveItems(agent, "weapons", ["Grenade, fragmentation (×3)", "Molotov cocktail (×2)"]);
+		await agent.updateEmbeddedDocuments("Item", [grenade, molotov].map((item) => ({ _id: item.id, "system.ready": "drawn" })));
+		await besideThug(agent, { gap: 3 });
+		const offered = async (item) => {
+			let values = null;
+			answerDialog((_dialog, element) => {
+				values = [...element.querySelectorAll("[name=trick] option")].map((option) => option.value);
+				return "cancel";
+			});
+			await rollAttack(agent, { weapon: item.id });
+			await waitFor(() => values, { message: `${item.name}'s dialog` });
+			return values;
+		};
+		expect(await offered(grenade)).toContain("bounce");
+		expect(await offered(molotov)).not.toContain("bounce");
+	}, SLOW);
+});
+
 describe("B7 reactions", () => {
 	it("F-177: Hand of God isn't offered on a miss from 20 ft. away (p189)", async () => {
 		const agent = await agentWithGear([]);

@@ -366,6 +366,18 @@ export const COVER_FIRE = Object.freeze({ baseDc: 10, failBy: 5 });
 /** Tricks the attack dialog applies to a Standard Attack. */
 export const ATTACK_TRICKS = Object.freeze(["none", "burst", "calledShot", "cheapShot", "bounce"]);
 
+/**
+ * Whether a hurled weapon bursts or explodes on contact, which Bounce can't ricochet (p356; F-274): one with a blast that
+ * isn't a grenade or a thrown bomb, which go off by their fuse, may be leapt on while live (p345) and are what Grenade
+ * Basics eases Bounce for (p183). A molotov cocktail shatters as it lands (p307).
+ * @param {{name?: string, qualityCodes?: string[]}} weapon
+ * @returns {boolean}
+ */
+export function burstsOnContact({ name = "", qualityCodes = [] } = {}) {
+	if (!(qualityCodes ?? []).includes("BLS")) return false;
+	return !/\b(grenades?|bombs?)\b/i.test(String(name ?? ""));
+}
+
 /** Called Shot's penalty by the target's armor type, −1 more for a helmet (p357). */
 export const CALLED_SHOT_PENALTY = Object.freeze({ "": 0, P: -3, M: -6, F: -9 });
 export const CALLED_SHOT_HELMET = -1;

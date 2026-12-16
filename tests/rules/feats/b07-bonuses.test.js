@@ -12,7 +12,7 @@ import { maneuverTricks } from "../../../module/rules/maneuvers.js";
 import { headButtFlash } from "../../../module/rules/grapple.js";
 import { allowedActions, cardOutcome } from "../../../module/rules/check-card.js";
 import { dodgeApart } from "../../../module/rules/modifiers.js";
-import { attackDefense, attributeDamage } from "../../../module/rules/combat.js";
+import { attackDefense, attributeDamage, burstsOnContact } from "../../../module/rules/combat.js";
 import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import { wornProtection } from "../../../module/rules/gear.js";
 import { reactionAttack } from "../../../module/rules/strikes.js";
@@ -250,5 +250,14 @@ describe("Martial Arts puts its attribute in both of a Kick's Strength modifiers
 	it("with no Strength bonus to double, still twice the chosen one", () => {
 		expect(damage({ str: -1, dex: 3 }, "kick", 8)).toBe(6);
 		expect(damage({ str: 2, dex: -1 }, "kick", 14)).toBe(-1);
+	});
+});
+
+describe("Bounce bars only a hurled weapon that bursts or explodes on contact (p356, p345, p183; F-274)", () => {
+	it("a grenade or thrown bomb may be bounced, a molotov cocktail not", () => {
+		expect(burstsOnContact({ name: "Grenade, fragmentation (×3)", qualityCodes: ["BLS"] })).toBe(false);
+		expect(burstsOnContact({ name: "Bomb, pipe (×4)", qualityCodes: ["BLS"] })).toBe(false);
+		expect(burstsOnContact({ name: "Molotov cocktail (×2)", qualityCodes: ["AP", "BLS"] })).toBe(true);
+		expect(burstsOnContact({ name: "Knife, throwing", qualityCodes: [] })).toBe(false);
 	});
 });
