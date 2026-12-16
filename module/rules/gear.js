@@ -1193,6 +1193,18 @@ export function raisedPicksOver(picks, allowed = []) {
 }
 
 /**
+ * Whether one more mission pick may be taken a Caliber higher (p39, p51, p52, p74, p80; F-202): it and those taken
+ * already fit what the feats and abilities allow (raisedPicksOver).
+ * @param {{allowed: object[], taken: {category: string, proficiency?: string}[]}|null|undefined} raised deriveLoadout's.
+ * @param {{category: string, proficiency?: string}} pick
+ * @returns {boolean}
+ */
+export function raisedPickOpen(raised, pick) {
+	if (!raised?.allowed?.length) return false;
+	return raisedPicksOver([...(raised.taken ?? []), pick], raised.allowed) === 0;
+}
+
+/**
  * The upgrades the raised picks give instead in a Caliber V mission (p39, p52, p74, p80): the starting action dice for
  * each, for that category's mission gear ("" any). Only Security, Vehicle and Weapon gear take upgrades (p214), so a
  * Gadget pick's (Cutting Edge) gives none here.
@@ -1691,6 +1703,12 @@ export function deriveLoadout({
 		itemUpgrades,
 		// At Caliber V, what the picks a feat or ability would raise give instead (F-225).
 		raisedAtV: caliberV ? raisedPickNotes(featPicks?.caliberUp, startingDice) : [],
+		// The picks a feat or ability lets be taken a Caliber higher, below Caliber V, and those taken so (raisedPickOpen;
+		// F-202).
+		raised: {
+			allowed: caliberV ? [] : featPicks?.caliberUp ?? [],
+			taken: picked.filter((item) => item.mode === "up").map((item) => ({ category: item.category, proficiency: item.proficiency ?? "" }))
+		},
 		carrying: { weight, load, size, capacity: carryingCapacity(strength, size), encumbrance: ENCUMBRANCE[load] },
 		protection,
 		kits,
