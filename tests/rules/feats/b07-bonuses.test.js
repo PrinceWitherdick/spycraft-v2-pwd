@@ -272,3 +272,13 @@ describe("CQB Supremacy and Sharpshooter Basics each take 1/4 off cover (p183, p
 		expect(effectsOf(rules, "attack", { ...context, band: "long" }).coverStep, "beyond CQB Range, Sharpshooter's alone").toBe(1);
 	});
 });
+
+describe("Mow Down's final attack is at a standard character only (p52; F-287)", () => {
+	it("is refused against a special character, as Contempt's is (p176)", () => {
+		const rule = abilityRules("soldier", "Weapon Specialist", { options: ["mowDown"] }).find((entry) => entry.key === "mowDown");
+		const armed = [{ kind: "firearm", proficiency: "rifle" }];
+		expect(rule.when.targetSpecial).toBe(false);
+		expect(matchWhen({ targetSpecial: rule.when.targetSpecial }, { armed, target: { special: true } })).toBe(false);
+		expect(matchWhen({ targetSpecial: rule.when.targetSpecial }, { armed, target: { special: false } })).toBe(true);
+	});
+});

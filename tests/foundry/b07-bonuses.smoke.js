@@ -7,7 +7,7 @@ import { defenseFor, defenseRulesFor, rollAttack } from "../../module/actions/at
 import { addStatus } from "../../module/actions/conditions.js";
 import { applyDamage } from "../../module/actions/damage.js";
 import { standardDamage } from "../../module/actions/attack/damage.js";
-import { rollRules, rollerContext } from "../../module/actions/feat-rules.js";
+import { rollRules, rollerContext, useFeatAction, usesLeftFor } from "../../module/actions/feat-rules.js";
 import { weaponDescriptor } from "../../module/rules/feat-rules.js";
 import { startManeuver } from "../../module/actions/maneuvers.js";
 import { abilityKey } from "../../module/rules/classes.js";
@@ -274,6 +274,21 @@ describe("B7 cover", () => {
 		expect(steps("cqb")).toBe(2);
 		expect(steps("long")).toBe(1);
 	});
+});
+
+describe("B7 actions", () => {
+	it("F-287: Mow Down is refused against a special character (p52)", async () => {
+		const soldier = await classAgent("Soldier", 20, [["Weapon Specialist", "mowDown"]]);
+		const rule = await waitFor(() => soldier.system.rules?.find((entry) => entry.key === "mowDown"), { message: "Mow Down" });
+		expect(rule.when.targetSpecial).toBe(false);
+		const special = await makeActor("npc", { system: { category: "special" } });
+		await viewScene([{ actor: soldier, x: 5, y: 5, disposition: FRIENDLY }, { actor: special, x: 7, y: 5, disposition: HOSTILE }]);
+		await tokensDrawn(soldier, special);
+		tokenOf(special).setTarget(true, { releaseOthers: true });
+		const left = usesLeftFor(soldier)(rule);
+		expect(await useFeatAction(soldier, rule.ref), "refused at a special character").toBe(false);
+		expect(usesLeftFor(soldier)(rule), "nothing spent").toBe(left);
+	}, SLOW);
 });
 
 describe("B7 reactions", () => {

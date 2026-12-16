@@ -1180,7 +1180,8 @@
 								"when": {
 									"armed": {
 										"proficiency": "@abilityPicks"
-									}
+									},
+									"targetSpecial": false
 								}
 							},
 							{
