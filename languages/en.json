@@ -5792,6 +5792,7 @@
         "destroyed": "Destroyed"
       },
       "injuryLine": "{result} on the Table of Ouch: {injury} (Medicine/Surgery DC {surgery})",
+      "injuryNamed": "{injury} (Medicine/Surgery DC {surgery})",
       "injuryMissions": "Heals in {count} missions",
       "injuryScene": "Heals at the end of the scene",
       "injuryAttribute": "{attribute} −2 until it heals",
@@ -6731,6 +6732,7 @@
         "coupDeGrace": "death",
         "fatal": "−9 wounds",
         "featCondition": "the condition",
+        "injury": "the critical injury",
         "strain": "the strain",
         "converted": "the conversion",
         "lecture": "fixated on the lecturer",

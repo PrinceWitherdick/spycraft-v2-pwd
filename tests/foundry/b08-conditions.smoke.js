@@ -4,14 +4,14 @@
  */
 import { rollQuickCheck } from "../../module/actions/check.js";
 import { applyDamage } from "../../module/actions/damage.js";
-import { rollSave } from "../../module/actions/save.js";
+import { rollHitSaves, rollSave } from "../../module/actions/save.js";
 import { deviceState, placeDevice } from "../../module/actions/security.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { statusEffectsOf } from "../../module/actions/conditions.js";
 import { activeMarks, ruleButtons, useFeatAction } from "../../module/actions/feat-rules.js";
 import { effectDuration, effectStart } from "../../module/foundry-compat.js";
 import { describe, expect, giveItems, importFromPack, it, makeActor, waitFor } from "./harness.js";
-import { SLOW, agentWithGear, everyDie, fight, flagOf, giveFeats, loc, makePlayer, newMessage, tokenOf, tokensDrawn, viewScene, withDice } from "./helpers.js";
+import { SLOW, agentWithGear, clickCard, everyDie, fight, fillNext, flagOf, giveFeats, loc, makePlayer, newMessage, tokenOf, tokensDrawn, viewScene, withDice } from "./helpers.js";
 
 /** The agent's action rule with this key, once their rules hold it. */
 const actionKeyed = (agent, key) => waitFor(() => agent.system.rules?.find((rule) => rule.kind === "action" && rule.key === key), { message: `the ${key} action` });
@@ -186,5 +186,20 @@ describe("B8 conditions, saves and rage", () => {
 		expect(cardState(taken).take, "taken as 10").toBe(10);
 		const rolled = await withDice(everyDie(1), () => rollSave(agent, "reflex", { dc: 11 + bonus, reason: "smoke", take10: "whenMade" }));
 		expect(cardState(rolled).take ?? 0, "rolled when 10 can't make it").toBe(0);
+	}, SLOW);
+
+	it("F-174: Snap!'s failed save breaks the limb picked (p190, p334)", async () => {
+		const agent = await agentWithGear([]);
+		await giveFeats(agent, ["Submission Basics"]);
+		const snap = await waitFor(() => agent.system.rules?.find((rule) => rule.kind === "trick" && rule.key === "snap"), { message: "Snap!" });
+		const thug = await importFromPack("npcs", "Thug");
+		const count = game.messages.size;
+		await withDice(everyDie(1), () => rollHitSaves(thug, [snap], 8, agent.uuid));
+		const card = await newMessage(count, (message) => cardState(message)?.save?.consequence?.type === "injury", "the Fortitude save");
+		expect(cardState(card).dc).toBe(14);
+		fillNext({ choice: "arm" });
+		await withDice(everyDie(2, 4), () => clickCard(card, "[data-check-action=resolve]"));
+		await waitFor(() => (thug.system.injuries ?? []).some((injury) => injury.key === "brokenLimb"), { message: "the broken limb" });
+		expect(thug.system.injuries.find((injury) => injury.key === "brokenLimb").limb).toBe("arm");
 	}, SLOW);
 });

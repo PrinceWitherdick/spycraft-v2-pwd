@@ -20,6 +20,7 @@ import {
 	SNEAK_ATTACK_STRESS,
 	STRESS_THRESHOLDS,
 	SUBDUAL_THRESHOLDS,
+	TABLE_OF_OUCH,
 	applyToHealth,
 	armorDrAgainst,
 	criticalInjury,
@@ -462,10 +463,12 @@ function specialState(target) {
  * @param {Dice} dice
  * @returns {Promise<number>} The stress the injury brings.
  */
-async function injure(state, plan, { injury, severe = false }, { scores, construct = false, ouchDie = 20, chooseLimb = null }, { roll, random = Math.random }) {
-	// Guts rolls 1d10 rather than 1d20 (p176).
-	const result = await roll(ouchFormula(injury, ouchDie));
-	const row = criticalInjury(result);
+async function injure(state, plan, { injury, severe = false, key = null }, { scores, construct = false, ouchDie = 20, chooseLimb = null }, { roll, random = Math.random }) {
+	// An injury named rather than rolled (Snap!'s broken limb, p190) takes its row with no Table of Ouch roll. Guts rolls
+	// 1d10 rather than 1d20 (p176).
+	const named = key ? TABLE_OF_OUCH.find((entry) => entry.key === key) : null;
+	const result = named ? null : await roll(ouchFormula(injury, ouchDie));
+	const row = named ?? criticalInjury(result);
 	// A construct's result of 51 or more also costs it 4 points of Str, Dex or Con for good (p449).
 	if (construct && result >= CONSTRUCT_INTERNAL_DAMAGE.result) {
 		const attribute = internalDamageAttribute(random);
@@ -483,7 +486,8 @@ async function injure(state, plan, { injury, severe = false }, { scores, constru
 	if (row.condition) plan.gain.push(row.condition);
 	plan.fluid.push({ event: "criticalInjury", value: FLUID_EVENTS.criticalInjury.value });
 	plan.lines.push(
-		message("spycraft.damage.injuryLine", { result, injury: message(`spycraft.injuries.${row.key}`), surgery: row.surgery }),
+		named ? message("spycraft.damage.injuryNamed", { injury: message(`spycraft.injuries.${row.key}`), surgery: row.surgery })
+			: message("spycraft.damage.injuryLine", { result, injury: message(`spycraft.injuries.${row.key}`), surgery: row.surgery }),
 		missions ? message("spycraft.damage.injuryMissions", { count: missions }) : message("spycraft.damage.injuryScene"),
 		...(attribute ? [message("spycraft.damage.injuryAttribute", { attribute: message(`spycraft.attributes.${attribute}`) })] : []),
 		...(limb ? [message(`spycraft.damage.injuryLimb.${limb}`)] : []),
@@ -742,6 +746,26 @@ export async function planInjury(target, request, dice) {
 	const stress = scaleStress(target, await injure(state, plan, request, target, dice));
 	sufferStress(state, plan, stress);
 	return finishSpecial(target, state, plan, { stress });
+}
+
+/**
+ * A critical injury named rather than rolled, such as Snap!'s broken limb on a failed save (p190; F-174): the Table of
+ * Ouch's row for it (p334), with its healing time, limb and condition. A special character's wounds and stress follow
+ * as planInjury's; a standard character's is only recorded, with its condition.
+ * @param {HitTarget} target
+ * @param {string} key A TABLE_OF_OUCH key.
+ * @param {Dice} dice
+ * @param {{standard?: boolean}} [options]
+ * @returns {Promise<HitPlan>}
+ */
+export async function planNamedInjury(target, key, dice, { standard = false } = {}) {
+	if (!TABLE_OF_OUCH.some((row) => row.key === key)) return emptyPlan();
+	if (!standard) return planInjury(target, { key }, dice);
+	const plan = emptyPlan();
+	const state = { wounds: 0, injuries: [...(target.injuries ?? [])] };
+	await injure(state, plan, { key }, target, dice);
+	plan.update.injuries = state.injuries;
+	return plan;
 }
 
 /**

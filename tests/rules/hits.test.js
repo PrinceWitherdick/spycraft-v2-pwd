@@ -8,11 +8,14 @@ import {
 	ownDamageCuts,
 	planDazzle,
 	planInjury,
+	planNamedInjury,
 	planSpecialHit,
 	planStandardHit,
 	resistanceTo,
 	shotAmount
 } from "../../module/rules/hits.js";
+import { hitSaves } from "../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../module/rules/rule-problems.js";
 
 const SCORES = { str: 10, dex: 10, con: 12, int: 10, wis: 12, cha: 10 };
 
@@ -149,6 +152,21 @@ describe("planSpecialHit", () => {
 		const clothesline = await planSpecialHit(special(), { amounts: [8], qualities: ["TKD"], takedownDcBonus: 4 }, dice());
 		const takedown = (plan) => plan.saves.find((save) => save.consequence.type === "takedown").dc;
 		expect(takedown(clothesline)).toBe(takedown(plain) + 4);
+	});
+
+	it("breaks a limb with no Table of Ouch roll on Snap!'s failed save (p190, p334; F-174)", async () => {
+		const snap = { kind: "trick", key: "snap", text: "Snap!", group: "grapple", needs: "opponentPinned", name: "Submission Basics", save: { key: "fortitude", dc: "10 + @damage/2", consequence: "injury", injury: "brokenLimb" } };
+		expect(ruleProblems(snap)).toEqual([]);
+		expect(ruleProblems({ ...snap, save: { key: "fortitude", consequence: "featCondition" } })).toContain("a save's condition consequence names a condition");
+		const [save] = hitSaves([snap], 8);
+		expect(save).toMatchObject({ save: "fortitude", dc: 14, consequence: { type: "injury", key: "brokenLimb" } });
+		const chooseLimb = async () => "arm";
+		const plan = await planNamedInjury({ ...special(), chooseLimb }, "brokenLimb", dice(3));
+		expect(plan.update.injuries).toEqual([{ key: "brokenLimb", missions: 3, attribute: "", limb: "arm" }]);
+		expect(keys(plan)).toContain("spycraft.damage.injuryNamed");
+		const npc = await planNamedInjury({ ...standard(), injuries: [] }, "brokenLimb", dice(2), { standard: true });
+		expect(npc.update.injuries).toEqual([{ key: "brokenLimb", missions: 2, attribute: "", limb: "" }]);
+		expect((await planNamedInjury(special(), "nothing", dice())).update).toEqual({});
 	});
 
 	it("asks for the takedown save after subdual damage too (p304; F-251)", async () => {
