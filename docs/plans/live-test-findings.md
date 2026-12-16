@@ -2505,6 +2505,7 @@ before it was written).
 - Evidence: .smoke/live/c/p10-gear2/20-crit-destroy.js, 21-chamber.js, 22-repair.js (the one that works), 45-destroy-again.js · .smoke/live/s/p10-gear2/out/*-21-chamber.json, *-45-destroy-again.json
 - Suspect: module/actions/critical-miss.js applyMiss, case "destroyed", doesn't ask `unbreakableItem` (only repair.js does). The melee row (destroyed, and the blow lands on the wielder) goes through the same case.
 - Fixed on claude/nifty-hopper-asl2ut (b19d2c0): a chamber explosion leaves a Signature Gear item broken, not destroyed; the 2d6 and Fortitude save still come; smoke: m113-costs, not yet run.
+- Answered 2026-12-16 (rules as written), e0468df: p199 only bars destruction, so the item is now left as it was (not broken); smoke: m113-costs, not yet run.
 
 ### F-153 · S3 · rules · Favored, Signature, Trademark Gear — the pick is a name, so a second item of the same name gets the bonuses and spends the favored die
 - Core and client: v14, GC and player
@@ -2514,6 +2515,7 @@ before it was written).
 - Evidence: .smoke/live/c/p10-gear2/23-twin.js, 02-favored-choose.js · .smoke/live/s/p10-gear2/out/*-23-twin.json
 - Suspect: module/rules/own-gear.js matches by `name` (pickedPossession, cardDice), feat-conditions.js and gear-feats.js `unbreakableItem` by a name that holds the pick.
 - Fixed on claude/nifty-hopper-asl2ut (b19d2c0): the gear feats' bonuses, favored dice and critical-failure shield cover only a Possession (possession condition, madeWithSource), so mission gear of the same name gets none; two Possessions of one name still share the name; smoke: m92-own-gear, not yet run.
+- Answered 2026-12-16 (rules as written), 8a1fd5f: fixed: each pick names one item by id (`pickItem`), so two Possessions of one name are told apart and each may be favored; needs npm run pack; smoke: m92-own-gear, not yet run.
 
 ### F-154 · S4 · ux · Agent file, set-aside gear — a favored item set aside for the mission looks ready on the Field and Gear tabs
 - Core and client: v14, player (Pat)
@@ -2714,6 +2716,7 @@ before it was written).
 - Evidence: .smoke/live/c/p10-tradecraft/30-field.js, 39-gossip.js
 - Suspect: module/actions/scenery-stash.js `runSafeHouse` keeps the scene in its flag but never reads it.
 - Fixed on claude/nifty-hopper-asl2ut (faef196): partly: a second safe house in one scene is refused before a use is spent; it asks where the agent is, and the card says which case and counts those held this mission; the sheet still shows only the uses left; smoke: b12-people, m126-long-tail, not yet run.
+- Answered 2026-12-16 (rules as written), f275f21: declared at the start of a scene (p211), as a `sceneStart` action; still partly: the sheet shows only the uses left; needs npm run pack; smoke: b12-people, m126-long-tail, not yet run.
 
 ### F-170 · S4 · ux · Candidate — A tie is settled by itself, with no warning, and the feat always says "not chosen yet"
 - Core and client: v14, GC
@@ -3201,6 +3204,7 @@ before it was written).
 - Evidence: .smoke/live/s/p11-classesB/done/191782867-42-whl-rep.js (the car targeted; c/p11-classesB/42-whl-rep.js is a later version with nothing targeted) · .smoke/live/s/p11-classesB/out/191782867-42-whl-rep.json · module/sheets/VehicleSheet.js #onRepair
 - Suspect: module/actions/repair.js `itemsFor` reads the target's items, never the target
 - Fixed on claude/nifty-hopper-asl2ut (41677a3): a Mechanics/Repair check offers a broken or harmed vehicle targeted or the one the roller is aboard, at its Complexity; success clears failed saves, harm and critical hits; smoke: repair, not yet run.
+- Answered 2026-12-16 (rules as written), e0468df: a Repair critical failure now bars a vehicle's repair as an item's (p143); smoke: repair, not yet run.
 
 ### F-217 · S3 · rules · Drivers Only, firmpoints — Gunnery, Most Lethal and Vehicular Instinct pass over a weapon mounted on a firmpoint
 - Core and client: v14, player and GC
@@ -3582,6 +3586,7 @@ before it was written).
 - Evidence: .smoke/live/c/p11-classesF/07-rally.js, 08-rally2.js, 09-rally3.js, 10-rally4.js
 - Suspect: module/actions/gc-asked-abilities.js: `swayTargets` shifts with `lasts: "scene"` and drops `special`; `rallySituation` is registered for ANY_CHECK without `untyped` (Breakthrough's the same, F-246)
 - Fixed on claude/nifty-hopper-asl2ut (faef196): the grades go back as the Cha minutes run out (rallyEnds); targeted special characters join as willing; the +4 counts on an Other use; the card counts everyone swayed; smoke: b12-people, not yet run.
+- Answered 2026-12-16 (rules as written), f275f21: the grades now last the Charisma minutes past a scene's end (p33); smoke: b12-people, not yet run.
 
 ### F-259 · S3 · rules · Crusade — Never offered when the Advocate resists, and not for a skill By Any Means made a class skill
 - Core and client: v14, GC
@@ -3600,6 +3605,7 @@ before it was written).
 - Evidence: .smoke/live/c/p11-classesF/11-cover.js, 21-req.js (its fields)
 - Suspect: module/actions/gc-asked-abilities.js `LEARNING_SKILLS` has no `search`
 - Fixed on claude/nifty-hopper-asl2ut (faef196): Search takes the Cover-Up box, and the Request dialog a cover-up choice adding to the DC; smoke: b12-people, layout, not yet run.
+- Answered 2026-12-16 (rules as written), e8dd132: Networking, Streetwise and Bureaucracy no longer take the box; p32 names only Analysis, Investigation, Search and Request; smoke: b12-people, not yet run.
 
 ### F-261 · S3 · rules · Behind the Scenes — The city ability works from more than 500 miles away
 - Core and client: v14, GC
@@ -3787,6 +3793,7 @@ before it was written).
 - Got: the item keeps its printed Complexity and nothing says +5. A code made with Mathematics does get it (lowest result 27, DC 32).
 - Evidence: .smoke/live/c/p11-classesG/15-hak-code.js
 - Fixed on claude/nifty-hopper-asl2ut (d177f64): an owned code's read sheet gives its Decipher DC with Complex Substitution's +5; a requested code item still isn't one of the world's codes a Decipher check offers; smoke: item-read (unit-tested), m93-workbench, not yet run.
+- Answered 2026-12-16 (rules as written), 8fa9d38: fixed: a requested code the target holds can be cracked by Analysis/Decipher at its Complexity's DC with the holder's +5, the cracker giving its Challenges; smoke: m93-workbench, not yet run.
 
 ### F-281 · S4 · rules · Synchronized — It can be declared late in the round, after the others have acted
 - Core and client: v14, player
