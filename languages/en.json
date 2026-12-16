@@ -2645,7 +2645,7 @@
       "lent": "{name} lends {feats} to {names} until the session ends ({source}).",
       "combat": "{names} hold {feats} as temporary feats until the fight ends ({source}).",
       "contactName": "Contact ({source})",
-      "contactHeld": "{source}'s contact is already on the Dossier.",
+      "contactHeld": "The contact from {source} is already on the Dossier.",
       "contactHours": "{name} spends {hours} hours tracking down an old acquaintance ({source}).",
       "contactsAll": "{source} has added all its contacts to the Dossier.",
       "temporary": {
@@ -3389,7 +3389,7 @@
       "dieBack": "{name}'s action die came up 1 and comes back.",
       "errorDie": "{name} gains {count} action die from the error activated against them.",
       "generous": "Boost with {name}'s d{die}",
-      "intelOnly": "{name} is used only in the Intel Phase: {text}"
+      "intelOnly": "{name} is used only in the Intel Phase."
     },
     "complex": {
       "title": "Complex Task",
@@ -4824,7 +4824,8 @@
         "code": "A code (Tradecraft): its Power Rating counts {cut} lower for the DC",
         "software": "Software (Electronic): its Power Rating counts {cut} lower for the DC"
       },
-      "codeCategory": "Codes and software are requested from {category} gear.",
+      "codeCategory": "A code is requested from {category} gear.",
+      "softwareCategory": "Software is requested from {category} gear.",
       "codeLine": "{names}: the DC is Caliber {caliber}'s.",
       "buyCategory": "Your ability buys a success only with the categories it names.",
       "boughtLine": "{names}: {dice} action die/dice bought the success.",
@@ -17266,7 +17267,8 @@
         "agentsOnly": "Only an agent may take a partner.",
         "lieutenantOwn": "{name} is a personal lieutenant, who may never have one of their own (p206).",
         "none": "{name} doesn't hold the feat.",
-        "living": "{name} already has as many partners as the feat gives.",
+        "living": "{name} already has as many animal partners as the feat gives.",
+        "livingLieutenant": "{name} already has as many personal lieutenants as the feat gives.",
         "thisMission": "{name} lost a partner this mission: its replacement comes as the next mission starts (p203, p206)."
       }
     },

@@ -896,13 +896,13 @@
 						"initiative": 18,
 						"wealth": 6,
 						"gear": "4R, 3W, 3T, 2E",
-						"abilities": "Bonus feat, global search 2/session"
+						"abilities": "Bonus feat, global search 2/mission"
 					}
 				],
 				"abilities": [
 					{
 						"name": "Human Nature",
-						"description": "<p>At Level 1, when you fail a Investigation or Sense Motive check without suffering an error, you succeed anyway as long as the DC (or the opposing check result) is no higher than your class level + 20. If the check has several grades of success, you get only the lowest successful one.</p><p>If more than one of your classes grants human nature, total your levels in all of them before adding 20.</p>",
+						"description": "<p>At Level 1, when you fail an Investigation or Sense Motive check without suffering an error, you succeed anyway as long as the DC (or the opposing check result) is no higher than your class level + 20. If the check has several grades of success, you get only the lowest successful one.</p><p>If more than one of your classes grants human nature, total your levels in all of them before adding 20.</p>",
 						"rules": [
 							{
 								"id": "succeed",

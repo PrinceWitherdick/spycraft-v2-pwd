@@ -6,7 +6,7 @@ import { PERIOD_HOOK } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { chooseItem } from "./check.js";
 import { postResult, refuse } from "./check-results.js";
-import { epochs, registerActionPart } from "./feat-rules.js";
+import { epochs, registerActionPart, ruleTitle } from "./feat-rules.js";
 import { actorsInPlay, rederiveActors } from "./scene.js";
 
 /**
@@ -43,7 +43,7 @@ async function prepareBoost(actor, rule) {
 	// A die's result adds to the rating, 10 at most: one already at 10 gains nothing from another die (p76; F-228).
 	const items = die ? held.filter((item) => !((item.system.powerValue ?? 0) >= BOOSTED_POWER_MAX)) : held;
 	if (!items.length) return refuse("spycraft.gearFeats.atMost", { most: BOOSTED_POWER_MAX });
-	return (await chooseItem({ title: rule.text, label: t(`spycraft.gearFeats.kinds.${kind}`), items, actor })) ?? false;
+	return (await chooseItem({ title: ruleTitle(rule), label: t(`spycraft.gearFeats.kinds.${kind}`), items, actor })) ?? false;
 }
 
 /**
@@ -196,7 +196,7 @@ async function prepareWarChest(actor, rule) {
 	const { agentDice, askDice } = await import("./action-dice.js");
 	const most = actor.type === "agent" ? Math.min(chest?.dice ?? 0, agentDice(actor).value) : 0;
 	if (!most) return refuse("spycraft.gearFeats.warChest.none", { name: actor.name });
-	const count = await askDice({ title: rule.text, max: most, hint: t("spycraft.gearFeats.warChest.hint", { most }) });
+	const count = await askDice({ title: ruleTitle(rule), max: most, hint: t("spycraft.gearFeats.warChest.hint", { most }) });
 	if (!count) return false;
 	return { count, team: Boolean(chest.team) };
 }

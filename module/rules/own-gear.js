@@ -15,6 +15,8 @@
  * Page numbers are PDF page indexes (printed page + 2).
  */
 
+import { caliberNumeral } from "./wealth.js";
+
 /**
  * The feats whose picks name the character's own items (p199), each known by a rule key only its own rules carry
  * (packs/src/feats), so a renamed or translated copy still counts.
@@ -76,7 +78,8 @@ export function ownGearWarnings({ feats, inventory, favoredCaliber }) {
 	for (const pick of favored) {
 		const item = pickedPossession(inventory, pick);
 		if (!item) warnings.push({ key: "spycraft.warnings.favoredNotPossession", data: { name: pick } });
-		else if (item.caliber > favoredCaliber) warnings.push({ key: "spycraft.warnings.favoredCaliber", data: { name: pick, caliber: favoredCaliber } });
+		// Caliber I, as the rest of the system writes it (F-157).
+		else if (item.caliber > favoredCaliber) warnings.push({ key: "spycraft.warnings.favoredCaliber", data: { name: pick, caliber: caliberNumeral(favoredCaliber) } });
 	}
 	const repeated = favored.filter((pick, index) => favoredLower.indexOf(pick.toLowerCase()) !== index);
 	if (repeated.length) warnings.push({ key: "spycraft.warnings.favoredRepeated", data: { names: [...new Set(repeated)].join(", ") } });

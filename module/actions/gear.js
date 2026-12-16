@@ -470,7 +470,8 @@ export async function requestCheck(actor) {
 	}
 	const codeKind = !cash && REQUEST_POWERS[form.codeKind] && powerCutFor(known, form.codeKind) ? String(form.codeKind) : "";
 	if (codeKind && REQUEST_POWER_CATEGORIES[codeKind] !== category) {
-		warn("spycraft.request.codeCategory", { category: categoryLabel(REQUEST_POWER_CATEGORIES[codeKind]) });
+		// Each kind says where it's found: a code among Tradecraft gear, software among Electronic (F-285).
+		warn(codeKind === "software" ? "spycraft.request.softwareCategory" : "spycraft.request.codeCategory", { category: categoryLabel(REQUEST_POWER_CATEGORIES[codeKind]) });
 		return null;
 	}
 	// Technophile's die buys an Electronic or Gadget Request's success (p77): its box ticked for another category, or

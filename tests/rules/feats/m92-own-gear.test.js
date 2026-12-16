@@ -126,6 +126,8 @@ describe("M92 Signature and Trademark Gear (p199)", () => {
 			"favoredCaliber", "favoredNotPossession", "favoredRepeated", "signatureNotFavored", "trademarkNotSignature"
 		]);
 		expect(ownGearWarnings({ feats: feats.slice(0, 1), inventory, favoredCaliber: 2 })).toEqual([]);
+		// The Caliber in the warning's words as a numeral (F-157).
+		expect(ownGearWarnings({ feats, inventory, favoredCaliber: 2 })[0].data.caliber).toBe("II");
 	});
 });
 

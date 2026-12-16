@@ -2644,7 +2644,11 @@ describe("layout", () => {
 		const agent = await agentWithGear([RIFLE, PISTOL]);
 		const [feat] = await agent.createEmbeddedDocuments("Item", [{
 			name: "Layout Steady", type: "feat",
-			system: { rules: [{ id: "steady", kind: "modifier", roll: "attack", value: 1, text: "Steady aim", uses: { per: "session", max: 1 } }] }
+			system: { rules: [
+				{ id: "steady", kind: "modifier", roll: "attack", value: 1, text: "Steady aim", uses: { per: "session", max: 1 } },
+				// A trade-off whose words start with its name, drawn as one run of words beside its number (F-108).
+				{ id: "trade", kind: "tradeoff", text: "Layout Steady: penalty for damage", max: 2, damage: 1 }
+			] }
 		}]);
 		await waitFor(() => agent.system.rules?.some((rule) => rule.ref === `feat:${feat.id}/steady`), { message: "the feat's rule" });
 		const npc = await importFromPack("npcs", "Thug");

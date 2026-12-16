@@ -284,7 +284,9 @@ function featOf(actor, rule) {
 	const feat = ruleItem(actor, rule, "feat");
 	if (!feat) return false;
 	const reason = refusalFor(actor, rule.partner);
-	return reason ? refuse(`spycraft.partners.refused.${reason}`, { name: actor.name }) : feat;
+	// A lieutenant is named as one, not as a partner (F-098).
+	const key = reason === "living" && rule.partner === "lieutenant" ? "livingLieutenant" : reason;
+	return reason ? refuse(`spycraft.partners.refused.${key}`, { name: actor.name }) : feat;
 }
 
 /**

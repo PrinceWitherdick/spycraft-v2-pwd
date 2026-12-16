@@ -1423,6 +1423,9 @@ export function cardRangeNotes(actor, featRules) {
 	return [...(featRules?.rangeNotes ?? []), ...(cursed ? [{ name: t("spycraft.conditions.blackCat"), part: "error", value: cursed }] : [])];
 }
 
+/** The time a stash made with Stash It or Wired for Sound takes: a full action (p41, p50; F-207). */
+const STASH_FULL_TIME = Object.freeze({ count: 1, unit: "full" });
+
 /**
  * What a check's rules put on its card: the result it succeeds up to anyway (All Over the World and its kin,
  * p33), the natural roll it counts a lower one as (Practice Makes Perfect, p202), and whether its boosts roll 2
@@ -2370,7 +2373,8 @@ async function postCheck(state) {
 		// How long it takes: taking 10 or 20 (4× under comedy of errors, 1× for a cakewalk pick) and Priority (p99, p408, p460).
 		// Quick Change makes it a free action (p36; M106).
 		// Tac-Squad Basics makes it a half action (p177; M138).
-		time: freeCheckTime(halfCheckTime(checkTime(situation?.time ?? row?.time, {
+		// Stash It and Wired for Sound take a full action, not Stash Item's half (p41, p50; F-207).
+		time: freeCheckTime(halfCheckTime(checkTime(situation?.time ?? (featRules.effects.stashUnfound || featRules.effects.stashOnOther ? STASH_FULL_TIME : row?.time), {
 			take, forte: Boolean(form.forte),
 			// Only a check that keeps its Disposition tag takes the NPC's Priority (Mingling Mastery's Stealth, p197). A feat
 			// that names the time takes none (Charmer, Hard Core, p204–205; F-096).

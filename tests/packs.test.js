@@ -109,6 +109,16 @@ describe("compendium sources", () => {
 		}
 	});
 
+	it("write \"an\" before a vowel's sound: \"an Analysis check\", \"an academic theme\" (F-098, F-212)", () => {
+		const slips = [];
+		for (const { doc } of everyItem) {
+			for (const text of textsOf(doc)) {
+				for (const match of String(text ?? "").matchAll(/\b[Aa] (Analysis|Acrobatics|Athletics|Electronics|Investigation|Impress|Intimidate|academic|exotic|entertainment|opponent|ally|enemy|item|action|attack)\b/g)) slips.push(`${doc.name}: ${match[0]}`);
+			}
+		}
+		expect(slips).toEqual([]);
+	});
+
 	it("link only to entries that exist", () => {
 		const ids = new Map(Object.entries(documents).map(([pack, docs]) => [pack, new Set(docs.map((doc) => doc._id))]));
 		for (const { doc } of everyItem) {
@@ -155,6 +165,20 @@ describe("classes (p32–87)", () => {
 			expect(described.get(key)?.trim(), `${doc.name}: ${text}`).toBeTruthy();
 		}
 		expect(described.has(abilityKey(doc.system.coreAbility)), `${doc.name} core ability`).toBe(true);
+	});
+
+	it("count each ability's uses by the period its words give (F-215, F-262)", () => {
+		const row = (name, level) => items("classes").find((doc) => doc.name === name).system.table[level - 1].abilities;
+		// Global Search is per mission at Level 20 too (p48); Cunning Plan per scene, Renaissance Man per mission (p81).
+		expect(row("Sleuth", 20)).toMatch(/global search 2\/mission/i);
+		const schemer = items("classes").find((doc) => doc.name === "Schemer").system.table.map((entry) => entry.abilities).join(", ");
+		expect(schemer).not.toMatch(/(cunning plan|renaissance man) \d\/session/i);
+		expect(schemer).toMatch(/cunning plan 2\/scene/i);
+		expect(schemer).toMatch(/renaissance man 2\/mission/i);
+		// Behind the Scenes reaches DC 20, 30 and 40, as its words say (p32; Alex's ruling, 2026-12-13).
+		const advocate = items("classes").find((doc) => doc.name === "Advocate").system.table.map((entry) => entry.abilities).join(", ");
+		for (const dc of [20, 30, 40]) expect(advocate).toContain(`(DC ${dc})`);
+		expect(advocate).not.toContain("(DC 10)");
 	});
 
 	it("give each class a picture of its own", () => {

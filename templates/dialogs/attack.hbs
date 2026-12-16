@@ -192,7 +192,7 @@ options split into what the map set and how the player attacks; the modifier gui
 		<fieldset class="spycraft-feat-toggles">
 			<legend>{{localize "spycraft.featRules.tradeoffs"}}</legend>
 			{{#each tradeoffs}}
-			<label class="spycraft-feat-toggles__entry"{{#if show}} data-show-attack="{{show}}"{{/if}}><strong>{{name}}</strong>: {{text}} <input type="number" name="tradeoff-{{index}}" min="0" max="{{max}}" step="1" value="0"> <span class="spycraft-muted">(0–{{max}})</span></label>
+			<label class="spycraft-feat-toggles__entry"{{#if show}} data-show-attack="{{show}}"{{/if}}><span class="spycraft-feat-toggles__words"><strong>{{name}}</strong>{{#if text}}: {{text}}{{/if}}</span> <input type="number" name="tradeoff-{{index}}" min="0" max="{{max}}" step="1" value="0"> <span class="spycraft-muted">(0–{{max}})</span></label>
 			{{/each}}
 		</fieldset>
 		{{/if}}

@@ -52,7 +52,7 @@
 				"initiative": 0,
 				"wealth": 3,
 				"gear": "1R",
-				"abilities": "Cunning plan 1/session"
+				"abilities": "Cunning plan 1/scene"
 			},
 			{
 				"bab": 2,
@@ -63,7 +63,7 @@
 				"initiative": 1,
 				"wealth": 3,
 				"gear": "1R, 1G",
-				"abilities": "Renaissance man 1/session"
+				"abilities": "Renaissance man 1/mission"
 			},
 			{
 				"bab": 3,
@@ -107,7 +107,7 @@
 				"initiative": 2,
 				"wealth": 5,
 				"gear": "2R, 1G, 1V",
-				"abilities": "Cunning plan 2/session, renaissance man 2/session"
+				"abilities": "Cunning plan 2/scene, renaissance man 2/mission"
 			},
 			{
 				"bab": 6,
@@ -3245,7 +3245,7 @@
 				]
 			}
 		],
-		"rulesVersion": 28
+		"rulesVersion": 29
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

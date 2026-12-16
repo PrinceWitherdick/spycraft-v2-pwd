@@ -87,7 +87,7 @@ import { coverRulesOf } from "../cover-feats.js";
 import { combatantOf, firstUntrainedUse, fluidCostLine, inCombat } from "../initiative.js";
 import { ATTACK_CHARGE_FLAG, animalMay, anticipatedBy, braceCovers, mayTakeAction, recordAttack, takeAction } from "../combat-actions.js";
 import { nextAttackModifiers, nextAttacksSpent } from "../maneuvers.js";
-import { actorRules, epochs, rollRules, rollerContext, ruleToggles, spendRuleUses, targetContext, tickedRules, firstRound } from "../feat-rules.js";
+import { actorRules, epochs, rollRules, rollerContext, ruleToggles, spendRuleUses, targetContext, tickedRules, firstRound, withoutName } from "../feat-rules.js";
 import { heatAfter, overheatError, scopedPenalty, withImprecise } from "../../rules/gear-rules.js";
 import { COUNTERMEASURES_ERROR, NO_THREAT, POINT_DEFENSE, capitalScaleBlocks, confusedByCountermeasures } from "../../rules/vehicle-qualities.js";
 import { roundKey } from "../vehicle-qualities.js";
@@ -493,7 +493,8 @@ async function attackOffers(state) {
 	const sneakHeld = (target && (flanks || targetOpen(target.actor)) ? actor.system.sneakAttack ?? 0 : 0) + (standardEffects.sneakDice ?? 0);
 	const tradeoffs = dialogRules.filter((rule) => rule.kind === "tradeoff" && matchWhen(rule.when, attackContext) !== false && (rule.trade !== "sneak" || sneakHeld > 0))
 		.map((rule, index) => ({
-			index, ref: rule.ref, name: rule.name, text: rule.text, max: rule.trade === "sneak" ? Math.min(rule.max, sneakHeld) : rule.max, rule,
+			// Its words without its name before them, which the dialog shows already (F-108).
+			index, ref: rule.ref, name: rule.name, text: rule.text === rule.name ? "" : withoutName(rule.text, rule.name), max: rule.trade === "sneak" ? Math.min(rule.max, sneakHeld) : rule.max, rule,
 			// Shown only with the actions and tricks it may go with (Bullseye's 1-shot Standard Attack, p182; F-115).
 			show: shownWith(later, (choice) => matchWhen(rule.when, { ...attackContext, ...choice }) !== false)
 		}));

@@ -3,7 +3,7 @@
  * the finding it would have caught.
  */
 import { addStatus } from "../../module/actions/conditions.js";
-import { rollQuickCheck } from "../../module/actions/check.js";
+import { rollQuickCheck, rollSkillCheck } from "../../module/actions/check.js";
 import { fluidList } from "../../module/actions/initiative.js";
 import { useFeatAction } from "../../module/actions/feat-rules.js";
 import { drawWeapon, dropWeapon } from "../../module/actions/readiness.js";
@@ -207,4 +207,34 @@ describe("B14 drawing and dropping", () => {
 		await newMessage(count, (message) => message.content.includes(loc("spycraft.readiness.dropped", { name: agent.name, weapon: pistol.name, time: loc("spycraft.readiness.times.freeAction") })), "the drop's note");
 		await combat.delete();
 	}, SLOW);
+});
+
+describe("B14 dialogs' words", () => {
+	it("F-108: a trade-off names its feat once, its words beside the name (p182)", async () => {
+		const agent = await agentWithGear([PISTOL]);
+		await giveFeats(agent, ["Bullseye"]);
+		const pistol = agent.items.find((item) => item.name === PISTOL);
+		let words = "";
+		answerDialog((_dialog, element) => {
+			const entry = [...element.querySelectorAll(".spycraft-feat-toggles__entry")].find((label) => label.querySelector("[name^='tradeoff-']"));
+			words = entry?.querySelector(".spycraft-feat-toggles__words")?.textContent ?? "";
+			return "cancel";
+		});
+		const { rollAttack } = await import("../../module/actions/attack.js");
+		await rollAttack(agent, { weapon: pistol.id });
+		await waitFor(() => words, { message: "the trade-off's words" });
+		expect(words.split("Bullseye").length - 1, words).toBe(1);
+		expect(words).toContain("penalty for damage");
+	}, SLOW);
+
+	it("F-207: a stash made with Stash It takes a full action, not a half (p41)", async () => {
+		const agent = await makeActor("agent");
+		await ruleFeat(agent, [{ id: "stash", kind: "effect", key: "stashUnfound", value: true, when: { check: "sleightOfHand.stashItemPerson" } }],
+			(actor) => actor.system.rules?.some((rule) => rule.key === "stashUnfound"));
+		const count = game.messages.size;
+		answerDialog(() => undefined);
+		await withDice([[15, 20]], () => rollSkillCheck(agent, "sleightOfHand", { check: "stashItemPerson" }));
+		const card = await newMessage(count, (message) => cardState(message)?.check === "stashItemPerson", "the stash's card");
+		expect(cardState(card).time).toMatchObject({ count: 1, unit: "full" });
+	});
 });

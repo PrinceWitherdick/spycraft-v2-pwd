@@ -183,7 +183,15 @@ export function usesLeftFor(actor, { period = false, ...options } = {}) {
  * @param {string} name
  * @returns {string}
  */
-const withoutName = (text, name) => (name && String(text ?? "").startsWith(`${name}: `) ? String(text).slice(name.length + 2) : text ?? "");
+export const withoutName = (text, name) => (name && String(text ?? "").startsWith(`${name}: `) ? String(text).slice(name.length + 2) : text ?? "");
+
+/**
+ * A rule's dialog title: its short label, or its source's name, rather than its whole sentence, which a title bar cuts
+ * off (Tool Shed, War Chest, Trigger-Happy; F-157). The sentence goes in the dialog's hint where there's room.
+ * @param {{label?: string, name?: string, text?: string}} rule
+ * @returns {string}
+ */
+export const ruleTitle = (rule) => rule?.label || rule?.name || rule?.text || "";
 
 /**
  * The boxes a roll dialog shows for the rules it can't decide alone.
@@ -193,13 +201,15 @@ const withoutName = (text, name) => (name && String(text ?? "").startsWith(`${na
  */
 export function ruleToggles(actor, offered, options = {}) {
 	const left = usesLeftFor(actor, options);
+	// An effect that's a bonus says how much, as a modifier's box does (Personal Stash's Gear check bonus, F-157).
+	const valueOf = (entry) => entry.value ?? (entry.rule?.kind === "effect" && /Bonus$/.test(entry.rule.key ?? "") && typeof entry.rule.value === "number" ? entry.rule.value : undefined);
 	return offered.map((entry, index) => ({
 		index,
 		ref: entry.ref,
 		name: entry.name,
 		// A rule's words that start with its own name don't say it twice ("One Hand on the Wheel: One Hand on the Wheel: …", F-087).
 		text: entry.text === entry.name ? "" : withoutName(entry.text, entry.name),
-		value: typeof entry.value === "number" && entry.value ? signed(entry.value) : (typeof entry.value === "string" ? entry.value : ""),
+		value: ((value) => (typeof value === "number" && value ? signed(value) : (typeof value === "string" ? value : "")))(valueOf(entry)),
 		left: entry.rule.uses ? t("spycraft.featRules.usesLeft", { left: left(entry.rule), max: entry.rule.uses.max, per: t(`spycraft.featRules.per.${entry.rule.uses.per}`) }) : "",
 		// Ticked to start with (likelyWhen, M89).
 		likely: Boolean(entry.likely)
@@ -823,7 +833,8 @@ export async function useFeatAction(actor, ref) {
 	if (rule.intelPhase) {
 		const { inIntelPhase } = await import("./campaign.js");
 		if (!inIntelPhase()) {
-			ui.notifications.warn(t("spycraft.featRules.intelOnly", { name: rule.name, text: rule.text }));
+			// The name alone: the rule's words say "In the Intel Phase" again (F-285).
+			ui.notifications.warn(t("spycraft.featRules.intelOnly", { name: rule.name }));
 			return false;
 		}
 	}
@@ -1008,7 +1019,7 @@ export async function finalWeapon(actor, rule) {
 	}
 	if (choices.length <= 1) return choices[0]?.value || null;
 	const { chooseOption } = await import("./check.js");
-	const picked = await chooseOption({ title: rule.text, label: t("spycraft.featRules.finalWeapon"), options: choices });
+	const picked = await chooseOption({ title: ruleTitle(rule), label: t("spycraft.featRules.finalWeapon"), options: choices, hint: rule.text });
 	return picked === null || picked === undefined ? false : picked || null;
 }
 
@@ -1200,7 +1211,8 @@ function reactionControls(message, state) {
 			controls.push({
 				action: `reaction-${controls.length}`,
 				icon: "fa-solid fa-reply",
-				label: t("spycraft.featRules.react", { name: rule.name, text: rule.text }),
+				// The name once, where the words start with it (Glint of Madness, F-098).
+				label: rule.text && rule.text !== rule.name ? t("spycraft.featRules.react", { name: rule.name, text: withoutName(rule.text, rule.name) }) : rule.name,
 				run: () => react(message, actor, rule)
 			});
 		}
