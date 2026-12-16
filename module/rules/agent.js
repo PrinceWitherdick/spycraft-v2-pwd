@@ -991,7 +991,7 @@ function deriveOnce(input, lapsed) {
 		actionDice: input.actionDiceHeld ?? 0
 	});
 	const activeFeats = owned.filter((feat) => !idle.has(feat.id));
-	const derivedContext = derivedContextOf(input, rules, { armor: protection.armorType || "none", feats: activeFeats });
+	const derivedContext = derivedContextOf(input, rules, { armor: protection.armorType || "none", obviousArmor: protection.obvious, feats: activeFeats });
 	const derivedBy = derivedModifiers(rules, derivedContext);
 	// An NPC quality's benefit (Test Subject, p27) doesn't combine with the same benefit from gear or a class ability:
 	// the better one counts (p448).

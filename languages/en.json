@@ -2754,6 +2754,7 @@
         "braced": "braced",
         "sneak": "sneak attack",
         "armor": "armor",
+        "obviousArmor": "obvious armor",
         "stance": "stance",
         "status": "while",
         "notStatus": "unless",

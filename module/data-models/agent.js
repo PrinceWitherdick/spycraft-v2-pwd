@@ -775,6 +775,8 @@ export function inventoryEntry(item) {
 		dr: system.buckledDr ?? system.dr,
 		unbuckled: Boolean(system.unbuckled),
 		drOnly: system.drOnly ?? "",
+		// Armor that can't be hidden (p227), which Bloodstain Resistant's Defense won't go with (p203; F-091).
+		obvious: system.concealment?.state === "obvious",
 		// Made for one wearer and fitted to someone else: a plate harness can't be worn, personal tailoring gives nothing
 		// (p286–287; M146). A shield that struck has lost its DR for 1 full round (p287; M146).
 		misfit: Boolean(system.fitsOne && system.foreign),

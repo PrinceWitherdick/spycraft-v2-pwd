@@ -203,6 +203,8 @@ export const CONDITION_READERS = Object.freeze({
 	sneak: (expected, context) => flag(expected, context.sneak),
 	// The character: their armor type ("none" when unarmored), stance, statuses and movement.
 	armor: (expected, context) => oneOf(expected, context.armor),
+	// Worn armor whose Notice/Search DC is "obvious" (p227; Bloodstain Resistant, p203; F-091).
+	obviousArmor: (expected, context) => flag(expected, context.obviousArmor),
 	stance: (expected, context) => oneOf(expected, context.stance),
 	status: (expected, context) => anyIn(expected, context.statuses),
 	notStatus: (expected, context) => {

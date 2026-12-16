@@ -1806,8 +1806,8 @@ const stanceKeyOf = (rules, ref) => (ref ? rules.find((rule) => rule.kind === "s
  * @param {{name: string}[]} options.feats The feats that count.
  * @returns {object}
  */
-export const derivedContextOf = (input, rules, { armor = "none", feats }) => ({
-	armor, statuses: input.conditions ?? [], marks: input.marks ?? [], feats: feats.map((feat) => feat.name),
+export const derivedContextOf = (input, rules, { armor = "none", obviousArmor, feats }) => ({
+	armor, obviousArmor, statuses: input.conditions ?? [], marks: input.marks ?? [], feats: feats.map((feat) => feat.name),
 	// The weapons held ready, with those its rules count as always readied (Knife Basics, Steel Rain, p181, p184).
 	armed: input.weapons ? armedWith(input.weapons, { rules, improvised: (weapon) => Boolean(weapon.improvised) }) : input.armed ?? [],
 	// What it drives, or null (module/rules/vehicle-feats.js drivingFacts): Death Ride's DR (p194).
@@ -2252,7 +2252,10 @@ function derivedBy(rules, context, apart, combine) {
 	const typed = {};
 	for (const rule of rules ?? []) {
 		if (rule.kind !== "modifier" || rule.roll !== "derived" || rule.uses || Boolean(rule.apart) !== apart) continue;
-		if (matchWhen(rule.when, context) !== true) continue;
+		// A likely one counts too, as nothing asks about a derived number: Bloodstain Resistant's, dressed to the
+		// Lifestyle unless obvious armor is worn (p203; F-091).
+		const holds = matchWhen(rule.when, context);
+		if (holds !== true && !(holds === undefined && likelyWhen(rule.when, context))) continue;
 		const value = Number(rule.value) || 0;
 		if (rule.type && value > 0) {
 			const best = (typed[rule.target] ??= {});
