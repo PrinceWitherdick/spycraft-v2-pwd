@@ -1,4 +1,6 @@
+import { activeCampaign } from "../actions/campaign.js";
 import { t } from "../i18n.js";
+import { featFitsChoice } from "../rules/campaign-qualities.js";
 import { boostedFacts, prerequisitesWithBoost } from "../rules/feat-picks.js";
 import { claimKeyboard } from "../sheets/actor-sheets.js";
 import { SYSTEM_ID, packId, templatePath } from "../system-id.js";
@@ -137,15 +139,26 @@ export class FeatTreeApp extends SingletonApp {
 		if (!actor) return feats.map((entry) => featRow(entry, plainCheck(entry.requirements), []));
 		const system = actor.system;
 		const owned = actor.items.filter((item) => item.type === "feat").map((item) => ({ id: item.id, name: item.name }));
+		const campaign = activeCampaign();
+		// A pick of Intense Study's still open reads its trees' prerequisites at a higher career level (p44; F-204), as
+		// the builder's Feats step does.
+		const open = (system.allowances?.feats?.bonus ?? []).filter((slot) => slot.taken < slot.count);
 		const trees = new Map();
 		const factsFor = (tree) => {
-			if (!trees.has(tree)) trees.set(tree, boostedFacts(system.prerequisiteFacts, tree, system.prerequisiteBoosts));
+			if (!trees.has(tree)) {
+				trees.set(tree, {
+					// A feat added now is taken at the agent's career level (Career Level 1 only, p192, p210; F-134).
+					facts: { ...boostedFacts(system.prerequisiteFacts, tree, system.prerequisiteBoosts), takenAt: system.careerLevel ?? 0 },
+					boost: Math.max(0, ...open.filter((slot) => slot.trees.some((key) => featFitsChoice(campaign, tree, key))).map((slot) => slot.careerLevel))
+				});
+			}
 			return trees.get(tree);
 		};
 		return feats.map((entry) => {
 			const held = owned.find((feat) => feat.name.toLowerCase() === entry.name.toLowerCase());
+			const { facts, boost } = factsFor(entry.system.tree ?? "");
 			// A feat held is marked as the agent's own check reads it, which leaves the feat itself out of the count.
-			const check = (held && system.featChecks?.[held.id]) || prerequisitesWithBoost(entry.requirements, factsFor(entry.system.tree ?? ""), 0).result;
+			const check = (held && system.featChecks?.[held.id]) || prerequisitesWithBoost(entry.requirements, facts, boost).result;
 			return featRow(entry, check, owned);
 		});
 	}

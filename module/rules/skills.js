@@ -67,19 +67,22 @@ export function bankedRankCost({ banked, earmarked = 0, cost, ranks, max }) {
 /**
  * Ranks held with Talented's pairs counted (p203): each rank bought in one skill of a pair also gives one in the
  * other, neither past its maximum. The ranks a pair gives don't give more in turn.
+ * Only the ranks bought while the feat is held count: a pair's third entry is the Career Level the feat was taken
+ * at, and `boughtSince` gives the ranks a skill was bought from then (F-196).
  * @param {Record<string, number>} held   Ranks bought, per skill.
- * @param {string[][]} pairs             The pairs of skills, each from a Basic Skill feat.
+ * @param {(string|number)[][]} pairs    The pairs of skills, each from a Basic Skill feat, and the level it came at.
  * @param {(key: string) => number} maxOf The most ranks a skill may hold.
+ * @param {(key: string, level: number) => number} [boughtSince] The ranks of a skill bought from a Career Level on.
  * @returns {Record<string, number>} A new record, or `held` itself with no pairs.
  */
-export function pairedRanks(held, pairs, maxOf) {
+export function pairedRanks(held, pairs, maxOf, boughtSince = (key) => held[key] ?? 0) {
 	if (!pairs?.length) return held;
 	const result = { ...held };
 	const gained = {};
-	for (const [a, b] of pairs) {
+	for (const [a, b, since = 1] of pairs) {
 		if (!a || !b || a === b) continue;
-		gained[a] = (gained[a] ?? 0) + (held[b] ?? 0);
-		gained[b] = (gained[b] ?? 0) + (held[a] ?? 0);
+		gained[a] = (gained[a] ?? 0) + boughtSince(b, since);
+		gained[b] = (gained[b] ?? 0) + boughtSince(a, since);
 	}
 	for (const [key, more] of Object.entries(gained)) {
 		const own = held[key] ?? 0;
@@ -140,6 +143,7 @@ export function ranksHeld(bought, careerLevel) {
  * @param {number} [input.bonus=0]            Bonus skill points.
  * @param {{skill: string, points: number}[]} [input.earmarked] Points for one skill each.
  * @param {number} [input.cheapRanks=0]       Ranks up to which every rank costs 1 (Well-Rounded, p203).
+ * @param {number} [input.cheapFrom=1]        The Career Level from which they do: the one Well-Rounded was taken at.
  * @returns {{
  *   levels: {budget: number, spent: number, remaining: number, bonus?: number}[],
  *   budget: number, spent: number,
@@ -154,7 +158,7 @@ export function ranksHeld(bought, careerLevel) {
  *   `waiting` those a Level 0 agent has recorded for Level 1, which count once it's taken. A level's `bonus` is the
  *   bonus points it used, and its `remaining` counts what they paid for. `earmarked` has one entry per skill.
  */
-export function spendSkillPoints({ levels, bought, bonus = 0, earmarked = [], cheapRanks = 0 }) {
+export function spendSkillPoints({ levels, bought, bonus = 0, earmarked = [], cheapRanks = 0, cheapFrom = 1 }) {
 	const classSets = levels.map((level) => new Set(level.classSkills));
 	const spending = levels.map((level) => ({ budget: level.budget, spent: 0, remaining: level.budget }));
 	const cross = levels.map(() => 0);
@@ -177,7 +181,8 @@ export function spendSkillPoints({ levels, bought, bonus = 0, earmarked = [], ch
 				return;
 			}
 			const classSkill = classSets[index].has(key);
-			const cost = ranksCost(ranks, held, classSkill, cheapRanks);
+			// Well-Rounded prices only the ranks bought once it's held (p203; F-196).
+			const cost = ranksCost(ranks, held, classSkill, index + 1 >= cheapFrom ? cheapRanks : 0);
 			spending[index].spent += cost;
 			cross[index] += cost - ranks;
 			parts[index][key] = { ones: ranks - (cost - ranks), twos: cost - ranks };

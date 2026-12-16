@@ -12,7 +12,7 @@ import { PERSONAL_SOURCES, PICKED_TYPES } from "../../rules/gear.js";
 import { namedFocus } from "../../rules/grants.js";
 import { markChips, openEntry } from "../catalog-filters.js";
 import { internals } from "./internals.js";
-import { POINT_BUY_MAX, POINT_BUY_MIN, draftItems, newId, setRanks } from "./shared.js";
+import { POINT_BUY_MAX, POINT_BUY_MIN, draftItems, newId, setRanks, stampTakenAt } from "./shared.js";
 import { originShown } from "./steps-concept-to-class.js";
 import { builderOriginChoices, rankLevelIndex, skillRanks } from "./steps-skills-to-gear.js";
 import { dialogClasses, spycraftDialog } from "../../dialogs.js";
@@ -226,6 +226,8 @@ export async function onAddFeat(_event, target) {
 	// A feat a class ability names for an option takes it (CSI's Examiner, p72).
 	const option = namedFeatOption(this.preview.system.allowances.feats.options, data);
 	if (option) Object.assign(data.system, { choice: option, waived: true });
+	// The level it's taken at, for Career Level 1 only and Talented's and Well-Rounded's ranks (F-134, F-196).
+	stampTakenAt(data, this);
 	await kit.change((draft) => {
 		draft.items.push(data);
 	});

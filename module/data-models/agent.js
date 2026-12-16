@@ -683,7 +683,9 @@ export function featEntry(item) {
 		maxTimes: system.maxTimes ?? null,
 		repeatsDiffer: system.repeatsDiffer,
 		// When it was taken: a drain forfeits the latest first (p342).
-		created: item._stats?.createdTime ?? 0
+		created: item._stats?.createdTime ?? 0,
+		// The Career Level it was taken at, 0 as the agent was made; null from before it was kept (F-134, F-196).
+		takenAt: Number.isFinite(item.flags?.[SYSTEM_ID]?.[TAKEN_AT_FLAG]) ? item.flags[SYSTEM_ID][TAKEN_AT_FLAG] : null
 	};
 }
 

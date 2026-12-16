@@ -3,9 +3,12 @@
  * names the finding it would have caught.
  */
 import { rollKnowledgeCheck } from "../../module/actions/check.js";
+import { FeatTreeApp } from "../../module/apps/FeatTreeApp.js";
+import { TAKEN_AT_FLAG } from "../../module/rules/partners.js";
+import { SYSTEM_ID } from "../../module/system-id.js";
 import { abilityKey } from "../../module/rules/classes.js";
 import { describe, expect, flagOf, giveItems, it, makeActor, renderSheet, waitFor } from "./harness.js";
-import { boughtAttributes, fillNext, giveFeats, SLOW, warningKeys, withDice } from "./helpers.js";
+import { boughtAttributes, fillNext, giveFeats, redraw, SLOW, warningKeys, withDice } from "./helpers.js";
 
 /**
  * An agent with bought scores, levels in one compendium class, and options picked for its abilities.
@@ -24,6 +27,16 @@ async function agentWith({ attributes = {}, name = "Soldier", levels = 1, picks 
 	await agent.update({ "system.advancement": Array.from({ length: levels }, (_, index) => ({ class: cls.id, vitality: index ? 6 : 0, attribute: "" })) });
 	await waitFor(() => agent.system.careerLevel === levels, { message: `Career Level ${levels}` });
 	return agent;
+}
+
+/** The feat tree window's node for a feat, by name, in the tree shown. */
+const treeNode = (app, name) => app.element.querySelector(`.spycraft-feat-tree [data-feat-node][data-name="${CSS.escape(name)}"]:not(.spycraft-feat-tree__node--stub)`);
+
+/** The feat tree window on an agent, at a tree. */
+async function treeOn(actor, tree) {
+	const app = await FeatTreeApp.open({ actor, tree });
+	await waitFor(() => app.rendered && app.element.querySelector(".spycraft-feat-tree"), { message: "the feat tree window" });
+	return app;
 }
 
 /** The agent's six scores, in sheet order. */
@@ -105,5 +118,79 @@ describe("B10 attributes, skills and picks", () => {
 		const state = flagOf(game.messages.get(message.id), "check");
 		// Level 1 + Int 3 (14, Brainy's +2) + Brainy's bonus 1 + the feat's insight 2.
 		expect(state.bonus).toBe(7);
+	}, SLOW);
+
+	it("F-128: a feat needing sneak attack dice is unmet for an agent with none, met with a Scout's (p195–198)", async () => {
+		const soldier = await agentWith();
+		const [bludgeon] = await giveItems(soldier, "feats", "Bludgeon");
+		await waitFor(() => soldier.system.featChecks?.[bludgeon.id], { message: "the feat checked" });
+		expect(soldier.system.featChecks[bludgeon.id].unmet).toContain("Sneak Attack 1");
+		const app = await treeOn(soldier, "covert");
+		try {
+			expect(treeNode(app, "Crippling Strike")?.dataset.state).toBe("locked");
+		} finally {
+			await app.close({ animate: false });
+		}
+		const scout = await agentWith({ name: "Scout", levels: 5 });
+		const [own] = await giveItems(scout, "feats", "Bludgeon");
+		await waitFor(() => scout.system.featChecks?.[own.id], { message: "the Scout's feat checked" });
+		expect(scout.system.featChecks[own.id].met, "the Scout's own dice meet it").toBe(true);
+	}, SLOW);
+
+	it("F-134: Career Level 1 only is unmet for a feat added above Level 1, and the tree locks it (p192, p210)", async () => {
+		const agent = await agentWith({ levels: 3 });
+		const app = await treeOn(agent, "tradecraft");
+		try {
+			expect(treeNode(app, "Candidate")?.dataset.state).toBe("locked");
+		} finally {
+			await app.close({ animate: false });
+		}
+		const [candidate] = await giveItems(agent, "feats", "Candidate");
+		expect(agent.items.get(candidate.id).getFlag(SYSTEM_ID, TAKEN_AT_FLAG), "stamped with the level it came at").toBe(3);
+		await waitFor(() => agent.system.featChecks?.[candidate.id]?.unmet?.length, { message: "the feat unmet" });
+		expect(agent.system.featChecks[candidate.id].unmet).toContain("Career Level 1 only");
+		// One kept from before the level was recorded may have been taken at Level 1.
+		await agent.items.get(candidate.id).unsetFlag(SYSTEM_ID, TAKEN_AT_FLAG);
+		await waitFor(() => !agent.system.featChecks[candidate.id].unmet.length, { message: "unknown, not unmet" });
+	}, SLOW);
+
+	it("F-204: the Feat Tree reads an open Intense Study pick's trees 2 career levels higher (p44)", async () => {
+		const agent = await agentWith({ name: "Scientist", levels: 4, attributes: { int: 14 } });
+		// The Basic Skill feat Advanced Skill Mastery builds on, which fills one of the two picks.
+		await giveFeats(agent, ["Scholar"]);
+		await waitFor(() => agent.system.allowances.feats.bonus?.some((slot) => slot.careerLevel === 2 && slot.taken < slot.count), { message: "an open pick" });
+		const app = await treeOn(agent, "advancedSkill");
+		try {
+			// Advanced Skill Mastery asks for Career Level 6.
+			const node = treeNode(app, "Advanced Skill Mastery");
+			expect(node?.dataset.state, "not locked for its career level").not.toBe("locked");
+		} finally {
+			await app.close({ animate: false });
+		}
+	}, SLOW);
+
+	it("F-171: a tree's tab counts the feats taken of the tree's feats", async () => {
+		const agent = await agentWith();
+		const app = await treeOn(agent, "basicSkill");
+		try {
+			const count = () => app.element.querySelector("[data-action=pickFeatTree][data-tree=basicSkill] .spycraft-catalog__source-count")?.textContent.trim();
+			const [, total] = count().split("/");
+			expect(count()).toBe(`0/${total}`);
+			await redraw(app, () => giveItems(agent, "feats", "Actor"));
+			expect(count(), "the total stays as feats are taken").toBe(`1/${total}`);
+		} finally {
+			await app.close({ animate: false });
+		}
+	}, SLOW);
+
+	it("F-196: Talented taken at Level 3 pairs only the ranks bought from then (p203)", async () => {
+		const agent = await agentWith({ levels: 3, attributes: { int: 14 } });
+		await agent.update({ "system.skills.computers.bought": [2, 2, 0] });
+		const [talented] = await giveItems(agent, "feats", "Talented");
+		await agent.items.get(talented.id).update({ "system.choice": "techie", "system.waived": true });
+		await waitFor(() => agent.items.get(talented.id).getFlag(SYSTEM_ID, TAKEN_AT_FLAG) === 3, { message: "taken at Level 3" });
+		expect(agent.system.skills.electronics.ranks, "no ranks for those bought before").toBe(0);
+		await agent.update({ "system.skills.computers.bought": [2, 2, 1] });
+		await waitFor(() => agent.system.skills.electronics.ranks === 1, { message: "a rank for the one bought now" });
 	}, SLOW);
 });

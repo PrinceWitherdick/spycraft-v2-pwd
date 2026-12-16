@@ -88,6 +88,15 @@ describe("Well-Rounded: ranks 1–3 in any skill cost 1 point (p203)", () => {
 		expect(levelSpending({ levels, bought: { bluff: [3] }, index: 0, cheapRanks: 3 }).skills.bluff.cost).toBe(2);
 	});
 
+	it("prices only the ranks bought once the feat is held (F-196)", () => {
+		const levels = [{ budget: 4, classSkills: [] }, { budget: 4, classSkills: [] }];
+		// Taken at Level 2: Level 1's ranks cost 2 each, Level 2's third rank 1.
+		expect(spendSkillPoints({ levels, bought: { bluff: [2, 1] }, cheapRanks: 3, cheapFrom: 2 }).levels.map((level) => level.spent)).toEqual([4, 1]);
+		const taken = agent({ levels: 2, skills: { bluff: { bought: [2, 1] } }, feats: [{ ...feat("well-rounded"), takenAt: 2 }] });
+		const always = agent({ levels: 2, skills: { bluff: { bought: [2, 1] } }, feats: [feat("well-rounded")] });
+		expect(taken.skillPoints.spent - always.skillPoints.spent).toBe(2);
+	});
+
 	it("buys cheap ranks first when ranks are spread over levels again", () => {
 		const levels = [{ budget: 3, classSkills: [] }];
 		expect(distributeRanks({ totals: { bluff: 3 }, levels, cheapRanks: 3 })).toEqual({ bluff: [3] });
@@ -168,6 +177,18 @@ describe("Talented: a rank in one skill gives one in the other (p203)", () => {
 		expect(pairedRanks({ notice: 1 }, [["notice", "search"]], max)).toEqual({ notice: 1, search: 1 });
 		const held = { notice: 1 };
 		expect(pairedRanks(held, [], max)).toBe(held);
+	});
+
+	it("counts only the ranks bought once the feat is held (F-196)", () => {
+		const max = () => 10;
+		const since = { notice: [4, 2], search: [0, 0] };
+		const boughtSince = (key, level) => since[key].slice(level - 1).reduce((sum, ranks) => sum + ranks, 0);
+		expect(pairedRanks({ notice: 6, search: 0 }, [["notice", "search", 2]], max, boughtSince)).toEqual({ notice: 6, search: 2 });
+		// Taken at Level 3, Computers' 8 ranks from before give Electronics none.
+		const result = agent({ levels: 3, skills: { computers: { bought: [4, 4, 0] } }, feats: [{ ...feat("talented", { choice: "techie" }), takenAt: 3 }] });
+		expect(result.skills.electronics.ranks).toBe(0);
+		const before = agent({ levels: 3, skills: { computers: { bought: [4, 4, 0] } }, feats: [feat("talented", { choice: "techie" })] });
+		expect(before.skills.electronics.ranks, "taken at an unknown level, every rank counts").toBe(6);
 	});
 
 	it("shows on the agent's ranks without costing points", () => {

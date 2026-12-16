@@ -266,8 +266,10 @@ What the system reads into a feat when it writes it as data (module/rules/feat-r
 - Bug Basics' "range increment of each bug you plant" (M71) is every bug the character holds, whatever its source.
 - Superior Documentation's +1 Power Rating (M71) is kept beside the printed one, so the cover's own notes still print
   the old Lifestyle and DC; the Power Rating the system reads is the higher.
-- Well-Rounded's ranks 1–3 and Talented's paired ranks (M72) count for every rank held, since the system doesn't
-  record the level a feat was taken at. Talented's pair gives ranks for those bought, not for those it gave.
+- Well-Rounded's ranks 1–3 and Talented's paired ranks (M72) count the ranks bought from the Career Level the feat was
+  taken at (F-196): a feat records it as it's added to an agent (`flags.<system>.takenAt`, 0 for one taken as the agent
+  was made). One held from before that was kept counts every rank held. Talented's pair gives ranks for those bought,
+  not for those it gave. The same level settles "Career level 1 only" (F-134).
 - I Can Swim (M72) banks only the latest level's points: an earlier level's had to be spent before the next level, so
   points left there are a warning, not a bank. Training's bonus points, which no level owns, may be banked too.
 - Plausible Deniability's "1 additional skill point per level" (M72) is a point per Illuminatus level, as Field of

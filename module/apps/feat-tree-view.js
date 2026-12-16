@@ -139,10 +139,11 @@ export function featTreeContext({ rows, graph, tree, filter = {}, selected = "",
 			active: key === tree,
 			taken,
 			open,
-			count: plain ? `${own.length}` : `${taken}/${open}`,
+			// Taken of the tree's feats, as the sheet counts "taken of allowed"; the hint says how many more are open (F-171).
+			count: plain ? `${own.length}` : `${taken}/${own.length}`,
 			slot: slots.has(key),
 			tooltip: plain ? t("spycraft.featTree.tabFeats", { count: own.length })
-				: `${t("spycraft.featTree.tabCounts", { taken, open })}${slots.has(key) ? `. ${t("spycraft.featTree.slotTab")}` : ""}`
+				: `${t("spycraft.featTree.tabCounts", { taken, total: own.length, open })}${slots.has(key) ? `. ${t("spycraft.featTree.slotTab")}` : ""}`
 		};
 	});
 

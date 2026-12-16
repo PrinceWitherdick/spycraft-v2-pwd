@@ -628,6 +628,10 @@ function deriveOnce(input, lapsed) {
 	const legacy = legacyAbilities([...classes.map(({ name, level, id }) => ({ name, level, table: classOf(id).table ?? [] })), ...crossLegacy]);
 	const folded = foldedCrossClass(crossLegacy, classes.filter((cls) => cls.level > 0).flatMap((cls) => cls.abilities.map((ability) => ability.key)));
 	const owned = input.feats ?? [];
+	// The Career Level each feat was taken at (`takenAt`), from which what it does to ranks bought counts (Talented,
+	// Well-Rounded, p203; F-196). One taken as the agent was made, or before the level was kept, counts from Level 1.
+	const takenAtLevel = new Map(owned.map((feat) => [`feat:${feat.id}`, Math.max(1, Number(feat.takenAt) || 1)]));
+	const takenFrom = (ref) => takenAtLevel.get(String(ref ?? "").split("/")[0]) ?? 1;
 	const duplicates = duplicateTemporaryFeats(owned);
 	// A feat held more often than its page allows, or a copy that repeats another's option (p173; M138).
 	const repeats = repeatedFeats(owned);
@@ -795,10 +799,15 @@ function deriveOnce(input, lapsed) {
 		return [key, bought ?? (ranks ? [ranks] : [])];
 	}));
 	// Talented's pairs: a rank bought in one skill gives one in the other, neither past its maximum (p203).
+	// Each pair counts the ranks bought from the Career Level its feat was taken at (F-196).
 	const ownRanks = ranksHeld(boughtRanks, careerLevel);
-	const held = pairedRanks(ownRanks, levelEffects.pairedSkills ?? [], (key) => maxRanks + (grants.maxRank[key] ?? 0));
-	// Well-Rounded's first ranks at 1 point each, even cross-class (p203).
+	const pairs = levelRules.filter((rule) => rule.kind === "effect" && rule.key === "pairedSkills" && Array.isArray(rule.value))
+		.flatMap((rule) => rule.value.map(([a, b]) => [a, b, takenFrom(rule.ref)]));
+	const boughtSince = (key, level) => (boughtRanks[key] ?? []).slice(Math.max(0, level - 1), careerLevel).reduce((sum, ranks) => sum + (ranks || 0), 0);
+	const held = pairedRanks(ownRanks, pairs, (key) => maxRanks + (grants.maxRank[key] ?? 0), boughtSince);
+	// Well-Rounded's first ranks at 1 point each, even cross-class (p203), for the ranks bought once it's held.
 	const cheapRanks = Math.max(0, Number(levelEffects.cheapRanks) || 0);
+	const cheapFrom = Math.min(Infinity, ...levelRules.filter((rule) => rule.kind === "effect" && rule.key === "cheapRanks").map((rule) => takenFrom(rule.ref)));
 	// Skill training lends ranks for the mission, none past 4, one resource at a time (p284). They count toward the
 	// skills' bonuses and caps, not toward what the agent has bought or the prerequisites ranks meet.
 	const training = input.training
@@ -813,7 +822,8 @@ function deriveOnce(input, lapsed) {
 		// Points no level owns, 1 rank a point (Training, Evolved Mind, Hyperconscious, p80, p203).
 		bonus: Math.max(0, Number(levelEffects.bonusSkillPoints) || 0),
 		earmarked: earmarkedSkillPoints(levelRules),
-		cheapRanks
+		cheapRanks,
+		cheapFrom: Number.isFinite(cheapFrom) ? cheapFrom : 1
 	});
 	// I Can Swim: the latest level's points, and any no level owns, may wait for a check; an earlier level's must be
 	// spent before the next was gained (p202).
@@ -989,7 +999,7 @@ function deriveOnce(input, lapsed) {
 	const results = owned.map((feat, index) => {
 		// A temporary feat meets only another temporary feat's prerequisites (p173).
 		const counted = facts.feats.filter((other, at) => at !== index && (heldAs(feat) === "temporary" || other.held !== "temporary"));
-		const others = { ...boostedFacts(facts, feat.tree, prereqBoosts), feats: counted, choice: feat.choice || "" };
+		const others = { ...boostedFacts(facts, feat.tree, prereqBoosts), feats: counted, choice: feat.choice || "", takenAt: feat.takenAt ?? null };
 		const waived = Boolean(feat.waived) || grantedByName.has(feat.name.toLowerCase());
 		// A feat a pick of Intense Study's could hold, met only at the higher career level, needs that pick.
 		const boost = !waived && heldAs(feat) === "permanent" && !feat.choiceTree ? boostFor(feat.tree) : 0;

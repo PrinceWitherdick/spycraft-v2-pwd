@@ -562,7 +562,7 @@
         "tree": "Tree"
       },
       "trees": "Feat trees",
-      "tabCounts": "{taken} taken, {open} you can take",
+      "tabCounts": "{taken} of {total} taken, {open} more you can take",
       "states": {
         "taken": "Taken",
         "available": "You can take it",

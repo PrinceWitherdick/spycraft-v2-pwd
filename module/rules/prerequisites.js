@@ -172,7 +172,9 @@ function featHeld(term, feat) {
  * @property {Record<string, {ranks: number, focuses?: string[]}>} skills
  * @property {Iterable<string>} proficiencies
  * @property {number} lifestyle
- * @property {number} [sneakAttack]                    Sneak attack dice the feats give.
+ * @property {number} [sneakAttack]                    Sneak attack dice the feats and class abilities give.
+ * @property {number|null} [takenAt]                   The Career Level the feat being checked was (or is being) taken
+ *                                                     at, 0 as the agent was made; null when it isn't known.
  * @property {{name: string, tree: string, choice?: string}[]} feats Feats that count, without the one being checked.
  * @property {string} [choice]                         The option the feat being checked has chosen, for `(same)` and
  *                                                     `the chosen … feat`.
@@ -189,11 +191,16 @@ function checkTerm(term, facts) {
 		case "attribute": return (facts.attributes?.[term.key] ?? 0) >= term.value;
 		case "bab": return (facts.bab ?? 0) >= term.value;
 		case "defense": return (facts.defense ?? 0) >= term.value;
-		// A feat for Career Level 1 only was legal if taken then; later, the sheet can't know when it was.
-		case "careerLevel": return term.only ? ((facts.careerLevel ?? 0) <= term.value ? true : null) : (facts.careerLevel ?? 0) >= term.value;
+		// A feat for Career Level 1 only goes by the level it was taken at (p192, p210; F-134); with that unknown, one held
+		// later may have been taken then.
+		case "careerLevel": {
+			if (!term.only) return (facts.careerLevel ?? 0) >= term.value;
+			if (Number.isFinite(facts.takenAt)) return Math.max(1, facts.takenAt) <= term.value;
+			return (facts.careerLevel ?? 0) <= term.value ? true : null;
+		}
 		case "lifestyle": return (facts.lifestyle ?? 0) >= term.value;
-		// Sneak attack dice from feats; short of the number, class abilities may make it up, so it's unknown.
-		case "sneakAttack": return (facts.sneakAttack ?? 0) >= term.value ? true : null;
+		// The agent's sneak attack dice, from feats and class abilities alike (p195; F-128).
+		case "sneakAttack": return (facts.sneakAttack ?? 0) >= term.value;
 		case "proficiency": return new Set(facts.proficiencies ?? []).has(term.key);
 		case "skill": {
 			const skill = facts.skills?.[term.key];

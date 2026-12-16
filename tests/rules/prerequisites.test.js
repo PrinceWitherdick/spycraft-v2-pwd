@@ -114,15 +114,28 @@ describe("checkPrerequisites", () => {
 		expect(check("Mechanics 4 or Tactics 6").met).toBe(false);
 	});
 
-	it("reports what it can't check without failing it", () => {
-		expect(check("Sneak Attack 2, Career Level 1 only")).toMatchObject({ met: true, unmet: [], unknown: ["Sneak Attack 2", "Career Level 1 only"] });
+	it("reports a Career Level 1 only feat held later, taken at an unknown level, as unknown", () => {
+		expect(check("Career Level 1 only")).toMatchObject({ met: true, unmet: [], unknown: ["Career Level 1 only"] });
+	});
+
+	it("checks Career Level 1 only against the level the feat is taken at (p192, p210; F-134)", () => {
+		const at = (takenAt) => checkPrerequisites(parsePrerequisites("Career Level 1 only"), { ...facts, takenAt });
+		expect(at(5).unmet).toEqual(["Career Level 1 only"]);
+		expect(at(1).met).toBe(true);
+		// Taken as the agent was made.
+		expect(at(0).met).toBe(true);
+	});
+
+	it("counts the agent's sneak attack dice, class abilities' too, so too few is unmet (p195; F-128)", () => {
+		expect(check("Sneak Attack 2").unmet).toEqual(["Sneak Attack 2"]);
+		expect(checkPrerequisites(parsePrerequisites("Sneak Attack 2"), { ...facts, sneakAttack: 3 }).met).toBe(true);
 	});
 
 	it("gives every term's status in order", () => {
 		expect(check("BAB +6, Str 15, Sneak Attack 2").terms).toEqual([
 			{ text: "BAB +6", status: "met" },
 			{ text: "Str 15", status: "unmet" },
-			{ text: "Sneak Attack 2", status: "unknown" }
+			{ text: "Sneak Attack 2", status: "unmet" }
 		]);
 	});
 });

@@ -186,7 +186,8 @@ export async function featsContext(app) {
 	const forTree = (tree) => {
 		if (!trees.has(tree)) {
 			trees.set(tree, {
-				facts: boostedFacts(facts, tree, system.prerequisiteBoosts),
+				// A feat taken here is taken at the level being gained, or as the agent is made (F-134).
+				facts: { ...boostedFacts(facts, tree, system.prerequisiteBoosts), takenAt: app.mode === "level" ? Number(app.draft.level) || 0 : 0 },
 				boost: Math.max(0, ...open.filter((slot) => slot.trees.some((key) => featFitsChoice(campaign, tree, key))).map((slot) => slot.careerLevel))
 			});
 		}

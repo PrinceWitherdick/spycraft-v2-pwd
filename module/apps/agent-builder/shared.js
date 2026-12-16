@@ -1,5 +1,6 @@
 import { POINT_BUY_COST } from "../../rules/core-tables.js";
 import { SETTINGS, safeSetting } from "../../settings.js";
+import { TAKEN_AT_FLAG } from "../../rules/partners.js";
 import { SYSTEM_ID } from "../../system-id.js";
 
 /**
@@ -111,4 +112,18 @@ export function setRanks(skill, levelIndex, ranks) {
  */
 export function draftItems(app, type) {
 	return app.draft.items.filter((item) => item.type === type);
+}
+
+/**
+ * A feat's data marked with the Career Level it's taken at, unless it says already: the level being gained in the
+ * level window, 0 for one taken as the agent is made (F-134, F-196; module/actions/partners.js stamps the rest).
+ * @param {object} data A feat's data, changed in place.
+ * @param {{mode: string, draft: {level?: number}}} app The builder.
+ * @returns {object} The same data.
+ */
+export function stampTakenAt(data, app) {
+	if (data?.type !== "feat" || Number.isFinite(data.flags?.[SYSTEM_ID]?.[TAKEN_AT_FLAG])) return data;
+	const level = app.mode === "level" ? Number(app.draft.level) || 0 : 0;
+	foundry.utils.setProperty(data, `flags.${SYSTEM_ID}.${TAKEN_AT_FLAG}`, level);
+	return data;
 }
