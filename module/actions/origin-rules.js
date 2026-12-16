@@ -8,7 +8,7 @@ import { askOrRun } from "../queries.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { chooseOption } from "./check.js";
-import { registerActionPart, ruleTitle } from "./feat-rules.js";
+import { epochs, registerActionPart, ruleTitle } from "./feat-rules.js";
 import { targetedActor } from "./scene.js";
 
 /**
@@ -30,6 +30,9 @@ const POCKETS_QUERY = `${SYSTEM_ID}.originPockets`;
 
 /** What a hint action may ask for besides a hint: a lucky break (Serendipity, p43; M106). */
 const HINT_KINDS = Object.freeze(["luckyBreak"]);
+
+/** The lucky breaks asked for this session, `{ref, session}` (Serendipity: asked for once a session, p43). */
+const ASKED_FLAG = "luckyBreakAsked";
 
 /**
  * A hint card's words, for a hint or one of HINT_KINDS.
@@ -280,12 +283,25 @@ export function registerOriginRules() {
 		posts: true,
 		run: (actor, rule) => askHint(actor, rule)
 	});
-	// A lucky break spends its use only once it's granted or its dice are taken (Serendipity, p43; F-283).
+	// A lucky break spends its use only once it's granted or its dice are taken (Serendipity, p43; F-283). It may be asked
+	// for once a session, whatever the answer, though the use stays for the GC's own lucky break when the dice are turned
+	// down (rules as written).
 	registerActionPart({
 		field: "hintAs",
 		applies: (rule) => rule.hint !== undefined && HINT_KINDS.includes(rule.hintAs),
 		posts: true,
 		spendsUse: true,
-		run: (actor, rule) => askHint(actor, rule)
+		prepare: (actor, rule) => {
+			const session = epochs().session;
+			if (!(actor.getFlag(SYSTEM_ID, ASKED_FLAG) ?? []).some((entry) => entry.ref === rule.ref && entry.session === session)) return true;
+			warn("spycraft.origins.hint.luckyBreak.askedAlready", { name: rule.name });
+			return false;
+		},
+		run: async (actor, rule) => {
+			const session = epochs().session;
+			const kept = (actor.getFlag(SYSTEM_ID, ASKED_FLAG) ?? []).filter((entry) => entry.ref !== rule.ref && entry.session === session);
+			await actor.setFlag(SYSTEM_ID, ASKED_FLAG, [...kept, { ref: rule.ref, session }]);
+			return askHint(actor, rule);
+		}
 	});
 }

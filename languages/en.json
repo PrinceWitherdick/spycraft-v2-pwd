@@ -14895,7 +14895,8 @@
           "take": "Take the {dice} dice",
           "decline": "Turn them down",
           "refused": "{name} takes the {dice} action die(s) in place of the lucky break, and the use is spent.",
-          "declined": "{name} turns the dice down and keeps the lucky break's use."
+          "declined": "{name} turns the dice down and keeps the lucky break's use, for the GC to bring in unasked.",
+          "askedAlready": "{name}: a lucky break may be asked for once a session, and it was asked for this session."
         }
       },
       "pick": {

@@ -241,6 +241,9 @@ describe("B9 error ranges, retries and dice", () => {
 		await waitFor(() => game.messages.get(card.id).getFlag(SYSTEM_ID, "hint")?.answer === "declined", { message: "turned down" });
 		expect(usesLeftFor(pointman)(action), "the use kept").toBe(1);
 		expect(pointman.system.actionDice.value).toBe(pool);
+		// It may be asked for once a session, whatever the answer (p43; rules as written, 2026-12-16).
+		await refusedWith("spycraft.origins.hint.luckyBreak.askedAlready", { name: action.name }, () => useFeatAction(pointman, action.ref));
+		expect(usesLeftFor(pointman)(action), "still kept for the GC").toBe(1);
 	}, SLOW);
 
 	it("F-185, F-245: Re-roll offers only what has a use left, each mastery by its own name (p87, p201–202)", async () => {
