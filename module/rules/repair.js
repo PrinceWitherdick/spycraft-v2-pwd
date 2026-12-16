@@ -158,13 +158,14 @@ export function repairable({ condition, sabotage = null, repairBarred = false, f
 /**
  * Whether a Mechanics/Repair check may be made on a vehicle (p143; F-216): broken by failed Damage saves (p226), or
  * harmed by Table 4.72's results, which stay until it's repaired "as if it were broken" (p292–293), or with critical
- * hits it has taken (p296); never once destroyed.
- * @param {{state?: string, harm?: Record<string, number|boolean>, criticalsTaken?: number}} vehicle Its derived `state`
- *   (intact, broken or destroyed), its `harm` and critical hits.
+ * hits it has taken (p296); never once destroyed, nor once a Repair check's critical failure has barred it ("Retry: Yes,
+ * unless you suffer a critical failure", p143).
+ * @param {{state?: string, harm?: Record<string, number|boolean>, criticalsTaken?: number, repairBarred?: boolean}} vehicle
+ *   Its derived `state` (intact, broken or destroyed), its `harm`, critical hits, and whether a critical failure barred it.
  * @returns {boolean}
  */
-export function vehicleRepairable({ state = "intact", harm = {}, criticalsTaken = 0 }) {
-	if (state === "destroyed") return false;
+export function vehicleRepairable({ state = "intact", harm = {}, criticalsTaken = 0, repairBarred = false }) {
+	if (repairBarred || state === "destroyed") return false;
 	return state === "broken" || Object.values(harm ?? {}).some((value) => (typeof value === "boolean" ? value : Number(value) > 0)) || Number(criticalsTaken) > 0;
 }
 

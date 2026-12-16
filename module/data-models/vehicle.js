@@ -49,6 +49,8 @@ export class VehicleModel extends foundry.abstract.TypeDataModel {
 			fuelUsed: new fields.NumberField({ required: true, nullable: false, initial: 0, min: 0 }),
 			// Failed Damage saves, which break and then destroy it by Size (p226).
 			failedSaves: countField(),
+			// A Repair check's critical failure: it can't be repaired by another check (p143; F-216).
+			repairBarred: new fields.BooleanField({ initial: false }),
 			// What Table 4.72's results have done (module/rules/vehicle-damage.js), until it's repaired (p292–293).
 			harm: new fields.SchemaField({
 				acceleration: countField(),

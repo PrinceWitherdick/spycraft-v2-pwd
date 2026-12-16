@@ -79,3 +79,17 @@ export function jamOf(key) {
  * @returns {boolean}
  */
 export const isJammed = (jammed) => jammed?.clear === "half" || jammed?.clear === "full";
+
+/**
+ * What a critical miss row leaves the weapon as. A Signature Gear item can't be destroyed by a critical failure (p199):
+ * the row's destruction simply doesn't happen to it, and the rest of the row (the blow on the wielder, the chamber
+ * explosion's 2d6 and save) still does. The book doesn't break it in its place, so it stays as it was.
+ * @param {MissEffect|null} effect The row's effect (missEffect).
+ * @param {boolean} [spared] Whether the weapon is shielded from destruction by a critical failure (unbreakableItem).
+ * @returns {"broken"|"destroyed"|null} The condition to set, or null to leave the weapon's condition alone.
+ */
+export function missWeaponCondition(effect, spared = false) {
+	if (effect?.weapon === "broken") return "broken";
+	if (effect?.weapon === "destroyed") return spared ? null : "destroyed";
+	return null;
+}

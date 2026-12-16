@@ -93,7 +93,8 @@ function itemsFor(actor, aimedAt, skill, wanted) {
  */
 function repairableVehicles(actor, aimedAt) {
 	const found = [aimedAt, vehicleAboard(actor)?.vehicle].filter((vehicle) => vehicle?.type === "vehicle" && vehicleRepairable({
-		state: vehicle.system.state, harm: vehicle.system.harm, criticalsTaken: vehicle.system.criticalsTaken ?? 0
+		state: vehicle.system.state, harm: vehicle.system.harm, criticalsTaken: vehicle.system.criticalsTaken ?? 0,
+		repairBarred: Boolean(vehicle.system.repairBarred)
 	}));
 	return [...new Map(found.map((vehicle) => [vehicle.uuid, vehicle])).values()];
 }

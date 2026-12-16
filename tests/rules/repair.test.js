@@ -56,6 +56,12 @@ describe("Repair (p129, p143)", () => {
 		expect(vehicleRepairable({ state: "intact", criticalsTaken: 1 })).toBe(true);
 		expect(vehicleRepairable({ state: "destroyed", harm: { engine: 2 } })).toBe(false);
 	});
+
+	it("bars a vehicle a Repair check's critical failure left unrepairable, as it does an item (F-216, p143)", () => {
+		expect(vehicleRepairable({ state: "broken", repairBarred: true })).toBe(false);
+		expect(vehicleRepairable({ state: "intact", harm: { tires: 1 }, repairBarred: true })).toBe(false);
+		expect(vehicleRepairable({ state: "broken", repairBarred: false })).toBe(true);
+	});
 });
 
 describe("Sabotage (p130, p143)", () => {
