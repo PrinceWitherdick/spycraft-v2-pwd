@@ -11,7 +11,9 @@ import { hitChance } from "../rules/targeting.js";
 import { SETTINGS } from "../settings.js";
 import { ESTIMATED_ACTIONS, attackEstimator, carriedWeapons } from "./attack-estimate.js";
 import { tradeoffAmount } from "./attack/options.js";
+import { formValues } from "./check.js";
 import { wireQuickDialog } from "./check-dialog.js";
+import { tickedRules } from "./feat-rules.js";
 import { showsDefense } from "./targeting.js";
 
 /** The dialog's typed modifier the read-out adds, as rollAttack stacks it (p98): one unnamed field since M187. */
@@ -22,14 +24,15 @@ const TYPED = ["unnamed"];
  * a choice it reads changes; null when there's none to make (no target, no token to attack from, a stand-in weapon the
  * estimate doesn't know, or the estimate failed).
  * @param {Actor} actor
- * @param {Item|null|undefined} weapon Null unarmed; undefined for an attack the estimate doesn't make (a club, a bash).
+ * @param {Item|null|undefined} weapon Null unarmed; undefined for an attack the estimate doesn't make (a shield bash).
  * @param {{token: Token, actor: Actor}|null} target
  * @param {Token|null} from
  * @param {object} [known] What the attack's roll has already read (attackEstimator's).
  * @returns {((choices: import("./attack-estimate.js").AttackChoices) => import("../rules/targeting.js").AttackEstimate|null)|null}
  */
 function estimatorFor(actor, weapon, target, from, known) {
-	if (weapon === undefined || !target?.token || !from || (weapon && !carriedWeapons(actor).includes(weapon))) return null;
+	// A shotgun clubbing is estimated as the heavy club it stands in for (This… is my Boom Stick!, p185; F-109).
+	if (weapon === undefined || !target?.token || !from || (weapon && !weapon.clubbing && !carriedWeapons(actor).includes(weapon))) return null;
 	let estimate = null;
 	let last = { key: null, value: null };
 	return (choices) => {
@@ -53,9 +56,10 @@ function estimatorFor(actor, weapon, target, from, known) {
  * switched off, is left to the map.
  * @param {(name: string) => HTMLInputElement|null} field
  * @param {{index: number, max: number}[]} tradeoffs As rollAttack lists them.
+ * @param {() => Set<string>|string[]} [ruleBoxes] The refs of the rule boxes ticked.
  * @returns {import("./attack-estimate.js").AttackChoices}
  */
-function dialogChoices(field, tradeoffs) {
+function dialogChoices(field, tradeoffs, ruleBoxes = () => []) {
 	const live = (name) => {
 		const input = field(name);
 		return input && !input.disabled ? input : null;
@@ -74,7 +78,9 @@ function dialogChoices(field, tradeoffs) {
 		aim: ticked("aim"), brace: ticked("brace"), intoMelee: ticked("intoMelee"), outOfMelee: ticked("outOfMelee"), flanking: ticked("flanking"),
 		twoHands: ticked("twoHands"), oneHand: ticked("oneHand"), improvised: ticked("improvised"),
 		tradeoffs: tradeoffs.map((tradeoff) => ({ tradeoff, amount: tradeoffAmount(tradeoff, live(`tradeoff-${tradeoff.index}`)?.value) }))
-			.filter(({ amount }) => amount)
+			.filter(({ amount }) => amount),
+		// The rule boxes ticked, by ref, sorted so the same boxes read the same.
+		ticked: [...ruleBoxes()].sort()
 	};
 }
 
@@ -91,18 +97,20 @@ function dialogChoices(field, tradeoffs) {
  * @param {{token: Token, actor: Actor}|null} input.target
  * @param {Token|null} input.from The attacker's token.
  * @param {object[]} [input.tradeoffs] The dialog's trade-offs, as rollAttack lists them.
+ * @param {object[]} [input.featToggles] The dialog's rule boxes (ruleToggles), whose ticks the read-out counts.
  * @param {object} [input.known] What rollAttack has already read: the target's situation, the roller and the rules.
  */
-export function wireAttackDialog(root, dialog, { actor, weapon, target, from, tradeoffs = [], known }) {
+export function wireAttackDialog(root, dialog, { actor, weapon, target, from, tradeoffs = [], featToggles = [], known }) {
 	if (!root?.isConnected) return;
 	const estimator = estimatorFor(actor, weapon, target, from, known);
 	const field = (name) => root.querySelector(`[name="${name}"]`);
+	const ruleBoxes = () => tickedRules(formValues(root), featToggles);
 	const startCover = field("cover")?.value ?? null;
 	const showDefense = showsDefense();
 	wireQuickDialog(root, dialog, {
 		setting: SETTINGS.attackAdvancedOpen,
 		readout: () => {
-			const estimate = estimator?.(dialogChoices(field, tradeoffs));
+			const estimate = estimator?.(dialogChoices(field, tradeoffs, ruleBoxes));
 			if (!estimate) return { bonus: null };
 			const typed = TYPED.map((label) => ({ label, value: Number(field(label)?.value) || 0 })).filter((modifier) => modifier.value);
 			const bonus = estimate.bonus + typed.reduce((sum, modifier) => sum + modifier.value, 0);

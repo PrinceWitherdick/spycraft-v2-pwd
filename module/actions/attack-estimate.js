@@ -17,12 +17,12 @@ import { attackBlock } from "../rules/conditions.js";
 import { parseDamage } from "../rules/damage.js";
 import { matchWhen } from "../rules/feat-conditions.js";
 import { availableTricks, weaponDescriptor } from "../rules/feat-rules.js";
-import { IMPRECISE_EFFECTS, scopedPenalty } from "../rules/gear-rules.js";
+import { scopedPenalty, withImprecise } from "../rules/gear-rules.js";
 import { parseQualities } from "../rules/gear-codes.js";
 import { ammoProfile, loadedQualities, tracksAmmo } from "./ammo.js";
 import {
 	attackOptions, attackerStanding, barredUnderwater, defenseFor, defenseRulesFor, findLock, fireBasics, guidedBlind, guidedSignature, inReach,
-	installedModifiers, pilotMultitask, sightedRange, sureAttackTime, withMultitask,
+	installedModifiers, pilotMultitask, sightedRange, sureAttackTime, targetAttackModifiers, withMultitask,
 	targetSituation, tooSmallToGuide, weaponRange, weaponSituation, weaponsOf
 } from "./attack.js";
 import { bounceSurfaces, fireMode, tradeoffPenalty } from "./attack/options.js";
@@ -85,6 +85,7 @@ export function attackerBlock(actor) {
  * @property {boolean} [twoHands]  A 1-handed weapon held in both, for recoil (p303).
  * @property {boolean} [oneHand]   A 2-handed weapon held in one, at −4 (p349).
  * @property {boolean} [improvised]
+ * @property {string[]} [ticked]  The refs of the dialog's rule boxes ticked (tickedRules).
  * @property {{tradeoff: object, amount: number}[]} [tradeoffs] Penalties taken for damage (All-Out Attack, Bullseye), each
  *   a trade-off as rollAttack lists it; a trade of sneak attack dice changes the threat range, not the bonus.
  */
@@ -173,9 +174,13 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
 		feet, increments: ranged && feet > 0 ? rangePenalty(feet, early.increment, early.step).increments : 1, ammo: profile.kind,
 		target: { ...targetContext(target.actor, actor), flanked: flanking, adjacent }
 	};
-	const attackRules = rollRules(actor, "attack", context, { scope: "attack", base: profile.effects, rules });
-	if (has("IMP")) Object.assign(attackRules.effects, IMPRECISE_EFFECTS);
+	// The dialog's boxes ticked count as the roll counts them (Nest, One in a Million; F-086, F-099).
+	const attackRules = rollRules(actor, "attack", context, { ticked: new Set(choices.ticked ?? []), scope: "attack", base: profile.effects, rules });
+	// Unless a feat has the weapon ignore it, as the roll reads it (Flamethrower Basics, p183; F-110).
+	withImprecise(attackRules.effects, has("IMP"));
 	attackRules.modifiers.push(...installedModifiers(actor, weapon));
+	// A critical Feint's or beaten Taunt's bonus, and a teammate's Autofire Mastery hit, as the roll adds them (p182; F-106).
+	attackRules.modifiers.push(...targetAttackModifiers(actor, target.actor, { ranged }));
 	// The trade-offs the dialog takes, as the roll counts them: a penalty on the attack for damage (p170–197).
 	for (const { tradeoff, amount } of choices.tradeoffs ?? []) {
 		if (amount > 0 && tradeoff.rule.trade !== "sneak" && matchWhen(tradeoff.rule.when, context) !== false) attackRules.modifiers.push(tradeoffPenalty(tradeoff, amount));

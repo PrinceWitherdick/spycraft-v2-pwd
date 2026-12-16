@@ -51,6 +51,19 @@ export const SURE_GRIP = 3;
 /** An imprecise weapon ignores what cuts the target's cover and what spares the penalties for firing into melee (p304). */
 export const IMPRECISE_EFFECTS = Object.freeze({ coverStep: 0, noIntoMeleePenalty: false, noOutOfMeleePenalty: false });
 
+/**
+ * An attack's rule effects with an imprecise weapon's (p304) laid over them, unless a feat has the weapon ignore the
+ * quality (Flamethrower Basics, p183). The attack's roll and its estimate both read it, so the dialog's read-out keeps
+ * the CQB feats' melee exemptions as the card does (F-110). Changes `effects` in place.
+ * @param {object} effects The attack's rule effects.
+ * @param {boolean} imprecise The weapon has the imprecise quality.
+ * @returns {object} `effects`.
+ */
+export function withImprecise(effects, imprecise) {
+	if (imprecise && !effects.ignoreImprecise) Object.assign(effects, IMPRECISE_EFFECTS);
+	return effects;
+}
+
 /** A discreet weapon's bonus to conceal it, by category; any other discreet weapon's is +2 (p303). */
 const DISCREET_BONUS = Object.freeze({ holdoutPistol: 6, backupPistol: 4 });
 

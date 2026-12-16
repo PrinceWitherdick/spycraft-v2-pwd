@@ -87,9 +87,8 @@ import { coverRulesOf } from "../cover-feats.js";
 import { combatantOf, firstUntrainedUse, fluidCostLine, inCombat } from "../initiative.js";
 import { ATTACK_CHARGE_FLAG, animalMay, anticipatedBy, braceCovers, mayTakeAction, recordAttack, takeAction } from "../combat-actions.js";
 import { nextAttackModifiers, nextAttacksSpent } from "../maneuvers.js";
-import { teamMarkModifiers } from "../hit-triggers.js";
 import { actorRules, epochs, rollRules, rollerContext, ruleToggles, spendRuleUses, targetContext, tickedRules, firstRound } from "../feat-rules.js";
-import { IMPRECISE_EFFECTS, heatAfter, overheatError, scopedPenalty } from "../../rules/gear-rules.js";
+import { heatAfter, overheatError, scopedPenalty, withImprecise } from "../../rules/gear-rules.js";
 import { COUNTERMEASURES_ERROR, NO_THREAT, POINT_DEFENSE, capitalScaleBlocks, confusedByCountermeasures } from "../../rules/vehicle-qualities.js";
 import { roundKey } from "../vehicle-qualities.js";
 import { availableTricks, lentQualities, ruleNotes, trickActionsOf, weaponDescriptor } from "../../rules/feat-rules.js";
@@ -113,7 +112,7 @@ import { adjustmentsOn, findLock, guidedBlind, guidedSignature, tooSmallToGuide 
 import { carrierMph, combatOf, fireBasics, installedModifiers, weaponRange, weaponRanges } from "./weapons.js";
 import {
 	attackOptions, attackTime, attackerStanding, barredUnderwater, bounceLimit, bounceSurfaces, fireMode, pilotMultitask, sightedRange, sureAttackTime, tradeoffAmount, tradeoffPenalty, windBars,
-	withMultitask
+	targetAttackModifiers, withMultitask
 } from "./options.js";
 import { layDownFire, suppress } from "./lay-down-fire.js";
 import { convertedToSubdual, damageFor, damageTypes, standardDamage } from "./damage.js";
@@ -514,7 +513,7 @@ async function askAttack(state) {
 	const { target, flanks, actor, weapon, missile, aimSpot, aimFeet, distance, chase, kind, system, has, sighted,
 		actions, tricks, featTricks, trickActions, armor, indirectCapable, guidance, lock, adjustedMorale, indirectOnly,
 		outOfSight, ammo, profile, volleyLimit, firearm, squareLimit, chain, opposed, charge, preset, fixedAction, effects,
-		aimed, situation, unaware, coverTargets, featToggles, tradeoffs, untargeted, quick, trickToGrapple, showCost, way,
+		aimed, situation, unaware, coverTargets, featToggles, tradeoffs, untargeted, quick, trickToGrapple, showCost,
 		bash, from, roller, dialogRules } = state;
 	const form = await formDialog("attack", {
 		// Sneak attack dice the feats give, for a target that's flanked or can't defend itself (p341). An ambush's in the
@@ -646,9 +645,9 @@ async function askAttack(state) {
 				dialog.setPosition({ height: "auto" });
 			});
 			// The read-out and the Advanced fold (M185), wired last so the fields above react first.
-			// A club or shield bash is no Standard Attack with the weapon fired, so it has no estimate.
+			// A shotgun clubbing is estimated as its heavy club (p185; F-109); a shield bash has no estimate.
 			wireAttackDialog(root, dialog, {
-				actor, weapon: way === "fire" && !bash ? weapon : undefined, target, from, tradeoffs,
+				actor, weapon: !bash ? weapon : undefined, target, from, tradeoffs, featToggles,
 				known: { situation, roller, rules: dialogRules }
 			});
 		}
@@ -902,7 +901,7 @@ async function attackRuled(state) {
 		if (tradeoff.rule.missFlatFooted) attackRules.effects.missFlatFooted = true;
 	}
 	// Flamethrower Basics' flamethrowers ignore the imprecise quality (p183).
-	if (has("IMP") && !attackRules.effects.ignoreImprecise) Object.assign(attackRules.effects, IMPRECISE_EFFECTS);
+	withImprecise(attackRules.effects, has("IMP"));
 	// A Cheap Shot that misses leaves the attacker flat-footed (p357).
 	if (trick === "cheapShot" && !attackRules.effects.cheapShotSafe) attackRules.effects.missFlatFooted = true;
 	// A melee attack past Reach: Dueling Basics' 5 ft. beyond it, once a round, leaves the attacker flat-footed on a miss
@@ -983,11 +982,10 @@ async function attackRuled(state) {
 	attackRules.modifiers.push(...installedModifiers(actor, weapon));
 	// What a final attack takes, such as a critical Trip's −4 (p363).
 	if (action === "finalAttack" && Number(preset?.penalty)) attackRules.modifiers.push({ label: "feat", name: preset.penaltyName ?? "", value: Math.trunc(Number(preset.penalty)) });
-	// A bonus with the next attack on this target: a critical Feint's, or a beaten Taunt's or Threaten's (p359, p363).
+	// A bonus with the next attack on this target, and a teammate's Autofire Mastery hit on it this round (p182, p359,
+	// p363), as the estimate counts them (targetAttackModifiers). The next attack's bonus is spent once it's made.
 	const nextBonus = target && purpose === "attack" ? nextAttackModifiers(actor, target.actor) : [];
-	attackRules.modifiers.push(...nextBonus);
-	// A teammate's Autofire Mastery hit on this target this round (p182).
-	if (target && purpose === "attack" && ranged) attackRules.modifiers.push(...teamMarkModifiers(actor, target.actor));
+	if (target && purpose === "attack") attackRules.modifiers.push(...targetAttackModifiers(actor, target.actor, { ranged }));
 	// A Disarm's bonuses for two hands and a bigger weapon (p358).
 	for (const modifier of opposed?.modifiers ?? []) attackRules.modifiers.push({ label: "feat", name: modifier.name, value: modifier.value });
 	// Setting a charge without a demolitions kit (p314).
@@ -1052,8 +1050,8 @@ async function attackRuled(state) {
 	if (action === "strafe" && effects.strafeShots) assembled.shots = effects.strafeShots;
 	// Both barrels of a break-action shotgun fire at once, a shot each (p311; M137): with fewer loaded it can't be done.
 	if (effects.extraShots > 0 && assembled.shots > 0) assembled.shots += effects.extraShots;
-	// A lock-on check uses no shots (p302), nor does resisting a Disarm.
-	if (lockCheck || opposed?.action === "disarmResist") assembled.shots = 0;
+	// A lock-on check uses no shots (p302), nor does resisting a Disarm, nor a shotgun clubbing (p185; F-109).
+	if (lockCheck || opposed?.action === "disarmResist" || weapon?.clubbing) assembled.shots = 0;
 	// Darts and shuriken make 2 or 3 Standard Attacks in one half action, a shot each (p306–307).
 	const flurry = action === "standardAttack" && purpose === "attack" ? effects.flurry || 1 : 1;
 	assembled.shots *= flurry;

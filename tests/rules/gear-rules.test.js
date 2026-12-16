@@ -10,6 +10,8 @@ import {
 	gearInUse,
 	heatAfter,
 	heldGear,
+	IMPRECISE_EFFECTS,
+	withImprecise,
 	overheatError,
 	qualitiesText,
 	qualityRules,
@@ -261,4 +263,16 @@ describe("gear conditions", () => {
 		expect(matchWhen({ within: 50 }, { feet: 0 })).toBeUndefined();
 		expect(matchWhen({ increments: 5 }, { increments: 6 })).toBe(false);
 	});
+});
+
+describe("withImprecise (p304; Flamethrower Basics, p183; F-110)", () => {
+	it("lays the imprecise quality's effects over the attack's", () => {
+		const effects = withImprecise({ noIntoMeleePenalty: true, noOutOfMeleePenalty: true, coverStep: 1 }, true);
+		expect(effects).toMatchObject(IMPRECISE_EFFECTS);
+	});
+	it("leaves them when a feat has the weapon ignore the quality", () => {
+		const effects = withImprecise({ ignoreImprecise: true, noIntoMeleePenalty: true, noOutOfMeleePenalty: true }, true);
+		expect(effects).toMatchObject({ noIntoMeleePenalty: true, noOutOfMeleePenalty: true });
+	});
+	it("does nothing to a precise weapon", () => expect(withImprecise({ coverStep: 1 }, false)).toEqual({ coverStep: 1 }));
 });

@@ -25,6 +25,8 @@ import { UNDERWATER, steadyModifiers } from "../../rules/conditions.js";
 import { effectsToward, hasCondition } from "../conditions.js";
 import { chasePilotOf } from "../conflict.js";
 import { usesLeftFor } from "../feat-rules.js";
+import { teamMarkModifiers } from "../hit-triggers.js";
+import { nextAttackModifiers } from "../maneuvers.js";
 import { attackQualityEffects } from "../npc-situation.js";
 import { combatOf, forteFor } from "./weapons.js";
 import { windAttack } from "../../rules/events.js";
@@ -290,4 +292,18 @@ export function withMultitask(rules, multitask) {
 	rules.error = (rules.error ?? 0) + multitask.error;
 	rules.effects.critCost = (rules.effects.critCost ?? 0) + multitask.threatCost;
 	return rules;
+}
+
+/**
+ * What an attack on this opponent gains from earlier in the fight: the next attack's bonus a critical Feint, or a beaten
+ * Taunt or Threaten, gives (p359, p363), and with a ranged attack a teammate's Autofire Mastery hit on them this round
+ * (p182). The attack's roll and its estimate (the dialog's read-out, the targeting readout) both read it (F-106).
+ * @param {Actor} actor
+ * @param {Actor} opponent
+ * @param {object} options
+ * @param {boolean} options.ranged
+ * @returns {object[]} Modifiers.
+ */
+export function targetAttackModifiers(actor, opponent, { ranged }) {
+	return [...nextAttackModifiers(actor, opponent), ...(ranged ? teamMarkModifiers(actor, opponent) : [])];
 }
