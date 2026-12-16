@@ -1,7 +1,7 @@
 import { SYSTEM_ID } from "./system-id.js";
 import { pickRegion } from "./apps/region-picker.js";
 import {
-	chatModeFor, deletionKey, dueAtTurnStart, dueByTime, durationOf, fromV13Duration, fromV13Shape, replacementKey,
+	chatModeFor, deletionKey, dueAtTurnStart, dueByTime, durationOf, fromV13Duration, fromV13Shape, replacementKey, startWithIds,
 	toV13Duration, toV13RegionData
 } from "./rules/core-compat.js";
 
@@ -366,7 +366,7 @@ function combatantIn(combat, who) {
  */
 export function currentStart() {
 	const Effect = effectClass();
-	if (isV14() && typeof Effect?.getEffectStart === "function") return Effect.getEffectStart();
+	if (isV14() && typeof Effect?.getEffectStart === "function") return startWithIds(Effect.getEffectStart());
 	const time = Number(globalThis.game?.time?.worldTime) || 0;
 	const combat = globalThis.game?.combat;
 	if (!combat?.started) return { time, combat: null, combatant: null, initiative: null, round: null, turn: null };
@@ -430,9 +430,10 @@ export function effectTiming(value, units = "rounds", { prompter = null, start =
  */
 export function effectStart(effect) {
 	if (!effect) return null;
-	if (isV14()) return effect.start ?? null;
+	// v14's start holds the fight and combatant as documents; every caller compares ids (F-172).
+	if (isV14()) return startWithIds(effect.start);
 	const flagged = effect.flags?.[SYSTEM_ID]?.start;
-	if (flagged) return flagged;
+	if (flagged) return startWithIds(flagged);
 	const d = effect._source?.duration ?? effect.duration ?? {};
 	if (d.startTime == null && d.combat == null) return null;
 	return { time: d.startTime ?? null, combat: d.combat ?? null, combatant: null, initiative: null, round: d.startRound ?? null, turn: d.startTurn ?? null };

@@ -6,6 +6,7 @@ import { onHud, statusOrder } from "../rules/condition-tips.js";
 import { sightGone } from "./map-reading.js";
 import { CONSTRUCT_IMMUNITIES } from "../rules/npc-qualities.js";
 import { sumAdds } from "../rules/hit-triggers.js";
+import { startWithIds } from "../rules/core-compat.js";
 import { outOfSight, smellsActor } from "./senses.js";
 import { deepEquals, deletionUpdate, effectDuration, effectStart, effectTiming, isTimed, statusConfig } from "../foundry-compat.js";
 
@@ -132,9 +133,9 @@ export const REPLACED_OPTIONS = Object.freeze({ [SYSTEM_ID]: { replaced: true } 
  * @returns {{time: number, combat: string|null, round: number|null}|null}
  */
 export function heldSince(effect) {
+	// A `began` written on Foundry 14 before F-172 may hold the fight itself: read as its id.
 	const began = effect.flags?.[SYSTEM_ID]?.began;
-	if (began) return began;
-	const start = effectStart(effect);
+	const start = began ? startWithIds(began) : effectStart(effect);
 	return start ? { time: start.time ?? null, combat: start.combat ?? null, round: start.round ?? null } : null;
 }
 
