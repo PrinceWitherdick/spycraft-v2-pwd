@@ -283,6 +283,8 @@ export const EFFECTS = Object.freeze({
 	challengeBonus: { scope: "check", merge: "max" },
 	moreAdvantages: { scope: "check", merge: "max" },
 	persistentTask: { scope: "actor", merge: "any" },
+	// Head Butt: unarmed damage to an opponent held or pinned brings flash damage so many times it (p187; F-160).
+	headButt: { scope: "actor", merge: "max" },
 	// A Reflex save against damage: none on a success (1), half on a failure (2) (Evasion, p39).
 	evasion: { scope: "actor", merge: "max" },
 	// Crash damage cut by 1 a die on a failed Reflex save, to no less than 1 a die (Bail Out!, p193; module/rules/vehicles.js).

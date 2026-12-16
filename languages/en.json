@@ -2935,6 +2935,7 @@
         "challengeBonus": "a success completes {value} more Challenge",
         "moreAdvantages": "winning the round gains {value} more Advantage",
         "persistentTask": "takes 10 on Complex Task Challenges for an action die",
+        "headButt": "unarmed damage to an opponent held brings {value}× it as flash",
         "evasion": "evasion",
         "autoNatural20": "an automatic natural 20",
         "attackNatural20": "an automatic natural 20",
@@ -5094,6 +5095,8 @@
       "benefitHint": "Only the benefits open to the winner right now are listed.",
       "benefitWaiting": "Waiting for {name}'s player to choose a grapple benefit.",
       "freeTrickNone": "{name} holds no one {trick} may be used on now.",
+      "headButt": "{name}: {amount} flash damage too",
+      "headButtName": "Head Butt",
       "noWeapon": "{target} holds no 1-handed weapon to use.",
       "benefits": {
         "breakPin": "Break pin",

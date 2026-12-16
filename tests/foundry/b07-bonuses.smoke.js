@@ -9,6 +9,7 @@ import { rollRules, rollerContext } from "../../module/actions/feat-rules.js";
 import { startManeuver } from "../../module/actions/maneuvers.js";
 import { abilityKey } from "../../module/rules/classes.js";
 import { cardState } from "../../module/chat/check-card.js";
+import { postDamageCard } from "../../module/chat/damage-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, giveItems, importFromPack, it, makeActor, waitFor } from "./harness.js";
 import {
@@ -221,4 +222,35 @@ describe("B7 bonuses on a contest card's check", () => {
 		expect(bonus("standOff"), "½ of Level 10").toBe(5);
 		expect(bonus(""), "an ordinary Resolve check").toBe(0);
 	}, SLOW);
+});
+
+describe("B7 damage", () => {
+	it("F-160: Head Butt follows unarmed damage to an opponent held with twice it as flash, once (p187)", async () => {
+		const agent = await makeActor("agent", { ...linked, name: "Smoke Butter" });
+		await giveFeats(agent, ["Brawling Basics"]);
+		await waitFor(() => agent.system.featEffects?.headButt === 2, { message: "Head Butt" });
+		const npc = await makeActor("npc", { name: "Smoke Held" });
+		await agent.setFlag(SYSTEM_ID, "grapple", { holding: [npc.uuid], heldBy: [], muting: null });
+		await npc.setFlag(SYSTEM_ID, "grapple", { holding: [], heldBy: [agent.uuid], muting: null });
+		const card = await postDamageCard(agent, {
+			attacker: agent.uuid, attackerName: agent.name, target: npc.uuid, targetName: npc.name, weapon: "Unarmed", formula: "1d4 + 4",
+			hits: [{ total: 7, boosted: false }], types: ["lethal"], against: "melee", touch: true
+		});
+		const count = game.messages.size;
+		await clickCard(card, "[data-damage-extra=headButt]");
+		const flash = await newMessage(count, (message) => message.flags?.[SYSTEM_ID]?.damage?.types?.includes("flash"), "the flash card");
+		const state = flash.flags[SYSTEM_ID].damage;
+		expect(state.hits[0].total).toBe(14);
+		expect(state.target).toBe(npc.uuid);
+		await rendered(game.messages.get(card.id));
+		expect(document.querySelector(`#chat [data-message-id="${card.id}"] [data-damage-extra=headButt]`), "once").toBe(null);
+		// A weapon's damage brings none.
+		const knife = await postDamageCard(agent, {
+			attacker: agent.uuid, target: npc.uuid, targetName: npc.name, weapon: "Smoke knife", formula: "1d4", hits: [{ total: 3, boosted: false }], types: ["lethal"]
+		});
+		await rendered(knife);
+		expect(document.querySelector(`#chat [data-message-id="${knife.id}"] [data-damage-extra=headButt]`)).toBe(null);
+		await agent.unsetFlag(SYSTEM_ID, "grapple");
+		await npc.unsetFlag(SYSTEM_ID, "grapple");
+	});
 });

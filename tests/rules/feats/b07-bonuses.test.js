@@ -9,12 +9,13 @@ import { matchWhen } from "../../../module/rules/feat-conditions.js";
 import { abilitySource, heldAbilities, legacyOnce, sourceRules } from "../../../module/rules/feat-rules.js";
 import { abilityLevels, legacyAbilities } from "../../../module/rules/classes.js";
 import { maneuverTricks } from "../../../module/rules/maneuvers.js";
+import { headButtFlash } from "../../../module/rules/grapple.js";
 import { dodgeApart } from "../../../module/rules/modifiers.js";
 import { attackDefense } from "../../../module/rules/combat.js";
 import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import { wornProtection } from "../../../module/rules/gear.js";
 import { reactionAttack } from "../../../module/rules/strikes.js";
-import { derivedModifiers, rulesOf } from "./feat-data.js";
+import { derivedModifiers, effectsOf, rulesOf } from "./feat-data.js";
 
 const CLASSES = fileURLToPath(new URL("../../../packs/src/classes/", import.meta.url));
 
@@ -174,5 +175,25 @@ describe("Serviceman's bonus counts on the final attacks of a Suppressive Fire (
 		const value = (careerLevel) => sourceRules([{ ref: "origin:s", name: "Serviceman", source: "origin", grants: [], rules: [rule], options: [], pick: "", context: {} }],
 			{ careerLevel })[0].value;
 		expect([1, 4, 5, 20].map(value)).toEqual([1, 1, 2, 5]);
+	});
+});
+
+describe("Head Butt is flash on top of unarmed damage to an opponent held (p187; F-160)", () => {
+	const card = { touch: true, target: "held", hits: [{ total: 7 }] };
+	it("is an effect of Brawling Basics, twice the damage, and no longer a benefit of its own", () => {
+		const rules = rulesOf(["brawling-basics"]);
+		expect(effectsOf(rules, "actor", {}).headButt).toBe(2);
+		expect(rules.filter((rule) => rule.kind === "trick" && rule.group === "grapple").map((rule) => rule.key)).toEqual(["headButtPinned"]);
+	});
+
+	it("deals twice the damage rolled, on an unarmed hit or a grapple's Injure, to someone held", () => {
+		expect(headButtFlash(card, { times: 2, holding: ["held"] })).toBe(14);
+		expect(headButtFlash({ ...card, touch: false, unarmed: true }, { times: 2, holding: ["held"] })).toBe(14);
+	});
+
+	it("is not open without the feat, on a weapon's damage, or against someone not held", () => {
+		expect(headButtFlash(card, { times: 0, holding: ["held"] })).toBe(0);
+		expect(headButtFlash({ ...card, touch: false }, { times: 2, holding: ["held"] })).toBe(0);
+		expect(headButtFlash(card, { times: 2, holding: [] })).toBe(0);
 	});
 });

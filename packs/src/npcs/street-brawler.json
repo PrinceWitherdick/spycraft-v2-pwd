@@ -130,19 +130,10 @@
 					},
 					{
 						"id": "headButt",
-						"kind": "trick",
+						"kind": "effect",
 						"key": "headButt",
-						"text": "Head Butt",
-						"group": "grapple",
-						"needs": "opponentHeld",
-						"damage": {
-							"from": "unarmed",
-							"times": 2,
-							"types": [
-								"flash"
-							]
-						},
-						"summary": "Head Butt: twice your unarmed damage as flash."
+						"value": 2,
+						"text": "Head Butt"
 					},
 					{
 						"id": "headButtPinned",
@@ -161,7 +152,7 @@
 						"summary": "Head Butt while pinned (a full action): twice your standard unarmed damage as flash, to your grappler."
 					}
 				],
-				"rulesVersion": 6
+				"rulesVersion": 7
 			},
 			"effects": [],
 			"sort": 100,

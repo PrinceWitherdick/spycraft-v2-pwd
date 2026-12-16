@@ -618,3 +618,21 @@ export function exitSquares({ leaving, from, blocked }) {
 	}
 	return { exits, waiting };
 }
+
+/**
+ * Head Butt (p187; F-160): unarmed damage dealt to an opponent the character holds or pins may bring flash damage of
+ * twice the same amount, on top of it, as the damage card offers. The amount is the damage rolled, before DR.
+ * @param {object} card The damage card's state.
+ * @param {boolean} [card.touch] An unarmed attack's damage (module/actions/attack/damage-roll.js).
+ * @param {boolean} [card.unarmed] A grapple benefit's unarmed damage (Injure, p360).
+ * @param {{total: number}[]} [card.hits]
+ * @param {string|null} [card.target]
+ * @param {object} input
+ * @param {number} input.times The attacker's Head Butt multiple (featEffects.headButt); 0 without it.
+ * @param {string[]} input.holding Whom the attacker holds or pins (grappleRecord's `holding`).
+ * @returns {number} The flash damage it would deal; 0 when it's not open.
+ */
+export function headButtFlash(card, { times, holding }) {
+	if (!(times > 0) || !(card?.touch || card?.unarmed) || !card.target || !(holding ?? []).includes(card.target)) return 0;
+	return times * (card.hits ?? []).reduce((sum, hit) => sum + Math.max(0, Number(hit.total) || 0), 0);
+}
