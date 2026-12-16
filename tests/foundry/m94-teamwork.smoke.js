@@ -8,6 +8,7 @@ import { applyDamage } from "../../module/actions/damage.js";
 import { actorRules, rollRules, rollerContext, useFeatAction } from "../../module/actions/feat-rules.js";
 import { addStatus } from "../../module/actions/conditions.js";
 import { perceivesToken } from "../../module/actions/senses.js";
+import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, expect, giveItems, it, makeActor, renderSheet, waitFor } from "./harness.js";
 import { SLOW, fight, giveFeats, loc, pause, releaseTargets, tokenOf, tokensDrawn, viewScene } from "./helpers.js";
 
@@ -128,6 +129,21 @@ describe("m94-teamwork", () => {
 		expect(threat(ally), "the backing over").toBe(before);
 		// The round's end posts its notes after the new round begins; the fight goes once they're in.
 		await waitFor(() => game.messages.size > count, { message: "the round's notes" });
+		await pause(500);
+
+		// F-279: round 2 backs the other teammate, and round 1's is not carried over. The two swap sides of the wall, so
+		// only the control can see or hear the Hacker now.
+		await Promise.all([tokenOf(ally).document.update({ x: 1400, y: 400 }), tokenOf(control).document.update({ x: 200, y: 600 })]);
+		await waitFor(() => perceivesToken(tokenOf(control), tokenOf(hacker)) && !perceivesToken(tokenOf(ally), tokenOf(hacker)), { message: "the two swapped" });
+		expect(combat.combatant?.actorId, "the Hacker leads round 2").toBe(hacker.id);
+		const notes = game.messages.size;
+		expect(await useFeatAction(hacker, action.ref), "backing in round 2").toBe(true);
+		await waitFor(() => threat(control) - before === 2, { message: "the control backed" });
+		expect(threat(ally), "round 1's backing not carried into round 2").toBe(before);
+		const flag = combat.getFlag(SYSTEM_ID, "synchronized");
+		expect(flag.round).toBe(2);
+		expect(Object.keys(flag.backed), "only this round's teammate on the flag").toEqual([combatantOf(combat, control).id]);
+		await waitFor(() => game.messages.size > notes, { message: "the backing's note" });
 		await pause(500);
 		await combat.delete();
 	}, SLOW);

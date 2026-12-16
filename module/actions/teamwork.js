@@ -1,5 +1,6 @@
 import { postNote } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
+import { replacementUpdate } from "../foundry-compat.js";
 import { askOrRun } from "../queries.js";
 import {
 	SYNCHRONIZED, SYNCHRONIZED_FLAG, backable, backedThisRound, grantTemporary, synchronizedReach, synchronizedRefusal, synchronizedRise, synchronizedRule,
@@ -302,7 +303,8 @@ async function answerSync({ combat: id, holder, targets }) {
 	const fresh = backable(targets ?? [], backed).filter((target) => combat.combatants.has(target) && target !== holder);
 	if (!fresh.length) return { backed: [] };
 	for (const target of fresh) backed[target] = { by: holder, name: by.name };
-	await combat.setFlag(SYSTEM_ID, SYNCHRONIZED_FLAG, { round, backed });
+	// Replaced whole: setFlag would merge into last round's backing and carry its teammates into this round (F-279).
+	await combat.update(replacementUpdate(`flags.${SYSTEM_ID}.${SYNCHRONIZED_FLAG}`, { round, backed }));
 	// The rise lasts until the round ends, which takes it back (module/documents/combat.js). One still to act this round
 	// stays after the turn under way, or the turn order would pass them over. One with no count yet has none to raise,
 	// and keeps none, or the round's end would count them.
