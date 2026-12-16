@@ -407,33 +407,78 @@ Questions:
 - **F-091**: Bloodstain Resistant now counts on the sheet's Defense unless obvious armor is worn; whether the agent is
   dressed to their Lifestyle isn't asked anywhere (a toggle on the sheet would be a new field). An agent dressed down
   keeps the bonus; say if you want the toggle.
+  Answered 2026-12-16 (rules as written): the bonus counts only "while dressed according to your Lifestyle" (p203),
+  which the system can't see. The agent now says so: a tick "Dressed to my Lifestyle" by the appearance modifier on the
+  Classic Wealth panel and in the agent file's Lifestyle row (`wealth.dressed`, on by default; the `dressed` condition),
+  drawn only where a rule reads it; Bloodstain Resistant needs it ticked and no obvious armor (60a9fb5; needs npm run
+  pack; smoke: b07-bonuses, layout).
 - **F-112**: a reaction whose card's weapon is no longer ready (dropped, given away) is refused with "no weapon ready";
   a shotgun's clubbing card strikes again with the shotgun as a firearm. Combat Instincts asks which ready weapon (or
   unarmed) when there's more than one.
+  Answered 2026-12-16 (rules as written): Snap Shot's and Cleave's attack is with "the same weapon" (p184, p179), and a
+  weapon no longer ready can't make it: refusing is the book's. A shotgun's clubbing is a melee attack (p185), so Snap
+  Shot (a ranged attack's) doesn't answer it, and Cleave's "melee attack with the same weapon" clubs again rather than
+  firing (reactionAttack's `club`, 60a9fb5). Combat Instincts lets the target attack with a weapon of theirs (p174):
+  asking which is the book's.
 - **F-127**: Equilibrium Mastery, Great Sword Basics and Still Standing now apply by themselves on the resisting check
   and no longer show a box on other Acrobatics/Athletics checks. Axe, Spear and Whip Basics' Trip bonuses ("skill
   checks made as part of a Trip action") still count only on the tripper's own check. You Better Think Again counts only
   where the map shows the cargo within 15 ft.: a cargo with no token or an item cargo gets nothing on the card.
+  Answered 2026-12-16 (rules as written): the book words the resisting bonuses "to resist" or "to defend against" a Trip
+  (p196, p181, p68), and Axe, Spear and Whip Basics' "skill checks made as part of a Trip action" (p178, p181–182),
+  which reads as the tripper's own: no change there. You Better Think Again needs the cargo within 15 ft. (p85): an item
+  cargo the Transporter carries is with them, so it now counts, map or no map (cargoWithin, 60a9fb5); a cargo the map
+  can't place is still unknown.
 - **F-159**: Mud in Your Eye is picked from the Feint's trick list as it starts, not as the contest is rolled; a Fan
   Service sweep's Feint offers no tricks.
+  Answered 2026-12-16 (rules as written): Mud in Your Eye is a trick (p187), and a trick is chosen with its action, so
+  picking it as the Feint starts is the book's. Fan Service's Feint at every opponent (p205) is still a Feint, but the
+  book doesn't say how a once-per-opponent trick goes with an action at several: no change.
 - **F-220**: dodge bonuses from rules add up with each other (Eye of the Storm's +3 and +3) and with the better of an
   Anticipate's or a round's dodge.
+  Answered 2026-12-16 (rules as written): "Unlike all other named bonuses, dodge bonuses do stack" (p330). The rules'
+  dodge bonuses already added up; a round's dodge entries now add up too, and with an Anticipate's, rather than the best
+  counting (dodgeAgainst, defenseFor; 60a9fb5). Each source still holds one entry.
 - **F-253**: with no answer in 60 seconds (or no one to ask), none of the damage is turned; a standard character's hits
   and silent hits turn half as before.
+  Answered 2026-12-16 (rules as written): Juggernaut is the Brawler's choice to convert "up to 1/2" (p68): with no
+  answer, nothing is chosen, so none is turned. A GC's character's choice is the GC's, and the book gives no default: no
+  change.
 - **F-256**: only the cyclone counts feats' damage in a weapon's standard damage; a grapple's Injure, a swarm's and an
   area's standard damage don't (say if they should).
+  Answered 2026-12-16 (rules as written): the book's "standard damage" is one term for a cyclone (p80), a grapple's
+  Injure (p359) and a swarm (p453), with nothing that leaves feats out of one of them. A grapple's benefit and a swarm
+  now count the damage the character's rules certainly add with the weapon, as the cyclone does; a grapple reads rules
+  bound to a Standard Attack as not applying (e816d02). An untargeted area attack's figure is only for aiming, and its
+  hit is the attack's own.
 - **F-160**: Head Butt's flash is twice the damage rolled before DR, on the card's button (once), for any unarmed damage
   card to someone the attacker holds, including a Body Slam's or Torpedo's.
+  Answered 2026-12-16 (rules as written): Head Butt is "twice the same amount" of flash when "you inflict unarmed
+  damage" on an opponent you hold (p187); the book doesn't say whether that's before or after DR, and any unarmed damage
+  (a Body Slam's, a Torpedo's) counts: no change.
 - **F-239**: only the GC's Deal damage keeps its dice. A crash's or collision's share for those aboard is half the
   vehicle's damage, so it has no dice of its own, and still takes the total's way (cutTotal).
+  Answered 2026-12-16 (rules as written): Fall Guy cuts 2 points a die of falling or collision damage (p83). A crash's
+  share for those aboard is "1/2 the damage inflicted upon the vehicle" (p367), with no dice of its own, and the book
+  doesn't say how a cut a die goes with it: no change.
 - **F-257**: with several Favored Gear and no Signature Gear yet, the cyclone may use any weapon they pick, and no
   kind warning is given, since which is the secret weapon can't be told.
+  Answered 2026-12-16 (rules as written): the cyclone needs "one of your signature weapons" (p80), the type chosen at
+  Level 1 for Secret Weapon's Favored Gear. The book doesn't tell a Favored Gear taken as a feat from the one Secret
+  Weapon grants, and the system holds them alike: no change.
 - **F-274**: a hurled weapon is taken to burst on contact when it has a blast and its name doesn't say grenade or bomb
   (the molotov cocktail, in the core book). A Bag Full of Guns entry that differs needs its own look.
+  Answered 2026-12-16 (rules as written): Bounce is for "a hurled weapon that doesn't burst or explode on contact"
+  (p356); the book marks no weapon as one or the other, so the reading by blast and name stays: no change.
 - **F-310**: the first class's source is kept, with the options and picks made there; the Abilities tab still shows each
   class's own numeral on its row.
+  Answered 2026-12-16 (rules as written): a legacy ability from two classes adds the numerals to one stage, up to the
+  highest any class offers (p31); the book says nothing of which class's options and picks it keeps: no change.
 - **F-313**: 5 dice reach the same rows as 4 (the hit beside the target and the chamber explosion); 6 reach the hit
   within 30 ft. and the chamber explosion, the table's last row being "4 or more".
+  Answered 2026-12-16 (rules as written): Table 5.4 prices each effect in dice spent, and Safe Attack adds 2 to those
+  that strike another character (p332, p71): 4 for the hit beside the target, 6 within 30 ft. The book doesn't say what
+  more dice than an effect's price buy: no change.
 
 ### B8 · Conditions, saves and rage
 
