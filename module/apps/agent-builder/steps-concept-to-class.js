@@ -10,7 +10,7 @@ import { localizedPickParts } from "../../sheets/ability-pick-labels.js";
 import { pointBuyCost } from "../../rules/core-tables.js";
 import { STARTING_LEVELS } from "../../rules/creation.js";
 import { isOpenGrant } from "../../rules/grants.js";
-import { describeGrant, grantChoiceOptions, originPickContext } from "../../sheets/grant-labels.js";
+import { attributeTiesOn, describeGrant, grantChoiceOptions, originPickContext } from "../../sheets/grant-labels.js";
 import { classImage } from "./class-art.js";
 import { internals } from "./internals.js";
 import { POINT_BUY_MAX, POINT_BUY_MIN, draftItems, startingLevelSetting } from "./shared.js";
@@ -82,6 +82,7 @@ export async function originContext(app) {
 	const halves = await Promise.all(ORIGIN_TYPES.map(async (type) => {
 		const [item] = draftItems(app, type);
 		const source = item?._stats?.compendiumSource ?? "";
+		const ties = item ? attributeTiesOn(app.preview, type, item.system.grants) : new Map();
 		const held = item && {
 			id: item._id,
 			name: item.name,
@@ -89,13 +90,15 @@ export async function originContext(app) {
 			description: await kit.enrich(item._id, item.system.description),
 			source: item.system.source,
 			grants: item.system.grants.map((grant, index) => {
-				const open = isOpenGrant(grant);
+				// A lowest or highest attribute offers only those tied for it, and none when it isn't tied (p19, p22).
+				const tied = ties.get(index);
+				const open = isOpenGrant(grant) && (!tied || tied.length > 1);
 				return {
 					index,
-					summary: describeGrant(grant, Math.max(1, level)),
+					summary: describeGrant(grant, Math.max(1, level), { ties: tied }),
 					open,
 					choice: grant.choice,
-					choiceOptions: open ? grantChoiceOptions(grant.type) : []
+					choiceOptions: !open ? [] : grantChoiceOptions(grant.type).filter(({ value }) => !tied || tied.includes(value))
 				};
 			}),
 			// Test Subject's NPC qualities to pick, with the GC's approval (p27; M112).

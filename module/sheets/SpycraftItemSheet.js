@@ -1,6 +1,5 @@
 import {
 	ARMOR_SLOTS,
-	ATTRIBUTES,
 	CALIBERS,
 	CATEGORY_LETTERS,
 	CLASS_TIERS,
@@ -25,7 +24,7 @@ import { AMMO_KINDS, AMMO_LOADS, chosenAmmo, stockpileReloads } from "../rules/a
 import { CLASS_TABLE_NUMBERS, abilityKey, blankClassRow, maxClassLevel } from "../rules/classes.js";
 import { AMMO_PAYMENTS, ARMOR_TYPES, PICK_MODES, VEHICLE_RELOAD, vehicleReloadValue } from "../rules/gear.js";
 import { SIZE_ORDER } from "../rules/gear-codes.js";
-import { extremeChoices, isOpenGrant, tieTarget } from "../rules/grants.js";
+import { isOpenGrant, tieTarget } from "../rules/grants.js";
 import { VEHICLE_WEAPON_TYPES, WEAPON_CATEGORIES } from "../rules/weapons.js";
 import { weaponKind } from "../rules/animation-preset.js";
 import { EFFECT_KINDS } from "../rules/effect-catalogue.js";
@@ -33,7 +32,7 @@ import { caliberNumeral } from "../rules/wealth.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { GEAR_COLUMNS, GEAR_FLAGS, GEAR_LINKS, GEAR_TAIL, UPGRADE_COLUMNS } from "./gear-columns.js";
 import { categoryLabel, categoryOptions, isWearable, kitSummary, pickSourceOptions } from "./gear-labels.js";
-import { describeGrant, describeRule, grantChoiceOptions, grantKeyOptions, originPickContext } from "./grant-labels.js";
+import { attributeTiesOn, describeGrant, describeRule, grantChoiceOptions, grantKeyOptions, originPickContext } from "./grant-labels.js";
 import { contactContext, subplotContext } from "./dossier-context.js";
 import { EditModeMixin } from "./edit-mode.js";
 import { featTreeLabel } from "./feat-labels.js";
@@ -673,7 +672,7 @@ export class SpycraftItemSheet extends EditModeMixin(HandlebarsApplicationMixin(
 			requirements: terms.map(({ text, status }) => ({ text, status, tooltip: t(`spycraft.feat.status.${status}`) })),
 			// What the feat does as data (module/rules/feat-rules.js), and on an agent, its choice and what it names.
 			featRules: [
-				...system.grants.map((grant) => describeGrant(grant, this.item.parent?.system.careerLevel ?? 1)),
+				...system.grants.map((grant, index) => describeGrant(grant, this.item.parent?.system.careerLevel ?? 1, { ties: this.#attributeTies().get(index) })),
 				...system.rules.map(describeRule)
 			],
 			...featChoiceContext(this.item),
@@ -682,15 +681,13 @@ export class SpycraftItemSheet extends EditModeMixin(HandlebarsApplicationMixin(
 	}
 
 	/**
-	 * On an agent, the attributes each of the feat's "lowest" and "highest" grants may land on (grants.js extremeChoices),
-	 * from the scores before Talents and feats; none elsewhere.
+	 * On an agent, the attributes each of the item's "lowest" and "highest" grants may land on (grants.js extremeChoices),
+	 * from the scores its stage reads: a Talent's the bought ones, a Specialty's after the Talent, a feat's after both
+	 * (p19, p27, p210); none elsewhere.
 	 * @returns {Map<number, string[]>}
 	 */
 	#attributeTies() {
-		const actor = this.item.parent;
-		if (actor?.type !== "agent") return new Map();
-		const scores = Object.fromEntries(ATTRIBUTES.map((key) => [key, actor.system.attributes[key]?.base ?? 10]));
-		return extremeChoices(this.item.system.grants, scores);
+		return attributeTiesOn(this.item.parent, this.item.type, this.item.system.grants);
 	}
 
 	/**
@@ -843,9 +840,10 @@ export class SpycraftItemSheet extends EditModeMixin(HandlebarsApplicationMixin(
 				// A feat's name or a note, or which part of a skill the grant must go in.
 				textLabel: config.limit ? "spycraft.grants.limit" : config.text ? "spycraft.grants.text" : "",
 				keyOptions: grantKeyOptions(grant.type),
-				open: isOpenGrant(grant),
+				// A lowest or highest with no tie lands by itself: nothing to choose (p19).
+				open: isOpenGrant(grant) && (!tied || tied.length > 1),
 				choiceOptions: tied ? grantChoiceOptions(grant.type).filter(({ value }) => tied.includes(value)) : grantChoiceOptions(grant.type),
-				summary: describeGrant(grant, careerLevel)
+				summary: describeGrant(grant, careerLevel, { ties: tied })
 			};
 		});
 	}

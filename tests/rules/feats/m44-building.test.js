@@ -59,10 +59,11 @@ describe("Candidate: the 2 lowest attributes (p210)", () => {
 		expect(totals.attributes).toEqual({ dex: 1, con: 1 });
 	});
 
-	it("takes ties in sheet order, and leaves the origin's own lowest alone", () => {
-		const grants = [{ type: "attribute", key: "lowest", value: 1 }, ...grantsOf(["candidate"])];
+	it("takes ties in sheet order, from the scores once the origin's own lowest has risen (F-166)", () => {
+		const grants = [{ type: "attribute", key: "lowest", value: 2 }, ...grantsOf(["candidate"])];
+		// The Talent raises Str to 10, so Dex and Con are the two lowest when the feat is taken.
 		const totals = totalGrants(grants, 1, { scores: { str: 8, dex: 8, con: 8, int: 14, wis: 10, cha: 15 } });
-		expect(totals.attributes).toEqual({ str: 2, dex: 1 });
+		expect(totals.attributes).toEqual({ str: 2, dex: 1, con: 1 });
 	});
 
 	it("counts toward the agent's scores", () => {

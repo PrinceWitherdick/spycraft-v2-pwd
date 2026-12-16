@@ -73,7 +73,7 @@ import { ownGearWarnings } from "./own-gear.js";
 import { pickFeatures } from "./gear-feats.js";
 import { longTermGearApplies } from "./long-term-gear.js";
 import { GADGET_FLIGHT, userBurrow, withGadgetFlight } from "./gadgets.js";
-import { grantedProficiencies, totalGrants, unmetFocusLimits } from "./grants.js";
+import { grantedProficiencies, stageScores, totalGrants, unmetFocusLimits } from "./grants.js";
 import { abilityClassSkills, abilityClassSkillsAt, isAbilityClassSkill } from "./ability-class-skills.js";
 import { originPickProblems } from "./origin-options.js";
 import { crossroadsBenefits } from "./mission.js";
@@ -703,7 +703,8 @@ function deriveOnce(input, lapsed) {
 	const overStart = campaign.maxStartingScore == null ? 0
 		: ATTRIBUTES.filter((key) => bought[key] + (grants.attributes[key] ?? 0) > campaign.maxStartingScore).length;
 	if (overStart) warnings.push(warning("spycraft.warnings.startingScoreOver", { max: campaign.maxStartingScore }));
-	if (grants.unchosen) warnings.push(warning("spycraft.warnings.grantsUnchosen", { count: grants.unchosen }));
+	// A tie for the lowest or highest score is the player's to settle (p19), so the Talent's or Specialty's waits on it.
+	if (grants.unchosen || grants.ties) warnings.push(warning("spycraft.warnings.grantsUnchosen", { count: grants.unchosen + grants.ties }));
 	const increasesUnchosen = advancement.filter((entry, index) =>
 		increaseLevels.includes(index + 1) && !increaseAt[index]).length;
 	if (increasesUnchosen) warnings.push(warning("spycraft.warnings.increaseUnchosen", { count: increasesUnchosen }));
@@ -1015,7 +1016,8 @@ function deriveOnce(input, lapsed) {
 	const unmetFeats = Object.values(featChecks).filter((check) => check.lapsed && !check.drained).length;
 	if (drained) warnings.push(warning("spycraft.warnings.drained", { levels: drained, level: careerLevel, feats: forfeit.size }));
 	// A feat that offers a choice does nothing that depends on it until it's made (module/rules/feat-rules.js).
-	const unchosen = owned.filter((feat) => feat.unchosen).length;
+	// A feat's tie for the lowest attributes is the player's to settle too (Candidate, p210).
+	const unchosen = owned.filter((feat) => feat.unchosen || grants.tiedSources.has(`feat:${feat.id}`)).length;
 	if (unchosen) warnings.push(warning("spycraft.warnings.featChoice", { count: unchosen }));
 	// Favored, Signature and Trademark Gear each name an item of the one before (p199; module/rules/own-gear.js).
 	for (const problem of ownGearWarnings({ feats: owned, inventory: input.inventory ?? [], favoredCaliber: featPicks.favoredCaliber })) {
@@ -1187,6 +1189,9 @@ function deriveOnce(input, lapsed) {
 		// whose prerequisites read higher (boostedFacts, module/rules/feat-picks.js).
 		prerequisiteFacts: facts,
 		prerequisiteBoosts: prereqBoosts,
+		// The scores a Talent's, a Specialty's and a feat's "lowest" and "highest" read (module/rules/grants.js stageScores),
+		// so their sheets offer the ties those grants land among (p19, p27, p210).
+		tieScores: stageScores(allGrants, careerLevel, bought),
 		loadout,
 		legacy,
 		// Core abilities such as the Soldier's accurate roll 2 dice a die on some boosts (p65).

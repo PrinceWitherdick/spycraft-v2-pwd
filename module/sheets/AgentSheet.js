@@ -48,7 +48,7 @@ import { armorInfo, carryControl, categoryLabel, isWearable, kitSummary, pickSou
 import { gearPicksContext } from "./gear-picks-context.js";
 import { VEHICLE_RECORD_HEADS } from "./gear-columns.js";
 import { dossierLists } from "./dossier-context.js";
-import { describeGrant } from "./grant-labels.js";
+import { attributeTiesOn, describeGrant } from "./grant-labels.js";
 import { membershipContext, organizationFormData } from "./membership-context.js";
 import { EditModeMixin } from "./edit-mode.js";
 import { keepDetailsOpen } from "./file-parts.js";
@@ -353,9 +353,11 @@ export class AgentSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(Ha
 		const itemsOf = (type) => this.#itemsOf(type).map((item) => ({ id: item.id, name: item.name, img: item.img, type: item.type, system: item.system }));
 		const [talent] = itemsOf("talent");
 		const [specialty] = itemsOf("specialty");
-		const originOf = (item) => item && {
-			...item,
-			grants: item.system.grants.map((grant) => describeGrant(grant, system.careerLevel))
+		const originOf = (item) => {
+			if (!item) return item;
+			// A "lowest" or "highest" names the attribute it lands on, not a stored pick outside the tie (p19).
+			const ties = attributeTiesOn(actor, item.type, item.system.grants);
+			return { ...item, grants: item.system.grants.map((grant, index) => describeGrant(grant, system.careerLevel, { ties: ties.get(index) })) };
 		};
 		const classes = await this.#classesContext();
 		const levels = this.#levelsContext();

@@ -118,6 +118,39 @@ export function extremeChoices(grants, scores) {
 }
 
 /**
+ * When a grant's "lowest" or "highest" reads the scores: a Talent's before any origin applies (p19), a Specialty's once
+ * the Talent has (Test Subject, p27), and a feat's or class ability's once both have (Candidate, p210). An origin's
+ * grant carries `origin`, its item's type; a feat's or ability's carries `source`.
+ * @param {{source?: string, origin?: string}} grant
+ * @returns {"talent"|"specialty"|"feat"}
+ */
+export const grantStage = (grant) => (grant?.source ? "feat" : grant?.origin === "specialty" ? "specialty" : "talent");
+
+/** The stages in the order they apply. */
+const STAGES = Object.freeze(["talent", "specialty", "feat"]);
+
+/**
+ * The attribute scores each stage's "lowest" and "highest" grants read (grantStage): the bought scores with every
+ * attribute grant of the stages before it applied.
+ * @param {object[]} grants
+ * @param {number} careerLevel
+ * @param {Record<string, number>} scores The bought scores.
+ * @returns {{talent: Record<string, number>, specialty: Record<string, number>, feat: Record<string, number>}}
+ */
+export function stageScores(grants, careerLevel, scores) {
+	const result = {};
+	let running = { ...scores };
+	for (const stage of STAGES) {
+		result[stage] = running;
+		const own = (grants ?? []).filter((grant) => GRANT_TYPES[grant.type]?.keys === "attribute" && grantStage(grant) === stage);
+		if (!own.length) continue;
+		const { attributes } = totalGrants(own, careerLevel, { scores: running, stages: { [stage]: running } });
+		running = Object.fromEntries(Object.entries(running).map(([key, score]) => [key, score + (attributes[key] ?? 0)]));
+	}
+	return result;
+}
+
+/**
  * Whether a grant leaves its target to the player, such as "+1 to any
  * attribute" (p19); its `choice` holds what they pick.
  * @param {{type: string, key: string}} grant
@@ -271,6 +304,9 @@ export function keepGrantChoices(owned, theirs) {
  * @property {string[]} feats                      Bonus feats, by name or tree.
  * @property {string[]} notes                      Benefits the sheet lists but doesn't apply.
  * @property {number} unchosen                     Grants still waiting on the player's choice.
+ * @property {number} ties                         Origin "lowest" or "highest" grants tied with no choice among the ties,
+ *   which land on the first in sheet order until one is made (p19).
+ * @property {Set<string>} tiedSources             The feats and abilities (`source`) with such a grant (Candidate, p210).
  */
 
 /**
@@ -278,11 +314,16 @@ export function keepGrantChoices(owned, theirs) {
  * @param {object[]} grants Every grant from the Talent and the Specialty.
  * @param {number} careerLevel
  * @param {object} [options]
- * @param {Record<string, number>} [options.scores] Attribute scores before the Talent, for "lowest" and "highest".
+ * @param {Record<string, number>} [options.scores] The bought attribute scores, for "lowest" and "highest".
+ * @param {object} [options.stages] The scores each stage reads (stageScores), when already worked out.
  * @returns {GrantTotals}
  */
-export function totalGrants(grants, careerLevel, { scores = {} } = {}) {
-	const totals = { unchosen: 0, forteLimits: {}, focusLimits: {} };
+export function totalGrants(grants, careerLevel, { scores = {}, stages = null } = {}) {
+	const totals = { unchosen: 0, ties: 0, tiedSources: new Set(), forteLimits: {}, focusLimits: {} };
+	// Each stage's "lowest" and "highest" read the scores with the stages before it applied (grantStage).
+	const extremeGrant = (grant) => GRANT_TYPES[grant.type]?.keys === "attribute" && (grant.key === "lowest" || grant.key === "highest");
+	const staged = stages ?? ((grants ?? []).some((grant) => extremeGrant(grant) && grantStage(grant) !== "talent")
+		? stageScores(grants, careerLevel, scores) : { talent: scores });
 	// The attributes each feat's or ability's "lowest" and "highest" grants have raised, so a second takes the next one.
 	const extremes = new Map();
 	for (const { into, add, keys, namedInto } of Object.values(GRANT_TYPES)) {
@@ -314,20 +355,27 @@ export function totalGrants(grants, careerLevel, { scores = {} } = {}) {
 		}
 
 		let target = config.anyPool && grant.key === "any" ? "any" : grantTarget(grant);
-		if (config.keys === "attribute" && (grant.key === "lowest" || grant.key === "highest")) {
+		let read = scores;
+		if (extremeGrant(grant)) {
 			// The player's choice only breaks a tie: one no longer tied for the score falls back to sheet order (p19, p210).
+			read = staged[grantStage(grant)] ?? scores;
 			const taken = grant.source ? extremes.get(grant.source) ?? new Set() : new Set();
-			const ties = extremeTies(grant.key, scores, taken);
+			const ties = extremeTies(grant.key, read, taken);
 			target = tieTarget(ties, grant.choice);
+			// A tie left to sheet order is the player's to settle (p19, p210): it counts, and is flagged.
+			if (ties.length > 1 && !ties.includes(grant.choice)) {
+				if (grant.source) totals.tiedSources.add(grant.source);
+				else totals.ties++;
+			}
 			if (grant.source && target) extremes.set(grant.source, taken.add(target));
 		}
 		// A choice that brings nothing until a later Career Level can wait until then.
 		if (!target) {
 			if (!config.value || amount !== 0) totals.unchosen++;
 		} else if (config.add === "set") total.add(target);
-		else if (config.keys === "attribute" && grant.max > 0 && amount > 0 && Number.isFinite(scores[target])) {
-			// A rise that may not take the score past its ceiling (Test Subject's 20, p27).
-			total[target] = (total[target] ?? 0) + Math.min(amount, Math.max(0, grant.max - scores[target] - (total[target] ?? 0)));
+		else if (config.keys === "attribute" && grant.max > 0 && amount > 0 && Number.isFinite(read[target])) {
+			// A rise that may not take the score past its ceiling (Test Subject's 20, p27), from the score it reads.
+			total[target] = (total[target] ?? 0) + Math.min(amount, Math.max(0, grant.max - read[target] - (read === scores ? total[target] ?? 0 : 0)));
 		}
 		else if (config.add === "best") total[target] = Math.max(total[target] ?? 0, amount);
 		else total[target] = (total[target] ?? 0) + amount;

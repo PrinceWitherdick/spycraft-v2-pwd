@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-	extremeTies, grantKeys, grantTarget, isOpenGrant, parseLevels, scaledValue, tieTarget, totalGrants, upgradeOriginGrants
+	extremeTies, grantKeys, grantStage, grantTarget, isOpenGrant, parseLevels, scaledValue, stageScores, tieTarget, totalGrants,
+	upgradeOriginGrants
 } from "../../module/rules/grants.js";
 
 describe("parseLevels", () => {
@@ -230,5 +231,59 @@ describe("totalGrants: M105's Career Level and ceiling", () => {
 		expect(totalGrants([rise], 1, { scores: { str: 19, dex: 10, con: 10, int: 10, wis: 10, cha: 10 } }).attributes.str).toBe(1);
 		expect(totalGrants([rise], 1, { scores: { str: 16, dex: 10, con: 10, int: 10, wis: 10, cha: 10 } }).attributes.str).toBe(2);
 		expect(totalGrants([rise], 1, { scores: { str: 20, dex: 10, con: 10, int: 10, wis: 10, cha: 10 } }).attributes.str).toBe(0);
+	});
+});
+
+describe("totalGrants: each stage's lowest and highest (F-166, F-301, F-170)", () => {
+	const bought = { str: 14, dex: 12, con: 12, int: 12, wis: 13, cha: 9 };
+	const fit = [
+		{ type: "attribute", key: "str", value: 2, origin: "talent" },
+		{ type: "attribute", key: "int", value: -2, origin: "talent" }
+	];
+	const candidate = [
+		{ type: "attribute", key: "lowest", value: 1, source: "feat:c" },
+		{ type: "attribute", key: "lowest", value: 1, source: "feat:c" }
+	];
+
+	it("reads a Talent's from the bought scores, a Specialty's after the Talent, a feat's after both (p19, p27, p210)", () => {
+		expect(grantStage({ origin: "talent" })).toBe("talent");
+		expect(grantStage({ origin: "specialty" })).toBe("specialty");
+		expect(grantStage({ source: "feat:c" })).toBe("feat");
+		const stages = stageScores([...fit, ...candidate], 1, bought);
+		expect(stages.talent).toEqual(bought);
+		expect(stages.feat).toMatchObject({ str: 16, int: 10, cha: 9 });
+	});
+
+	it("raises Candidate's two lowest once Fit has lowered Intelligence: Charisma and Intelligence (p210)", () => {
+		expect(totalGrants([...fit, ...candidate], 1, { scores: bought }).attributes).toEqual({ str: 2, int: -1, cha: 1 });
+	});
+
+	it("puts Test Subject's highest and lowest on the scores after Agile (p27)", () => {
+		const agile = [
+			{ type: "attribute", key: "dex", value: 2, origin: "talent" },
+			{ type: "attribute", key: "str", value: -2, origin: "talent" }
+		];
+		const testSubject = [
+			{ type: "attribute", key: "highest", value: 2, max: 20, origin: "specialty" },
+			{ type: "attribute", key: "lowest", value: -2, origin: "specialty" }
+		];
+		const scores = { str: 15, dex: 14, con: 12, int: 12, wis: 11, cha: 10 };
+		// After Agile: Str 13, Dex 16. The highest is Dex, the lowest Cha.
+		expect(totalGrants([...agile, ...testSubject], 1, { scores }).attributes).toEqual({ dex: 4, str: -2, cha: -2 });
+		// The ceiling reads the score after the Talent: Dex 19 rises to 20 alone.
+		const high = { ...scores, dex: 17 };
+		expect(totalGrants([...agile, ...testSubject], 1, { scores: high }).attributes.dex).toBe(3);
+	});
+
+	it("flags a tie left to sheet order: the origin's in `ties`, a feat's by its source (p19, p210)", () => {
+		const even = { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 };
+		const reliable = [{ type: "attribute", key: "lowest", value: 2, origin: "talent" }];
+		expect(totalGrants(reliable, 1, { scores: even }).ties).toBe(1);
+		expect(totalGrants([{ ...reliable[0], choice: "wis" }], 1, { scores: even })).toMatchObject({ ties: 0, attributes: { wis: 2 } });
+		const feat = totalGrants(candidate, 1, { scores: even });
+		expect(feat.ties).toBe(0);
+		expect([...feat.tiedSources]).toEqual(["feat:c"]);
+		// With one lowest alone there's no tie to settle.
+		expect(totalGrants(reliable, 1, { scores: bought }).ties).toBe(0);
 	});
 });

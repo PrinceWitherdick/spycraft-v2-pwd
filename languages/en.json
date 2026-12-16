@@ -1976,6 +1976,7 @@
       "limit": "Only in",
       "limited": "{text}, in {limit}",
       "unchosen": "not chosen yet",
+      "tied": "{which}: {names} are tied, choose one",
       "optionPicked": "the option picked",
       "tiePick": {
         "lowest": "Raise which of the tied lowest",
