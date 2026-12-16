@@ -117,9 +117,9 @@ export function missionPickState(actor) {
 				reason: fits ? "" : mission.reason,
 				held: Boolean(held),
 				buttons: [
+					button("mission", mission),
 					...(raisedItem ? [{ source: RAISED, label: t("spycraft.gearPicker.raised"), pressed: true, tooltip: putBack, itemId: raisedItem.id }]
 						: raised?.fits ? [{ source: RAISED, label: t("spycraft.gearPicker.raised"), pressed: false, tooltip: raisedHint, itemId: "" }] : []),
-					button("mission", mission),
 					...(team.fits || item?.system.pick.source === "team" ? [button("team", team)] : []),
 					// Two picks may buy two of one item, and the pressed button only puts one back.
 					...(item?.system.pick.source === "mission" && mission.fits ? [anotherButton("mission", anotherLabel, anotherHint)] : [])
