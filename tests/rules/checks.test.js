@@ -231,6 +231,16 @@ describe("assembleCheck", () => {
 		expect(check).toMatchObject({ cap: 30, threat: 20, error: 1, boostable: true, hailMaryCost: 0 });
 	});
 
+	it("raises the check's own synergy by Student's rise in a group check, never past +5 (p27, p98; F-332)", () => {
+		// Sneak 10 gives +2; Student at Level 20 adds 4, held to +5.
+		const check = assembleCheck({ skill, attributeMod: 3, ranksBySkill: { sneak: 10 }, choices: { synergy: "sneak", synergyBoost: 4 } });
+		expect(check.bonus).toBe(6 + 3 + 2 + 1 + 5);
+		const low = assembleCheck({ skill, attributeMod: 3, ranksBySkill: { sneak: 10 }, choices: { synergy: "sneak", synergyBoost: 1 } });
+		expect(low.bonus).toBe(6 + 3 + 2 + 1 + 3);
+		// No synergy, nothing to raise.
+		expect(assembleCheck({ skill, attributeMod: 3, choices: { synergyBoost: 4 } }).bonus).toBe(6 + 3 + 2 + 1);
+	});
+
 	it("gives passive checks no synergy and no boosts (p91)", () => {
 		const check = assembleCheck({ skill, attributeMod: 0, ranksBySkill: { sneak: 10 }, choices: { mode: "passive", synergy: "sneak", extraSynergy: 2 } });
 		expect(check.bonus).toBe(9);
@@ -314,6 +324,15 @@ describe("assembleKnowledgeCheck (p101)", () => {
 
 	it("may be negative", () => {
 		expect(assembleKnowledgeCheck({ careerLevel: 0, intMod: -1 }).bonus).toBe(-1);
+	});
+
+	it("adds Brainy's untyped bonus to Photographic Memory's insight bonus (p20, p202; F-308)", () => {
+		const memory = [{ label: "feat", name: "Photographic Memory", type: "insight", value: 2 }];
+		// Level 20, Int 14 (+2), Brainy +6: 10 + 28 rolls, 30 with the feat.
+		const check = assembleKnowledgeCheck({ careerLevel: 20, intMod: 2, bonus: 6, choices: { featModifiers: memory } });
+		expect(check.bonus).toBe(30);
+		// An origin's insight bonus doesn't stack with the feat's: the higher counts.
+		expect(assembleKnowledgeCheck({ careerLevel: 1, intMod: 2, insight: 1, choices: { featModifiers: memory } }).bonus).toBe(5);
 	});
 
 	it("takes the threat and error increases the GC asks for", () => {

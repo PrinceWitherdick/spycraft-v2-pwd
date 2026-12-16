@@ -336,6 +336,8 @@ export const WARNING_STEPS = Object.freeze({
 	proficienciesOver: "skills",
 	// A focus the origin names, or the vehicles it must cover (p24–28; M112).
 	originFocusLimit: "skills",
+	// The forte it gives goes in that focus (p26; F-331).
+	originForteLimit: "skills",
 	contactsOver: "skills",
 	contactPeople: "skills",
 	originContactsOver: "skills",
@@ -438,6 +440,15 @@ export const LEVEL_STEPS = Object.freeze(["class", "attributes", "skills", "feat
  */
 const LEVEL_CHECKED = Object.freeze(["missingClass", "classTooEarly", "vitalityUnrolled", "increaseUnchosen", "skillPointsOver"]);
 
+/**
+ * The skill points no level owns left to spend, such as Training's (p203; F-195); none with I Can Swim, whose points
+ * may wait for a check (p202).
+ * @param {object} agent The agent's derived values.
+ * @returns {number}
+ */
+const bonusPointsLeft = (agent) => (agent.skillPoints?.banked != null ? 0
+	: Math.max(0, (agent.skillPoints?.bonus?.total ?? 0) - (agent.skillPoints?.bonus?.used ?? 0)));
+
 /** Where level mode puts a warning whose creation step it doesn't have (WARNING_STEPS). */
 const LEVEL_WARNING_STEPS = Object.freeze({ grantsUnchosen: "skills" });
 
@@ -487,6 +498,9 @@ export function levelSteps({ agent, before, entry = { allowed: true } }) {
 		else if (row.skillRemaining > 0 && agent.skillPoints?.banked == null) confirm("skills", "spycraft.builder.issues.levelSkillPointsUnspent", { count: row.skillRemaining, level });
 	}
 	if (row?.increase && !ATTRIBUTES.includes(row.attribute)) block("attributes", "spycraft.builder.issues.increaseMissing");
+	// Points no level owns, such as Training's, left to spend (p203; F-195).
+	const bonusLeft = bonusPointsLeft(agent);
+	if (bonusLeft > 0) confirm("skills", "spycraft.builder.issues.bonusSkillPointsUnspent", { count: bonusLeft });
 	for (const { step, ...issue } of [...openChoices(agent), ...wealthLeft(agent)]) issues[step].push(issue);
 
 	// A step is shown when the level brings it something, or while it blocks the level. What's only to
@@ -576,6 +590,7 @@ export function creationSteps({ agent, name, talent, specialty, startingLevel = 
 	// I Can Swim's points may wait for a check (p202).
 	const unspentSkillPoints = agent.skillPoints?.banked != null ? 0 : agent.skillPoints?.remaining ?? 0;
 	if (unspentSkillPoints > 0) confirm("skills", "spycraft.builder.issues.skillPointsUnspent", { count: unspentSkillPoints });
+	else if (bonusPointsLeft(agent) > 0) confirm("skills", "spycraft.builder.issues.bonusSkillPointsUnspent", { count: bonusPointsLeft(agent) });
 	for (const { step, ...issue } of openChoices(agent)) issues[step].push(issue);
 	const allowances = agent.allowances ?? {};
 	if ((agent.subplotsOpen ?? 0) > (allowances.subplots ?? 0)) {

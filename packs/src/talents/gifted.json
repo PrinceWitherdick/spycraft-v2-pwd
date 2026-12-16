@@ -39,7 +39,8 @@
 				"choice": "",
 				"value": 5,
 				"levels": "",
-				"text": ""
+				"text": "",
+				"sameAs": 3
 			},
 			{
 				"type": "threat",
@@ -49,7 +50,8 @@
 				"levels": "5/10/15/20",
 				"text": ""
 			}
-		]
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": null,

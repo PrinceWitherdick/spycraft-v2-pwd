@@ -61,6 +61,7 @@
 		<h2 class="spycraft-heading spycraft-heading--medium">
 			{{localize "spycraft.agent.focusesTitle"}}
 			<span class="spycraft-muted {{#if (lt system.focusPool.remaining 0)}}spycraft-hint--bad{{/if}}">{{localize "spycraft.agent.focusPool" remaining=system.focusPool.remaining total=system.focusPool.total}}</span>
+			{{#if system.fortePool.total}}<span class="spycraft-muted">{{localize "spycraft.agent.fortePool" remaining=system.fortePool.remaining total=system.fortePool.total}}</span>{{/if}}
 		</h2>
 		{{!-- Three columns, Science under Profession, as on the record sheet (p501). The conditions sit under
 		Cultures and Drive. --}}

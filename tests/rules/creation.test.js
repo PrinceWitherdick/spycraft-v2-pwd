@@ -637,6 +637,13 @@ describe("levelSteps (p15, p29, p224)", () => {
 		]);
 	});
 
+	it("confirms bonus skill points left to spend, such as Training's (p203; F-195)", () => {
+		const input = gain(2, { vitality: 4 });
+		expect(levelSteps(input).steps.skills.issues.map((issue) => issue.key)).not.toContain("spycraft.builder.issues.bonusSkillPointsUnspent");
+		const withBonus = levelSteps({ ...input, agent: { ...input.agent, skillPoints: { ...input.agent.skillPoints, bonus: { total: 5, used: 2 } } } });
+		expect(withBonus.steps.skills.issues).toContainEqual({ key: "spycraft.builder.issues.bonusSkillPointsUnspent", data: { count: 3 }, blocking: false });
+	});
+
 	it("blocks the level's own skill points overspent", () => {
 		const overspent = gain(2, { vitality: 4 }, { skills: { ...ready.skills, notice: { bought: [0, 9], misc: 0 } } });
 		expect(keys(levelSteps(overspent), "skills")).toContainEqual(["levelSkillPointsOver", true]);

@@ -20,6 +20,7 @@ import { stashFits } from "./detection.js";
 import { SIZE_ORDER } from "./gear-codes.js";
 import { wholeNumber } from "./modifiers.js";
 import { BASE_THREAT } from "./skills.js";
+import { SHIFT_CHECKS } from "./disposition.js";
 
 /**
  * Who may take a quality (p448: "animals only", "special NPCs only" and so on).
@@ -628,14 +629,14 @@ export const CLUMSY_ERROR = 2;
  * with attacks and skill checks in the wrong light; improved hearing's +6
  * with Notice/Awareness and Search/Perception against surprise unless
  * deafened; improved scent's +6 with Survival/Tracking; seductive's +4 with
- * checks that shift disposition (the Disposition tag) and in seductions.
+ * checks made to shift disposition (SHIFT_CHECKS, p452; F-329) and in seductions.
  */
 export const SITUATIONAL = Object.freeze({
 	camouflage: { bonus: 4, checks: ["stealth", "hide"] },
 	light: -4,
 	hearing: { bonus: 6, checks: ["awareness", "perception"] },
 	scent: { bonus: 6, checks: ["tracking"] },
-	seductive: { bonus: 4, tag: "DSP", conflict: "seduction" }
+	seductive: { bonus: 4, checks: SHIFT_CHECKS.map((key) => key.split(".")[1]), conflict: "seduction" }
 });
 
 /**
@@ -667,12 +668,11 @@ export const VISION_RANGE_RELIEF = 2;
  * @param {object} input
  * @param {Iterable<string>} input.traits   The NPC's quality keys.
  * @param {string|null} [input.check=null]  The check's key; null for an attack.
- * @param {string[]} [input.tags=[]]
  * @param {boolean} [input.attack=false]
  * @param {NpcSituation} [input.situation={}]
  * @returns {{bonus: number, errorIncrease: number, capBonus: number}}
  */
-export function npcCheckEffects({ traits, check = null, tags = [], attack = false, situation = {} }) {
+export function npcCheckEffects({ traits, check = null, attack = false, situation = {} }) {
 	const has = new Set(traits ?? []);
 	let bonus = 0;
 	let errorIncrease = 0;
@@ -685,7 +685,7 @@ export function npcCheckEffects({ traits, check = null, tags = [], attack = fals
 		bonus += SITUATIONAL.hearing.bonus;
 	}
 	if (has.has("improvedScent") && SITUATIONAL.scent.checks.includes(check)) bonus += SITUATIONAL.scent.bonus;
-	if (has.has("seductive") && (tags.includes(SITUATIONAL.seductive.tag) || situation.conflict === SITUATIONAL.seductive.conflict)) {
+	if (has.has("seductive") && (SITUATIONAL.seductive.checks.includes(check) || situation.conflict === SITUATIONAL.seductive.conflict)) {
 		bonus += SITUATIONAL.seductive.bonus;
 	}
 	if (check === "morale" && (situation.trained ?? 0) >= TRAINED_MORALE.qualities) {

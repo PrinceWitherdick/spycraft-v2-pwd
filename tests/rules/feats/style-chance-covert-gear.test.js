@@ -68,8 +68,8 @@ describe("Covert feats (p195–198)", () => {
 		expect(dice).toBe(2);
 		const term = { type: "sneakAttack", value: 2, text: "Sneak attack 2" };
 		expect(checkPrerequisites([term], { sneakAttack: dice }).met).toBe(true);
-		// Short of it, class abilities may make it up.
-		expect(checkPrerequisites([term], { sneakAttack: 1 }).unknown).toEqual(["Sneak attack 2"]);
+		// The facts count the class abilities' dice too (the Scout's), so short of it is unmet (F-128).
+		expect(checkPrerequisites([term], { sneakAttack: 1 }).unmet).toEqual(["Sneak attack 2"]);
 	});
 
 	it("Equilibrium Supremacy's dodge is half the Covert feats, rounded up (p196)", () => {

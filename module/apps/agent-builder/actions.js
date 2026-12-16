@@ -14,7 +14,7 @@ import { kindSlotQuantity } from "../../rules/requested-gear.js";
 import { namedFocus } from "../../rules/grants.js";
 import { markChips, openEntry } from "../catalog-filters.js";
 import { internals } from "./internals.js";
-import { POINT_BUY_MAX, POINT_BUY_MIN, draftItems, newId, setRanks } from "./shared.js";
+import { POINT_BUY_MAX, POINT_BUY_MIN, draftItems, newId, setRanks, stampTakenAt } from "./shared.js";
 import { originShown } from "./steps-concept-to-class.js";
 import { builderOriginChoices, rankLevelIndex, skillRanks } from "./steps-skills-to-gear.js";
 import { dialogClasses, spycraftDialog } from "../../dialogs.js";
@@ -62,6 +62,7 @@ export async function onChooseOrigin(_event, target) {
 	const { type, uuid } = target.dataset;
 	if (pressed(target)) {
 		await kit.change((draft) => {
+			untickNamedFocuses(draft, type, null);
 			draft.items = draft.items.filter((item) => item.type !== type);
 		});
 		return;
@@ -70,6 +71,7 @@ export async function onChooseOrigin(_event, target) {
 	const data = await kit.sourceItem(uuid);
 	if (data?.type !== type) return;
 	await kit.change((draft) => {
+		untickNamedFocuses(draft, type, data);
 		draft.items = [...draft.items.filter((item) => item.type !== type), data];
 		// A focus the origin names comes ticked, such as Financier's Science (Economy) (p25; M112).
 		for (const grant of data.system?.grants ?? []) {
@@ -79,6 +81,30 @@ export async function onChooseOrigin(_event, target) {
 		}
 	});
 }
+
+/**
+ * Take back the focuses the origin of a type named, as it's put back or replaced (F-328): those it ticked, unless the
+ * new one or the other half names them too. A forte in such a focus goes with it.
+ * @param {object} draft
+ * @param {string} type "talent" or "specialty".
+ * @param {object|null} incoming The origin taking its place.
+ */
+function untickNamedFocuses(draft, type, incoming) {
+	const named = (item) => (item?.system?.grants ?? []).map((grant) => [grant.key, namedFocus(grant)]).filter(([, focus]) => focus);
+	const kept = new Set([incoming, ...draft.items.filter((item) => ORIGIN_HALVES.includes(item.type) && item.type !== type)]
+		.flatMap((item) => named(item).map(([key, focus]) => `${key}:${focus}`)));
+	for (const item of draft.items.filter((entry) => entry.type === type)) {
+		for (const [key, focus] of named(item)) {
+			const skill = draft.system.skills[key];
+			if (!skill || kept.has(`${key}:${focus}`)) continue;
+			skill.focuses = skill.focuses.filter((entry) => entry !== focus);
+			if (Array.isArray(skill.fortes)) skill.fortes = skill.fortes.filter((forte) => forte.focus !== focus);
+		}
+	}
+}
+
+/** The two halves of an Origin (p19). */
+const ORIGIN_HALVES = Object.freeze(["talent", "specialty"]);
 
 export async function onGoStep(_event, target) {
 	await goTo(this, target.dataset.step);
@@ -228,6 +254,8 @@ export async function onAddFeat(_event, target) {
 	// A feat a class ability names for an option takes it (CSI's Examiner, p72).
 	const option = namedFeatOption(this.preview.system.allowances.feats.options, data);
 	if (option) Object.assign(data.system, { choice: option, waived: true });
+	// The level it's taken at, for Career Level 1 only and Talented's and Well-Rounded's ranks (F-134, F-196).
+	stampTakenAt(data, this);
 	await kit.change((draft) => {
 		draft.items.push(data);
 	});

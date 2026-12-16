@@ -318,9 +318,11 @@ export function registerPartners() {
 		warning: "spycraft.partners.neverAttacks",
 		warningData: (attacker, target) => ({ name: attacker.name, holder: target.token.name })
 	});
-	// The holder's career level as they take Personal Lieutenant, which the lieutenant's levels count from (p206).
+	// The holder's career level as they take a feat: Personal Lieutenant's levels count from it (p206), a feat for
+	// Career Level 1 only is checked against it (p192, p210; F-134), and Talented's and Well-Rounded's ranks count from
+	// it (p203; F-196). The builder stamps its own feats: 0 for those taken as the agent is made.
 	Hooks.on("preCreateItem", (item) => {
-		if (item.parent?.type !== "agent" || partnerKind(item) !== "lieutenant") return;
+		if (item.parent?.type !== "agent" || item.type !== "feat") return;
 		if (Number.isFinite(item.flags?.[SYSTEM_ID]?.[TAKEN_AT_FLAG])) return;
 		item.updateSource({ [`flags.${SYSTEM_ID}.${TAKEN_AT_FLAG}`]: item.parent.system.careerLevel ?? 0 });
 	});

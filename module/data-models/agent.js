@@ -6,6 +6,7 @@ import { REGIONS, homeRegionOf, homelandWarning } from "../rules/talk.js";
 import { lentInForce } from "../rules/lent-feats.js";
 import { LENT_TRAINING_FLAG, lentTrainingInForce } from "../rules/team-marks.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { sameOption } from "../rules/prerequisites.js";
 import { DART_POISON_FLAG, dartPoisonUpgrades } from "../rules/covert-gear.js";
 import { isShield } from "../rules/shields.js";
 import { shieldDrLostNow } from "../actions/shield-bash.js";
@@ -489,7 +490,9 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 				picks: item.system.picks
 			}])),
 			// A grant that belongs to an option counts once that option is picked (Test Subject's, p27; M112).
-			grants: origins.flatMap((item) => item.system.grants.filter((grant) => !grant.option || item.system.picks.some((entry) => entry.option === grant.option))),
+			// Each carries its origin's type: a Specialty's "lowest" and "highest" read the scores after the Talent (p27).
+			grants: origins.flatMap((item) => item.system.grants.filter((grant) => !grant.option || item.system.picks.some((entry) => entry.option === grant.option))
+				.map((grant) => ({ ...grant, origin: item.type }))),
 			origins: origins.map((item) => ({
 				id: item.id, name: item.name, rules: item.system.rules,
 				options: item.system.options, optionCount: item.system.optionCount, picks: item.system.picks
@@ -504,7 +507,8 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			interestsTaken: this.interests.size,
 			interestsGivenUp: this.interestsGivenUp,
 			// A feat lent for a session or combat that's over does nothing (module/rules/lent-feats.js).
-			feats: ofType("feat").filter((item) => lentInForce(item.flags?.[SYSTEM_ID]?.lent, now, running)).map(featEntry),
+			// A feat with no option of its own takes the one its "(same)" prerequisite's feat chose (Master's Art, p189; F-180).
+			feats: followSameOptions(ofType("feat").filter((item) => lentInForce(item.flags?.[SYSTEM_ID]?.lent, now, running)).map(featEntry)),
 			proficiencies: [...this.proficiencies],
 			// Shared training counts for the gear's rules, never against the allowances (Lead, p42).
 			lentProficiencies: lent.proficiencies,
@@ -667,6 +671,19 @@ function skillTrainingOf(gearItems) {
  * @param {Item} item
  * @returns {object}
  */
+/**
+ * The feats as deriveAgent reads them, each with no option of its own given the one its "(same)" prerequisite's feat
+ * chose (sameOption): it's then no longer waiting on a choice.
+ * @param {object[]} entries featEntry's.
+ * @returns {object[]}
+ */
+function followSameOptions(entries) {
+	return entries.map((entry) => {
+		const choice = entry.choice ? "" : sameOption(entry, entries);
+		return choice ? { ...entry, choice, unchosen: entry.pickOpen } : entry;
+	});
+}
+
 export function featEntry(item) {
 	const system = item.system;
 	return {
@@ -685,8 +702,12 @@ export function featEntry(item) {
 		repeatable: system.repeatable,
 		maxTimes: system.maxTimes ?? null,
 		repeatsDiffer: system.repeatsDiffer,
+		// Whether the feat's own pick (a proficiency, a skill) is still open, apart from its option.
+		pickOpen: Boolean(system.pickKind) && !system.pick,
 		// When it was taken: a drain forfeits the latest first (p342).
-		created: item._stats?.createdTime ?? 0
+		created: item._stats?.createdTime ?? 0,
+		// The Career Level it was taken at, 0 as the agent was made; null from before it was kept (F-134, F-196).
+		takenAt: Number.isFinite(item.flags?.[SYSTEM_ID]?.[TAKEN_AT_FLAG]) ? item.flags[SYSTEM_ID][TAKEN_AT_FLAG] : null
 	};
 }
 

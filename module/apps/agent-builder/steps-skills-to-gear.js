@@ -6,7 +6,7 @@ import { HEIGHT_WEIGHT, RANDOM_AGE, ageCategory, ageYears, contactMerges, openOr
 import { PERSONAL_SOURCES, possessionFit, possessionRoom } from "../../rules/gear.js";
 import { anotherButton, heldByKey, heldFor, heldKey, pickButton } from "../../rules/gear-picker.js";
 import { SIZE_ORDER } from "../../rules/gear-codes.js";
-import { grantsToChoose } from "../../rules/grants.js";
+import { choicesTaken, grantsToChoose } from "../../rules/grants.js";
 import { standingKey } from "../../rules/mission.js";
 import { activeCampaign } from "../../actions/campaign.js";
 import { featFitsChoice } from "../../rules/campaign-qualities.js";
@@ -56,7 +56,8 @@ export function skillsContext(app) {
 			return {
 				itemId: item._id, index, choice: grant.choice,
 				summary: `${item.name}: ${describeGrant(grant, system.careerLevel)}`,
-				choiceOptions: grantChoiceOptions(grant.type)
+				// A skill an earlier choice of the kind took isn't offered again (Contract Professional, p24; F-330).
+				choiceOptions: grantChoiceOptions(grant.type).filter(({ value }) => !choicesTaken(item.system.grants, index).has(value))
 			};
 		})) : [];
 	return {
@@ -67,6 +68,8 @@ export function skillsContext(app) {
 			? t("spycraft.builder.levelSkillPointsLine", { level: levelRow.careerLevel, spent: levelRow.skillSpent, budget: levelRow.skillPoints })
 			: t("spycraft.agent.skillPoints", system.skillPoints),
 		skillPointsOver: (app.mode === "level" ? levelRow?.skillRemaining : system.skillPoints.remaining) < 0,
+		// Points no level owns (Training, p203; F-195): what's left of them, a rank a point.
+		bonusPointsLine: bonusPointsLine(system.skillPoints.bonus),
 		maxRanks: system.maxRanks,
 		skills: Object.entries(SKILLS).map(([key, config]) => {
 			const skill = system.skills[key];
@@ -86,7 +89,9 @@ export function skillsContext(app) {
 				overMax: skill.overMax
 			};
 		}),
-		focusPoolLine: t("spycraft.agent.focusPool", system.focusPool),
+		// The free fortes a feat gives beside the free focuses (Depth of Study, p202; F-189).
+		focusPoolLine: [t("spycraft.agent.focusPool", system.focusPool), system.fortePool?.total ? t("spycraft.agent.fortePool", system.fortePool) : ""]
+			.filter(Boolean).join(" · "),
 		focusGroups: Object.entries(FOCUS_OPTIONS).map(([key, options]) => {
 			const skill = system.skills[key];
 			const known = new Set(draft.skills[key].focuses);
@@ -151,6 +156,17 @@ export function skillRanks(app, key) {
 }
 
 /**
+ * The skill points no level owns, as the Skills step shows them (Training, Evolved Mind, p80, p203; F-195).
+ * @param {{total: number, used: number}} [bonus] The agent's skillPoints.bonus.
+ * @returns {string} Empty with none.
+ */
+function bonusPointsLine(bonus) {
+	const total = bonus?.total ?? 0;
+	if (!total) return "";
+	return t("spycraft.builder.bonusPointsLine", { left: Math.max(0, total - (bonus.used ?? 0)), total });
+}
+
+/**
  * The fortes a focus skill's origin gives, and which part of it they go in.
  * @param {object} skill The preview's derived skill.
  * @returns {string}
@@ -186,7 +202,8 @@ export async function featsContext(app) {
 	const forTree = (tree) => {
 		if (!trees.has(tree)) {
 			trees.set(tree, {
-				facts: boostedFacts(facts, tree, system.prerequisiteBoosts),
+				// A feat taken here is taken at the level being gained, or as the agent is made (F-134).
+				facts: { ...boostedFacts(facts, tree, system.prerequisiteBoosts), takenAt: app.mode === "level" ? Number(app.draft.level) || 0 : 0 },
 				boost: Math.max(0, ...open.filter((slot) => slot.trees.some((key) => featFitsChoice(campaign, tree, key))).map((slot) => slot.careerLevel))
 			});
 		}

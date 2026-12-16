@@ -854,6 +854,8 @@ async function attackRuled(state) {
 	const finalContext = {
 		// The opponent's side of a Disarm is a Standard Attack made to resist it, as sure grip names it (p304).
 		...attackContext, action: opposed?.action ?? action, trick, band, indirect, aimed: Boolean(form.aim) && action !== "finalAttack", braced: Boolean(form.brace),
+		// The Cheap Shot's weakness, as its hit will land it (Caustic's at Charisma, p20; F-305).
+		...(trick === "cheapShot" ? { weakness: CHEAP_SHOT_WEAKNESSES.includes(form.weakness) ? form.weakness : CHEAP_SHOT_WEAKNESSES[0] } : {}),
 		finalRule: finalRuleOf({ preset: preset?.finalRule, action, finalFrom }),
 		feet, increments: ranged && feet > 0 ? rangePenalty(feet, early.increment, early.step).increments : 1, ammo: profile.kind,
 		weapon: { ...weaponContext, ranged, improvised: Boolean(form.improvised) },

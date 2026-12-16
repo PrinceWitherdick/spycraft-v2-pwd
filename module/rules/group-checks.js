@@ -16,6 +16,10 @@ import {
 	teamRollers
 } from "./checks.js";
 import { SIZE_ORDER } from "./gear-codes.js";
+import { MODIFIER_TYPES } from "./modifiers.js";
+
+/** A synergy bonus stops at +5 (p98), Student's rise included (p27; F-332). */
+const withinSynergy = (value) => Math.min(MODIFIER_TYPES.synergy.max, value);
 
 /**
  * How each kind of group check is set up (p93–94): the role of the one
@@ -226,7 +230,7 @@ export function summarizeCooperative({ participants, dc, cooperative = true, lea
 		critical: Boolean(p.outcome.critical),
 		criticalFailure: Boolean(p.outcome.criticalFailure)
 	})));
-	if (bonus.synergy > 0) bonus.synergy += leader?.synergyBoost ?? 0;
+	if (bonus.synergy > 0) bonus.synergy = withinSynergy(bonus.synergy + (leader?.synergyBoost ?? 0));
 	// Smash, Build, Disable, Modify, Repair, Sabotage and Installation take helpers only on an item of Small Size or more.
 	const sizeBarred = size != null && !cooperativeSizeAllows(size);
 	const most = sizeBarred ? 0 : maxHelpers(cooperative, leaderChaMod);
@@ -279,7 +283,7 @@ export function summarizeDirected(participants) {
 			id: p.id,
 			name: p.name,
 			benefits: Boolean(tutor) && benefitsFromDirected(tutor.ranks ?? 0, p.ranks ?? 0),
-			bonus: DIRECTED_SYNERGY + (p.synergyBoost ?? 0)
+			bonus: withinSynergy(DIRECTED_SYNERGY + (p.synergyBoost ?? 0))
 		}))
 	};
 }

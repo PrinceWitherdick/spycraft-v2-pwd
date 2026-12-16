@@ -39,7 +39,7 @@ import { sizeModifier } from "./combat.js";
 import { SIZE_ORDER } from "./gear-codes.js";
 import { conditionModifiers, losesDexForRanks, vulnerableOnlyFlatFooted, withClimbingFeats } from "./conditions.js";
 import { agingModifiers, checkPointBuy, originFeatChoices } from "./creation.js";
-import { classPickInput, heldPickGroups, openAbilityPicks } from "./ability-picks.js";
+import { classPickInput, heldPickGroups, openAbilityPicks, picksAtLevel } from "./ability-picks.js";
 import { drainedLevels, forfeitFeats } from "./drain.js";
 import { permanentLoss } from "./attribute-damage.js";
 import { combatProfile, defenseParts, initiativeParts, injurySpeed, saveParts, skillBonuses, temporaryAttributes } from "./character.js";
@@ -75,9 +75,10 @@ import { ownGearWarnings } from "./own-gear.js";
 import { pickFeatures } from "./gear-feats.js";
 import { longTermGearApplies } from "./long-term-gear.js";
 import { GADGET_FLIGHT, userBurrow, withGadgetFlight } from "./gadgets.js";
-import { grantedProficiencies, totalGrants, unmetFocusLimits } from "./grants.js";
+import { grantedProficiencies, stageScores, totalGrants, unmetFocusLimits, unmetForteLimits } from "./grants.js";
 import { abilityClassSkills, abilityClassSkillsAt, isAbilityClassSkill } from "./ability-class-skills.js";
 import { originPickProblems } from "./origin-options.js";
+import { keyWords } from "./formula-words.js";
 import { crossroadsBenefits } from "./mission.js";
 import { trainingRanks } from "./resources.js";
 import { checkPrerequisites, featsReferenced } from "./prerequisites.js";
@@ -200,6 +201,9 @@ const NO_GEAR = Object.freeze({
  * @returns {{key: string, data: object}}
  */
 const warning = (key, data = {}) => ({ key, data });
+
+/** A skill's name from its key, for a warning's words: "senseMotive" is "Sense Motive". */
+const skillWords = (key) => keyWords(key).replace(/\b\w/g, (letter) => letter.toUpperCase()).replace(/ Of /g, " of ");
 
 /**
  * Half a value, rounded down, when a condition calls for it (p342–344).
@@ -455,7 +459,7 @@ function careerLevels({ advancement, classOf, campaign, levelGrants, grants, abi
 }
 
 /** deriveOnce's skills as the sheet lists them (Chapter 2), and the focuses and fortes held past those each skill earns. */
-function skillEntries({ input, training, held, ownRanks, currentClassSkills, cheapRanks, insight, grants, levelEffects, lifestyle, maxRanks, mod, conditions, spending, careerLevel }) {
+function skillEntries({ input, training, held, ownRanks, currentClassSkills, cheapRanks, insight, grants, originCaps, levelEffects, lifestyle, maxRanks, mod, conditions, spending, careerLevel }) {
 	let focusOverflow = 0;
 	// Fortes beyond those granted that the skill's own focuses don't cover, which a feat's free fortes may (Depth of Study, p202).
 	let forteOverflow = 0;
@@ -478,7 +482,9 @@ function skillEntries({ input, training, held, ownRanks, currentClassSkills, che
 		const untrained = focus.untrained;
 		const ranges = formatRanges(checkRanges({ threatIncrease, untrained }));
 		const baseCap = resultCap(ranks);
-		const capIncrease = grants.resultCap[key] ?? 0;
+		// The origin's rise stops at 60 (p21); a feat's, such as Talented's, has no such limit (p203; F-192).
+		const originCap = originCaps[key] ?? 0;
+		const featCap = (grants.resultCap[key] ?? 0) - originCap;
 		const skillMax = maxRanks + (grants.maxRank[key] ?? 0);
 		const skill = {
 			ranks,
@@ -494,7 +500,7 @@ function skillEntries({ input, training, held, ownRanks, currentClassSkills, che
 			threatIncrease,
 			bonuses: skillBonuses({ attributes: config.attributes, flat, mod, conditions }),
 			// An origin raises the cap to at most 60, and never lowers one already there (p21).
-			resultCap: capIncrease > 0 ? Math.max(baseCap, Math.min(ORIGIN_RESULT_CAP_LIMIT, baseCap + capIncrease)) : baseCap,
+			resultCap: (originCap > 0 ? Math.max(baseCap, Math.min(ORIGIN_RESULT_CAP_LIMIT, baseCap + originCap)) : baseCap) + Math.max(0, featCap),
 			threatRange: ranges.threat,
 			untrained,
 			errorRange: ranges.error,
@@ -509,6 +515,8 @@ function skillEntries({ input, training, held, ownRanks, currentClassSkills, che
 			focusOverflow += Math.max(0, used - earned);
 			forteOverflow += Math.min(extraFortes, Math.max(0, used - earned));
 			Object.assign(skill, {
+				// Fortes past what the skill earned, which a feat's free fortes may cover (fortesFree, set below).
+				fortesOver: Math.min(extraFortes, Math.max(0, used - earned)),
 				focusesEarned: earned,
 				focusesUsed: used,
 				fortesGranted,
@@ -641,6 +649,10 @@ function deriveOnce(input, lapsed) {
 	const legacy = legacyAbilities([...classes.map(({ name, level, id }) => ({ name, level, table: classOf(id).table ?? [] })), ...crossLegacy]);
 	const folded = foldedCrossClass(crossLegacy, classes.filter((cls) => cls.level > 0).flatMap((cls) => cls.abilities.map((ability) => ability.key)));
 	const owned = input.feats ?? [];
+	// The Career Level each feat was taken at (`takenAt`), from which what it does to ranks bought counts (Talented,
+	// Well-Rounded, p203; F-196). One taken as the agent was made, or before the level was kept, counts from Level 1.
+	const takenAtLevel = new Map(owned.map((feat) => [`feat:${feat.id}`, Math.max(1, Number(feat.takenAt) || 1)]));
+	const takenFrom = (ref) => takenAtLevel.get(String(ref ?? "").split("/")[0]) ?? 1;
 	const duplicates = duplicateTemporaryFeats(owned);
 	// A feat held more often than its page allows, or a copy that repeats another's option (p173; M138).
 	const repeats = repeatedFeats(owned);
@@ -648,7 +660,9 @@ function deriveOnce(input, lapsed) {
 	// Feats and the class abilities held bring grants and rules (module/rules/feat-rules.js), but not those that
 	// have lapsed, a temporary feat already held, or a copy past what may be held.
 	const idle = new Set([...lapsed.feats, ...duplicates, ...repeats.keys()]);
-	const classSources = new Map(classes.map((cls) => [cls.id, withoutCaliberShifts(classAbilitySources(input, cls, legacy, native, folded, proficienciesHeld), profile)]));
+	// A drained class's own level as recorded, whose choices the drain holds (F-290).
+	const recordedLevels = drained ? classLevels(recorded) : byClass;
+	const classSources = new Map(classes.map((cls) => [cls.id, withoutCaliberShifts(classAbilitySources(input, cls, legacy, native, folded, proficienciesHeld, recordedLevels.get(cls.id) ?? cls.level), profile)]));
 	warnings.push(...crossClassWarnings(classes, input, native));
 	// Glib Explanation and Statesman extend a Basic Skill feat, and its Skill Mastery feats, to another skill (p68, p78).
 	const covers = featCovers(classes.filter(({ id }) => !lapsed.classes.has(id)).flatMap(({ id }) => classSources.get(id)));
@@ -716,7 +730,8 @@ function deriveOnce(input, lapsed) {
 	const overStart = campaign.maxStartingScore == null ? 0
 		: ATTRIBUTES.filter((key) => bought[key] + (grants.attributes[key] ?? 0) > campaign.maxStartingScore).length;
 	if (overStart) warnings.push(warning("spycraft.warnings.startingScoreOver", { max: campaign.maxStartingScore }));
-	if (grants.unchosen) warnings.push(warning("spycraft.warnings.grantsUnchosen", { count: grants.unchosen }));
+	// A tie for the lowest or highest score is the player's to settle (p19), so the Talent's or Specialty's waits on it.
+	if (grants.unchosen || grants.ties) warnings.push(warning("spycraft.warnings.grantsUnchosen", { count: grants.unchosen + grants.ties }));
 	const increasesUnchosen = advancement.filter((entry, index) =>
 		increaseLevels.includes(index + 1) && !increaseAt[index]).length;
 	if (increasesUnchosen) warnings.push(warning("spycraft.warnings.increaseUnchosen", { count: increasesUnchosen }));
@@ -807,10 +822,15 @@ function deriveOnce(input, lapsed) {
 		return [key, bought ?? (ranks ? [ranks] : [])];
 	}));
 	// Talented's pairs: a rank bought in one skill gives one in the other, neither past its maximum (p203).
+	// Each pair counts the ranks bought from the Career Level its feat was taken at (F-196).
 	const ownRanks = ranksHeld(boughtRanks, careerLevel);
-	const held = pairedRanks(ownRanks, levelEffects.pairedSkills ?? [], (key) => maxRanks + (grants.maxRank[key] ?? 0));
-	// Well-Rounded's first ranks at 1 point each, even cross-class (p203).
+	const pairs = levelRules.filter((rule) => rule.kind === "effect" && rule.key === "pairedSkills" && Array.isArray(rule.value))
+		.flatMap((rule) => rule.value.map(([a, b]) => [a, b, takenFrom(rule.ref)]));
+	const boughtSince = (key, level) => (boughtRanks[key] ?? []).slice(Math.max(0, level - 1), careerLevel).reduce((sum, ranks) => sum + (ranks || 0), 0);
+	const held = pairedRanks(ownRanks, pairs, (key) => maxRanks + (grants.maxRank[key] ?? 0), boughtSince);
+	// Well-Rounded's first ranks at 1 point each, even cross-class (p203), for the ranks bought once it's held.
 	const cheapRanks = Math.max(0, Number(levelEffects.cheapRanks) || 0);
+	const cheapFrom = Math.min(Infinity, ...levelRules.filter((rule) => rule.kind === "effect" && rule.key === "cheapRanks").map((rule) => takenFrom(rule.ref)));
 	// Skill training lends ranks for the mission, none past 4, one resource at a time (p284). They count toward the
 	// skills' bonuses and caps, not toward what the agent has bought or the prerequisites ranks meet.
 	const training = input.training
@@ -825,7 +845,8 @@ function deriveOnce(input, lapsed) {
 		// Points no level owns, 1 rank a point (Training, Evolved Mind, Hyperconscious, p80, p203).
 		bonus: Math.max(0, Number(levelEffects.bonusSkillPoints) || 0),
 		earmarked: earmarkedSkillPoints(levelRules),
-		cheapRanks
+		cheapRanks,
+		cheapFrom: Number.isFinite(cheapFrom) ? cheapFrom : 1
 	});
 	// I Can Swim: the latest level's points, and any no level owns, may wait for a check; an earlier level's must be
 	// spent before the next was gained (p202).
@@ -840,22 +861,40 @@ function deriveOnce(input, lapsed) {
 	levels.forEach((row, index) => Object.assign(row, { skillSpent: spending.levels[index].spent, skillRemaining: spending.levels[index].remaining }));
 	// The class skills of the level being gained now, which is where new ranks go.
 	const currentClassSkills = new Set(levels.at(-1)?.classSkills ?? levelClassSkills(null));
-	const entries = skillEntries({ input, training, held, ownRanks, currentClassSkills, cheapRanks, insight, grants, levelEffects, lifestyle, maxRanks, mod, conditions, spending, careerLevel });
+	const entries = skillEntries({ input, training, held, ownRanks, currentClassSkills, cheapRanks, insight, grants, originCaps: originGrants.resultCap, levelEffects, lifestyle, maxRanks, mod, conditions, spending, careerLevel });
 	const { skills, forteOverflow } = entries;
 	let { focusOverflow } = entries;
 	const { budget: skillPoints, spent } = spending;
 	if (spending.overspent.length) warnings.push(warning("spycraft.warnings.skillPointsOver", { levels: spending.overspent.join(", ") }));
-	if (Object.values(skills).some((skill) => skill.overMax)) warnings.push(warning("spycraft.warnings.ranksOverMax", { max: maxRanks }));
+	// Each skill over by name, with its own maximum, which an origin or feat may raise (Unlocked Potential, p203; F-188).
+	const overMax = Object.entries(skills).filter(([, skill]) => skill.overMax);
+	if (overMax.length) {
+		warnings.push(warning("spycraft.warnings.ranksOverMax", {
+			max: maxRanks, skills: overMax.map(([key, skill]) => `${skillWords(key)} (${skill.maxRanks})`).join(", ")
+		}));
+	}
 	if (spending.stale) warnings.push(warning("spycraft.warnings.ranksStale", { count: spending.stale }));
 	if (spending.waiting) warnings.push(warning("spycraft.warnings.ranksWaiting", { count: spending.waiting }));
 	// Fortes a feat gives in any focus held take none of the focuses (Depth of Study, p202).
 	focusOverflow -= Math.min(forteOverflow, grants.fortes.any ?? 0);
+	// Each skill's fortes those free ones cover, in skill order, so its count reads what it earned (F-189).
+	let fortesFree = grants.fortes.any ?? 0;
+	for (const skill of Object.values(skills)) {
+		if (!skill.fortesOver) continue;
+		const covered = Math.min(skill.fortesOver, fortesFree);
+		fortesFree -= covered;
+		Object.assign(skill, { fortesFree: covered, focusesUsed: skill.focusesUsed - covered });
+	}
+	const fortePool = { total: grants.fortes.any ?? 0, remaining: Math.max(0, fortesFree) };
 	const focusPool = freeFocuses(intModAt(1), careerLevel) + (grants.focuses.any ?? 0);
 	if (focusOverflow > focusPool) warnings.push(warning("spycraft.warnings.focusesOver"));
 	// A focus the origin names, or the vehicles it must cover, that no focus held is (Financier's Science (Economy),
 	// Pilot's air vehicles, p24–28; M112).
 	const unmetFocus = unmetFocusLimits(grants.focusLimits, Object.fromEntries(Object.keys(grants.focusLimits).map((key) => [key, input.skills[key]?.focuses ?? []])));
 	if (unmetFocus.length) warnings.push(warning("spycraft.warnings.originFocusLimit", { limits: unmetFocus.map(({ skill, limit }) => `${skill[0].toUpperCase()}${skill.slice(1)} (${limit})`).join(", ") }));
+	// The origin's fortes go in the focus it gives (Pilot's air vehicle focus, p26; F-331).
+	const unmetForte = unmetForteLimits(originGrants, Object.fromEntries(Object.keys(originGrants.fortes).map((key) => [key, input.skills[key]?.fortes ?? []])));
+	if (unmetForte.length) warnings.push(warning("spycraft.warnings.originForteLimit", { limits: unmetForte.map(({ skill, limit }) => `${skill[0].toUpperCase()}${skill.slice(1)} (${limit})`).join(", ") }));
 	// Test Subject's NPC qualities still to pick, or picked wrongly (p27; M112).
 	for (const origin of input.origins ?? []) {
 		const { open, problems } = originPickProblems(origin);
@@ -1001,7 +1040,7 @@ function deriveOnce(input, lapsed) {
 	const results = owned.map((feat, index) => {
 		// A temporary feat meets only another temporary feat's prerequisites (p173).
 		const counted = facts.feats.filter((other, at) => at !== index && (heldAs(feat) === "temporary" || other.held !== "temporary"));
-		const others = { ...boostedFacts(facts, feat.tree, prereqBoosts), feats: counted, choice: feat.choice || "" };
+		const others = { ...boostedFacts(facts, feat.tree, prereqBoosts), feats: counted, choice: feat.choice || "", takenAt: feat.takenAt ?? null };
 		const waived = Boolean(feat.waived) || grantedByName.has(feat.name.toLowerCase());
 		// A feat a pick of Intense Study's could hold, met only at the higher career level, needs that pick.
 		const boost = !waived && heldAs(feat) === "permanent" && !feat.choiceTree ? boostFor(feat.tree) : 0;
@@ -1028,7 +1067,8 @@ function deriveOnce(input, lapsed) {
 	const unmetFeats = Object.values(featChecks).filter((check) => check.lapsed && !check.drained).length;
 	if (drained) warnings.push(warning("spycraft.warnings.drained", { levels: drained, level: careerLevel, feats: forfeit.size }));
 	// A feat that offers a choice does nothing that depends on it until it's made (module/rules/feat-rules.js).
-	const unchosen = owned.filter((feat) => feat.unchosen).length;
+	// A feat's tie for the lowest attributes is the player's to settle too (Candidate, p210).
+	const unchosen = owned.filter((feat) => feat.unchosen || grants.tiedSources.has(`feat:${feat.id}`)).length;
 	if (unchosen) warnings.push(warning("spycraft.warnings.featChoice", { count: unchosen }));
 	// Favored, Signature and Trademark Gear each name an item of the one before (p199; module/rules/own-gear.js).
 	for (const problem of ownGearWarnings({ feats: owned, inventory: input.inventory ?? [], favoredCaliber: featPicks.favoredCaliber })) {
@@ -1081,7 +1121,9 @@ function deriveOnce(input, lapsed) {
 		visionPenalty: protection.vision,
 		initiative: initiativeParts({ base: totals.initiative, dexMod: mod("dex"), insight: ruleInsight("initiative"), conditions }),
 		knowledge: careerLevel + mod("int") + ruleInsight("knowledge"),
-		knowledgeInsight: ruleInsight("knowledge"),
+		// The origin's insight bonus, and apart from it the untyped bonuses, which stack with any insight bonus (Brainy, p20).
+		knowledgeInsight: grants.insight.knowledge ?? 0,
+		knowledgeBonus: (grants.bonus.knowledge ?? 0) + fromRules("knowledge"),
 		request: careerLevel + mod("cha"),
 		gearCheck: careerLevel + mod("wis"),
 		vitality: { max: vitalityMax + fromRules("vitality") },
@@ -1160,6 +1202,8 @@ function deriveOnce(input, lapsed) {
 		},
 		maxRanks,
 		focusPool: { total: focusPool, used: Math.min(focusOverflow, focusPool), remaining: focusPool - focusOverflow },
+		// The free fortes a feat gives, in any focus held (Depth of Study, p202; F-189), and those not yet taken.
+		fortePool,
 		allowances: {
 			proficiencies: { allowed: proficiencies, taken: proficienciesTaken },
 			interests: { allowed: interests, taken: input.interestsTaken },
@@ -1198,6 +1242,9 @@ function deriveOnce(input, lapsed) {
 		// whose prerequisites read higher (boostedFacts, module/rules/feat-picks.js).
 		prerequisiteFacts: facts,
 		prerequisiteBoosts: prereqBoosts,
+		// The scores a Talent's, a Specialty's and a feat's "lowest" and "highest" read (module/rules/grants.js stageScores),
+		// so their sheets offer the ties those grants land among (p19, p27, p210).
+		tieScores: stageScores(allGrants, careerLevel, bought),
 		loadout,
 		legacy,
 		// Core abilities such as the Soldier's accurate roll 2 dice a die on some boosts (p65).
@@ -1288,16 +1335,21 @@ function ruleSources(input, idle, proficiencies = input.proficiencies ?? []) {
  * @param {object} legacy legacyAbilities's.
  * @param {Set<string>} [native] Cross-class keys of the abilities held from classes' own levels (heldAbilities).
  * @param {Set<string>} [folded] Cross-class picks counted in a legacy ability held already (heldAbilities).
+ * @param {string[]|null} [proficiencies] The proficiencies the agent holds (heldAbilities).
+ * @param {number} [recordedLevel] The class's level as recorded, above `level` while drained (F-290).
  * @returns {import("./feat-rules.js").RuleSource[]}
  */
-function classAbilitySources(input, { id, name, level, abilities }, legacy, native = new Set(), folded = new Set(), proficiencies = null) {
+function classAbilitySources(input, { id, name, level, abilities }, legacy, native = new Set(), folded = new Set(), proficiencies = null, recordedLevel = level) {
 	const source = input.classes[id];
+	// A drain takes the drained levels' choices with them (p342; F-290): the picks kept to what the level held has room
+	// for, the earliest first, as an undone level's are (picksAtLevel). The record keeps them for the recovery.
+	const picks = recordedLevel > level ? picksAtLevel(classPickInput(source, recordedLevel, proficiencies), level) : source.picks ?? [];
 	// `abilities` leaves out a core ability the class doesn't give (p30; deriveAgent's classes).
 	return heldAbilities({
 		classes: [{ id, name, level, table: source.table ?? [], abilities }],
 		sources: { [id]: source.abilities ?? [] },
 		legacy,
-		picks: { [id]: source.picks ?? [] },
+		picks: { [id]: picks },
 		native,
 		folded,
 		proficiencies

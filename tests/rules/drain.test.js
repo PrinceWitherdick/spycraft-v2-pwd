@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { deriveAgent } from "../../module/rules/agent.js";
 import { DRAIN_RECOVERY, drainRecoveryDc, drainRoom, drainedGrade, drainedLevels, forfeitFeats, restoredQualities } from "../../module/rules/drain.js";
@@ -121,6 +122,27 @@ describe("deriveAgent: a drained agent (p342–343)", () => {
 		expect(result.lapsed.feats).toEqual(forfeit);
 		expect(result.warnings.map((entry) => entry.key)).not.toContain("spycraft.warnings.featsOver");
 		expect(result.warnings.map((entry) => entry.key)).not.toContain("spycraft.warnings.featPrerequisites");
+	});
+});
+
+describe("deriveAgent: a drained class's choices (p342; F-290)", () => {
+	const doc = JSON.parse(readFileSync(new URL("../../packs/src/classes/soldier.json", import.meta.url), "utf8"));
+	const soldier = {
+		name: doc.name, tier: doc.system.tier, vitalityDie: doc.system.vitalityDie, skillPoints: doc.system.skillPoints,
+		proficiencies: doc.system.proficiencies, classSkills: doc.system.classSkills, table: doc.system.table,
+		coreAbility: doc.system.coreAbility, abilities: doc.system.abilities,
+		// Fight On at Levels 1, 3 and 5: a bonus feat each time.
+		picks: [{ ability: "fight on", option: "feat" }, { ability: "fight on", option: "feat" }, { ability: "fight on", option: "feat" }]
+	};
+	const soldierAt = (drained) => deriveAgent({
+		attributes: Object.fromEntries(["str", "dex", "con", "int", "wis", "cha"].map((key) => [key, { base: 12, bonus: 0 }])),
+		advancement: Array.from({ length: 6 }, (_, index) => ({ class: "soldier", vitality: index ? 6 : 0, attribute: index === 3 ? "str" : "" })),
+		classes: { soldier }, grants: [], skills: {}, wealth: { lifestyle: 0, possessions: 0, spendingCash: 0 }, interestsTaken: 0, xp: 0, drained
+	});
+
+	it("loses the choices of the drained levels: Fight On's third bonus feat at Level 4", () => {
+		expect(soldierAt(0).allowances.feats.classes).toBe(3);
+		expect(soldierAt(2).allowances.feats.classes).toBe(2);
 	});
 });
 

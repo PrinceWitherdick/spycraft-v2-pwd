@@ -409,7 +409,13 @@
 				"value": 4,
 				"option": "seductive",
 				"when": {
-					"tags": "DSP",
+					"check": [
+						"impress.influence",
+						"impress.performance",
+						"intimidate.domination",
+						"manipulate.slander",
+						"networking.endorsement"
+					],
 					"conflict": false
 				}
 			},
@@ -445,7 +451,7 @@
 				"option": "unnerving"
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": null,

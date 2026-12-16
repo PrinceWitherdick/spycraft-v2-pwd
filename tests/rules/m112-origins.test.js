@@ -115,6 +115,15 @@ describe("origin focuses (p24–28)", () => {
 		const pilot = agent({ origins: ["Pilot"], levels: ["Soldier"], skills: { drive: { focuses: ["Standard Ground Vehicles"] } } });
 		expect(pilot.warnings.find((entry) => entry.key === "spycraft.warnings.originFocusLimit")?.data).toEqual({ limits: "Drive (any air vehicle category)" });
 	});
+
+	it("warn while the origin's forte is in another focus (p26; F-331)", () => {
+		const forte = (focus) => agent({ origins: ["Pilot"], levels: ["Soldier"], skills: { drive: { focuses: ["Personal Aircraft", "Standard Ground Vehicles"], fortes: [{ focus, detail: "" }] } } });
+		expect(forte("Standard Ground Vehicles").warnings.find((entry) => entry.key === "spycraft.warnings.originForteLimit")?.data)
+			.toEqual({ limits: "Drive (your air vehicle Drive focus)" });
+		expect(warningKeys(forte("Personal Aircraft"))).not.toContain("spycraft.warnings.originForteLimit");
+		const rodder = agent({ origins: ["Hot Rodder"], levels: ["Soldier"], skills: { drive: { focuses: ["Standard Ground Vehicles", "Personal Ground Vehicles"], fortes: [{ focus: "Personal Ground Vehicles", detail: "" }] } } });
+		expect(warningKeys(rodder)).toContain("spycraft.warnings.originForteLimit");
+	});
 });
 
 describe("Test Subject's NPC qualities (p27, p448–453)", () => {
@@ -210,7 +219,11 @@ describe("Test Subject's NPC qualities (p27, p448–453)", () => {
 		expect(effect(steady, "morale")).toEqual([4]);
 		for (const check of ["resistImpress", "resistIntimidate", "resistManipulate"]) expect(effect(steady, check)).toEqual([4]);
 		const seductive = rules([{ option: "seductive" }, { option: "fleet" }]).filter((rule) => rule.ref.includes(":seductive/"));
-		expect(seductive.map((rule) => rule.when)).toEqual([{ tags: "DSP", conflict: false }, { conflict: "seduction" }]);
+		// Checks made to shift disposition, not every check a disposition changes (p452; F-329).
+		expect(seductive.map((rule) => rule.when)).toEqual([
+			{ check: ["impress.influence", "impress.performance", "intimidate.domination", "manipulate.slander", "networking.endorsement"], conflict: false },
+			{ conflict: "seduction" }
+		]);
 	});
 
 	// M138: the four that were notes are played (p27, p448–451).

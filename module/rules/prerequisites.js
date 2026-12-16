@@ -172,7 +172,9 @@ function featHeld(term, feat) {
  * @property {Record<string, {ranks: number, focuses?: string[]}>} skills
  * @property {Iterable<string>} proficiencies
  * @property {number} lifestyle
- * @property {number} [sneakAttack]                    Sneak attack dice the feats give.
+ * @property {number} [sneakAttack]                    Sneak attack dice the feats and class abilities give.
+ * @property {number|null} [takenAt]                   The Career Level the feat being checked was (or is being) taken
+ *                                                     at, 0 as the agent was made; null when it isn't known.
  * @property {{name: string, tree: string, choice?: string}[]} feats Feats that count, without the one being checked.
  * @property {string} [choice]                         The option the feat being checked has chosen, for `(same)` and
  *                                                     `the chosen … feat`.
@@ -189,11 +191,16 @@ function checkTerm(term, facts) {
 		case "attribute": return (facts.attributes?.[term.key] ?? 0) >= term.value;
 		case "bab": return (facts.bab ?? 0) >= term.value;
 		case "defense": return (facts.defense ?? 0) >= term.value;
-		// A feat for Career Level 1 only was legal if taken then; later, the sheet can't know when it was.
-		case "careerLevel": return term.only ? ((facts.careerLevel ?? 0) <= term.value ? true : null) : (facts.careerLevel ?? 0) >= term.value;
+		// A feat for Career Level 1 only goes by the level it was taken at (p192, p210; F-134); with that unknown, one held
+		// later may have been taken then.
+		case "careerLevel": {
+			if (!term.only) return (facts.careerLevel ?? 0) >= term.value;
+			if (Number.isFinite(facts.takenAt)) return Math.max(1, facts.takenAt) <= term.value;
+			return (facts.careerLevel ?? 0) <= term.value ? true : null;
+		}
 		case "lifestyle": return (facts.lifestyle ?? 0) >= term.value;
-		// Sneak attack dice from feats; short of the number, class abilities may make it up, so it's unknown.
-		case "sneakAttack": return (facts.sneakAttack ?? 0) >= term.value ? true : null;
+		// The agent's sneak attack dice, from feats and class abilities alike (p195; F-128).
+		case "sneakAttack": return (facts.sneakAttack ?? 0) >= term.value;
 		case "proficiency": return new Set(facts.proficiencies ?? []).has(term.key);
 		case "skill": {
 			const skill = facts.skills?.[term.key];
@@ -236,6 +243,22 @@ export function checkPrerequisites(requirements, facts) {
 	const textsWith = (status) => terms.filter((term) => term.status === status).map(({ text }) => text);
 	const unmet = textsWith("unmet");
 	return { met: unmet.length === 0, unmet, unknown: textsWith("unknown"), terms };
+}
+
+/**
+ * The option a feat takes from the one its "(same)" prerequisite names, when it has none of its own and the agent
+ * holds exactly one such feat with an option: Master's Art uses the attribute chosen for Martial Arts, so it asks
+ * nothing more (p189; F-180).
+ * @param {{requirements?: object[], choice?: string}} feat
+ * @param {{name: string, choice?: string}[]} held The agent's feats, this one among them or not.
+ * @returns {string} The option, or "" when there's none to follow.
+ */
+export function sameOption(feat, held) {
+	if (feat?.choice) return feat.choice;
+	const term = (feat?.requirements ?? []).find((entry) => entry.type === "feat" && entry.same);
+	if (!term) return "";
+	const matches = (held ?? []).filter((other) => other !== feat && other.choice && featMatches(`${term.name} ${ANY}`, other.name));
+	return matches.length === 1 ? matches[0].choice : "";
 }
 
 /**

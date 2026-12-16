@@ -20,7 +20,7 @@ describe("condition keys (module/rules/feat-conditions.js)", () => {
 });
 
 describe("one-of readers", () => {
-	const keys = { skill: "skill", attribute: "attribute", synergy: "synergy", save: "save", action: "action", trick: "trick", band: "band",
+	const keys = { skill: "skill", attribute: "attribute", synergy: "synergy", save: "save", action: "action", trick: "trick", weakness: "weakness", band: "band",
 		groupRole: "groupRole", armor: "armor", stance: "stance", disposition: "disposition", terrain: "terrain", light: "light", ammo: "ammo",
 		gearCategory: "gearCategory" };
 

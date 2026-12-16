@@ -1,6 +1,6 @@
 import { ATTRIBUTES, GRANT_TYPES, INSIGHT_TARGETS, PROFICIENCIES, SKILLS } from "../config.js";
 import { signed, t } from "../i18n.js";
-import { EVERY_LEVEL, OPEN_KEYS, grantArrives, grantKeys, grantTarget, parseLevels, scaledValue } from "../rules/grants.js";
+import { EVERY_LEVEL, OPEN_KEYS, extremeChoices, grantArrives, grantKeys, grantTarget, parseLevels, scaledValue, tieTarget } from "../rules/grants.js";
 import { formulaWords, isFormula, keyWords } from "../rules/formula-words.js";
 import { ORIGIN_PICK_KINDS, originPickSlots, originPickValues } from "../rules/origin-options.js";
 
@@ -39,16 +39,41 @@ export function grantChoiceOptions(type) {
 }
 
 /**
+ * On an agent, the attributes each of an item's "lowest" and "highest" grants may land on (grants.js extremeChoices),
+ * from the scores the item's stage reads (the agent's `tieScores`): a Talent's the bought ones, a Specialty's after the
+ * Talent, a feat's or class's after both (p19, p27, p210). Empty off an agent.
+ * @param {Actor|null} actor
+ * @param {string} type The item's type.
+ * @param {object[]} grants The item's.
+ * @returns {Map<number, string[]>}
+ */
+export function attributeTiesOn(actor, type, grants) {
+	if (actor?.type !== "agent") return new Map();
+	const stage = type === "talent" || type === "specialty" ? type : "feat";
+	const scores = actor.system.tieScores?.[stage]
+		?? Object.fromEntries(ATTRIBUTES.map((key) => [key, actor.system.attributes?.[key]?.base ?? 10]));
+	return extremeChoices(grants, scores);
+}
+
+/**
  * A grant in a few words, at a Career Level, e.g. "+2 Reflex saves (insight;
  * rises at 4/8/12/16/20)".
  * @param {object} grant
  * @param {number} careerLevel
+ * @param {object} [options]
+ * @param {string[]} [options.ties] For a "lowest" or "highest" attribute on an agent, the attributes tied for it
+ *   (attributeTiesOn): the grant names the one it lands on, or those it may while the tie is the player's to settle.
  * @returns {string}
  */
-export function describeGrant(grant, careerLevel) {
+export function describeGrant(grant, careerLevel, { ties } = {}) {
 	const config = GRANT_TYPES[grant.type] ?? {};
 	// A feat a class ability names for one of its options, such as CSI's Advanced Skill Mastery (Examiner) (p72).
 	if (config.text && grant.featOption) return `${grant.text} (${grant.featOption.replace(/-/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase())})`;
+	// A note that asks for a name gives the answer, or says it's still to give (Clergyman's religion, p23; F-333).
+	if (config.text && grant.asks) {
+		const answer = String(grant.choice ?? "").trim();
+		return answer ? t("spycraft.grants.answered", { text: grant.text, answer }) : `${grant.text} (${t("spycraft.grants.unchosen")})`;
+	}
 	if (config.text) return grant.text || t(`spycraft.grants.types.${grant.type}`);
 
 	// A proficiency an origin names, and a focus it names or limits, such as Science (Economy) (p20–28; M112).
@@ -58,9 +83,18 @@ export function describeGrant(grant, careerLevel) {
 	}
 
 	const amount = scaledValue({ value: grant.value, levels: grant.levels }, careerLevel);
-	const target = grantTarget(grant);
+	// A "lowest" or "highest" lands where the scores say, the stored choice counting only within a tie (p19).
+	const tied = Array.isArray(ties) && ties.length > 1 && !ties.includes(grant.choice);
+	// "Any" for a pool is no choice to make (Disciplined's focus or forte, p21; F-303).
+	const pool = config.anyPool && grant.key === "any";
+	const target = pool ? null : Array.isArray(ties) ? (tied ? null : tieTarget(ties, grant.choice)) : grantTarget(grant);
 	const what = grant.eachOption ? t("spycraft.grants.optionPicked")
-		: target ? grantKeyLabel(target) : `${grantKeyLabel(grant.key)} (${t("spycraft.grants.unchosen")})`;
+		: pool ? t("spycraft.grants.anyPool")
+		: target ? grantKeyLabel(target)
+			: tied ? t("spycraft.grants.tied", { which: grantKeyLabel(grant.key), names: ties.map(grantKeyLabel).join(", ") })
+				// One that takes another's choice names it once that's made (Gifted's one skill, p22).
+				: grant.sameAs > 0 ? t("spycraft.grants.sameChoice")
+					: `${grantKeyLabel(grant.key)} (${t("spycraft.grants.unchosen")})`;
 	const breakpoints = parseLevels(grant.levels);
 	// A class skill gained at a later Career Level comes then, rather than growing (Reliable, p22).
 	const arrives = grantArrives(grant);

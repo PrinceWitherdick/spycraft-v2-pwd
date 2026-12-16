@@ -59,10 +59,11 @@ describe("Candidate: the 2 lowest attributes (p210)", () => {
 		expect(totals.attributes).toEqual({ dex: 1, con: 1 });
 	});
 
-	it("takes ties in sheet order, and leaves the origin's own lowest alone", () => {
-		const grants = [{ type: "attribute", key: "lowest", value: 1 }, ...grantsOf(["candidate"])];
+	it("takes ties in sheet order, from the scores once the origin's own lowest has risen (F-166)", () => {
+		const grants = [{ type: "attribute", key: "lowest", value: 2 }, ...grantsOf(["candidate"])];
+		// The Talent raises Str to 10, so Dex and Con are the two lowest when the feat is taken.
 		const totals = totalGrants(grants, 1, { scores: { str: 8, dex: 8, con: 8, int: 14, wis: 10, cha: 15 } });
-		expect(totals.attributes).toEqual({ str: 2, dex: 1 });
+		expect(totals.attributes).toEqual({ str: 2, dex: 1, con: 1 });
 	});
 
 	it("counts toward the agent's scores", () => {
@@ -155,6 +156,15 @@ describe("Depth of Study's fortes (p202)", () => {
 		expect(notForFocuses.warnings.map((entry) => entry.key)).toContain("spycraft.warnings.focusesOver");
 		const both = agent({ skills: focuses, feats: [feat("depth-of-study", { choice: "both" })] });
 		expect(both.focusPool.total).toBe(1);
+	});
+
+	it("shows the free fortes, and counts the skill's own focuses without those they cover (F-189)", () => {
+		const skills = { cultures: { bought: [], focuses: ["Western Europe"], fortes: [{ focus: "Western Europe", detail: "France" }, { focus: "Western Europe", detail: "Spain" }] } };
+		const fortes = agent({ skills, feats: [feat("depth-of-study", { choice: "fortes" })] });
+		expect(fortes.fortePool).toEqual({ total: 2, remaining: 0 });
+		expect(fortes.skills.cultures.focusesUsed).toBe(fortes.skills.cultures.focusesEarned);
+		const none = agent({ feats: [feat("depth-of-study", { choice: "fortes" })] });
+		expect(none.fortePool).toEqual({ total: 2, remaining: 2 });
 	});
 });
 

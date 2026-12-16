@@ -122,6 +122,15 @@ describe("summarizeDirected (p94)", () => {
 		expect(summary).toMatchObject({ succeeded: true, benefit: 2 });
 		expect(summary.watchers.map((w) => w.benefits)).toEqual([true, false]);
 	});
+
+	it("gives a Student watcher +2 and his rise, never past +5 (p27, p98; F-332)", () => {
+		const summary = summarizeDirected([
+			rolled("t", "tutor", { success: true }, { ranks: 8 }),
+			waiting("w1", "watcher", 0, { ranks: 3, synergyBoost: 4 }),
+			waiting("w2", "watcher", 0, { ranks: 3, synergyBoost: 1 })
+		]);
+		expect(summary.watchers.map((w) => w.bonus)).toEqual([5, 3]);
+	});
 });
 
 describe("cooperative help on the leader's card (p93)", () => {

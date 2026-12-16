@@ -2133,7 +2133,7 @@
 				},
 				"carried": true,
 				"slot": "helmet",
-				"worn": false,
+				"worn": true,
 				"target": "armor",
 				"cost": 1,
 				"availableFor": "",

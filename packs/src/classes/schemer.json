@@ -2237,33 +2237,9 @@
 						"grants": [
 							{
 								"type": "maxRank",
-								"key": "acrobatics",
-								"value": 5,
-								"option": "acrobatics"
-							},
-							{
-								"type": "maxRank",
 								"key": "analysis",
 								"value": 5,
 								"option": "analysis"
-							},
-							{
-								"type": "maxRank",
-								"key": "athletics",
-								"value": 5,
-								"option": "athletics"
-							},
-							{
-								"type": "maxRank",
-								"key": "blend",
-								"value": 5,
-								"option": "blend"
-							},
-							{
-								"type": "maxRank",
-								"key": "bluff",
-								"value": 5,
-								"option": "bluff"
 							},
 							{
 								"type": "maxRank",
@@ -2303,30 +2279,6 @@
 							},
 							{
 								"type": "maxRank",
-								"key": "impress",
-								"value": 5,
-								"option": "impress"
-							},
-							{
-								"type": "maxRank",
-								"key": "intimidate",
-								"value": 5,
-								"option": "intimidate"
-							},
-							{
-								"type": "maxRank",
-								"key": "investigation",
-								"value": 5,
-								"option": "investigation"
-							},
-							{
-								"type": "maxRank",
-								"key": "manipulate",
-								"value": 5,
-								"option": "manipulate"
-							},
-							{
-								"type": "maxRank",
 								"key": "mechanics",
 								"value": 5,
 								"option": "mechanics"
@@ -2336,12 +2288,6 @@
 								"key": "medicine",
 								"value": 5,
 								"option": "medicine"
-							},
-							{
-								"type": "maxRank",
-								"key": "networking",
-								"value": 5,
-								"option": "networking"
 							},
 							{
 								"type": "maxRank",
@@ -2375,42 +2321,6 @@
 							},
 							{
 								"type": "maxRank",
-								"key": "security",
-								"value": 5,
-								"option": "security"
-							},
-							{
-								"type": "maxRank",
-								"key": "senseMotive",
-								"value": 5,
-								"option": "senseMotive"
-							},
-							{
-								"type": "maxRank",
-								"key": "sleightOfHand",
-								"value": 5,
-								"option": "sleightOfHand"
-							},
-							{
-								"type": "maxRank",
-								"key": "sneak",
-								"value": 5,
-								"option": "sneak"
-							},
-							{
-								"type": "maxRank",
-								"key": "streetwise",
-								"value": 5,
-								"option": "streetwise"
-							},
-							{
-								"type": "maxRank",
-								"key": "survival",
-								"value": 5,
-								"option": "survival"
-							},
-							{
-								"type": "maxRank",
 								"key": "tactics",
 								"value": 5,
 								"option": "tactics"
@@ -2432,24 +2342,8 @@
 						],
 						"options": [
 							{
-								"key": "acrobatics",
-								"label": "Acrobatics"
-							},
-							{
 								"key": "analysis",
 								"label": "Analysis"
-							},
-							{
-								"key": "athletics",
-								"label": "Athletics"
-							},
-							{
-								"key": "blend",
-								"label": "Blend"
-							},
-							{
-								"key": "bluff",
-								"label": "Bluff"
 							},
 							{
 								"key": "bureaucracy",
@@ -2476,32 +2370,12 @@
 								"label": "Falsify"
 							},
 							{
-								"key": "impress",
-								"label": "Impress"
-							},
-							{
-								"key": "intimidate",
-								"label": "Intimidate"
-							},
-							{
-								"key": "investigation",
-								"label": "Investigation"
-							},
-							{
-								"key": "manipulate",
-								"label": "Manipulate"
-							},
-							{
 								"key": "mechanics",
 								"label": "Mechanics"
 							},
 							{
 								"key": "medicine",
 								"label": "Medicine"
-							},
-							{
-								"key": "networking",
-								"label": "Networking"
 							},
 							{
 								"key": "notice",
@@ -2522,30 +2396,6 @@
 							{
 								"key": "search",
 								"label": "Search"
-							},
-							{
-								"key": "security",
-								"label": "Security"
-							},
-							{
-								"key": "senseMotive",
-								"label": "Sense Motive"
-							},
-							{
-								"key": "sleightOfHand",
-								"label": "Sleight of Hand"
-							},
-							{
-								"key": "sneak",
-								"label": "Sneak"
-							},
-							{
-								"key": "streetwise",
-								"label": "Streetwise"
-							},
-							{
-								"key": "survival",
-								"label": "Survival"
 							},
 							{
 								"key": "tactics",

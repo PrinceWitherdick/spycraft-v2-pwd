@@ -5,6 +5,7 @@
 	</h3>
 	{{#if hasLevel}}
 	<p class="spycraft-summary {{#if skillPointsOver}}spycraft-hint--bad{{/if}}">{{skillPointsLine}}</p>
+	{{#if bonusPointsLine}}<p class="spycraft-summary">{{bonusPointsLine}}</p>{{/if}}
 	{{else}}
 	<p class="spycraft-hint">{{localize "spycraft.builder.noSkillPoints"}}</p>
 	{{/if}}

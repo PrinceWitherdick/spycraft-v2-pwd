@@ -1699,7 +1699,7 @@
 				"noticeDc": "20",
 				"upgrades": 0,
 				"traumaPlates": false,
-				"worn": false,
+				"worn": true,
 				"rules": [
 					{
 						"id": "tailoring",

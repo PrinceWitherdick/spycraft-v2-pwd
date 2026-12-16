@@ -8,7 +8,7 @@ import { SYSTEM_ID } from "../../system-id.js";
 import { chargeBuiltDiscredited } from "../../actions/subplot-play.js";
 import { serialize } from "./draft.js";
 import { internals } from "./internals.js";
-import { DRAFT_FLAG, LEVELS_APPLIED_HOOK, startingLevelSetting, windowId } from "./shared.js";
+import { DRAFT_FLAG, LEVELS_APPLIED_HOOK, stampTakenAt, startingLevelSetting, windowId } from "./shared.js";
 import { spycraftDialog } from "../../dialogs.js";
 import { AGENT_IMAGE } from "../../documents/actor.js";
 import { withoutVersion } from "../../rulebook/store.js";
@@ -205,7 +205,8 @@ async function writeBuild(app) {
 	const changed = saved.items.filter((entry) => kit.base.has(entry._id) && entry.changes.length && actor.items.has(entry._id))
 		.map((entry) => ({ ...applyDraftChanges({}, entry.changes), _id: entry._id }));
 	if (changed.length) await actor.updateEmbeddedDocuments("Item", changed);
-	const added = items.filter((item) => !kit.base.has(item._id) && !actor.items.has(item._id));
+	// A feat the build adds says the level it came at, as the agent was made or the level gained (F-134, F-196).
+	const added = items.filter((item) => !kit.base.has(item._id) && !actor.items.has(item._id)).map((item) => stampTakenAt(item, app));
 	if (added.length) await actor.createEmbeddedDocuments("Item", added, { keepId: true });
 	await actor.unsetFlag(SYSTEM_ID, app.constructor.draftFlag(app.mode));
 	return actor;

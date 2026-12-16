@@ -133,8 +133,69 @@ Questions:
 
 | Finding | Commit | Smoke batch(es) to run | Notes |
 |---|---|---|---|
+| F-003 | 1c164c2 | premades | armor and racing helmets worn in packs/src/agents; local: npm run premades for the rest of the drift |
+| F-008 | local | - | not traced: needs the v14 warning's stack trace (common factor: the racing motorcycle's included helmet) |
+| F-126 | 8abe459 | b10-picks | gear-typed; typed derived modifiers keep the best of each type |
+| F-128 | bc750e5 | b10-picks | sneak attack prerequisite reads the agent's dice, class abilities' included |
+| F-134 | bc750e5 | b10-picks | feats record takenAt; Career Level 1 only checked against it |
+| F-166 | e29b4ad | b10-picks | stage scores: Talent bought, Specialty after Talent, feat after both |
+| F-170 | e29b4ad | b10-picks | open tie flagged (featChoice / grantsUnchosen) |
+| F-171 | bc750e5 | b10-picks | tab reads taken/total |
+| F-180 | 41d3145 | b10-picks | "(same)" feat takes its option (sameOption) |
+| F-188 | e717c8c | b10-picks | warning names each skill and its maximum |
+| F-189 | e717c8c | b10-picks, layout | "Free fortes" on the focuses panels and the builder |
+| F-192 | e717c8c | b10-picks | only the origin's cap rise stops at 60 |
+| F-195 | e717c8c | b10-picks | bonus points line, and a confirm before finishing |
+| F-196 | bc750e5 | b10-picks | ranks counted from takenAt |
+| F-204 | bc750e5 | b10-picks | Feat Tree reads open Intense Study picks |
+| F-205 | 41d3145 | b10-picks | pack data; npm run cross-class run |
+| F-249 | 41d3145 | b10-picks | pack data; npm run cross-class run |
+| F-290 | 41d3145 | b10-picks | picksAtLevel on drained classes |
+| F-301 | e29b4ad | b10-picks, layout | Origin step offers only ties |
+| F-302 | 2409c5b | b10-picks | grant sameAs |
+| F-303 | 2409c5b | b10-picks | pool grants ask nothing |
+| F-304 | 8abe459 | b10-picks | Notice, Search, Tactics take the surprise box |
+| F-305 | 8abe459 | b10-picks | `weakness` condition |
+| F-308 | f5aed79 | b10-picks | knowledgeBonus apart from knowledgeInsight |
+| F-328 | 2409c5b | b10-picks | named focus unticked |
+| F-329 | 8abe459 | b10-picks | SHIFT_CHECKS |
+| F-330 | 2409c5b | b10-picks | choicesTaken; repeat counts as unchosen |
+| F-331 | 2409c5b | b10-picks | originForteLimit warning |
+| F-332 | 8abe459 | b10-picks | own synergy raised in group checks; cards held to +5 |
+| F-333 | 2409c5b | b10-picks, layout | note grant `asks` |
 
 Questions:
+
+- **New smoke batch** `b10-picks` (tests/foundry/b10-picks.smoke.js) holds a test per finding; `layout` gains "the builder's
+  origin answers and ties" and "the focuses panel's free fortes"; `premades` checks the armor worn. Run `npm run pack`
+  first: Gifted, City Dweller, Clergyman, Test Subject, Caustic, Polearm Basics, the Scientist, Virtuoso, Pointman and
+  Schemer, the Gang Member, Police Detective and Lawyer NPCs and seven premades changed in packs/src.
+- **F-003 (partly local)**: the worn armor and helmets are fixed in packs/src/agents; `npm run premades` still has the
+  schema drift to write (pickExclude, under and the gear fields get their defaults when loaded, so play isn't affected).
+- **F-008 (local)**: needs the v14 warning's stack trace.
+- **F-134, F-196**: a feat now records the Career Level it's taken at (`flags.<system>.takenAt`): the builder writes 0 for
+  feats taken as the agent is made, the level being gained in the level window, and a feat dropped on an existing agent
+  or added from the Feat Tree gets the agent's level. A feat held from before has none and counts as before (Career
+  Level 1 only "can't tell", Talented and Well-Rounded over every rank). A GC who drags a feat onto an agent to fix a
+  past level gets that agent's current level; say if the GC should be able to set it.
+- **F-166**: a feat's "lowest" reads the scores with the Talent and Specialty applied but not age or the Career Level
+  increases (Candidate is for Level 1 only).
+- **F-170, F-301**: a tie left to sheet order is still applied (first in sheet order) but flagged until chosen, so the
+  numbers don't jump while the player decides.
+- **F-180**: generalized: any feat with a "(same)" prerequisite and no option takes the option of the one feat it names
+  (Grand and Perfect Skill Mastery, Practice Makes Perfect too) when there's exactly one.
+- **F-205, F-249**: fixed in the packs' options (Ph.D. the class's skills, Versatility the class's cross-class ones). A
+  skill made a class skill by the origin is still offered to Versatility.
+- **F-290**: only the class ability picks are trimmed while drained; the record keeps them for the recovery.
+- **F-304**: the surprise box is offered on every Notice, Search and Tactics check; ticking it is the player's call, as
+  on Blend and Sneak. Paranoid's +4 stays on the hiding side's Blend/Stealth and Sneak/Hide.
+- **F-308**: only Knowledge checks; a skill's untyped origin bonus still folds into its insight (no origin gives one today).
+- **F-329**: "made to shift disposition" read as Influence, Performance, Domination, Slander and Endorsement; Performance
+  is my addition (its success improves the crowd's disposition, p134–135). Coercion, Persuasion and Deception aren't.
+- **F-330**: limited to class skills and maximum ranks of one origin; attribute grants may still name the same attribute.
+- **F-331**: the forte's focus is judged against the origin's own focus limit; Authority's (no limit text) isn't checked.
+- **F-332**: the synergy shown on the group cards is held to +5; Always Get Your Man's higher maximum isn't read there.
+- **F-333**: a note grant may now ask for an answer (`asks`); only Clergyman's does.
 
 ### B11 · Gear, requests and the Intel Phase
 

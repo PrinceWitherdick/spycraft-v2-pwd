@@ -5,7 +5,8 @@ import {
 	featMatches,
 	featsReferenced,
 	parsePrerequisites,
-	referencedFeats
+	referencedFeats,
+	sameOption
 } from "../../module/rules/prerequisites.js";
 
 describe("parsePrerequisites (p66, p173)", () => {
@@ -114,15 +115,28 @@ describe("checkPrerequisites", () => {
 		expect(check("Mechanics 4 or Tactics 6").met).toBe(false);
 	});
 
-	it("reports what it can't check without failing it", () => {
-		expect(check("Sneak Attack 2, Career Level 1 only")).toMatchObject({ met: true, unmet: [], unknown: ["Sneak Attack 2", "Career Level 1 only"] });
+	it("reports a Career Level 1 only feat held later, taken at an unknown level, as unknown", () => {
+		expect(check("Career Level 1 only")).toMatchObject({ met: true, unmet: [], unknown: ["Career Level 1 only"] });
+	});
+
+	it("checks Career Level 1 only against the level the feat is taken at (p192, p210; F-134)", () => {
+		const at = (takenAt) => checkPrerequisites(parsePrerequisites("Career Level 1 only"), { ...facts, takenAt });
+		expect(at(5).unmet).toEqual(["Career Level 1 only"]);
+		expect(at(1).met).toBe(true);
+		// Taken as the agent was made.
+		expect(at(0).met).toBe(true);
+	});
+
+	it("counts the agent's sneak attack dice, class abilities' too, so too few is unmet (p195; F-128)", () => {
+		expect(check("Sneak Attack 2").unmet).toEqual(["Sneak Attack 2"]);
+		expect(checkPrerequisites(parsePrerequisites("Sneak Attack 2"), { ...facts, sneakAttack: 3 }).met).toBe(true);
 	});
 
 	it("gives every term's status in order", () => {
 		expect(check("BAB +6, Str 15, Sneak Attack 2").terms).toEqual([
 			{ text: "BAB +6", status: "met" },
 			{ text: "Str 15", status: "unmet" },
-			{ text: "Sneak Attack 2", status: "unknown" }
+			{ text: "Sneak Attack 2", status: "unmet" }
 		]);
 	});
 });
@@ -166,3 +180,19 @@ describe("featChain (p173)", () => {
 		expect(featChain("Advanced Skill Mastery")).toBeNull();
 	});
 });
+
+describe("sameOption (Master's Art, p189; F-180)", () => {
+	const masters = { requirements: parsePrerequisites("Career Level 15, Martial Arts (same), 2 Unarmed Combat feats"), choice: "" };
+
+	it("takes the option of the one feat its (same) prerequisite names", () => {
+		expect(sameOption(masters, [{ name: "Martial Arts", choice: "dex" }])).toBe("dex");
+		expect(sameOption({ ...masters, choice: "wis" }, [{ name: "Martial Arts", choice: "dex" }]), "its own choice stands").toBe("wis");
+	});
+
+	it("takes none with two such feats, or one with no option chosen", () => {
+		const two = [{ name: "Advanced Skill Mastery", choice: "actor" }, { name: "Advanced Skill Mastery", choice: "observer" }];
+		expect(sameOption({ requirements: parsePrerequisites("Advanced Skill Mastery (same)"), choice: "" }, two)).toBe("");
+		expect(sameOption(masters, [{ name: "Martial Arts", choice: "" }])).toBe("");
+	});
+});
+

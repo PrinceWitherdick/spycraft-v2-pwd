@@ -546,6 +546,7 @@ before it was written).
   armor of Luka Moravec (Raid jacket), Marcus Delane (Tactical vest), Anton Varek (Tuxedo liner) and the rest reads
   `worn=false`.
 - Not fixed on claude/zealous-bohr-xgb60d: local: npm run premades with Foundry.
+- Fixed on claude/nifty-hopper-asl2ut (1c164c2): the seven premades' armor and racing helmets are worn in packs/src/agents; the rest of the drift waits for npm run premades with Foundry (local); smoke: premades, not yet run.
 
 ### F-004 · S3 · compat · Packs, v13 — 21 core icons the packs use don't exist on Foundry 13
 - Core and client: v13 (`Z:/Foundry/Foundry VTT 13`), GC; the `boot` smoke batch
@@ -637,6 +638,7 @@ before it was written).
 - Not fixed on claude/zealous-bohr-xgb60d: not traced: needs a stack trace on Foundry; includedData/ownedCopy and fromCompendium pass plain data.
 - Also seen (classesJ): the `flags.exportSource` deprecation is logged three times for each item the Gear Picker and Assembly give too, on v14 (c/p11-classesJ/77-pick.js, 81-swap.js).
 - Also seen (v13): doesn't show there; Impossible Operative and the Level 5 agents macro log nothing.
+- Not fixed: re-checked in code: includedData/ownedCopy build plain data, while archetypes.js, npc.js, organization.js, origin-rules.js and the builder hand game.items.fromCompendium the compendium Document, which its API allows; the three archetypes share the racing motorcycle's included helmet (gear-arrivals.js), so which call reads the shimmed flags needs the warning's stack trace on v14 (local); see PLAN-live-test-batches.md.
 
 ### F-009 · S3 · bug · Archetypes — 6 of 14 finish with steps open; one starts with a warning
 - Core and client: v14, GC
@@ -2121,6 +2123,7 @@ before it was written).
   modifier has no `type`, so it would stack with another gear bonus to Defense. Live: halberd in hand, Defense 26 → 27 (origin
   bucket).
 - Evidence: .smoke/live/c/p10-melee/29-defense-play.js
+- Fixed on claude/nifty-hopper-asl2ut (8abe459): Polearm Basics' Defense modifier is typed gear, and typed derived modifiers keep the best of each type; smoke: b10-picks, not yet run.
 
 ### F-127 · S2 · rules · Combat — Equilibrium Mastery's dodge bonus never reaches the check that resists a Trip
 - Core and client: v14, GC and player (Pat owns Carrier)
@@ -2154,6 +2157,7 @@ before it was written).
 - Suspect: module/rules/prerequisites.js:196, `case "sneakAttack": return (facts.sneakAttack ?? 0) >= term.value ? true : null;`
   answers "unknown" instead of false when the dice fall short.
 - Note (lead): the null is deliberate in the code ("class abilities may make it up"), so the gap is that class sneak attack dice aren't counted in the prerequisite facts; a Level 1 Soldier with none is still never warned.
+- Fixed on claude/nifty-hopper-asl2ut (bc750e5): a sneak attack prerequisite reads the agent's dice (feats' and class abilities'), so too few is unmet, not unknown; smoke: b10-picks, not yet run.
 
 ### F-129 · S3 · rules · Check dialogs — Spider Basics: "Without it" in the kit choice brings back the −4 the feat waives, and the read-out counts a one-hand penalty the card drops
 - Core and client: v14, GC
@@ -2228,6 +2232,7 @@ before it was written).
   for feats already held); the tree window's add and level-up picks could treat it as unmet.
 - Also seen (tradecraft): Candidate ("Career Level 1 only") is taken by a Level 20 agent with no warning.
 - Also seen (advancedSkill): Photographic Memory and Unlocked Potential are taken at Level 20 with no warning, and a player's Level 3 window lists Photographic Memory as one they can take (c/p10-advancedSkill/17-gates.js, 44-l3-feats.js).
+- Fixed on claude/nifty-hopper-asl2ut (bc750e5): a feat records the Career Level it's taken at (flags takenAt; the builder stamps 0 at creation, the level gained in the level window); Career Level 1 only is checked against it, and against the agent's level on the Feat Tree and the level window; smoke: b10-picks, not yet run.
 
 ### F-135 · S4 · text · Chance feats on cards — changes shown with no source
 - Core and client: v14, GC and player
@@ -2603,6 +2608,7 @@ before it was written).
 - Evidence: .smoke/live/c/p10-tradecraft/05-candidate3.js (repro), 03-candidate.js, 04-candidate2.js · .smoke/live/s/p10-tradecraft/shots/05-candidate.png
 - Suspect: module/sheets/SpycraftItemSheet.js `#attributeTies` and module/rules/grants.js `extremeTies` read the bought (`base`) scores, "before the Talent applies": right for a Talent's own "lowest" (p19), not for a feat's.
 - Also seen (specialties): Test Subject reads the highest and lowest before the Talent too: Str 15 and Dex 14 with Agile become 13 and 16, and then Strength is raised (c/p11-specialties/84-ts-order.js).
+- Fixed on claude/nifty-hopper-asl2ut (e29b4ad): a Talent's lowest/highest reads the bought scores, a Specialty's the scores after the Talent, a feat's the scores after both (grants.js stageScores; the agent's tieScores); smoke: b10-picks, not yet run.
 
 ### F-167 · S4 · text · Check and save cards, insight — Every insight bonus is labelled "Origin", whatever feat gave it (all 15 Basic Skill feats, Career Agent)
 - Core and client: v14, GC
@@ -2642,6 +2648,7 @@ before it was written).
 - Got: Str and Dex rise at once, the first in sheet order. Neither the sheet's warnings nor the Abilities row says a choice is open; it's only on the feat's own form. That form says "+1 Lowest attribute (not chosen yet)" twice even where one of them has no tie to settle. Picking there works (Int instead of Dex).
 - Evidence: .smoke/live/c/p10-tradecraft/03-candidate.js, 04-candidate2.js · .smoke/live/s/p10-tradecraft/shots/05-candidate.png
 - Also seen (talents): the same silent tie for Reliable and Retired on the builder's Origin step (F-301).
+- Fixed on claude/nifty-hopper-asl2ut (e29b4ad): a tie settled by sheet order is flagged (a feat's in the feats' choices, an origin's in the origin's); a grant with no tie names the attribute it lands on; smoke: b10-picks, not yet run.
 
 ### F-171 · S4 · ux · Feat Tree window — A tree's count reads as "taken of total": "Basic Skill 15/0" once all 15 are taken
 - Core and client: v14, GC
@@ -2650,6 +2657,7 @@ before it was written).
 - Got: the second number is the feats still open to the agent, so it falls as feats are taken, and a tree whose feats are all locked reads "Style 0/0". Only the tab's hover hint says so ("1 taken, 14 you can take").
 - Evidence: .smoke/live/c/p10-basicSkill/22-tooltip.js, 21-contest-gc.js · .smoke/live/s/p10-basicSkill/shots/21-tree.png
 - Suspect: module/apps/feat-tree-view.js:142 (`${taken}/${open}`).
+- Fixed on claude/nifty-hopper-asl2ut (bc750e5): a tab counts taken of the tree's feats ("1/15"); its hint says how many more are open; smoke: b10-picks, not yet run.
 
 ### F-172 · S2 · rules · Berserker rage, aftermath — a rage in a fight always counts as 1 round on v14
 - Core and client: v14, GC and player
@@ -2752,6 +2760,7 @@ before it was written).
   another attribute picked the feat does nothing, its row saying "prerequisites are met again: Martial Arts (same)", which doesn't
   say the attributes must match. Once they match, every number is right.
 - Evidence: .smoke/live/c/p10-unarmed3/54-martial-num.js, 55-masters.js, 56-masters-sheet.js; shots/masters-item.png
+- Fixed on claude/nifty-hopper-asl2ut (41d3145): a feat with no option takes the one its "(same)" prerequisite's single feat chose (sameOption), on adding it and in the derivation; smoke: b10-picks, not yet run.
 
 ### F-181 · S4 · ux · Attack dialog, read-out — the words for other actions are cut off
 - Core and client: v14, GC and player
@@ -2835,6 +2844,7 @@ before it was written).
 - Got: "A skill has more ranks than allowed, now (4) or at the Career Level they were bought."
 - Evidence: .smoke/live/c/p10-advancedSkill/18-unlocked.js (max8)
 - Suspect: module/rules/agent.js passes `maxRanks`, the Career Level's plain maximum, to `spycraft.warnings.ranksOverMax`.
+- Fixed on claude/nifty-hopper-asl2ut (e717c8c): the warning names each skill over with its own maximum; smoke: b10-picks, not yet run.
 
 ### F-189 · S4 · ux · Depth of Study — Its extra fortes are shown nowhere: "Free focuses: 0 of 0 left", then "Cultures 4/2"
 - Core and client: v14, GC and player
@@ -2842,6 +2852,7 @@ before it was written).
 - Expected: the panel says 2 free fortes are to be taken, as it says "Free focuses: 2 of 2 left" for the feat's other option, and counts them apart from the focuses.
 - Got: "Free focuses: 0 of 0 left" before and after, and "Cultures 4/2" once they are taken, which reads as 2 too many. The limit itself is right: 2 extra fortes pass, a third warns. An agent who never takes them isn't told.
 - Evidence: .smoke/live/c/p10-advancedSkill/22-depth.js, 23-pat-depth.js, 24-fortes.js
+- Fixed on claude/nifty-hopper-asl2ut (e717c8c): the focuses panel and the builder show "Free fortes: x of y left", and a skill's count leaves out the fortes they cover; smoke: b10-picks, layout, not yet run.
 
 ### F-190 · S3 · bug · I Can Swim, check dialog — Buying a banked rank leaves the read-out and the odds at the old bonus; the card rolls the new one
 - Core and client: v14, player
@@ -2866,6 +2877,7 @@ before it was written).
 - Got: 60. At 0, 5, 10 and 12 ranks the +5 is right (20, 35, 55, 55).
 - Evidence: .smoke/live/c/p10-advancedSkill/36-wr-setup.js (caps)
 - Suspect: module/rules/agent.js holds every cap increase to ORIGIN_RESULT_CAP_LIMIT.
+- Fixed on claude/nifty-hopper-asl2ut (e717c8c): only the origin's result cap rise stops at 60; a feat's (Talented's) adds on top; smoke: b10-picks, not yet run.
 
 ### F-193 · S3 · bug · Photographic Memory, Field tab — The sheet's Knowledge total leaves out the feat's +2, which every Knowledge check adds
 - Core and client: v14, player
@@ -2889,6 +2901,7 @@ before it was written).
 - Got: "Career Level 2: 4 of 4 skill points spent" and no note in the step or in what's left to do. Three cross-class ranks more and the line still says "4 of 4", as Training pays silently; past the 5 it says "5 of 4". The sheet only says "Skill points: 16 of 21 spent". The points themselves work: 1 rank each, cross-class too.
 - Evidence: .smoke/live/c/p10-advancedSkill/45-l3-train.js, 46-reg-l2.js · .smoke/live/s/p10-advancedSkill/shots/45-train.png, 46-reg.png
 - Suspect: module/apps/agent-builder/steps-skills-to-gear.js builds the line from the level's row alone, without `skillPoints.bonus`.
+- Fixed on claude/nifty-hopper-asl2ut (e717c8c): the Skills step shows the bonus points no level owns left to spend, and the level and the build ask about them before finishing; smoke: b10-picks, not yet run.
 
 ### F-196 · S3 · rules · Talented, Well-Rounded — Taken after Level 1, they reach back: free ranks for those bought before, and refunded points
 - Core and client: v14, player and GC
@@ -2897,6 +2910,7 @@ before it was written).
 - Got: (a) Electronics goes from 0 to 6 at once, for nothing. (b) the points spent fall from 141 to 117, so 24 points bought at Levels 1 to 20 come back to spend.
 - Evidence: .smoke/live/c/p10-advancedSkill/44-l3-feats.js (sk), 17-gates.js (Well-Rounded)
 - Suspect: known to the code: docs/rules/feats.md says the system doesn't record the level a feat was taken at, so both count every rank held.
+- Fixed on claude/nifty-hopper-asl2ut (bc750e5): Talented's pairs and Well-Rounded's cheap ranks count only the ranks bought from the level the feat was taken at; feats held from before the level was kept count every rank; smoke: b10-picks, not yet run.
 
 ### F-197 · S2 · bug · Eye in the Sky — The button never hands out the spy satellite
 - Core and client: v14, player
@@ -2967,6 +2981,7 @@ before it was written).
 - Expected: the prerequisites count the career level as up to 2 higher, p44
 - Got: the node is locked and the panel says "Prerequisites not met". Added anyway, the feat is met with no warning. At Level 20 the node is open.
 - Evidence: .smoke/live/c/p11-classesA/10-sci-rest.js (asm4), 11-sci-rest2.js (panel), 12-sci-rest3.js (panel20)
+- Fixed on claude/nifty-hopper-asl2ut (bc750e5): the Feat Tree window reads an open Intense Study pick's trees 2 career levels higher, as the builder does; smoke: b10-picks, not yet run.
 
 ### F-205 · S3 · rules · Ph.D. — Every skill is offered, not only the class's
 - Core and client: v14, player
@@ -2976,6 +2991,7 @@ before it was written).
 - Evidence: .smoke/live/c/p11-classesA/02-pat-picks.js
 - Also seen (classesE): the Virtuoso's Ph.D. too.
 - Also seen (classesH): the Soldier's Weapon Specialist offers proficiencies the agent doesn't have, F-289.
+- Fixed on claude/nifty-hopper-asl2ut (41d3145): Ph.D.'s options and grants are the class's own skills (Scientist, Virtuoso; the cross-class copies follow); smoke: b10-picks, not yet run.
 
 ### F-206 · S3 · bug · Electronics Familiarity — The sheet's Electronics leaves out the +1 the roll adds
 - Core and client: v14, player
@@ -3353,6 +3369,7 @@ before it was written).
 - Got: every skill is in the list, and the two picks are taken with no warning, for nothing
 - Evidence: .smoke/live/c/p11-classesE/02-pat-picks.js, 23-bam.js (`vwarn`)
 - Also seen (classesG): the Pointman's Versatility too.
+- Fixed on claude/nifty-hopper-asl2ut (41d3145): Versatility's options and grants are the skills cross-class for its class (Virtuoso, Pointman; the cross-class copies follow); smoke: b10-picks, not yet run.
 
 ### F-250 · S3 · bug · Attack card, Cheap Shot — Activating the threat after the damage roll wastes the die, and Cheap Shot's benefits stay
 - Core and client: v14, player
@@ -3697,6 +3714,7 @@ before it was written).
   at Level 7 keeps the bonus feat picked at Level 8.
 - Evidence: .smoke/live/c/p11-classesH/38-big2.js, 75-sn2.js (L4), 58-cross2.js (L7) · out/206805670-38-big2.json
 - Suspect: module/rules/feat-rules.js `heldAbilities` counts and applies every stored pick, whatever number of choices the level gives.
+- Fixed on claude/nifty-hopper-asl2ut (41d3145): a drain keeps a class's ability picks to what its remaining levels have room for (picksAtLevel), the record keeping the rest; smoke: b10-picks, not yet run.
 
 ### F-291 · S4 · rules · Calculating — Each die spent on one roll is replaced, not only the lowest
 - Core and client: v14, player (Pat)
@@ -3790,6 +3808,7 @@ before it was written).
 - Evidence: .smoke/live/c/p11-talents/04-choices.js (rel1, tie0), 08-builds.js (Reliable), 10-rows.js · .smoke/live/s/p11-talents/shots/10-reliable-item.png, 10-reliable-row.png
 - Suspect: module/apps/agent-builder/steps-concept-to-class.js `originContext` offers grantChoiceOptions, not the ties the item sheet's `#attributeTies` gives; module/sheets/grant-labels.js `describeGrant` names the stored choice
 - Also seen (specialties): Test Subject's highest and lowest offer all six too, and a wrong pick is named while another attribute changes (c/p11-specialties/83-ts-opts.js).
+- Fixed on claude/nifty-hopper-asl2ut (e29b4ad): the Origin step, the Talent's sheet and the agent's row offer only the tied attributes, nothing without a tie, name where the grant lands, and flag an open tie; smoke: b10-picks, layout, not yet run.
 
 ### F-302 · S3 · rules · Gifted — Its one skill is asked twice, so the class skill and the raised result cap can go to two different skills
 - Core and client: v14, player
@@ -3799,6 +3818,7 @@ before it was written).
 - Evidence: .smoke/live/c/p11-talents/06-gifted.js (a), 04-choices.js (kept)
 - Suspect: packs/src/talents/gifted.json has two open grants with nothing tying them
 - Also seen (specialties): Gifted repeated with the same result. City Dweller's one skill is asked twice as well: Computers took the class skill and Medicine the cap (c/p11-specialties/08-builds2.js).
+- Fixed on claude/nifty-hopper-asl2ut (2409c5b): Gifted's and City Dweller's result cap takes the class skill's choice (grant sameAs), so the skill is asked once; smoke: b10-picks, not yet run.
 
 ### F-303 · S4 · ux · Disciplined — A choice of focus skill that changes nothing, and the sheet goes on saying it isn't made
 - Core and client: v14, player
@@ -3806,6 +3826,7 @@ before it was written).
 - Expected: the focus or forte may go in any focus skill, p21, so there is nothing to choose here, or the choice counts
 - Got: with Cultures picked the row reads "+1 focus or forte: Cultures", yet the pool of free focuses holds it and Cultures earns none of its own. Left alone, the step calls itself done, and the finished agent's row says "Any (not chosen yet)" for good.
 - Evidence: .smoke/live/c/p11-talents/04-choices.js (disc, disc2), 10-rows.js (Disciplined)
+- Fixed on claude/nifty-hopper-asl2ut (2409c5b): a pool grant ("any" focus or forte) asks nothing and reads "in any focus skill"; smoke: b10-picks, not yet run.
 
 ### F-304 · S3 · rules · Clever, Vigilant — The surprise bonus can't be added to an Ambush, nor to the Notice or Search check that opposes one
 - Core and client: v14, player
@@ -3814,6 +3835,7 @@ before it was written).
 - Got: only Blend and Sneak have the box "Made to decide surprise" (there the +6 counts, +2 at Level 4, +1 at Level 1). The other three have none, so a watchful agent walking into an ambush gets nothing from the bonus unless it is typed in as a modifier.
 - Evidence: .smoke/live/c/p11-talents/33-surprise.js
 - Suspect: module/actions/check-side-rules.js `SURPRISE_SKILLS` holds only blend and sneak. Likely the same for other rules with a surprise bonus
+- Fixed on claude/nifty-hopper-asl2ut (8abe459): Notice, Search and Tactics checks get the "Made to decide surprise" box and the surprise bonus; paranoid's hint stays on Blend and Sneak; smoke: b10-picks, not yet run.
 
 ### F-305 · S4 · rules · Caustic — The free Cheap Shot works on any attribute or Speed, not only Charisma
 - Core and client: v14, player
@@ -3823,6 +3845,7 @@ before it was written).
 - Evidence: .smoke/live/c/p11-talents/42-cheap2.js (cha, str)
 - Suspect: packs/src/talents/caustic.json's `when` names the trick alone
 - Also seen (specialties): the Cheap Shot at Strength repeated with the same result.
+- Fixed on claude/nifty-hopper-asl2ut (8abe459): the attack's rules read the Cheap Shot's weakness, and Caustic's freed trick needs Charisma; smoke: b10-picks, not yet run.
 
 ### F-306 · S4 · rules · Persistent — Its use is spent on a retry that had no penalty to waive, when the GC hasn't applied the failed check
 - Core and client: v14, player
@@ -3848,6 +3871,7 @@ before it was written).
 - Evidence: .smoke/live/c/p11-talents/72-brainy-stack.js, 73-brainy-l1.js
 - Suspect: packs/src/talents/brainy.json rightly uses the untyped `bonus` grant; module/rules/agent.js `ruleInsight("knowledge")` folds it into `knowledgeInsight`, which module/actions/check.js rolls as one insight modifier
 - Also seen (specialties): Jack-of-all-Trades' untyped Knowledge bonus too: 37 with Photographic Memory and without it (c/p11-specialties/125-jack.js).
+- Fixed on claude/nifty-hopper-asl2ut (f5aed79): knowledgeInsight holds the origin's insight alone; Brainy's and Jack-of-all-Trades' untyped bonus is knowledgeBonus, an "Origin bonus" modifier that stacks with Photographic Memory's insight; smoke: b10-picks, not yet run.
 
 ### F-309 · S4 · ux · Classic sheet, Feat abilities — The feat tree icon is drawn over the count
 - Core and client: v14, player
@@ -4030,6 +4054,7 @@ before it was written).
 - Got: Science (Economy), Science (Fabrication), Drive (Mounts and Animal-Drawn Vehicles) and Drive (Standard Ground Vehicles) stay ticked. With an archetype the step then says "More focuses and fortes are taken than earned" and doesn't name them. On a fresh build they fill the Level 1 and free focuses without a word, so the player can finish with a focus never picked. Unselecting the Specialty leaves them too.
 - Evidence: .smoke/live/c/p11-specialties/04-stale.js, 02-sweep.js (left) · .smoke/live/s/p11-specialties/shots/04-stale-skills.png
 - Suspect: module/apps/agent-builder/actions.js `onChooseOrigin` ticks the named focus but nothing unticks the last one's
+- Fixed on claude/nifty-hopper-asl2ut (2409c5b): switching or putting back a Specialty takes back the focus it ticked (and a forte in it), unless the new origin names it too; smoke: b10-picks, not yet run.
 
 ### F-329 · S3 · rules · Test Subject, Seductive — The +4 counts on checks that don't shift disposition, and not on Slander
 - Core and client: v14, player
@@ -4038,6 +4063,7 @@ before it was written).
 - Got: +4 on all of them but Slander: the bonus goes by the Disposition tag, which marks checks that a disposition influences, p103
 - Evidence: .smoke/live/c/p11-specialties/91-ts-more.js (Persuasion, Deception), 92-seductive.js (Haggle, Coercion, Slander)
 - Suspect: packs/src/specialties/test-subject.json's `when: {tags: "DSP"}`; module/rules/npc-qualities.js gives the NPC quality the same tag
+- Fixed on claude/nifty-hopper-asl2ut (8abe459): Seductive's +4 (Test Subject's rule and an NPC's quality) is for the checks made to shift disposition (disposition.js SHIFT_CHECKS), Slander included, Persuasion and the rest not; smoke: b10-picks, not yet run.
 
 ### F-330 · S4 · rules · Contract Professional, Jack-of-all-Trades — The same skill can be chosen again at a later level
 - Core and client: v14, player
@@ -4045,6 +4071,7 @@ before it was written).
 - Expected: a different skill each time, p24, p26: Notice isn't offered, or a warning
 - Got: Notice is in the list, is taken, and the step is done; its maximum stays 8 and the benefit is lost. Nothing warns on the finished agent. The later class skills of Reliable (p22) take the same skill twice as well.
 - Evidence: .smoke/live/c/p11-specialties/100-level4.js (same), 99-maxrank.js (twice), 125-jack.js (twice); c/p11-talents/06-gifted.js (b)
+- Fixed on claude/nifty-hopper-asl2ut (2409c5b): a later maximum rank or class skill isn't offered a skill an earlier one took, and a repeat counts as a choice still to make; smoke: b10-picks, not yet run.
 
 ### F-331 · S4 · rules · Pilot, Sailor and others — The Specialty's forte can go in any focus
 - Core and client: v14, player
@@ -4052,6 +4079,7 @@ before it was written).
 - Expected: the forte is for the focus the Specialty gives, p26
 - Got: the Skills step is done and the finished agent has no warning. The limit on the focus itself is held ("The origin grants a focus you don't hold yet"). The forte's is only a line of text on the step. Hot Rodder (forte on Personal Ground Vehicles) and Thrill-Seeker (on Standard Ground Vehicles) leave the step done too. Authority has the same limit; not played wrong.
 - Evidence: .smoke/live/c/p11-specialties/08-builds2.js (Pilot), 08-builds9.js (Sailor), 08-builds10.js, 120-repro-pat.js (pilot, sail)
+- Fixed on claude/nifty-hopper-asl2ut (2409c5b): a new warning (originForteLimit) while the origin's forte isn't in a focus its focus limit allows; smoke: b10-picks, not yet run.
 
 ### F-332 · S4 · rules · Student — His own skills' synergy isn't raised, and the card promises more than counts
 - Core and client: v14, GC
@@ -4059,6 +4087,7 @@ before it was written).
 - Expected: each synergy bonus gained during a cooperative or directed check is 4 higher, p27, within the +5 that synergy stops at, p98
 - Got: (1) "Synergy from Falsify +2" as for anyone, leading, helping and tutoring. What helpers give him is raised (1 helper: +5). (2) The cards say he "gains +6 synergy" and list +6; the sum counts +5.
 - Evidence: .smoke/live/c/p11-specialties/73-student-gc.js, 74-student2-gc.js, 76-helper-gc.js; 75-next-gc.js (the +6)
+- Fixed on claude/nifty-hopper-asl2ut (8abe459): Student's rise applies to the check's own synergy when leading, helping, tutoring or watching, and the group cards hold synergy to +5; smoke: b10-picks, not yet run.
 
 ### F-333 · S4 · ux · Clergyman — The religion is never asked for, and the reminder to choose it never goes
 - Core and client: v14, player
@@ -4066,3 +4095,4 @@ before it was written).
 - Expected: the player names a religion before play, p23, and the agent shows it
 - Got: the step lists "Choose 1 organized religion (GC approval required)" with no field, and calls itself done. The finished agent's row says the same words twice for good, and the Specialty's sheet has no field for it.
 - Evidence: .smoke/live/c/p11-specialties/02-sweep.js (Clergyman), 82-rows.js, 120-repro-pat.js (clerg)
+- Fixed on claude/nifty-hopper-asl2ut (2409c5b): Clergyman's note asks for the religion (grant asks), with a field on the Origin step and the Specialty's sheet, flagged until named; smoke: b10-picks, layout, not yet run.
