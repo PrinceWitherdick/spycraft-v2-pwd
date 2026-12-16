@@ -55,7 +55,8 @@ export {
 	sideHelpers,
 	sideModifiers,
 	sideRoller,
-	sideStrategies
+	sideStrategies,
+	sidesToCall
 } from "./conflict/reading.js";
 export { helperRolls, promptStatus, readRoll, rollForHelper, rollForPrompt, rollForSide } from "./conflict/rolls.js";
 export { advantageEntry, commandsLeft, conflictAction, durationLabel, refundCommand, secondGcRefused, sideName, spendCommand } from "./conflict/run.js";

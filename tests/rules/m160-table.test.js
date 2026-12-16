@@ -69,6 +69,12 @@ describe("reveal and resolve by themselves (item 2, Q6)", () => {
 		expect(autoStep({ auto: true, combat: true, stage: "reveal" })).toBeNull();
 	});
 
+	it("holds the reveal while a side may still call the other's Strategy (Driving Instincts, p194; F-085)", () => {
+		expect(autoStep({ auto: true, stage: "reveal", calling: true })).toBeNull();
+		expect(autoStep({ auto: true, stage: "roll", rolled: true, calling: true }), "only the reveal waits").toBe("resolve");
+		expect(groupAutoStep(true, [{ stage: "reveal" }, { stage: "reveal", calling: true }])).toBeNull();
+	});
+
 	it("a group moves only when every pair can", () => {
 		expect(groupAutoStep(true, [{ stage: "reveal" }, { stage: "reveal" }])).toBe("reveal");
 		expect(groupAutoStep(true, [{ stage: "reveal" }, { stage: "choose" }])).toBeNull();

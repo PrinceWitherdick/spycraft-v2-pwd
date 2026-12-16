@@ -68,6 +68,14 @@ describe("callToAction", () => {
 		expect(callToAction({ stage: "reveal", isGM: true, grouped: true, sides: both }).key).toBe("spycraft.conflict.cta.useGroup");
 	});
 
+	it("offers a side's call of the other's Strategy before the reveal, and tells the GC who may still call (Driving Instincts, p194; F-085)", () => {
+		expect(callToAction({ stage: "reveal", isGM: false, calls: ["b"], sides: sides({ picked: true }, { mine: true, picked: true }) }))
+			.toMatchObject({ key: "spycraft.conflict.cta.callStrategy", tone: "act", data: { name: "Runner", other: "Hunters" } });
+		expect(callToAction({ stage: "reveal", isGM: false, calls: ["b"], sides: sides({ mine: true, picked: true }, { picked: true }) }).key).toBe("spycraft.conflict.cta.waitingReveal");
+		expect(callToAction({ stage: "reveal", isGM: true, calls: ["b"], sides: sides({ picked: true }, { picked: true }) }))
+			.toMatchObject({ key: "spycraft.conflict.cta.revealAfterCall", data: { name: "Runner", other: "Hunters" } });
+	});
+
 	it("asks the GC to pick for a side no player runs", () => {
 		expect(callToAction({ stage: "choose", isGM: true, sides: sides({ picked: true }, { mine: true }) })).toMatchObject({ key: "spycraft.conflict.cta.pickStrategy", data: { name: "Runner" } });
 	});

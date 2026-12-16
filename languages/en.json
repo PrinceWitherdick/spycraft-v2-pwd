@@ -7312,6 +7312,8 @@
         "waitingOther": "Waiting for {name} to pick a Strategy.",
         "revealNow": "Both sides have picked. Reveal the Strategies.",
         "waitingReveal": "Both sides have picked. Waiting for the GC to reveal.",
+        "callStrategy": "Both sides have picked. {name} may call {other}'s Strategy (Driving Instincts) before the reveal.",
+        "revealAfterCall": "Both sides have picked. {name} may call {other}'s Strategy first (Driving Instincts); reveal when they're done.",
         "rollCheck": "Roll the opposed check for {name}.",
         "rollHelp": "Your helpers can roll to help the leader.",
         "waitingRolls": "Waiting for the opposed check rolls.",

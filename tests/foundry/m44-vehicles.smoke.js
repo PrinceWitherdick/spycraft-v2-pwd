@@ -5,13 +5,15 @@
  *
  * The rules come on homemade Chase feats, so a test needs no particular class or feat from the compendium.
  */
-import { conflictAction, getConflict, readRoll, rollForSide, sideModifiers, sideStrategies } from "../../module/actions/conflict.js";
+import { autoCountdown, conflictAction, getConflict, readRoll, rollForSide, sideModifiers, sideName, sideStrategies, sidesToCall } from "../../module/actions/conflict.js";
 import { applyDamage } from "../../module/actions/damage.js";
 import { actorRules, useFeatAction } from "../../module/actions/feat-rules.js";
+import { ConflictTracker } from "../../module/apps/ConflictTracker.js";
 import { cardState } from "../../module/chat/check-card.js";
+import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, it, makeActor, stage, waitFor } from "./harness.js";
 import { rollSkillCheck } from "../../module/actions/check.js";
-import { SLOW, cardWith, fillNext, loc, operatedFor, rollGcCheck, withDice } from "./helpers.js";
+import { SLOW, cardWith, fillNext, loc, operatedFor, rollGcCheck, setSetting, setting, withDice } from "./helpers.js";
 
 /**
  * Give an actor a homemade Chase feat carrying some rules, and wait for them to reach it.
@@ -125,6 +127,33 @@ describe("m44 vehicles", () => {
 		expect(rolled.flat.b.bonus, "Set Up's −4 and the call's −3").toBe(-7);
 		// A second call this round is refused, and spends nothing.
 		expect(await useFeatAction(agent, rule.ref)).toBe(false);
+	}, SLOW);
+
+	it("F-085: the round's reveal waits by itself while a side may still call the other's Strategy, and the rail says so (p194)", async () => {
+		const agent = await makeActor("agent", { name: "Smoke caller" });
+		const [rule] = await chaseFeat(agent, [{ id: "call", kind: "action", key: "smokeCall", text: "Call their Strategy", time: "free", conflictMove: "call", value: 3 }]);
+		const auto = setting("conflictAutoAdvance");
+		await setSetting("conflictAutoAdvance", true);
+		try {
+			const conflict = await start("chase", side(agent), flat(0, "Smoke couriers"));
+			for (const [key, strategy] of Object.entries({ a: "buyTime", b: "setUp" })) await conflictAction("pick", { id: conflict.id, side: key, strategy });
+			await until(conflict.id, (entry) => entry.picked.a && entry.picked.b, "both picks");
+			expect(sidesToCall(getConflict(conflict.id))).toEqual(["a"]);
+			stage("no count while the call is open");
+			await ConflictTracker.show(conflict.id);
+			const cta = await waitFor(() => foundry.applications.instances.get(`${SYSTEM_ID}-conflicts`)?.element?.querySelector(".spycraft-conflict__cta"), { message: "the rail's call to action" });
+			await waitFor(() => cta.isConnected && cta.textContent.includes(loc("spycraft.conflict.cta.callStrategy", { name: sideName(getConflict(conflict.id), "a"), other: sideName(getConflict(conflict.id), "b") })) || null, { message: "the call offered on the rail" });
+			expect(autoCountdown(getConflict(conflict.id)), "no count to reveal").toBe(null);
+			await new Promise((resolve) => setTimeout(resolve, 6000));
+			expect(getConflict(conflict.id).step, "still before the reveal").toBe("choose");
+			stage("the call made: the count runs and reveals");
+			fillNext({ choice: "setUp" });
+			expect(await useFeatAction(agent, rule.ref)).toBe(true);
+			const revealed = await waitFor(() => (getConflict(conflict.id)?.step === "roll" ? getConflict(conflict.id) : null), { message: "the reveal by itself", timeout: 15_000 });
+			expect(revealed.sides.b.called).toBe(-3);
+		} finally {
+			await setSetting("conflictAutoAdvance", auto);
+		}
 	}, SLOW);
 
 	it("The Great Escape ends a chase when the Prey wins the round by 4 or more (p41)", async () => {

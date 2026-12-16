@@ -423,6 +423,26 @@ export function featMoveProblem(conflict, side, move, strategy = "", type = "") 
 }
 
 /**
+ * Whether a character on a side holds a call of the other side's Strategy (Driving Instincts' move).
+ * @param {object} [entry] The side.
+ * @returns {boolean}
+ */
+const holdsCall = (entry) => [...new Set([entry?.roller, ...(entry?.actors ?? [])])].filter(Boolean).map(actorOf)
+	.some((actor) => (actor?.system?.rules ?? []).some((rule) => rule.kind === "action" && rule.conflictMove === "call"));
+
+/**
+ * The sides that may still call the other's Strategy this round (Driving Instincts, p194): after both have chosen and
+ * before the reveal, a character on the side holds the call and it isn't made yet. The reveal waits for them, or for
+ * the GC's button (F-085).
+ * @param {object} conflict
+ * @returns {string[]} Side keys.
+ */
+export function sidesToCall(conflict) {
+	if (!moveConflict("call").includes(conflict?.type)) return [];
+	return SIDES.filter((side) => !featMoveProblem(conflict, side, "call") && holdsCall(conflict.sides?.[side]));
+}
+
+/**
  * What a side rolls for the round's opposed check: its Strategy's skill, a
  * Twist's, or the conflict's own (p366–389), and the skill tags it carries.
  * @param {object} conflict

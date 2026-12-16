@@ -62,6 +62,8 @@ export function stepStrip(stage) {
  * @param {{kind: string, status: string}|null} [facts.fight] A Showdown's or Confront's fight still to settle (p380, p387).
  * @param {boolean} [facts.raid] A Raid's escape still to settle (p380; M143).
  * @param {string} [facts.lasting] A held seduction's kind: "convert" or "romance".
+ * @param {string[]} [facts.calls] Sides that may still call the other's Strategy before the reveal (Driving Instincts,
+ *   p194), which holds the reveal for the GC's button (F-085).
  * @returns {{key: string, data: object, tone: "act"|"wait"|"done", icon: string}}
  */
 export function callToAction(facts) {
@@ -85,7 +87,17 @@ export function callToAction(facts) {
 		case "reveal": {
 			const toPick = mine.find((side) => !side.picked);
 			if (toPick) return act("pickStrategy", "fa-solid fa-hand", { name: toPick.name });
-			if (facts.stage === "reveal") return gm ? (facts.grouped ? act("useGroup", "fa-solid fa-layer-group") : act("revealNow", "fa-solid fa-eye")) : wait("waitingReveal");
+			if (facts.stage === "reveal") {
+				// A side's own call comes before the reveal (p194); the GC is told who may still call.
+				const calls = facts.calls ?? [];
+				const other = (key) => sides.find((side) => side.key !== key)?.name ?? "";
+				const caller = mine.find((side) => calls.includes(side.key));
+				if (caller) return act("callStrategy", "fa-solid fa-binoculars", { name: caller.name, other: other(caller.key) });
+				if (!gm) return wait("waitingReveal");
+				if (facts.grouped) return act("useGroup", "fa-solid fa-layer-group");
+				const calling = sides.find((side) => calls.includes(side.key));
+				return calling ? act("revealAfterCall", "fa-solid fa-eye", { name: calling.name, other: other(calling.key) }) : act("revealNow", "fa-solid fa-eye");
+			}
 			return wait("waitingOther", { name: sides.find((side) => !side.picked)?.name ?? "" });
 		}
 		case "roll": {

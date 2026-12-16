@@ -54,11 +54,13 @@ export const heldStep = (conflict) => (conflict?.autoHeld && conflict.autoHeld.r
  * @param {number} [facts.helpersMissing] Helpers still to roll, not sitting out.
  * @param {boolean} [facts.tied] Level rolls with no roll-off.
  * @param {string} [facts.held] heldStep()
+ * @param {boolean} [facts.calling] A side may still call the other's Strategy, which comes after both have chosen and
+ *   before the reveal (Driving Instincts, p194): the reveal waits for it, or for the GC's button (F-085).
  * @returns {"reveal"|"resolve"|null}
  */
-export function autoStep({ auto, combat = false, stage, rolled = false, helpersMissing = 0, tied = false, held = "" }) {
+export function autoStep({ auto, combat = false, stage, rolled = false, helpersMissing = 0, tied = false, held = "", calling = false }) {
 	if (!auto || combat) return null;
-	const step = stage === "reveal" ? "reveal" : stage === "roll" && rolled && helpersMissing === 0 && !tied ? "resolve" : null;
+	const step = stage === "reveal" ? (calling ? null : "reveal") : stage === "roll" && rolled && helpersMissing === 0 && !tied ? "resolve" : null;
 	return step && step !== held ? step : null;
 }
 
@@ -70,7 +72,7 @@ export function autoStep({ auto, combat = false, stage, rolled = false, helpersM
  */
 export function groupAutoStep(auto, pairs) {
 	if (!auto || !pairs.length || pairs.some((pair) => pair.combat)) return null;
-	if (pairs.every((pair) => pair.stage === "reveal")) return pairs.some((pair) => pair.held === "reveal") ? null : "reveal";
+	if (pairs.every((pair) => pair.stage === "reveal")) return pairs.some((pair) => pair.held === "reveal" || pair.calling) ? null : "reveal";
 	const steps = pairs.map((pair) => autoStep({ ...pair, auto }));
 	if (pairs.every((pair) => pair.stage === "roll") && steps.every((step) => step === "resolve")) return "resolve";
 	return null;

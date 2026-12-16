@@ -43,6 +43,7 @@ import {
 	sideModifiers,
 	sideName,
 	sideRoller,
+	sidesToCall,
 	stopAuto,
 	suggestedLead,
 	recordLine,
@@ -418,7 +419,9 @@ function ctaFacts(conflict, stateOf = sideState) {
 		raid: raidPending(conflict),
 		lasting: conflict.lasting?.kind ?? "",
 		inside: Boolean(conflict.inside),
-		ended: winnerText(conflict)
+		ended: winnerText(conflict),
+		// Sides that may still call the other's Strategy before the reveal (Driving Instincts, p194; F-085).
+		calls: sidesToCall(conflict)
 	};
 }
 

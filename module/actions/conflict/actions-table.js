@@ -6,7 +6,7 @@ import { SIDES } from "../../rules/conflicts.js";
 import { CONFLICT_HOOK, SETTINGS, getSetting } from "../../settings.js";
 import { SYSTEM_ID } from "../../system-id.js";
 import { endingMoves } from "./actions-closing.js";
-import { activeConflicts, activePairs, controlsSide, getConflict, groupPairs, sideHelpers } from "./reading.js";
+import { activeConflicts, activePairs, controlsSide, getConflict, groupPairs, sideHelpers, sidesToCall } from "./reading.js";
 import { helperRolls, readRoll } from "./rolls.js";
 import { conflictAction, save, sideName } from "./run.js";
 import { HANDLERS } from "./handlers.js";
@@ -46,7 +46,9 @@ const autoFacts = (conflict, held = true) => ({
 	rolled: SIDES.every((side) => readRoll(conflict, side)),
 	helpersMissing: SIDES.reduce((sum, side) => sum + missingHelpers(conflict, side).length, 0),
 	tied: rollsTied(conflict),
-	held: held ? heldStep(conflict) : ""
+	held: held ? heldStep(conflict) : "",
+	// A side holding Driving Instincts' call keeps the reveal for the GC's button until it's made (F-085).
+	calling: sidesToCall(conflict).length > 0
 });
 
 /** The counts running on the active GM's client, by conflict or group id: `{key, step, at, timer, id}`. */
