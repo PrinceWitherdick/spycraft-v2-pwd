@@ -5,12 +5,13 @@
  * the picker), and what conditions do to the sheet's numbers.
  */
 import { addStatus } from "../../module/actions/conditions.js";
+import { applyDamage } from "../../module/actions/damage.js";
 import { HUD_STATUSES } from "../../module/rules/condition-tips.js";
 import { CONDITIONS } from "../../module/rules/conditions.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, importFromPack, it, renderSheet, waitFor } from "./harness.js";
 import { SLOW, advanceClock, agentWithGear, click, fight, loc, pause, tokensDrawn, viewScene } from "./helpers.js";
-import { effectDuration, effectStart, effectTiming, isTimed } from "../../module/foundry-compat.js";
+import { effectDuration, effectStart, effectTiming, isTimed, statusConfig } from "../../module/foundry-compat.js";
 
 /** The effect that holds a status alone. */
 const effectOf = (actor, id) => actor.effects.find((effect) => effect.statuses.size === 1 && effect.statuses.has(id));
@@ -80,6 +81,31 @@ describe("m155-conditions", () => {
 		}
 		expect(CONFIG.statusEffects.find((effect) => effect.id === "shaken2").img, "shaken II's own picture").toBe(CONDITIONS.shaken2.img);
 	});
+
+	it("every condition is found by its id and lands when given, on either core (F-322)", async () => {
+		// v13's CONFIG.statusEffects is a plain array: reading it by id found nothing, so no condition could be given.
+		for (const id of Object.keys(CONDITIONS)) expect(statusConfig(id)?.id, `${id} found by its id`).toBe(id);
+		const agent = await agentWithGear();
+		for (const id of ["prone", "stunned", "blinded", "flatFooted"]) {
+			expect(await addStatus(agent, id), `${id} given`).toBe(true);
+			expect(agent.statuses.has(id), `${id} held`).toBe(true);
+		}
+		// A hit that takes the agent to −1 wounds or lower leaves it dying (p333), so it stops acting.
+		const other = await agentWithGear();
+		await applyDamage(other, { amounts: [other.system.vitality.value + other.system.wounds.value + 3], types: ["lethal"], ignoreDr: true, silent: true });
+		await waitFor(() => other.statuses.has("dying"), { message: "dying below 0 wounds" });
+	}, SLOW);
+
+	it("the turn panel lists the conditions held, on either core (F-322)", async () => {
+		const { FluidInitiativeApp } = await import("../../module/apps/FluidInitiativeApp.js");
+		const { agentToken, combat } = await inAFight();
+		await addStatus(agentToken.actor, "prone");
+		const combatant = combat.combatants.find((entry) => entry.actor === agentToken.actor);
+		const app = await FluidInitiativeApp.open(combatant);
+		const names = await waitFor(() => [...(app.element?.querySelectorAll(".spycraft-turn__condition") ?? [])].map((tag) => tag.textContent).join(" ") || null, { message: "the panel's conditions" });
+		expect(names, "prone on the panel").toContain(loc("spycraft.conditions.prone"));
+		await app.close({ animate: false });
+	}, SLOW);
 
 	it("the token HUD lists only the book's conditions and the stances, each with its tooltip", async () => {
 		const { agentToken } = await inAFight();

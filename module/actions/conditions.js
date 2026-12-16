@@ -7,7 +7,7 @@ import { sightGone } from "./map-reading.js";
 import { CONSTRUCT_IMMUNITIES } from "../rules/npc-qualities.js";
 import { sumAdds } from "../rules/hit-triggers.js";
 import { outOfSight, smellsActor } from "./senses.js";
-import { deepEquals, deletionUpdate, effectDuration, effectStart, effectTiming, isTimed } from "../foundry-compat.js";
+import { deepEquals, deletionUpdate, effectDuration, effectStart, effectTiming, isTimed, statusConfig } from "../foundry-compat.js";
 
 /**
  * Conditions as status effects (p342–344). Each condition in
@@ -19,7 +19,8 @@ import { deepEquals, deletionUpdate, effectDuration, effectStart, effectTiming, 
 
 /** Called during init: replace Foundry's statuses with the book's conditions. */
 export function registerStatusEffects() {
-	// CONFIG.statusEffects is a Proxy that also indexes entries by id, so change it in place.
+	// Change CONFIG.statusEffects in place: v14's is a Proxy that also indexes entries by id (v13's a plain array, so
+	// read an entry by its id through statusConfig, F-322).
 	CONFIG.statusEffects.length = 0;
 	// The token HUD lists the book's conditions and the two stances, in the book's order; the system's marks are
 	// registered after them with `hud: false`, which core's HUD reads (M155; module/actions/condition-tips.js takes out
@@ -150,7 +151,7 @@ export function heldSince(effect) {
  * @returns {Promise<{create?: object, update?: object, remove?: string[]}|null>}
  */
 async function statusEffectChange(actor, id, rounds, flags = null, prompter = null) {
-	if (!CONFIG.statusEffects[id]) return null;
+	if (!statusConfig(id)) return null;
 	const held = statusEffectsOf(actor, id).filter((effect) => effect.active);
 	if (held.length && !outlasts(held, rounds)) return null;
 	// A construct never gains some conditions (p449), nor one with Uncanny Dodge V flat-footed (p86).

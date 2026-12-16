@@ -29,6 +29,7 @@ import { taunterOf } from "../actions/condition-play.js";
 import { actorToken } from "../actions/scene.js";
 import { ACTION_DRAG, saveTurnPanel, turnPanelRecord } from "../actions/turn.js";
 import { CONDITIONS } from "../rules/conditions.js";
+import { statusConfig } from "../foundry-compat.js";
 import { barText, heldRounds, heldTooltip } from "../actions/condition-tips.js";
 import { HAND_SOURCE, PANEL_STANCES, aimLost, conditionBars, foldStates, handEntered, movementLeft, stanceChoices, standOffAsked, turnReminders } from "../rules/turn-panel.js";
 import { combatantExerted, roundPace, setExerted } from "../actions/exertion.js";
@@ -379,12 +380,12 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 		const move = movementLeft(system.travelled, pace);
 		const units = canvas?.scene?.grid?.units || t("spycraft.turnPanel.feet");
 		// Each condition held through an effect of its own, once, as the sheet's chips list them (combat-context.js).
-		const conditions = [...ownStatuses(actor)].filter((id) => CONDITIONS[id] && CONFIG.statusEffects[id]).map((id) => {
+		const conditions = [...ownStatuses(actor)].filter((id) => CONDITIONS[id] && statusConfig(id)).map((id) => {
 			// The rounds left as the sheet's chips count them, and what it does as a tooltip (M155).
 			const left = heldRounds(actor, id);
 			return {
 				id,
-				name: t(CONFIG.statusEffects[id].name ?? id),
+				name: t(statusConfig(id).name ?? id),
 				rounds: left === null ? "" : t("spycraft.turnPanel.roundsLeft", { rounds: left }),
 				tip: heldTooltip(actor, id, left),
 				bars: conditionBars(CONDITIONS[id].effects).map((bar) => barText(bar.key, bar.actions)).join("; ")

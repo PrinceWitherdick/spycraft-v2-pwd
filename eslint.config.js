@@ -54,7 +54,8 @@ const coreSpellings = [
 	{ selector: "Property[key.name='type'][value.value='cone']", message: "Draw a cone as its squares (coneSquares, p345–347); core's cone shape isn't on Foundry 13." },
 	{ selector: "Property[key.name='displayMeasurements']", message: compat("regionData") },
 	{ selector: "MemberExpression[object.property.name='duration'][property.name=/^(value|units)$/]", message: compat("effectDuration") },
-	{ selector: "MemberExpression[object.property.name='start'][property.name='round']", message: compat("effectStart") }
+	{ selector: "MemberExpression[object.property.name='start'][property.name='round']", message: compat("effectStart") },
+	{ selector: "MemberExpression[computed=true][object.property.name='statusEffects']", message: compat("statusConfig") }
 ];
 
 export default [

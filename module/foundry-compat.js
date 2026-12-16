@@ -533,3 +533,19 @@ export async function placeRegion(data, options = {}) {
 	if (typeof layer?.placeRegion === "function") return layer.placeRegion(data, options);
 	return pickRegion(data, options);
 }
+
+/* -------------------------------------------- */
+/*  L: status effects by id                      */
+/* -------------------------------------------- */
+
+/**
+ * The CONFIG.statusEffects entry with an id, or null (F-322). v14's list is a Proxy that also answers to an id; v13's is
+ * a plain array, where `CONFIG.statusEffects[id]` is always undefined, so the entry is found by its id on both.
+ * @param {string} id
+ * @returns {object|null}
+ */
+export function statusConfig(id) {
+	const list = globalThis.CONFIG?.statusEffects;
+	if (!id || !list) return null;
+	return Array.prototype.find.call(list, (entry) => entry?.id === id) ?? null;
+}

@@ -4,7 +4,7 @@ import { conditionTip, handRounds, onHud, roundsLeft } from "../rules/condition-
 import { actionName } from "./combat-actions.js";
 import { statusAdds, statusEffectsOf } from "./conditions.js";
 import { inCombat } from "./initiative.js";
-import { effectDuration, effectTiming, isTimed } from "../foundry-compat.js";
+import { effectDuration, effectTiming, isTimed, statusConfig } from "../foundry-compat.js";
 
 /**
  * Conditions at a glance (M155; module/rules/condition-tips.js): each condition's tooltip, built from its numbers, on
@@ -240,7 +240,7 @@ function decorateHud(hud, html) {
 			control.remove();
 			continue;
 		}
-		const status = CONFIG.statusEffects[id];
+		const status = statusConfig(id);
 		control.dataset.spycraftName = (CONDITIONS[id] ? t(`spycraft.conditions.${id}`) : game.i18n.localize(status?.name ?? id)).toLowerCase();
 		if (!CONDITIONS[id]) continue;
 		const tip = heldTooltip(actor, id);

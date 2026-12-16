@@ -51,6 +51,7 @@ list of differences. It is the whole known gap; step 8 finds the rest.
 | I | Expiry of timed effects | core does it (`ActiveEffect.registry`, `CONFIG.ActiveEffect.expiryAction = "delete"`) | **nothing ever expires** | `conditions.js:32`, `effect-registry.js` |
 | J | Region shapes | `cone`, `ring`, `line`, … ; polygon `origin`; Region `displayMeasurements` | only `rectangle`, `circle`, `ellipse`, `polygon` (no `origin`); no `displayMeasurements` | cone writers `area.js:208`, `security.js:330` (both become squares, see "Rules as written"); origin `area.js:233`; readers `area.js:147,158,298,1060`, `area-rings.js:49`, `effects.js:569–600`, `hazards.js:997,1159`; creators in step 6 |
 | K | Pick a spot for a Region | `canvas.regions.placeRegion(data, {create:false, …})` | no such method | `area.js:362` (`pickPoint`), `:386` (`pickBlast`, uses `onMove`) |
+| L | A status effect by its id (found in the live test, F-322) | `CONFIG.statusEffects[id]` (a Proxy that also answers to ids) | a plain array: `[id]` is always undefined | `statusConfig` in `conditions.js`, `condition-tips.js`, `FluidInitiativeApp.js` |
 
 Checked and the same on both: every core method the system overrides (`_configureFilterEffect`, `_getTooltipText`,
 `_refreshState`, `_getSegmentStyle`, `_getGridHighlightStyle`, `_getCombatContextOptions`, `_getEntryContextOptions`,

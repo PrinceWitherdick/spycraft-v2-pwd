@@ -8,8 +8,8 @@ import {
 	applyChatMode, askerData, changedKeys, chatMode, chatModeIsPublic, codeChatMode, contextMenuEntry, coreGeneration,
 	currentChatMode, deepEquals, deletedIn, deletionEntry, deletionTarget, deletionUpdate, effectDue, effectDuration,
 	effectRegistry, effectStart, effectTiming, hasCoreExpiry, isForcedDeletion, isTimed, optionsChatMode, placeRegion,
-	promptedStart, queryAsker, regionData, regionShape, replacementEntry, replacementUpdate, rollMessageOptions, touches,
-	withAsker
+	promptedStart, queryAsker, regionData, regionShape, replacementEntry, replacementUpdate, rollMessageOptions, statusConfig,
+	touches, withAsker
 } from "../module/foundry-compat.js";
 import { SYSTEM_ID } from "../module/system-id.js";
 
@@ -343,5 +343,27 @@ describe("Regions (rows J–K)", () => {
 		vi.stubGlobal("canvas", { regions: { placeRegion: corePlace } });
 		await expect(placeRegion(data, { create: false })).resolves.toEqual({ shapes: [{ x: 1 }] });
 		expect(corePlace).toHaveBeenLastCalledWith(data, { create: false });
+	});
+});
+
+describe("status effects by id (row L, F-322)", () => {
+	const entries = [{ id: "prone", name: "spycraft.conditions.prone" }, { id: "stunned", name: "spycraft.conditions.stunned" }];
+
+	it("finds an entry by its id in v13's plain array, which answers no id itself", () => {
+		onCore(13, { CONFIG: { statusEffects: [...entries] } });
+		expect(CONFIG.statusEffects.stunned).toBeUndefined();
+		expect(statusConfig("stunned")).toBe(CONFIG.statusEffects[1]);
+		expect(statusConfig("dying")).toBeNull();
+		expect(statusConfig("")).toBeNull();
+	});
+
+	it("finds the same entry in v14's list, a Proxy that also answers to ids", () => {
+		const list = [...entries];
+		const proxy = new Proxy(list, { get: (target, key) => (key in target ? target[key] : target.find((entry) => entry.id === key)) });
+		onCore(14, { CONFIG: { statusEffects: proxy } });
+		expect(statusConfig("prone")).toBe(list[0]);
+		expect(statusConfig("dying")).toBeNull();
+		vi.stubGlobal("CONFIG", {});
+		expect(statusConfig("prone")).toBeNull();
 	});
 });
