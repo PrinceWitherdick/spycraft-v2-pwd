@@ -178,11 +178,12 @@ export function registerCardNotes(provider) {
  * their own (each with a `key` naming it, a `count`, and a `die` when it isn't the pool's size). Each entry offers its
  * own boost button wherever the roller may boost, and `spend` and `refund` are given the entry. A reserve with
  * `payLabel` may also pay for a critical success, offered beside the pool when the threat button asks.
- * `threatOnly` entries pay for a critical success but don't boost.
+ * `threatOnly` entries pay for a critical success but don't boost. A reserve with `gcErrors` is the GC's own, and may
+ * also pay when the GC activates an error (Fortunate's d4, p191, p400).
  * @typedef {{key: string, count: number, die?: number, threatOnly?: boolean}} ReserveEntry
  * @type {Map<string, {available: (state: object, actor: Actor) => number|ReserveEntry[],
  *   label: (state: object, count: number, entry: ReserveEntry) => string,
- *   payLabel?: (state: object, count: number, entry: ReserveEntry) => string,
+ *   payLabel?: (state: object, count: number, entry: ReserveEntry) => string, gcErrors?: boolean,
  *   spend: (state: object, count: number, entry: ReserveEntry) => Promise<boolean>,
  *   refund: (state: object, count: number, entry: ReserveEntry) => Promise<unknown>}>}
  */
@@ -992,8 +993,19 @@ async function activateErrorWith(message, state, payer, { min: least = 0, max: m
 		await cut?.refund();
 		return;
 	}
+	// The GC's dice held apart are GC action dice, which may activate an NPC's opponent's error (p191, p400): offered
+	// beside the pool when an entry holds them all.
+	const gcHeld = payer ? [] : [...RESERVES].filter(([, reserve]) => reserve.gcErrors && reserve.payLabel).flatMap(([name, reserve]) => (reserve.available(state, null) ?? [])
+		.filter((entry) => entry.count >= dice).map((entry) => ({
+			action: `reserve.${name}.${entry.key}`, icon: "fa-solid fa-dice-d6", label: reserve.payLabel(state, entry.count, entry), reserve: reservePayment(state, { reserve, entry })
+		})));
+	const pick = gcHeld.length ? await choosePayment(null, gcHeld) : null;
+	if (pick === undefined) {
+		await cut?.refund();
+		return;
+	}
 	const change = { type: "error", dice, by, from, ...(activator ? { activator: true } : {}), ...(cut ? { discount: cut.discount } : {}) };
-	if (!(await spendOn(message, { payer, count: dice, change }))) await cut?.refund();
+	if (!(await spendOn(message, { payer, count: dice, reserve: pick?.reserve ?? null, change }))) await cut?.refund();
 }
 
 /**

@@ -117,6 +117,26 @@ describe("B9 error ranges, retries and dice", () => {
 		expect(setting("gcActionDice")).toBe(5);
 	}, SLOW);
 
+	it("F-131: the GC's d4 is a GC action die, so it may activate an agent's error (p191, p400; rules as written)", async () => {
+		const agent = await freshAgent(linked);
+		await giveFeats(agent, ["Fortunate"]);
+		await setSetting("gcActionDice", 5);
+		const rule = await ruleOf(agent, "fortunate", "action");
+		expect(await useFeatAction(agent, rule.ref)).toBe(true);
+		const held = await waitFor(() => setting("gcHeldDice")?.entries?.find((entry) => entry.die === 4 && entry.count === 1), { message: "the GC's d4" });
+		const card = await withDice([[1, 20]], () => rollQuickCheck(agent, { skill: "electronics", attribute: "int", dc: 15 }));
+		let offered = [];
+		answerDialog((_dialog, element) => {
+			offered = [...element.querySelectorAll("[data-action]")].map((button) => button.dataset.action);
+			return `reserve.gcHeld.${held.id}`;
+		});
+		await clickCard(card, "[data-check-action=error]");
+		await waitFor(() => cardState(game.messages.get(card.id))?.errorDice === 1, { message: "the error activated" });
+		expect(offered, "the d4 offered beside the pool").toContain(`reserve.gcHeld.${held.id}`);
+		expect(setting("gcActionDice"), "the pool kept").toBe(5);
+		expect((setting("gcHeldDice")?.entries ?? []).some((entry) => entry.count > 0), "the d4 spent").toBe(false);
+	}, SLOW);
+
 	it("F-137: The Dice are Hot counts the dice held apart as well as the pool (p191)", async () => {
 		const agent = await freshAgent();
 		await giveFeats(agent, ["The Dice are Hot"]);

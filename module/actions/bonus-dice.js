@@ -223,9 +223,11 @@ const HELD_RESERVE = {
 
 /**
  * The GC's dice held apart (gcHeldDice) as a reserve on the cards of the rolls the GC pays for (rollerDice): an NPC's.
+ * They're GC action dice, so they may also activate an agent's error for the GC (`gcErrors`, p191, p400).
  * @type {object}
  */
 const GC_HELD_RESERVE = {
+	gcErrors: true,
 	available: (_state, actor) => (rollerDice(actor).gc ? gcHeldDice().map((entry) => ({ ...entry, key: entry.id })) : []),
 	label: (_state, _count, entry) => t("spycraft.bonusDice.boost", { die: entry.die, source: entry.source || t("spycraft.bonusDice.noSource") }),
 	payLabel: (_state, _count, entry) => extraLabel(entry),
