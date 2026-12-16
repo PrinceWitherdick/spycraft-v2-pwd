@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { matchWhen } from "../../../module/rules/feat-conditions.js";
-import { abilitySource, heldAbilities, legacyOnce, sourceRules, weaponDescriptor } from "../../../module/rules/feat-rules.js";
+import { abilitySource, derivedContextOf, heldAbilities, legacyOnce, sourceRules, weaponDescriptor } from "../../../module/rules/feat-rules.js";
 import { abilityLevels, legacyAbilities } from "../../../module/rules/classes.js";
 import { maneuverTricks } from "../../../module/rules/maneuvers.js";
 import { headButtFlash } from "../../../module/rules/grapple.js";
@@ -33,34 +33,47 @@ const reaction = (file, id) => rulesOf([file]).find((rule) => rule.kind === "rea
 
 describe("a reaction's final attack is made with the card's weapon (p174–187; F-112)", () => {
 	it("Snap Shot and Cleave strike again with the weapon that dropped the opponent, at whoever is targeted", () => {
-		expect(reactionAttack(reaction("snap-shot"), "glock", ["glock", "knife"])).toEqual({ weapon: "glock", aim: null });
-		expect(reactionAttack(reaction("cleave-basics"), "sword", ["sword"])).toEqual({ weapon: "sword", aim: null });
+		expect(reactionAttack(reaction("snap-shot"), "glock", ["glock", "knife"])).toEqual({ weapon: "glock", aim: null, club: false });
+		expect(reactionAttack(reaction("cleave-basics"), "sword", ["sword"])).toEqual({ weapon: "sword", aim: null, club: false });
 	});
 
 	it("Remiss and Double Twirl strike the same opponent with the same weapon (p180)", () => {
-		expect(reactionAttack(reaction("fencing-basics"), "rapier", ["rapier"])).toEqual({ weapon: "rapier", aim: "target" });
-		expect(reactionAttack(reaction("flail-basics"), "flail", ["flail"])).toEqual({ weapon: "flail", aim: "target" });
+		expect(reactionAttack(reaction("fencing-basics"), "rapier", ["rapier"])).toEqual({ weapon: "rapier", aim: "target", club: false });
+		expect(reactionAttack(reaction("flail-basics"), "flail", ["flail"])).toEqual({ weapon: "flail", aim: "target", club: false });
 	});
 
 	it("an unarmed card's reaction stays unarmed, and a weapon no longer ready refuses", () => {
-		expect(reactionAttack(reaction("brawling-supremacy"), null, ["knife"])).toEqual({ weapon: null, aim: null });
+		expect(reactionAttack(reaction("brawling-supremacy"), null, ["knife"])).toEqual({ weapon: null, aim: null, club: false });
 		expect(reactionAttack(reaction("snap-shot"), "glock", ["knife"]).weapon).toBe(false);
 	});
 
 	it("Combat Instincts strikes the attacker with a weapon the target chooses (p174; F-138)", () => {
-		expect(reactionAttack(reaction("combat-instincts"), "glock", ["knife"])).toEqual({ weapon: undefined, aim: "attacker" });
+		expect(reactionAttack(reaction("combat-instincts"), "glock", ["knife"])).toEqual({ weapon: undefined, aim: "attacker", club: false });
+	});
+
+	it("clubs again after a shotgun's clubbing: Cleave's is a melee attack with the same weapon (p179, p185)", () => {
+		expect(reactionAttack(reaction("cleave-basics"), "shotgun", ["shotgun"], { clubbing: true })).toEqual({ weapon: "shotgun", aim: null, club: true });
+		expect(reactionAttack(reaction("cleave-basics"), "shotgun", [], { clubbing: true }).club, "not once the shotgun's gone").toBe(false);
 	});
 });
 
-describe("Bloodstain Resistant's Defense counts unless obvious armor is worn (p203; F-091)", () => {
+describe("Bloodstain Resistant's Defense counts while dressed to the Lifestyle, unless obvious armor is worn (p203; F-091)", () => {
 	const rules = rulesOf(["bloodstain-resistant"], { context: { appearance: 1 } });
-	it("adds the positive appearance modifier to the derived Defense", () => {
-		expect(derivedModifiers(rules, { obviousArmor: false }).defense).toBe(1);
+	it("adds the positive appearance modifier to the derived Defense while dressed according to the Lifestyle", () => {
+		expect(derivedModifiers(rules, { obviousArmor: false, dressed: true }).defense).toBe(1);
 	});
 
-	it("gives none in obvious armor, or with no positive modifier", () => {
-		expect(derivedModifiers(rules, { obviousArmor: true }).defense ?? 0).toBe(0);
-		expect(derivedModifiers(rulesOf(["bloodstain-resistant"], { context: { appearance: -1 } }), { obviousArmor: false }).defense ?? 0).toBe(0);
+	it("gives none dressed down, in obvious armor, or with no positive modifier", () => {
+		expect(derivedModifiers(rules, { obviousArmor: false, dressed: false }).defense ?? 0, "dressed down").toBe(0);
+		expect(derivedModifiers(rules, { obviousArmor: true, dressed: true }).defense ?? 0).toBe(0);
+		expect(derivedModifiers(rulesOf(["bloodstain-resistant"], { context: { appearance: -1 } }), { obviousArmor: false, dressed: true }).defense ?? 0).toBe(0);
+	});
+
+	it("reads how the agent is dressed from their Wealth, and knows nothing of it for a character with none", () => {
+		const feats = [];
+		expect(derivedContextOf({ wealth: { dressed: true } }, [], { feats }).dressed).toBe(true);
+		expect(derivedContextOf({ wealth: { dressed: false } }, [], { feats }).dressed).toBe(false);
+		expect(derivedContextOf({}, [], { feats }).dressed).toBeUndefined();
 	});
 
 	it("reads obvious armor from any piece worn (p227)", () => {

@@ -102,15 +102,15 @@ export function shiftSquares(kind, { mover, target, blocked }) {
  */
 
 /**
- * The dodge bonus a character's round-long entries give against an attacker: the best, since dodge bonuses don't add
- * up (module/rules/modifiers.js).
+ * The dodge bonus a character's round-long entries give against an attacker: added up, since dodge bonuses, unlike
+ * every other named bonus, stack (p330; F-220). Each source holds one entry (withDodge), so one source never counts twice.
  * @param {DodgeEntry[]} entries
  * @param {string} [opponent] The attacker's uuid.
  * @returns {number}
  */
 export function dodgeAgainst(entries, opponent = "") {
 	return (entries ?? []).filter((entry) => !entry.plain && (!entry.opponent || entry.opponent === opponent))
-		.reduce((best, entry) => Math.max(best, entry.dodge), 0);
+		.reduce((sum, entry) => sum + Math.max(0, Number(entry.dodge) || 0), 0);
 }
 
 /**

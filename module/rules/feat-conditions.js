@@ -209,6 +209,8 @@ export const CONDITION_READERS = Object.freeze({
 	cargoNear: (expected, context) => flag(expected, context.cargoNear),
 	// Worn armor whose Notice/Search DC is "obvious" (p227; Bloodstain Resistant, p203; F-091).
 	obviousArmor: (expected, context) => flag(expected, context.obviousArmor),
+	// Dressed according to the character's Lifestyle, as the agent's sheet says (Bloodstain Resistant, p203; F-091).
+	dressed: (expected, context) => flag(expected, context.dressed),
 	stance: (expected, context) => oneOf(expected, context.stance),
 	status: (expected, context) => anyIn(expected, context.statuses),
 	notStatus: (expected, context) => {

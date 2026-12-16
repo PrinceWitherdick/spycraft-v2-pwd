@@ -447,6 +447,8 @@ export class AgentSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(Ha
 				};
 			}),
 			appearanceLabel: signed(system.wealth.appearance),
+			// Whether the agent's rules ask how they're dressed (Bloodstain Resistant, p203; F-091): the tick shows only then.
+			readsDressed: (system.rules ?? []).some((rule) => rule.when?.dressed !== undefined),
 			vehicleLabel: caliberNumeral(system.wealth.vehicle),
 			// At Lifestyle 5 or 10: the vehicles taken in place of its own, each a Caliber of its own, and the homes kept
 			// from lower Lifestyles (Table 4.1 *, p218; M120).

@@ -1840,6 +1840,8 @@ const stanceKeyOf = (rules, ref) => (ref ? rules.find((rule) => rule.kind === "s
  */
 export const derivedContextOf = (input, rules, { armor = "none", obviousArmor, feats }) => ({
 	armor, obviousArmor, statuses: input.conditions ?? [], marks: input.marks ?? [], feats: feats.map((feat) => feat.name),
+	// Dressed according to the Lifestyle, as the agent says (Bloodstain Resistant, p203; F-091); unknown for one with none.
+	dressed: input.wealth ? input.wealth.dressed !== false : undefined,
 	// The weapons held ready, with those its rules count as always readied (Knife Basics, Steel Rain, p181, p184).
 	armed: input.weapons ? armedWith(input.weapons, { rules, improvised: (weapon) => Boolean(weapon.improvised) }) : input.armed ?? [],
 	// What it drives, or null (module/rules/vehicle-feats.js drivingFacts): Death Ride's DR (p194).

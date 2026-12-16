@@ -9,7 +9,7 @@ import { cardOutcome, changeCard, coverHitIgnoredOf } from "../../../module/rule
 import { OWN_PICKS, derivedModifiers, heldAbilities, optionPickKey, ownPickCount, rollModifiers, ruleEffects, sourceRules } from "../../../module/rules/feat-rules.js";
 import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import {
-	CARGO_REACH, FOIBLES, TAKE_HIT_REACH, cargoCoverFrom, cargoNear, cargoRaise, cargoSized, coupAllowed, coverHitIgnored, flatFootedThisRound, ignoredCoverOf, ignoringCoverSteps,
+	CARGO_REACH, FOIBLES, TAKE_HIT_REACH, cargoCoverFrom, cargoNear, cargoRaise, cargoSized, cargoWithin, coupAllowed, coverHitIgnored, flatFootedThisRound, ignoredCoverOf, ignoringCoverSteps,
 	resistedAttributeDamage, takeHitDc, takeHitOffered, thinkAgainOffered, weaponDrAgainst
 } from "../../../module/rules/guarding.js";
 import { effectsOf, rulesOf } from "./feat-data.js";
@@ -130,6 +130,11 @@ describe("M80 the Transporter's cargo (p85)", () => {
 		expect(CARGO_REACH).toBe(15);
 		expect(cargoNear(15)).toBe(true);
 		expect(cargoNear(20)).toBe(false);
+		// An item cargo the Transporter carries is with them; the map decides the rest, unknown where it can't (F-127).
+		expect(cargoWithin({ carried: true })).toBe(true);
+		expect(cargoWithin({ feet: 10 })).toBe(true);
+		expect(cargoWithin({ feet: 20 })).toBe(false);
+		expect(cargoWithin({ feet: null })).toBeUndefined();
 		expect(cargoNear(null)).toBe(false);
 		expect(cargoRaise(12, 17, true)).toBe(5);
 		expect(cargoRaise(18, 17, true)).toBe(0);

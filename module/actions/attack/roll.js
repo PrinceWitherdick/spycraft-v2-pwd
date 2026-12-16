@@ -255,8 +255,11 @@ async function attackWeapon(state) {
 	const bash = isShield(owned);
 	if (bash && !owned.system.worn) return { result: warn("spycraft.shieldBash.notWorn", { shield: owned.name }) };
 	// This… is my Boom Stick!: a readied shotgun may club an opponent in reach, as a heavy club (p185; M90).
-	const way = owned && !bash && !preset && !opposed && !charge && !command && !quick
-		? await fireOrClub(actor, owned, () => clubReach(actor, currentTargets()[0] ?? null, situationOf)) : "fire";
+	// A reaction's attack after a clubbing clubs again, as the same melee attack (Cleave, p179; module/rules/strikes.js
+	// reactionAttack).
+	const way = owned && !bash && preset?.club && owned.system.ready === "drawn" ? "club"
+		: owned && !bash && !preset && !opposed && !charge && !command && !quick
+			? await fireOrClub(actor, owned, () => clubReach(actor, currentTargets()[0] ?? null, situationOf)) : "fire";
 	if (!way) return { result: null };
 	const weapon = bash ? shieldStandIn(actor, owned) : way === "club" ? clubStandIn(actor, owned) : owned;
 	const system = weapon?.system;

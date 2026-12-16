@@ -97,6 +97,32 @@ describe("B7 final attacks with the right weapon", () => {
 		await waitFor(() => title, { message: "the final attack's dialog" });
 		expect(title).toBe(loc("spycraft.attack.title", { weapon: PISTOL }));
 	});
+
+	it("F-112 (rules as written): Cleave after a shotgun's clubbing clubs again, as a melee attack (p179, p185)", async () => {
+		const shotgun = "Winchester Model 1897, 12 gauge (shot)";
+		const agent = await agentWithGear([shotgun]);
+		await giveFeats(agent, ["This… is my Boom Stick!", "Cleave Basics"]);
+		const gun = agent.items.find((item) => item.name === shotgun);
+		await gun.update({ "system.ready": "drawn" });
+		await waitFor(() => agent.system.featEffects?.shotgunClub, { message: "Boom Stick's club" });
+		await besideThug(agent);
+		const count = game.messages.size;
+		fillNext({ choice: "club" });
+		fillNext({});
+		await withDice(everyDie(19), () => rollAttack(agent, { weapon: gun.id }));
+		const card = await newMessage(count, (message) => cardState(message)?.attack, "the club attack");
+		expect(cardState(card).attack.weapon.clubbing, "the card clubbed").toBe(true);
+		await card.setFlag(SYSTEM_ID, "dropped", true);
+		const element = await rendered(card, (html) => [...html.querySelectorAll("[data-card-extra^=reaction-]")].some((button) => button.textContent.includes("Cleave")));
+		let title = null;
+		answerDialog((dialog) => {
+			title = dialog.title;
+			return "cancel";
+		});
+		[...element.querySelectorAll("[data-card-extra^=reaction-]")].find((button) => button.textContent.includes("Cleave")).click();
+		await waitFor(() => title, { message: "the cleave's dialog" });
+		expect(title, "the club's attack, with no fire-or-club question").toBe(loc("spycraft.attack.title", { weapon: loc("spycraft.holds.clubName", { weapon: gun.name }) }));
+	});
 });
 
 describe("B7 Defense", () => {
@@ -108,6 +134,11 @@ describe("B7 Defense", () => {
 		const before = agent.system.defense.total;
 		const [feat] = await giveFeats(agent, ["Bloodstain Resistant"]);
 		await waitFor(() => agent.system.defense.total === before + appearance, { message: `Defense ${before} + ${appearance}` });
+		// Dressed down, none; dressed to the Lifestyle again, back (rules as written).
+		await agent.update({ "system.wealth.dressed": false });
+		await waitFor(() => agent.system.defense.total === before, { message: `Defense ${before} dressed down` });
+		await agent.update({ "system.wealth.dressed": true });
+		await waitFor(() => agent.system.defense.total === before + appearance, { message: "Defense back once dressed to the Lifestyle" });
 		const [suit] = await giveItems(agent, "armor", "Biohazard suit (sealed)");
 		await suit.update({ "system.worn": true });
 		const suited = agent.system.defense.total;
@@ -196,6 +227,29 @@ describe("B7 dodge bonuses", () => {
 		await waitFor(() => triggerman.statuses.has("flatFooted"), { message: "flat-footed" });
 		expect(ready - against(), "the +6 adjacent dodge bonus gone").toBeGreaterThanOrEqual(6);
 	}, SLOW);
+
+	it("F-220 (rules as written): two round-long dodge bonuses add up, as dodge bonuses stack (p330)", async () => {
+		const { fight } = await import("./helpers.js");
+		const { setRoundDodge } = await import("../../module/actions/stance-moves.js");
+		const agent = await makeActor("agent", linked);
+		const thug = await importFromPack("npcs", "Thug");
+		await viewScene([{ actor: agent, x: 5, y: 5, disposition: FRIENDLY }, { actor: thug, x: 6, y: 5, disposition: HOSTILE }]);
+		const tokens = await tokensDrawn(agent, thug);
+		const combat = await fight(tokens, [20, 10]);
+		await combat.startCombat();
+		// Not flat-footed, which would take every dodge bonus away (p344).
+		const { removeStatuses } = await import("../../module/actions/conditions.js");
+		await removeStatuses(agent, ["flatFooted"]);
+		await waitFor(() => !agent.statuses.has("flatFooted"), { message: "not flat-footed" });
+		const against = () => defenseFor(agent, tokens[1].actor, {
+			ignoreDodge: false, effects: {}, ranged: false, rules: defenseRulesFor(agent, { weapon: { kind: "unarmed", melee: true }, band: "melee", action: "standardAttack", trick: "" })
+		});
+		const before = against();
+		expect(await setRoundDodge(agent, "smokeOne", { opponent: "", dodge: 2 })).toBe(true);
+		expect(await setRoundDodge(agent, "smokeTwo", { opponent: "", dodge: 1 })).toBe(true);
+		expect(against() - before, "+2 and +1 together").toBe(3);
+		await combat.delete();
+	}, SLOW);
 });
 
 describe("B7 bonuses on a contest card's check", () => {
@@ -240,6 +294,13 @@ describe("B7 bonuses on a contest card's check", () => {
 		expect(rollerContext(transporter).cargoNear, "10 ft. away").toBe(true);
 		expect(bonus("standOff"), "½ of Level 10").toBe(5);
 		expect(bonus(""), "an ordinary Resolve check").toBe(0);
+	}, SLOW);
+
+	it("F-127 (rules as written): an item cargo the Transporter carries is within 15 ft. of them (p85)", async () => {
+		const transporter = await classAgent("Transporter", 10);
+		const [briefcase] = await transporter.createEmbeddedDocuments("Item", [{ name: "Smoke briefcase", type: "gear", system: { category: "T", caliber: 1 } }]);
+		await transporter.setFlag(SYSTEM_ID, "cargo", { uuid: briefcase.uuid, name: briefcase.name, before: [] });
+		expect(rollerContext(transporter).cargoNear, "carried, so with them, map or no map").toBe(true);
 	}, SLOW);
 });
 

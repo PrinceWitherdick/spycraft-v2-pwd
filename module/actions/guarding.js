@@ -2,7 +2,7 @@ import { postNote } from "../chat/cards.js";
 import { boost, cardState, commitCheckChange, registerCardControls, registerCardNotes } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
 import { cardOutcome, coverHitIgnoredOf } from "../rules/check-card.js";
-import { cargoNear, cargoRaise, cargoSized, flatFootedThisRound, takeHitDc, takeHitOffered, thinkAgainOffered } from "../rules/guarding.js";
+import { cargoNear, cargoRaise, cargoSized, cargoWithin, flatFootedThisRound, takeHitDc, takeHitOffered, thinkAgainOffered } from "../rules/guarding.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { GEAR_TYPES } from "../config.js";
 import { itemSize } from "../rules/gear-codes.js";
@@ -64,8 +64,9 @@ const THINK_AGAIN_TIMEOUT = 60_000;
 export const cargoOf = (guard) => guard?.getFlag?.(SYSTEM_ID, CARGO_FLAG) ?? null;
 
 /**
- * Whether a Transporter's cargo stands within 15 ft. of them on the map (You Better Think Again, p85; F-127): false with
- * no cargo named, unknown where the map can't tell (a cargo with no actor, or either off the scene viewed).
+ * Whether a Transporter's cargo is within 15 ft. of them (You Better Think Again, p85; F-127): false with no cargo
+ * named; true for an item cargo they carry; for an item someone else carries, as far as its holder stands; unknown where
+ * the map can't tell (a cargo with no actor, or either off the scene viewed).
  * @param {Actor|null|undefined} guard
  * @returns {boolean|undefined}
  */
@@ -73,8 +74,9 @@ export function cargoNearOf(guard) {
 	const named = cargoOf(guard);
 	if (!named) return false;
 	const cargo = named.uuid ? fromUuidSync(named.uuid) : null;
-	const feet = cargo ? feetBetween(guard, cargo) : null;
-	return feet === null ? undefined : cargoNear(feet);
+	const at = cargo?.documentName === "Item" ? cargo.parent : cargo;
+	if (at && at === guard) return cargoWithin({ carried: true });
+	return cargoWithin({ feet: at?.documentName === "Actor" ? feetBetween(guard, at) : null });
 }
 
 /**

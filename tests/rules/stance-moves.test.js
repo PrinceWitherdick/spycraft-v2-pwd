@@ -77,16 +77,16 @@ describe("shifts (p180–181, p187, p189)", () => {
 });
 
 describe("dodge for 1 full round (p177, p180, p187, p189)", () => {
-	it("counts the best entry against the attacker or everyone", () => {
+	it("adds up the entries against the attacker or everyone, as dodge bonuses stack (p330; F-220)", () => {
 		let entries = withDodge([], "card1", { opponent: "", dodge: 1 });
 		entries = withDodge(entries, "card2", { opponent: "Actor.a", dodge: 2 });
-		expect(dodgeAgainst(entries, "Actor.a")).toBe(2);
+		expect(dodgeAgainst(entries, "Actor.a")).toBe(3);
 		expect(dodgeAgainst(entries, "Actor.b")).toBe(1);
 		expect(dodgeAgainst(withDodge(entries, "card1", null), "Actor.b")).toBe(0);
 		expect(withDodge(entries, "card2", { opponent: "Actor.a", dodge: 2 })).toHaveLength(2);
 	});
 
-	it("adds plain Defense bonuses to the best dodge, rather than competing with it (Fake Out, p187)", () => {
+	it("adds plain Defense bonuses to the dodge, apart from it (Fake Out, p187)", () => {
 		let entries = withDodge([], "card1", { opponent: "", dodge: 2 });
 		entries = withDodge(entries, "fakeOut", { opponent: "Actor.a", dodge: 2, plain: true });
 		expect(dodgeAgainst(entries, "Actor.a")).toBe(2);

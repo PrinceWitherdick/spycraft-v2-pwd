@@ -254,6 +254,8 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 				// Wealth points given up (p217, p222–223): liquidated, lost selling the home, vehicle, Possessions or
 				// Common Items, or lost moving Wealth. They stay lost until earned again with levels.
 				liquidated: countField(),
+				// Dressed according to the Lifestyle, as the player says (Bloodstain Resistant, p203; F-091).
+				dressed: new fields.BooleanField({ initial: true }),
 				// At Lifestyle 5 or 10: the lower Lifestyles whose homes are kept in place of its own, 0 for none (Table 4.1 *,
 				// p218; M120).
 				homes: new fields.SchemaField(Object.fromEntries(HOME_SLOTS.map((slot) => [slot, countField({ max: WEALTH_STAT_MAX })]))),

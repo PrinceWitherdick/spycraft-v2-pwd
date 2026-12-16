@@ -24,6 +24,10 @@ draws its own Wealth panels. --}}
 					<td class="spycraft-file-wealth__buys">
 						{{#if (eq key "lifestyle")}}
 						{{localize "spycraft.agent.housing"}}: {{localize "spycraft.agent.housingValue" count=@root.system.wealth.housing}} · {{localize "spycraft.agent.vehicle"}}: {{localize "spycraft.agent.vehicleValue" caliber=@root.vehicleLabel}} · <span data-tooltip="{{localize 'spycraft.agent.appearanceHint'}}">{{localize "spycraft.agent.appearanceMod"}} <b>{{@root.appearanceLabel}}</b></span>
+						{{!-- Asked only where a rule reads it (Bloodstain Resistant, p203; F-091). --}}
+						{{#if @root.readsDressed}}
+						· <label class="spycraft-file-wealth__dressed"><input type="checkbox" name="system.wealth.dressed" {{checked @root.system.wealth.dressed}}><span data-tooltip="{{localize 'spycraft.agent.dressedHint'}}">{{localize "spycraft.agent.dressed"}}</span></label>
+						{{/if}}
 						{{!-- Lifestyles 5 and 10's other choice (Table 4.1 *, p218), opened for the vehicles and homes taken instead. --}}
 						{{#if @root.system.wealth.alternatives}}
 						<details class="spycraft-file-wealth__choice" data-keep-open="wealth:lifestyle">
