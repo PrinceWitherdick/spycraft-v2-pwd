@@ -5,6 +5,7 @@ import { ANSWER_TIMEOUT, askActiveGm, askAnswerer } from "../queries.js";
 import { DAMAGE_KINDS } from "../rules/damage.js";
 import {
 	GRAPPLE,
+	GRAPPLE_RECORD_FLAG,
 	anyoneHeld,
 	availableBenefits,
 	benefitCount,
@@ -13,6 +14,7 @@ import {
 	canGrapple,
 	exitSquares,
 	freeNeighbours,
+	freeTrickOpponents,
 	grappleGroup,
 	grappleModifiers,
 	grappleRecord,
@@ -39,7 +41,7 @@ import { tokenSquares } from "./area.js";
 import { standardDamage } from "./attack.js";
 import { chooseOption } from "./check.js";
 import { takeAction } from "./combat-actions.js";
-import { actorRules } from "./feat-rules.js";
+import { actorRules, registerActionPart } from "./feat-rules.js";
 import { addStatuses, hasCondition, heldByAnother, removeStatuses } from "./conditions.js";
 import { contestsOf, postContest, registerContestKind } from "./contest.js";
 import { combatantOf } from "./initiative.js";
@@ -66,7 +68,7 @@ import { blockedAround, feetBetween, placeTokens, squareOf, takenSquares } from 
  */
 
 /** Actor flag holding a character's grapple record (module/rules/grapple.js). */
-const RECORD_FLAG = "grapple";
+const RECORD_FLAG = GRAPPLE_RECORD_FLAG;
 
 /** How much wider a Proficiency action's checks' error range is without the proficiency (p354; M150). */
 const UNTRAINED_ERROR = 2;
@@ -79,6 +81,9 @@ const COUP_QUERY = `${SYSTEM_ID}.grappleCoup`;
 
 /** Query asking the winner's player which grapple benefit to take, on their own client (p359–360; F-032). */
 const BENEFIT_QUERY = `${SYSTEM_ID}.grappleBenefit`;
+
+/** Query: use a free-action grapple trick on an opponent held now, on the active GC's client (F-175). */
+const FREE_TRICK_QUERY = `${SYSTEM_ID}.grappleFreeTrick`;
 
 /** Grapple checks being resolved, which end their holds themselves rather than by the held status going. */
 let resolving = 0;
@@ -521,7 +526,8 @@ async function takeBenefits({ winner, loser, winnerName, loserName, count, weapo
 		};
 		const options = availableBenefits(standing);
 		const met = benefitNeedsMet(standing);
-		const tricks = actorRules(winner).filter((rule) => rule.kind === "trick" && rule.group === "grapple" && (!rule.needs || met[rule.needs]));
+		// A trick that's a free action of its own isn't a benefit's to spend (Sleeper Hold, p187; F-175).
+		const tricks = actorRules(winner).filter((rule) => rule.kind === "trick" && rule.group === "grapple" && !rule.free && (!rule.needs || met[rule.needs]));
 		// The winner chooses (p359–360): their player, on their own page when logged in, or the GC (F-032).
 		const asked = { options, name: winnerName, count: index, of: count, tricks: tricks.map(({ ref, text, name }) => ({ ref, text, name })) };
 		const answer = await askAnswerer(winner, BENEFIT_QUERY, chooseBenefit, asked, {
@@ -665,6 +671,84 @@ async function useGrappleTrick(rule, { winner, loser, winnerName, loserName, wea
 	// Death Grip and Back Breaker: a Coup de Grace on the opponent pinned, Back Breaker's as a free action (p190–191; M110).
 	if (rule.coupPinned) coupOnPinned(rule, { winner, loser, weapon });
 	return lines;
+}
+
+/* -------------------------------------------- */
+/*  Free-action grapple tricks (F-175)           */
+/* -------------------------------------------- */
+
+/**
+ * A free-action grapple trick a character holds, by the key an action names.
+ * @param {Actor} actor
+ * @param {string} key
+ * @returns {object|undefined}
+ */
+const freeTrickOf = (actor, key) => actorRules(actor).find((rule) => rule.kind === "trick" && rule.group === "grapple" && rule.free && rule.key === key);
+
+/**
+ * The opponents a character holds whom a free-action trick may be used on now (module/rules/grapple.js).
+ * @param {Actor} actor
+ * @param {object} trick
+ * @returns {Actor[]}
+ */
+function freeTrickTargets(actor, trick) {
+	const held = grappleOf(actor).holding.map((uuid) => fromUuidSync(uuid)).filter(Boolean);
+	const open = freeTrickOpponents(trick.needs, held.map((opponent) => ({ uuid: opponent.uuid, held: hasCondition(opponent, "held"), pinned: opponent.statuses.has("pinned") })), {
+		held: hasCondition(actor, "held"), pinned: actor.statuses.has("pinned")
+	});
+	return held.filter((opponent) => open.includes(opponent.uuid));
+}
+
+/**
+ * Before a free-action grapple trick's action (the action's `grappleTrick` names the trick): the opponent it's used on,
+ * one held now as the trick needs, asked for when there are more (Sleeper Hold, Breathtaking Hold, Back Breaker; p187,
+ * p190, p191). Nothing is spent when there's none.
+ * @param {Actor} actor
+ * @param {object} rule
+ * @returns {Promise<{trick: string, target: string}|false>}
+ */
+async function prepareFreeTrick(actor, rule) {
+	const trick = freeTrickOf(actor, rule.grappleTrick);
+	const targets = trick ? freeTrickTargets(actor, trick) : [];
+	if (!targets.length) {
+		warn("spycraft.grapple.freeTrickNone", { name: shownName(actor), trick: trick?.text ?? rule.text });
+		return false;
+	}
+	const target = targets.length === 1 ? targets[0].uuid : await chooseOption({
+		title: trick.text, options: targets.map((opponent) => ({ value: opponent.uuid, label: shownName(opponent) }))
+	});
+	return target ? { trick: trick.key, target } : false;
+}
+
+/**
+ * Use the trick, on the active GC's client, who may change the opponent (F-175).
+ * @param {Actor} actor
+ * @param {object} _rule
+ * @param {{trick: string, target: string}} state
+ */
+async function runFreeTrick(actor, _rule, state) {
+	const data = { actor: actor.uuid, ...state };
+	if (game.user.isGM) return onFreeTrick(data, { user: game.user });
+	return askActiveGm(FREE_TRICK_QUERY, data);
+}
+
+/**
+ * The GC's side of a free-action trick: checked again, then used as a benefit's trick is, with its card.
+ * @param {{actor: string, trick: string, target: string}} data
+ * @param {{user: User}} context
+ * @returns {Promise<boolean>}
+ */
+async function onFreeTrick({ actor: actorId, trick: key, target: targetId }, { user }) {
+	const winner = fromUuidSync(actorId);
+	const loser = fromUuidSync(targetId);
+	if (!winner || !loser || !(user.isGM || winner.testUserPermission(user, "OWNER"))) return false;
+	const trick = freeTrickOf(winner, key);
+	if (!trick || !freeTrickTargets(winner, trick).includes(loser)) return false;
+	const lines = await useGrappleTrick(trick, {
+		winner, loser, winnerName: shownName(winner), loserName: shownName(loser), weapon: null, source: foundry.utils.randomID()
+	});
+	await postNote(winner, lines.join(" "));
+	return true;
 }
 
 /**
@@ -1291,6 +1375,8 @@ export function registerGrapples() {
 	CONFIG.queries[JOIN_QUERY] = onJoinQuery;
 	CONFIG.queries[COUP_QUERY] = answerCoup;
 	CONFIG.queries[BENEFIT_QUERY] = chooseBenefit;
+	CONFIG.queries[FREE_TRICK_QUERY] = onFreeTrick;
+	registerActionPart({ field: "grappleTrick", posts: true, prepare: prepareFreeTrick, run: runFreeTrick });
 	registerContestKind("grapple", {
 		...GRAPPLE_CHECK,
 		tags: (state) => (state.convert ? [t("spycraft.attack.convert")] : []),

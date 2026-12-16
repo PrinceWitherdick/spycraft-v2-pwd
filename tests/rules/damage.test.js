@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
 	applyToHealth,
+	reflexShare,
+	sharedDamage,
+	takesTenOnSave,
 	armorDrAgainst,
 	breakingPoint,
 	buildUpTracks,
@@ -341,5 +344,26 @@ describe("changedHealthTracks (F-021)", () => {
 		expect(changedHealthTracks({ wounds: 3, vitality: 1 }, current)).toEqual(["vitality", "wounds"]);
 		expect(changedHealthTracks({ vitality: Number.NaN, wounds: "4" }, current)).toEqual([]);
 		expect(changedHealthTracks({ vitality: 2, wounds: 3 }, { wounds: { value: 10 } })).toEqual(["wounds"]);
+	});
+});
+
+describe("Evasion (p39; F-198, F-200)", () => {
+	it("leaves none on a made save at stage I, half on a failed one at stage II, unless flat-footed", () => {
+		expect(reflexShare({ saved: true })).toBe("half");
+		expect(reflexShare({ saved: false })).toBe("full");
+		expect(reflexShare({ saved: true, evasion: 1 })).toBe("none");
+		expect(reflexShare({ saved: false, evasion: 1 })).toBe("full");
+		expect(reflexShare({ saved: false, evasion: 2 })).toBe("half");
+		expect(reflexShare({ saved: true, evasion: 3, flatFooted: true })).toBe("half");
+		expect(reflexShare({ saved: false, evasion: 3, flatFooted: true })).toBe("full");
+		expect([sharedDamage(33, "none"), sharedDamage(33, "half"), sharedDamage(33, "full")]).toEqual([0, 16, 33]);
+	});
+
+	it("takes 10 with a save rolled with no dialog only where it may and 10 makes it", () => {
+		expect(takesTenOnSave({ allowed: true, bonus: 16, dc: 16 })).toBe(true);
+		expect(takesTenOnSave({ allowed: true, bonus: 5, dc: 16 })).toBe(false);
+		expect(takesTenOnSave({ allowed: false, bonus: 16, dc: 16 })).toBe(false);
+		expect(takesTenOnSave({ allowed: true, bonus: 16, dc: null })).toBe(false);
+		expect(takesTenOnSave({ allowed: true, bonus: 16, dc: 16, barred: true })).toBe(false);
 	});
 });

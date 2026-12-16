@@ -297,8 +297,14 @@ describe("effect durations (rows H–I, p348)", () => {
 		onCore(14);
 		const effect = { duration: { value: 2, units: "rounds", remaining: 1 }, start: { round: 3 }, isTemporary: true };
 		expect(effectDuration(effect)).toBe(effect.duration);
-		expect(effectStart(effect)).toBe(effect.start);
+		expect(effectStart(effect)).toMatchObject({ round: 3, combat: null });
 		expect(isTimed(effect)).toBe(true);
+	});
+
+	it("reads v14's start with its fight and combatant as ids (F-172)", () => {
+		onCore(14);
+		const effect = { start: { time: 6, combat: { id: "f1" }, combatant: { id: "c1" }, round: 2 } };
+		expect(effectStart(effect)).toMatchObject({ time: 6, combat: "f1", combatant: "c1", round: 2 });
 	});
 
 	it("ends a rounds effect at the prompter's count, that many rounds on, on v13 (p348)", () => {

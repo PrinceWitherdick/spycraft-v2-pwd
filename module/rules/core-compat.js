@@ -40,6 +40,24 @@ export const durationOf = (value, units = "rounds") => (value > 0
 	: { value: null, units: "seconds", expiry: null, expired: false });
 
 /**
+ * An effect's start with its fight and combatant as ids, as the rest of the system compares them. Foundry 14's start
+ * fields hold the Combat and Combatant documents once read, not their ids (F-172): a document gives its id, a fight or
+ * combatant that's gone gives null, and an id stays as it is.
+ * @param {{time?: number|null, combat?: object|string|null, combatant?: object|string|null, initiative?: number|null,
+ *   round?: number|null, turn?: number|null}|null} start
+ * @returns {{time: number|null, combat: string|null, combatant: string|null, initiative: number|null, round: number|null,
+ *   turn: number|null}|null}
+ */
+export function startWithIds(start) {
+	if (!start) return null;
+	const idOf = (value) => (value && typeof value === "object" ? value.id ?? value._id ?? null : value || null);
+	return {
+		time: start.time ?? null, combat: idOf(start.combat), combatant: idOf(start.combatant), initiative: start.initiative ?? null,
+		round: start.round ?? null, turn: start.turn ?? null
+	};
+}
+
+/**
  * A v14-shaped duration and start as v13 stores them: `rounds` or `turns` as they are, any length of time in
  * `seconds`, and the start in `startTime`, `combat`, `startRound` and `startTurn`. A duration with no value has no end.
  * @param {{value: number|null, units: string}} duration

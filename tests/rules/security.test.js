@@ -105,6 +105,13 @@ describe("security devices in play (p439)", () => {
 		expect(trapSaveDamage(9, false)).toBe(9);
 	});
 
+	it("leaves nothing of a trap's damage on a made save with Evasion, and half on a failed one from stage II (p39; F-198)", () => {
+		expect(trapSaveDamage(32, true, { evasion: 1 })).toBe(0);
+		expect(trapSaveDamage(32, false, { evasion: 1 })).toBe(32);
+		expect(trapSaveDamage(32, false, { evasion: 2 })).toBe(16);
+		expect(trapSaveDamage(32, true, { evasion: 3, flatFooted: true })).toBe(16);
+	});
+
 	it("opens a broken lock unless breaking it only stops it being opened (†)", () => {
 		expect(lockDamage({ result: 12, dc: 15, breakOnly: false })).toEqual({ broken: true, opens: true });
 		expect(lockDamage({ result: 12, dc: 15, breakOnly: true })).toEqual({ broken: true, opens: false });

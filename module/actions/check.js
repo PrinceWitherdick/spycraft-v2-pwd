@@ -9,7 +9,7 @@ import {
 import { checksFor, findCheck, startingCheck } from "../rules/checks-table.js";
 import { doublesDice } from "../rules/classes.js";
 import { ACTIONS, COVER_LEVELS, dispositionSide } from "../rules/combat.js";
-import { checkConditions, conditionCosts, steadyModifiers, underwaterPenalty } from "../rules/conditions.js";
+import { checkConditions, conditionCosts, rageIntimidateMods, steadyModifiers, underwaterPenalty } from "../rules/conditions.js";
 import { checkGearEffect, kitFor, takesGear } from "../rules/gear.js";
 import { GROUP_ROLE_RULES } from "../rules/group-checks.js";
 import { synergyBonus } from "../rules/modifiers.js";
@@ -1241,6 +1241,16 @@ export function shakenBarsTake(noTake, take) {
 }
 
 /**
+ * A character's conditions for a check with one skill: a Berserker Mastery rage leaves Intimidate open, which the
+ * enraged condition's bar on Language checks would shut (p186, p343; F-271).
+ * @param {Actor} actor
+ * @param {object|null} mods
+ * @param {string|undefined} skill
+ * @returns {object|null}
+ */
+const rageLifted = (actor, mods, skill) => (skill === "intimidate" && actor?.system?.featEffects?.rageIntimidate ? rageIntimidateMods(mods) : mods);
+
+/**
  * A result cap held to a situation's highest (module/rules/surveillance.js recordingCap; a recording, p288).
  * @param {number|null} cap Null for none.
  * @param {number|null|undefined} capMax
@@ -1270,7 +1280,7 @@ function conditionChoices(actor, row, attribute, { aimedAt = null, kept = row, s
 	const other = aimedAt && aimedAt !== actor ? aimedAt : null;
 	// A check aimed at an invisible character is made as if blinded (p344). Hard-Wired's skills leave stress's shaken
 	// numerals out (p39).
-	const own = effectsAiming(actor, other);
+	const own = rageLifted(actor, effectsAiming(actor, other), row?.skill);
 	const conditionsOf = (tags) => checkConditions(steady ? steadyModifiers(own) : own, { attribute, tags, check: row?.key ?? null, aimedAt: other ? effectsToward(other, actor) : null });
 	const effect = conditionsOf(row?.tags ?? []);
 	const eased = kept === row ? effect : conditionsOf(kept?.tags ?? []);
@@ -1639,7 +1649,7 @@ export async function rollQuickCheck(actor, {
 	if (!actor.system.skills?.[skill]) return refuseRoll("spycraft.contest.noSkill", { name: actor.name });
 	const row = check ? findCheck(skill, check) : null;
 	// A paralyzed character makes no Str or Dex checks, nor a bound one any with the Grasp or Hands-On tags (p342–344).
-	if (checkConditions(actor.system.conditionEffects, { attribute, tags: row?.tags ?? tags, check: row?.key ?? check }).blocked) {
+	if (checkConditions(rageLifted(actor, actor.system.conditionEffects, skill), { attribute, tags: row?.tags ?? tags, check: row?.key ?? check }).blocked) {
 		return refuseRoll("spycraft.check.conditionBlocked", { name: actor.name });
 	}
 	// The rules of the character it's aimed at count too, such as Face in the Crowd's to an observer (p68).

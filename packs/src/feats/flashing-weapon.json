@@ -19,7 +19,7 @@
 				"label": "Second darting attack",
 				"time": "free",
 				"mark": "flashingWeapon",
-				"duration": "round",
+				"duration": "fullRound",
 				"when": {
 					"mark": "dartingWeapon"
 				},
@@ -55,7 +55,7 @@
 				"value": 1
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

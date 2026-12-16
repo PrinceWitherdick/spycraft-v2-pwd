@@ -20,6 +20,7 @@ import { strikeProblems } from "./strikes.js";
 import { closeCombatProblems } from "./close-combat.js";
 import { HALVED_SENSES } from "./senses.js";
 import { SIZES } from "./gear-codes.js";
+import { TABLE_OF_OUCH } from "./damage.js";
 
 /** The longest a sheet button's words may be: an action's or stance's text past this needs a `label`. */
 const LABEL_LENGTH = 24;
@@ -60,7 +61,8 @@ const DERIVED_TARGETS = Object.freeze([
 ]);
 
 /** The fields a grapple trick may carry beyond statuses, damage, a save and Tighten the Noose (M110; module/actions/grapple.js). */
-const GRAPPLE_TRICK_FIELDS = Object.freeze(["coupPinned", "suffocate", "sleeper", "attributeDamage", "jointLock"]);
+// `free`: a free action of its own, made from its action's button, not a benefit (F-175).
+const GRAPPLE_TRICK_FIELDS = Object.freeze(["coupPinned", "suffocate", "sleeper", "attributeDamage", "jointLock", "free"]);
 
 /** How long a class ability's helpers stay (module/actions/companions.js). */
 const CALL_IN_LASTS = Object.freeze(["scene", "nextScene", "mission"]);
@@ -94,7 +96,7 @@ function grappleTrickProblems(rule) {
 	const problems = [];
 	const used = GRAPPLE_TRICK_FIELDS.filter((key) => rule[key] !== undefined);
 	if (used.length && rule.group !== "grapple") problems.push(`only a grapple trick has ${used.join(", ")}`);
-	problems.push(...trueOrAbsent(rule, ["coupPinned", "suffocate", "jointLock", "sleeper"]));
+	problems.push(...trueOrAbsent(rule, ["coupPinned", "suffocate", "jointLock", "sleeper", "free"]));
 	if ((rule.coupPinned || rule.suffocate) && rule.needs !== "opponentPinned") problems.push("a Coup de Grace or suffocation needs a pinned opponent");
 	const damage = rule.attributeDamage;
 	if (damage !== undefined && !(choosesAttributes(damage?.choose) && (damage.amount === undefined || (Number.isInteger(damage.amount) && damage.amount > 0)))) {
@@ -159,6 +161,22 @@ function styleTrickProblems(rule) {
 }
 
 /**
+ * What's wrong with what failing a rule's save does: a condition to set (featCondition, the default) names one, and a
+ * named critical injury is a Table of Ouch row (Snap!'s broken limb, p190, p334; F-174).
+ * @param {object} rule
+ * @returns {string[]}
+ */
+function saveConsequenceProblems(rule) {
+	const save = rule.save;
+	if (!save) return [];
+	const type = save.consequence ?? "featCondition";
+	// An onHit's save may stand for what its own fields do (an attributeHit's), so only a trick's must name a condition.
+	if (type === "featCondition" && !save.condition && rule.kind === "trick") return ["a save's condition consequence names a condition"];
+	if (type === "injury" && !TABLE_OF_OUCH.some((row) => row.key === save.injury)) return [`unknown injury ${save.injury}`];
+	return [];
+}
+
+/**
  * What's wrong with a trick's own fields: its weapon group, a grapple trick's needs, and what a maneuver, a style or a
  * grapple trick carries.
  * @param {object} rule
@@ -168,7 +186,7 @@ function trickProblems(rule) {
 	const problems = [];
 	if (rule.group && !TRICK_GROUPS.includes(rule.group)) problems.push(`unknown trick group ${rule.group}`);
 	if (rule.needs && !GRAPPLE_NEEDS.includes(rule.needs)) problems.push(`unknown grapple need ${rule.needs}`);
-	problems.push(...maneuverTrickProblems(rule), ...styleTrickProblems(rule), ...grappleTrickProblems(rule));
+	problems.push(...maneuverTrickProblems(rule), ...styleTrickProblems(rule), ...grappleTrickProblems(rule), ...saveConsequenceProblems(rule));
 	return problems;
 }
 
@@ -321,6 +339,10 @@ function moveProblems(rule) {
 	// A trick has no sheet button.
 	if (rule.kind !== "trick" && !rule.label && rule.text?.length > LABEL_LENGTH) problems.push(`a long ${rule.kind} needs a label`);
 	if (rule.label?.length > LABEL_LENGTH) problems.push("a label should be a few words");
+	// An action that uses a free-action grapple trick names the trick's key (module/actions/grapple.js; F-175).
+	if (rule.grappleTrick !== undefined && (rule.kind !== "action" || typeof rule.grappleTrick !== "string" || !rule.grappleTrick)) {
+		problems.push("grappleTrick is an action's trick key");
+	}
 	return problems;
 }
 
@@ -390,6 +412,7 @@ export function ruleProblems(rule, { options = [] } = {}) {
 		case "onHit":
 			if (!rule.text) problems.push("an onHit needs text");
 			if (rule.save && !SAVE_KEYS.includes(rule.save.key)) problems.push(`unknown save ${rule.save.key}`);
+			problems.push(...saveConsequenceProblems(rule));
 			// A push of so many feet, or 1d4 subdual when it's blocked (p180); `pushOnce` pushes a target once a round
 			// (Hurricane Kick, p187).
 			if (rule.push != null && !(Number.isInteger(rule.push) && rule.push > 0 && rule.push % 5 === 0)) problems.push("a push is feet, in 5s");

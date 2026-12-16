@@ -601,6 +601,21 @@ export function checkConditions(mods, { attribute, tags = [], check = null, aime
 }
 
 /**
+ * A character's conditions with the rage's bar on Language checks lifted, for an Intimidate check by one whose feat
+ * lets them make it while raging (Berserker Mastery, p186; F-271). The feat is the narrower rule, so it goes before the
+ * enraged condition's bar (p343); frenzied is enraged too (p344). Another condition that bars Language checks (mute,
+ * paralyzed) still does.
+ * @param {ConditionModifiers|null} mods
+ * @returns {ConditionModifiers|null}
+ */
+export function rageIntimidateMods(mods) {
+	if (!mods?.noTags?.includes("LNG")) return mods;
+	const rages = ["enraged", "frenzied"];
+	const barredElse = (mods.active ?? []).some((id) => !rages.includes(id) && (CONDITIONS[id]?.effects?.noTags ?? []).includes("LNG"));
+	return barredElse ? mods : { ...mods, noTags: mods.noTags.filter((tag) => tag !== "LNG") };
+}
+
+/**
  * Whether a character's conditions rule out a combat action (p343): enraged's Fight Defensively, Regroup, Refresh
  * and Withdraw, entangled's Refresh and Regroup.
  * @param {ConditionModifiers|null} mods

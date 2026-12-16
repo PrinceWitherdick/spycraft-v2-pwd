@@ -6,6 +6,7 @@ import { PLAIN_CHECK, cardOutcome, saveResolvable } from "../rules/check-card.js
 import { COVER } from "../rules/combat.js";
 import { raisedCover } from "../rules/cover-feats.js";
 import { REPEAT_RESIST, repeatResistBonus } from "../rules/conditions.js";
+import { takesTenOnSave } from "../rules/damage.js";
 import { hitSaves } from "../rules/feat-rules.js";
 import { againstContext } from "../rules/known-boxes.js";
 import { shotSaveBonus } from "../rules/field-gear.js";
@@ -77,7 +78,8 @@ export async function rollHitSaves(target, onHit, damage, attacker = "") {
  * @param {import("./check.js").RollRequest|null} [options.request] The GC's request this save answers.
  * @param {string[]} [options.resists] Conditions failing the save brings, for the bonus against one already held (p342–343).
  * @param {object|null} [options.cardExtra] More for the card's state, such as a link to the card that asked for it.
- * @param {boolean} [options.take10=false] Take 10, where the character's rules allow it (Evasion's Reflex saves, p39).
+ * @param {boolean|"whenMade"} [options.take10=false] Take 10, where the character's rules allow it (Evasion's Reflex
+ *   saves, p39); "whenMade" only when 10 makes the save (takesTenOnSave), for a save rolled with no dialog.
  * @param {(card: object) => boolean} [options.fold] Keeps the card off the chat when true, as postCheckCard's.
  * @returns {Promise<ChatMessage|{folded: object}|null>}
  */
@@ -87,8 +89,12 @@ export async function rollSave(actor, key, {
 } = {}) {
 	if (!(key in SAVES) || !actor?.system.saves) return null;
 	const { featRules, stacked } = saveBonus(actor, key, { against, consequence, resists, ticked, raiseCover, cover, modifiers });
-	// Evasion takes 10 on any Reflex save from Level 19 (p39), unless shaken bars taking 10 (p344).
-	const take = take10 && featRules.effects.saveTake10 ? 10 : 0;
+	// Evasion takes 10 on any Reflex save from Level 19 (p39), unless shaken bars taking 10 (p344). A save rolled with no
+	// dialog (a blast's, a trap's, acid's) is taken as 10 when 10 makes it ("whenMade", F-200).
+	const allowed = Boolean(featRules.effects.saveTake10);
+	const take = take10 === "whenMade"
+		? (takesTenOnSave({ allowed, bonus: stacked.total, dc, barred: Boolean(actor.system.conditionEffects?.noTake) }) ? 10 : 0)
+		: take10 && allowed ? 10 : 0;
 	if (shakenBarsTake(actor.system.conditionEffects?.noTake, take)) return null;
 	// One in a Million makes a Fortitude save an automatic natural 20 (p52).
 	const natural20 = Boolean(featRules.effects.saveNatural20);

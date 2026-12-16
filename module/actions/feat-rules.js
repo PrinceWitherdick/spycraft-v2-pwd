@@ -7,8 +7,10 @@ import { registerCardControls } from "../chat/check-card.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { beingPlayed } from "../rules/conflict-play.js";
 import { matchWhen } from "../rules/feat-conditions.js";
+import { gainCondition } from "../rules/conditions.js";
 import { isBaited } from "../rules/class-options.js";
-import { addStatus, addStatusFor, gainConditionOn } from "./conditions.js";
+import { GRAPPLE_RECORD_FLAG, grappleRecord } from "../rules/grapple.js";
+import { addStatus, addStatusFor, addStatuses, gainConditionOn, ownStatuses } from "./conditions.js";
 import { onHitLanded, registerSaveConsequence, targetKind } from "./damage.js";
 import { SYSTEM_ID, packId } from "../system-id.js";
 import { abilityKey } from "../rules/classes.js";
@@ -668,8 +670,10 @@ export function ruleButtons(actor, rules) {
 		...rules.filter((rule) => rule.kind === "stance").map((rule) => ({
 			action: "featStance", ref: rule.ref, ...words(rule), icon: "fa-solid fa-person-rays", active: actor.system.stance === rule.ref
 		})),
-		// One that ends a status shows only while it's held (calming a rage, ending a Mental Leap; M73).
-		...rules.filter((rule) => rule.kind === "action" && (!rule.ends || actor.statuses?.has(rule.ends))).map((rule) => Object.defineProperty({
+		// One that ends a status shows only while it's held (calming a rage, ending a Mental Leap; M73), and a free-action
+		// grapple trick only while the character holds someone (Sleeper Hold, p187; F-175).
+		...rules.filter((rule) => rule.kind === "action" && (!rule.ends || actor.statuses?.has(rule.ends)) && (!rule.grappleTrick || holdsSomeone(actor)))
+			.map((rule) => Object.defineProperty({
 			action: "featAction", ref: rule.ref, ...words(rule), icon: "fa-solid fa-bolt",
 			// The period's uses, while one spent this round alone holds it back (Contempt's once a round, p176; M74).
 			uses: rule.uses ? `${periodLeft(rule)}/${rule.uses.max}` : "", disabled: rule.uses ? left(rule) <= 0 : false,
@@ -687,6 +691,13 @@ export function ruleButtons(actor, rules) {
 		}))
 	];
 }
+
+/**
+ * Whether a character holds anyone in a grapple, by their grapple record (module/actions/grapple.js).
+ * @param {Actor} actor
+ * @returns {boolean}
+ */
+const holdsSomeone = (actor) => grappleRecord(actor?.getFlag?.(SYSTEM_ID, GRAPPLE_RECORD_FLAG)).holding.length > 0;
 
 /**
  * Drop back to the normal stance.
@@ -862,15 +873,35 @@ export async function useFeatAction(actor, ref) {
 		if (combatant?.combat?.started && combatant.isOwner) await combatant.update({ "system.spent": Math.max(0, combatant.system.spent - 1) });
 	}
 	// What follows the status when it ends, however it ends: a rage's exhaustion (p185; module/actions/endurance.js).
-	if (rule.status) {
-		await addStatusFor(actor, rule.status, rule.rounds, rule.after ? { after: rule.after } : null, { prompter: actor });
-	}
+	if (rule.status) await setRuleStatus(actor, rule);
 	// Parts that post cards of their own (a hint, a free pick) stand in for the "used" note, and go first.
 	const posts = ({ part }) => Boolean(part.posts);
 	const posting = parts.filter(posts);
 	if (!posting.length && !asFinal) await postNote(actor, t("spycraft.featRules.usedAction", { name: actor.name, action: rule.text }));
 	for (const { part, state } of [...posting, ...parts.filter((entry) => !posts(entry))]) await part.run(actor, rule, state);
 	return true;
+}
+
+/**
+ * Set an action's status for its rounds, with what follows it (a rage's exhaustion, p185). One held already that a second
+ * time turns worse brings the worse one for the new rounds: a character enraged a second time is frenzied (p343;
+ * F-272). The status held lasts at least as long, so the worse one never outlasts what it stands on, and what follows
+ * it still counts from when it began.
+ * @param {Actor} actor
+ * @param {object} rule
+ */
+async function setRuleStatus(actor, rule) {
+	const worse = gainCondition(ownStatuses(actor), rule.status).add.filter((id) => id !== rule.status);
+	const rounds = rule.rounds ? (await new Roll(String(rule.rounds)).evaluate()).total : 0;
+	const options = { ...(rounds ? { rounds } : {}), prompter: actor };
+	await addStatus(actor, rule.status, { ...options, flags: rule.after ? { after: rule.after } : null });
+	if (!worse.length) return;
+	const added = await addStatuses(actor, worse, options);
+	if (added.length) {
+		await postNote(actor, t("spycraft.endurance.worsened", {
+			name: actor.name, status: t(`spycraft.conditions.${rule.status}`), worse: added.map((id) => t(`spycraft.conditions.${id}`)).join(", ")
+		}));
+	}
 }
 
 /**

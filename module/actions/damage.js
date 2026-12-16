@@ -25,7 +25,7 @@ import {
 } from "../rules/damage.js";
 import { incorporealHit } from "../rules/gadgets.js";
 import { hasQuality } from "../rules/gear-codes.js";
-import { cutHit, ownDamageCuts, planDazzle, planFatal, planInjury, planSpecialHit, planStandardHit, shotAmount } from "../rules/hits.js";
+import { cutHit, ownDamageCuts, planDazzle, planFatal, planInjury, planNamedInjury, planSpecialHit, planStandardHit, shotAmount } from "../rules/hits.js";
 import { REACTIVE_ARMOR_DR, flammableFire } from "../rules/vehicle-qualities.js";
 import { CONSTRUCT_INTERNAL_DAMAGE, PRESENCE_QUALITIES } from "../rules/npc-qualities.js";
 import { electricalFluid } from "../rules/initiative.js";
@@ -109,6 +109,8 @@ function hitTarget(actor) {
 		size: system.sizeCategory || system.size || "M",
 		stress: system.stress,
 		subdual: system.subdual,
+		// The thresholds as abilities raise them (No Fear, Iron Will, p83; F-236).
+		thresholds: { stress: system.stressThreshold, subdual: system.subdualThreshold },
 		injuries: system.injuries ?? [],
 		exposure: system.exposure,
 		sceneDamage: system.sceneDamage,
@@ -634,6 +636,13 @@ async function resolveSave(message, state) {
 			// A critical injury, and for a severe one wounds at −9 and the dying that brings (p333).
 			const dice = foundryDice();
 			const plan = await planInjury({ ...hitTarget(actor), chooseLimb }, consequence, dice);
+			await applyPlan(actor, plan, { title: t("spycraft.damage.injuryTitle", { name: actor.name }), rolls: dice.rolls, prompter });
+			break;
+		}
+		case "injury": {
+			// A named critical injury, with no Table of Ouch roll (Snap!'s broken limb, p190; F-174).
+			const dice = foundryDice();
+			const plan = await planNamedInjury({ ...hitTarget(actor), chooseLimb }, consequence.key, dice, { standard: targetKind(actor) !== "special" });
 			await applyPlan(actor, plan, { title: t("spycraft.damage.injuryTitle", { name: actor.name }), rolls: dice.rolls, prompter });
 			break;
 		}

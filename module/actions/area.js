@@ -42,7 +42,7 @@ import { cardOutcome } from "../rules/check-card.js";
 import { foldsSave } from "../rules/apply-hits.js";
 import { contagion, contagionIds } from "../rules/contagions.js";
 import { SQUARE_DEFENSE, parseRange, rangePenalty } from "../rules/combat.js";
-import { ACID_SHED, acidShed, damageSaveDc } from "../rules/damage.js";
+import { ACID_SHED, acidShed, damageSaveDc, reflexShare } from "../rules/damage.js";
 import { ATTENTION_BLAST } from "../rules/events.js";
 import { upgradeEffects } from "../rules/gear-rules.js";
 import { weaponKind } from "../rules/animation-preset.js";
@@ -1208,7 +1208,7 @@ async function rollAreaSaves(message) {
 		// A save that passed with nothing left on it to do is a line on this card, not a card of its own (M152).
 		const reflex = saves.reflex.autoFail ? null : await rollSave(actor, "reflex", {
 			dc: saves.reflex.dc, reason, against: "explosive", cover: num(form[`cover-${index}`]),
-			modifiers: { unnamed: saves.fortitude.bonus }, fold: foldPassed
+			modifiers: { unnamed: saves.fortitude.bonus }, fold: foldPassed, take10: "whenMade"
 		});
 		const fortitude = await rollSave(actor, "fortitude", {
 			dc: saves.fortitude.dc, reason, against: "explosive", modifiers: { unnamed: saves.fortitude.bonus },
@@ -1241,9 +1241,9 @@ async function applyArea(message) {
 		// One killed since the card went up takes nothing more (F-043).
 		if (!actor || deadAlready(actor)) continue;
 		const saved = entry.reflex ? saveSuccess(entry.reflex) === true : false;
-		// Evasion, unless flat-footed: half on a failed save at its second stage (p39).
-		const evasion = actor.statuses?.has("flatFooted") ? 0 : Math.max(0, actor.system.featEffects?.evasion ?? 0);
-		let half = saved || (Boolean(entry.reflex) && evasion >= 2);
+		// Evasion, unless flat-footed: nothing on a made save, half on a failed one at its second stage (p39).
+		const share = entry.reflex ? evasionShare(actor, saved) : "full";
+		let half = share !== "full";
 		if (half && state.kind === "cluster" && clusterLeap((await new Roll("1d20").evaluate()).total)) {
 			half = false;
 			entry.leapt = true;
@@ -1259,7 +1259,7 @@ async function applyArea(message) {
 			...(state.lasting ? { lasting: state.lasting } : {})
 		};
 		// Evasion leaves nothing at all on a successful save, unless a bomblet found them anyway (p39, p322).
-		entry.evaded = saved && evasion >= 1 && !entry.leapt;
+		entry.evaded = share === "none" && !entry.leapt;
 		const own = entry.kind === "standard" ? { lines: [], rolls: [], undo: [] } : null;
 		if (own) Object.assign(hit, { silent: true, report: own });
 		const hurtFrom = hurtPrior(actor);
@@ -1622,7 +1622,7 @@ async function acidSaves(message, actors) {
 			saves[key] = { success: (await flatSave(actor, "reflex", amount, shed.bonus)).success, ...kept };
 			continue;
 		}
-		const card = await rollSave(actor, "reflex", { dc: amount, reason: t("spycraft.area.acidReason", { amount }), modifiers: { unnamed: shed.bonus } });
+		const card = await rollSave(actor, "reflex", { dc: amount, reason: t("spycraft.area.acidReason", { amount }), modifiers: { unnamed: shed.bonus }, take10: "whenMade" });
 		saves[key] = { message: card?.id ?? null, ...kept };
 	}
 	await message.setFlag(SYSTEM_ID, HALF_FLAG, saves);
@@ -1670,16 +1670,27 @@ async function shedForAcid(actor, shed) {
 export const shedArmor = (message, actor) => message.getFlag(SYSTEM_ID, HALF_FLAG)?.[keyOf(actor.uuid)]?.shed === "armor";
 
 /**
- * Whether an actor's Reflex save against a damage card's acid succeeded, for
- * module/chat/damage-card.js.
+ * What's left of a damage card's acid for an actor, by their Reflex save against it (p335) and their Evasion (p39;
+ * F-198), for module/chat/damage-card.js: all of it when no save was rolled.
  * @param {ChatMessage} message
  * @param {Actor} actor
- * @returns {boolean}
+ * @returns {"none"|"half"|"full"}
  */
-export function savedHalf(message, actor) {
+export function acidShare(message, actor) {
 	const part = message.getFlag(SYSTEM_ID, HALF_FLAG)?.[keyOf(actor.uuid)];
-	return part ? saveSuccess(part) === true : false;
+	if (!part) return "full";
+	return evasionShare(actor, saveSuccess(part) === true);
 }
+
+/**
+ * What's left of damage a character's Reflex save reduces, with their Evasion unless flat-footed (p39; F-198).
+ * @param {Actor} actor
+ * @param {boolean} saved
+ * @returns {"none"|"half"|"full"}
+ */
+export const evasionShare = (actor, saved) => reflexShare({
+	saved, evasion: actor.system?.featEffects?.evasion ?? 0, flatFooted: Boolean(actor.statuses?.has("flatFooted"))
+});
 
 /**
  * Expose a damage card's target, or the selected tokens, to a contagion the

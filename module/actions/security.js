@@ -26,6 +26,7 @@ import { wholeNumber } from "../rules/modifiers.js";
 import { maskedPower } from "../rules/gadgets.js";
 import { sensorMaskAgainst } from "./gadgets.js";
 import { DEVICE_AGAINST } from "../rules/known-boxes.js";
+import { reflexShare } from "../rules/damage.js";
 
 /**
  * Security devices in play (Table 7.9, p439–441). The GC places a lock,
@@ -487,7 +488,7 @@ async function senseCharacter(message, actor) {
 		}), { rolls: contest.rolls, mode: "gm" });
 		if (!contest.tripped) return updateDevice(message, {}, t("spycraft.security.avoided", { name: actor.name }));
 	} else if (numbers.trips === "save") {
-		const card = await rollSave(actor, "reflex", { dc: numbers.saveDc, reason: name, against: DEVICE_AGAINST });
+		const card = await rollSave(actor, "reflex", { dc: numbers.saveDc, reason: name, against: DEVICE_AGAINST, take10: "whenMade" });
 		if (card && cardOutcome(cardState(card)).success === true) return updateDevice(message, {}, t("spycraft.security.avoided", { name: actor.name }));
 	} else if (numbers.trips === "opposed") {
 		const contest = await opposedSensing(state, numbers, actor);
@@ -646,13 +647,21 @@ async function springTrap(message, actor, { now = false } = {}) {
 		if (numbers.condition) await addStatus(actor, numbers.condition);
 		if (state.contagion && numbers.special === "contagion") await exposeTo(actor, state.contagion, name);
 	} else if (numbers.saveDc) {
-		const card = await rollSave(actor, "reflex", { dc: numbers.saveDc, reason: name, against: DEVICE_AGAINST });
+		const card = await rollSave(actor, "reflex", { dc: numbers.saveDc, reason: name, against: DEVICE_AGAINST, take10: "whenMade" });
 		const saved = Boolean(card) && cardOutcome(cardState(card)).success === true;
 		if (numbers.cage) {
 			if (!saved) await postNote(null, t("spycraft.security.caged", { name: actor.name, save: signed(numbers.cage.save), dc: numbers.cage.disable }), { mode: "gm" });
 			return !saved;
 		}
-		if (formula) amount = trapSaveDamage(await rollAmount(formula, rolls), saved);
+		if (formula) {
+			// Evasion leaves nothing on a made save, and half on a failed one from its second stage (p39; F-198).
+			const evading = { evasion: actor.system.featEffects?.evasion ?? 0, flatFooted: actor.statuses.has("flatFooted") };
+			amount = trapSaveDamage(await rollAmount(formula, rolls), saved, evading);
+			if (reflexShare({ saved, ...evading }) === "none") {
+				await postNote(null, t("spycraft.damage.evaded", { name: actor.name, source: name }), { rolls, mode: "gm" });
+				return true;
+			}
+		}
 	}
 	if (!formula) return true;
 	if (amount === null) amount = await rollAmount(formula, rolls);

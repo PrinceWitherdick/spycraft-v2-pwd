@@ -78,12 +78,13 @@
 				"save": {
 					"key": "fortitude",
 					"dc": "10 + @damage/2",
-					"consequence": "featCondition"
+					"consequence": "injury",
+					"injury": "brokenLimb"
 				},
 				"summary": "Snap!: on a failed Fortitude save (DC 10 + half the damage), a limb of your choice breaks (a broken limb critical injury)."
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

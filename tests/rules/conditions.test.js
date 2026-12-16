@@ -15,6 +15,7 @@ import {
 	freeOfConditions,
 	gainCondition,
 	movementBlock,
+	rageIntimidateMods,
 	repeatResistBonus,
 	roundConditionFluid,
 	shakenLevel,
@@ -150,6 +151,17 @@ describe("checkConditions", () => {
 		expect(checkConditions(conditionModifiers(["paralyzed"]), { attribute: "int" }).blocked).toBe(false);
 		expect(checkConditions(conditionModifiers(["bound"]), { attribute: "dex", tags: ["HDO"] }).blocked).toBe(true);
 		expect(checkConditions(conditionModifiers(["bound"]), { attribute: "wis", tags: ["VIS"] }).blocked).toBe(false);
+	});
+
+	it("leaves a Berserker Mastery rage's Intimidate open, and no other bar (p186, p343; F-271)", () => {
+		const check = { attribute: "cha", tags: ["LNG"] };
+		expect(checkConditions(conditionModifiers(["enraged"]), check).blocked).toBe(true);
+		expect(checkConditions(rageIntimidateMods(conditionModifiers(["enraged"])), check).blocked).toBe(false);
+		expect(checkConditions(rageIntimidateMods(conditionModifiers(["frenzied"])), check).blocked).toBe(false);
+		// Concentration and Tumble stay barred; a mute character still can't speak.
+		expect(checkConditions(rageIntimidateMods(conditionModifiers(["enraged"])), { attribute: "wis", tags: ["CNC"] }).blocked).toBe(true);
+		expect(checkConditions(rageIntimidateMods(conditionModifiers(["enraged", "mute"])), check).blocked).toBe(true);
+		expect(rageIntimidateMods(null)).toBeNull();
 	});
 
 	it("lowers the cap of a Language check aimed at a deafened character (p342)", () => {

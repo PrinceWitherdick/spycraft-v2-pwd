@@ -1,4 +1,5 @@
 import { wholeNumber } from "./modifiers.js";
+import { reflexShare, sharedDamage } from "./damage.js";
 /**
  * Security devices (Table 7.9, p439–441): locks, sensors and traps, each
  * scaled by its Power Rating (PR). Pure functions with no Foundry dependency.
@@ -398,12 +399,14 @@ export function trapAttack({ natural, bonus, defense, threat = 1 }) {
 }
 
 /**
- * The damage a trap's Reflex save leaves (p439): half, rounded down, on a success.
+ * The damage a trap's Reflex save leaves (p439): half, rounded down, on a success; with Evasion none on a success, and
+ * half on a failure from Evasion II, unless flat-footed (p39; F-198).
  * @param {number} amount
  * @param {boolean} saved
+ * @param {{evasion?: number, flatFooted?: boolean}} [evading]
  * @returns {number}
  */
-export const trapSaveDamage = (amount, saved) => (saved ? Math.floor(amount / 2) : amount);
+export const trapSaveDamage = (amount, saved, { evasion = 0, flatFooted = false } = {}) => sharedDamage(amount, reflexShare({ saved, evasion, flatFooted }));
 
 /**
  * A lock against damage (p439): its Damage save, against the usual DC for the

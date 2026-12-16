@@ -2606,6 +2606,7 @@
     "endurance": {
       "aftermath": "{name}'s {ended} ended after {held} rounds: {status} for {rounds} rounds.",
       "notHeld": "{name} isn't {status}.",
+      "worsened": "{name} is {status} a second time and becomes {worse}.",
       "boostPick": "Which score rises by {value}?",
       "boosted": "{name}: {action}. {attribute} +{value} for {rounds} rounds.",
       "gutsScheduled": "{name} has Guts: under revolving door, they come back {rounds} rounds into this dramatic scene, for the usual price.",
@@ -3210,6 +3211,7 @@
         "missedInitiative": "an adjacent opponent who misses you changes their Initiative Count by {value}",
         "meleeInUnarmedStance": "melee weapon attacks keep an unarmed stance",
         "armedIntimidate": "you count as armed for Intimidate checks",
+        "rageIntimidate": "you may make Intimidate checks while enraged",
         "dropIntimidate": "+1 with Intimidate for each opponent you drop this combat, up to +{value}",
         "overrunAttacks": "while you overrun, your team's drops give up to {value} final attacks",
         "vengeance": "your next unarmed or handgun hit on an opponent who hit you may deal the same damage",
@@ -5072,6 +5074,7 @@
       "chooseBenefit": "{name}: grapple benefit {count} of {of}",
       "benefitHint": "Only the benefits open to the winner right now are listed.",
       "benefitWaiting": "Waiting for {name}'s player to choose a grapple benefit.",
+      "freeTrickNone": "{name} holds no one {trick} may be used on now.",
       "noWeapon": "{target} holds no 1-handed weapon to use.",
       "benefits": {
         "breakPin": "Break pin",
@@ -5765,6 +5768,7 @@
       "reportTitle": "{name} is hurt",
       "cantBeHurt": "{name} can't take damage.",
       "injuryTitle": "{name}: critical injury",
+      "evaded": "{name} evades {source}: no damage (Evasion).",
       "healthLine": "{raw} damage, {stopped} stopped: −{vitality} vitality, −{wounds} wounds",
       "subdualLine": "{raw} subdual damage, {stopped} stopped: +{amount} subdual",
       "stressLine": "+{amount} stress",
@@ -5789,6 +5793,7 @@
         "destroyed": "Destroyed"
       },
       "injuryLine": "{result} on the Table of Ouch: {injury} (Medicine/Surgery DC {surgery})",
+      "injuryNamed": "{injury} (Medicine/Surgery DC {surgery})",
       "injuryMissions": "Heals in {count} missions",
       "injuryScene": "Heals at the end of the scene",
       "injuryAttribute": "{attribute} −2 until it heals",
@@ -6728,6 +6733,7 @@
         "coupDeGrace": "death",
         "fatal": "−9 wounds",
         "featCondition": "the condition",
+        "injury": "the critical injury",
         "strain": "the strain",
         "converted": "the conversion",
         "lecture": "fixated on the lecturer",

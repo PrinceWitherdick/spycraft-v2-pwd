@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import {
 	chatModeFor, deletionKey, dueAtTurnStart, dueByTime, durationOf, durationSeconds, fromV13Duration, fromV13Shape,
-	replacementKey, roundsElapsed, toV13Duration, toV13RegionData
+	replacementKey, roundsElapsed, startWithIds, toV13Duration, toV13RegionData
 } from "../../module/rules/core-compat.js";
 
 describe("v13's key spellings", () => {
@@ -47,6 +47,17 @@ describe("durations both ways", () => {
 		// Begun in another fight, or one that's over: the clock too.
 		expect(fromV13Duration({ rounds: 3 }, { start: { time: 100, combat: "old", round: 1 }, worldTime: 100, roundTime: 6, combat: { id: "f1", round: 9 } }).remaining).toBe(3);
 		expect(fromV13Duration({ rounds: 2 }, { start: { time: null }, roundTime: 0 }).remaining).toBe(2);
+	});
+
+	it("reads a start's fight and combatant as ids, as v14's documents or as ids (F-172)", () => {
+		const combat = { id: "f1", round: 4 };
+		const read = startWithIds({ time: 100, combat, combatant: { id: "c1" }, initiative: 15, round: 2, turn: 3 });
+		expect(read).toEqual(start);
+		expect(startWithIds(start)).toEqual(start);
+		// A fight that's gone reads as none, so the clock counts it.
+		expect(startWithIds({ time: 5, combat: null, combatant: null })).toMatchObject({ time: 5, combat: null, combatant: null, round: null });
+		expect(startWithIds({ time: 5, combat: "" }).combat).toBeNull();
+		expect(startWithIds(null)).toBeNull();
 	});
 
 	it("measures a length in seconds", () => {
