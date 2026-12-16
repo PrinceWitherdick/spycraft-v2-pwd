@@ -61,8 +61,9 @@ const DERIVED_TARGETS = Object.freeze([
 ]);
 
 /** The fields a grapple trick may carry beyond statuses, damage, a save and Tighten the Noose (M110; module/actions/grapple.js). */
-// `free`: a free action of its own, made from its action's button, not a benefit (F-175).
-const GRAPPLE_TRICK_FIELDS = Object.freeze(["coupPinned", "suffocate", "sleeper", "attributeDamage", "jointLock", "free"]);
+// `free`: a free action of its own, made from its action's button, not a benefit (F-175). `throwFeet`: the opponent is
+// flung into an empty square up to so many feet away (Fling, p191; F-164).
+const GRAPPLE_TRICK_FIELDS = Object.freeze(["coupPinned", "suffocate", "sleeper", "attributeDamage", "jointLock", "free", "throwFeet"]);
 
 /** How long a class ability's helpers stay (module/actions/companions.js). */
 const CALL_IN_LASTS = Object.freeze(["scene", "nextScene", "mission"]);
@@ -98,6 +99,7 @@ function grappleTrickProblems(rule) {
 	if (used.length && rule.group !== "grapple") problems.push(`only a grapple trick has ${used.join(", ")}`);
 	problems.push(...trueOrAbsent(rule, ["coupPinned", "suffocate", "jointLock", "sleeper", "free"]));
 	if ((rule.coupPinned || rule.suffocate) && rule.needs !== "opponentPinned") problems.push("a Coup de Grace or suffocation needs a pinned opponent");
+	if (rule.throwFeet !== undefined && !(Number.isInteger(rule.throwFeet) && rule.throwFeet > 0)) problems.push("a throwFeet is a whole number of feet above 0");
 	const damage = rule.attributeDamage;
 	if (damage !== undefined && !(choosesAttributes(damage?.choose) && (damage.amount === undefined || (Number.isInteger(damage.amount) && damage.amount > 0)))) {
 		problems.push("an attributeDamage chooses attributes and a whole amount");

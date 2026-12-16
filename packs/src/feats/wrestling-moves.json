@@ -80,10 +80,11 @@
 					]
 				},
 				"releases": true,
+				"throwFeet": 15,
 				"summary": "Fling (only as your first benefit in a grapple): throw them into an empty square up to 15 ft. away."
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

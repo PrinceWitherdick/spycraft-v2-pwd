@@ -9,6 +9,7 @@ import {
 	canGrapple,
 	contestWinner,
 	exitSquares,
+	flingSquares,
 	freeTrickOpponents,
 	freeNeighbours,
 	grappleGroup,
@@ -218,6 +219,37 @@ describe("the grapple's square (p359)", () => {
 		const { exits, waiting } = exitSquares({ leaving: [{ id: "a", initiative: 10 }, { id: "b", initiative: 5 }], from, blocked });
 		expect(exits).toEqual([{ id: "a", square: { x: 0, y: -1 } }]);
 		expect(waiting).toEqual(["b"]);
+	});
+});
+
+describe("Fling (p191; F-164)", () => {
+	// Feet as the grid counts them: every second diagonal costs 10 ft. (p328), so 1–1–2.
+	const feetTo = (from) => (to) => {
+		const [dx, dy] = [Math.abs(to.x - from.x), Math.abs(to.y - from.y)];
+		const diagonal = Math.min(dx, dy);
+		return (Math.max(dx, dy) - diagonal + diagonal + Math.floor(diagonal / 2)) * 5;
+	};
+
+	it("lands the opponent in an empty square up to 15 ft. away, the nearest first", () => {
+		const from = { x: 5, y: 5 };
+		const squares = flingSquares(from, 15, { step: 5, blocked: new Set([squareKey({ x: 5, y: 4 })]), feetTo: feetTo(from) });
+		expect(squares.slice(0, 3)).toEqual([{ x: 4, y: 5 }, { x: 6, y: 5 }, { x: 5, y: 6 }]);
+		expect(squares).not.toContainEqual({ x: 5, y: 4 });
+		expect(squares).toContainEqual({ x: 8, y: 5 });
+		expect(squares).not.toContainEqual({ x: 9, y: 5 });
+		// Three squares on the diagonal measure 20 ft.
+		expect(squares).not.toContainEqual({ x: 8, y: 8 });
+		expect(squares).toContainEqual({ x: 7, y: 7 });
+		expect(squares.every((to) => feetTo(from)(to) <= 15)).toBe(true);
+	});
+
+	it("leaves out squares a wall cuts off, and finds none when all are taken", () => {
+		const from = { x: 0, y: 0 };
+		const walled = (_a, b) => b.x > 0;
+		expect(flingSquares(from, 15, { step: 5, blocked: new Set(), feetTo: feetTo(from), walled }).some((to) => to.x > 0)).toBe(false);
+		const all = new Set();
+		for (let x = -3; x <= 3; x++) for (let y = -3; y <= 3; y++) all.add(squareKey({ x, y }));
+		expect(flingSquares(from, 15, { step: 5, blocked: all, feetTo: feetTo(from) })).toEqual([]);
 	});
 });
 
