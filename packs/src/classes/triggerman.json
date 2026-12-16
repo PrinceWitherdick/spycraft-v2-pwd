@@ -241,6 +241,7 @@
 						"id": "adjacent",
 						"kind": "modifier",
 						"roll": "defense",
+						"type": "dodge",
 						"value": 3,
 						"when": {
 							"band": "melee"
@@ -250,6 +251,7 @@
 						"id": "adjacent8",
 						"kind": "modifier",
 						"roll": "defense",
+						"type": "dodge",
 						"value": 3,
 						"when": {
 							"band": "melee"
@@ -260,6 +262,7 @@
 						"id": "others",
 						"kind": "modifier",
 						"roll": "defense",
+						"type": "dodge",
 						"value": 3,
 						"when": {
 							"band": [
@@ -391,7 +394,7 @@
 				]
 			}
 		],
-		"rulesVersion": 12
+		"rulesVersion": 13
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

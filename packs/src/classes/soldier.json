@@ -426,6 +426,7 @@
 						"id": "foibles",
 						"kind": "modifier",
 						"roll": "defense",
+						"type": "dodge",
 						"value": 1,
 						"when": {
 							"weapon": {
@@ -669,7 +670,7 @@
 				]
 			}
 		],
-		"rulesVersion": 13
+		"rulesVersion": 14
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

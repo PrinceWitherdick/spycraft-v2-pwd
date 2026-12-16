@@ -8,6 +8,9 @@ import { describe, expect, it } from "vitest";
 import { matchWhen } from "../../../module/rules/feat-conditions.js";
 import { abilitySource, sourceRules } from "../../../module/rules/feat-rules.js";
 import { maneuverTricks } from "../../../module/rules/maneuvers.js";
+import { dodgeApart } from "../../../module/rules/modifiers.js";
+import { attackDefense } from "../../../module/rules/combat.js";
+import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import { wornProtection } from "../../../module/rules/gear.js";
 import { reactionAttack } from "../../../module/rules/strikes.js";
 import { derivedModifiers, rulesOf } from "./feat-data.js";
@@ -100,5 +103,28 @@ describe("Mud in Your Eye is the Feint's trick, picked as it starts (p187; F-159
 		const [trick] = maneuverTricks(rulesOf(["dirty-fighting-moves"]), "feint");
 		expect(trick).toMatchObject({ key: "mudInYourEye", modifier: 4, oncePerOpponent: "combat" });
 		expect(maneuverTricks(rulesOf(["dirty-fighting-moves"]), "trip")).toEqual([]);
+	});
+});
+
+describe("dodge bonuses from rules go with the dodge bonus (p86, p51, p344; F-220)", () => {
+	it("Eye of the Storm's and Foibles' bonuses are dodge bonuses, and pass the pack checks", () => {
+		const eye = abilityRules("triggerman", "Eye of the Storm", { classLevel: 8 }).filter((entry) => entry.roll === "defense");
+		expect(eye.map((entry) => entry.type)).toEqual(["dodge", "dodge", "dodge"]);
+		const foibles = abilityRules("soldier", "Weapon Specialist", { options: ["foibles"] }).find((entry) => entry.id === "foibles");
+		expect(foibles.type).toBe("dodge");
+		for (const rule of eye) expect(ruleProblems(rule)).toEqual([]);
+		expect(ruleProblems({ id: "x", kind: "modifier", roll: "skill", type: "dodge", value: 1 })).toContain("unknown modifier type dodge");
+	});
+
+	it("splits a target's modifiers: dodge bonuses add up apart, the rest stack by type", () => {
+		const modifiers = [{ type: "dodge", value: 3 }, { type: "dodge", value: 3 }, { type: "gear", value: 2 }, { type: "gear", value: 1 }, { value: 1 }];
+		expect(dodgeApart(modifiers)).toEqual({ dodge: 6, plain: 3 });
+		expect(dodgeApart([])).toEqual({ dodge: 0, plain: 0 });
+	});
+
+	it("so that laser damage ignores them, as it does the character's own (p340)", () => {
+		const defense = { total: 24, dodge: 0, size: 0 };
+		expect(attackDefense(defense, { extraDodge: 6 })).toBe(30);
+		expect(attackDefense(defense, { extraDodge: 6, ignoreDodge: true })).toBe(24);
 	});
 });

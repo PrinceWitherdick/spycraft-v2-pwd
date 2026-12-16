@@ -3,7 +3,8 @@
  * arriving (docs/plans/live-test-findings.md). Each test names the finding it would have caught. Page numbers are PDF
  * pages.
  */
-import { rollAttack } from "../../module/actions/attack.js";
+import { defenseFor, defenseRulesFor, rollAttack } from "../../module/actions/attack.js";
+import { addStatus } from "../../module/actions/conditions.js";
 import { rollRules, rollerContext } from "../../module/actions/feat-rules.js";
 import { startManeuver } from "../../module/actions/maneuvers.js";
 import { abilityKey } from "../../module/rules/classes.js";
@@ -109,6 +110,22 @@ describe("B7 Defense", () => {
 		await waitFor(() => !agent.items.get(feat.id), { message: "the feat gone" });
 		expect(agent.system.defense.total, "the feat gave nothing in obvious armor").toBe(suited);
 	});
+});
+
+describe("B7 dodge bonuses", () => {
+	it("F-220: Eye of the Storm's dodge bonuses go while flat-footed (p86, p344)", async () => {
+		const triggerman = await classAgent("Triggerman", 10);
+		const thug = await importFromPack("npcs", "Thug");
+		await viewScene([{ actor: triggerman, x: 5, y: 5, disposition: FRIENDLY }, { actor: thug, x: 6, y: 5, disposition: HOSTILE }]);
+		const [, thugToken] = await tokensDrawn(triggerman, thug);
+		const against = () => defenseFor(triggerman, thugToken.actor, {
+			ignoreDodge: false, effects: {}, ranged: false, rules: defenseRulesFor(triggerman, { weapon: { kind: "unarmed", melee: true }, band: "melee", action: "standardAttack", trick: "" })
+		});
+		const ready = against();
+		await addStatus(triggerman, "flatFooted");
+		await waitFor(() => triggerman.statuses.has("flatFooted"), { message: "flat-footed" });
+		expect(ready - against(), "the +6 adjacent dodge bonus gone").toBeGreaterThanOrEqual(6);
+	}, SLOW);
 });
 
 describe("B7 bonuses on a contest card's check", () => {

@@ -131,3 +131,17 @@ export function stackModifiers(modifiers, { ranges = {} } = {}) {
 export function synergyBonus(ranks) {
 	return Math.min(5, Math.floor(Math.max(0, ranks) / 5));
 }
+
+/**
+ * A target's Defense modifiers from rules, split into their dodge bonuses and the rest (F-220): a dodge bonus is lost
+ * by a vulnerable character (p344), ignored by laser damage (p340) and halved by flechette rounds (p322), so it joins
+ * the character's dodge bonus; the others stack as stackModifiers does. Dodge bonuses from rules add up, as Eye of the
+ * Storm's +3 and +3 make +6 (p86).
+ * @param {Modifier[]} modifiers
+ * @returns {{dodge: number, plain: number}}
+ */
+export function dodgeApart(modifiers) {
+	const values = (modifiers ?? []).map((modifier) => ({ ...modifier, value: Number(modifier.value) || 0 }));
+	const dodge = values.filter((modifier) => modifier.type === "dodge" && modifier.value > 0).reduce((sum, modifier) => sum + modifier.value, 0);
+	return { dodge, plain: stackModifiers(values.filter((modifier) => !(modifier.type === "dodge" && modifier.value > 0))).total };
+}
