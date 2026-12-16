@@ -2105,6 +2105,24 @@ describe("layout", () => {
 			inView(app, ".spycraft-conflict__cta");
 			inView(app, "[data-action=reveal]");
 		}
+		// A card Bail Out! opens says so and what it costs (F-088); one a lock closes says why (F-209).
+		await quarry.createEmbeddedDocuments("Item", [{ name: "Layout Bail Out", type: "feat", system: { rules: [{ id: "bail", kind: "effect", key: "bailOut" }] } }]);
+		await waitFor(() => quarry.system.featEffects?.bailOut, { message: "the quarry's Bail Out!" });
+		const lastRound = sideStrategies(getConflict(id), "a").find((entry) => entry.met !== false).strategy.key;
+		await store(id, (conflict) => {
+			Object.assign(conflict.sides.b.stats, { acceleration: 3, turning: 3 });
+			conflict.previous = { ...(conflict.previous ?? {}), a: lastRound };
+			conflict.locks = { a: "different" };
+		});
+		for (const [side, selector] of [["b", ".spycraft-strategy-card__opened"], ["a", ".spycraft-strategy-card__reason"]]) {
+			app = await shown(id, back(side));
+			app.element.querySelector(back(side)).click();
+			const card = await waitFor(() => app.element.querySelector(`.spycraft-conflict__hand[data-side=${side}]:not([hidden]) ${selector}`)?.closest(".spycraft-strategy-card"), { message: `side ${side}'s ${selector}` });
+			audit(side === "b" ? "a card Bail Out! opens" : "a card a lock closes", card);
+		}
+		await store(id, (conflict) => {
+			conflict.locks = {};
+		});
 		// A card whose requirement can't be told: its dashed edge, its band and its words with a hint.
 		await store(id, (conflict) => {
 			Object.assign(conflict.sides.a.stats, { acceleration: null, turning: null });

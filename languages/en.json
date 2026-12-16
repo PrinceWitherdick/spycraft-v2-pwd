@@ -6894,6 +6894,7 @@
       "lockedAlready": "Your opponent is already held to their Strategy for next round.",
       "changeWhen": "Do that before anyone chooses a Strategy this round.",
       "changeFirstRound": "Nobody chose a Strategy last round.",
+      "changedAlready": "Both sides must already choose a different Strategy from last round's.",
       "noOtherStrategy": "A side has no other Strategy it could choose.",
       "driveFirst": "Take the controls of a vehicle first: be its driver.",
       "familiarizing": "{name} spends a full action with the controls of {vehicle} ({count} of {of}).",
@@ -7271,6 +7272,14 @@
       "requires": "Needs",
       "noRequirements": "No requirements",
       "needs": "Needs {requires}",
+      "barred": {
+        "same": "Held to last round's Strategy: only that one may be chosen this round.",
+        "different": "Chosen last round: this round's Strategy must be a different one."
+      },
+      "opened": {
+        "bailOut": "Open through Bail Out!: the vehicle crashes at the end of the round.",
+        "anyStrategy": "Open whatever its requirements (Breaking Points, Hold Out)."
+      },
       "special": "Special",
       "cantTell": "Can't tell. Not known for this side: {missing}.",
       "cantTellPlay": "Can't tell. Not known for this side: {missing}. The card may still be played, if the GC agrees.",

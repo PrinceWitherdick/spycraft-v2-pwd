@@ -151,17 +151,18 @@ export const BAIL_OUT_STRATEGY = "longGone";
 
 /**
  * A chase Prey's Strategies under Bail Out!: Long Gone may be attempted whatever its requirements. One opened this way
- * is marked `bailOut`, since choosing it means a crash at the end of the round.
+ * is marked `bailOut`, and `opened` by it, since choosing it means a crash at the end of the round (the card says so,
+ * F-088).
  * @param {{strategy: {key: string}, met: boolean|null}[]} options
  * @param {object} input
  * @param {string} input.type The conflict's type.
  * @param {string} input.role The side's role.
  * @param {boolean} input.bailOut The side's roller holds Bail Out!.
- * @returns {{strategy: {key: string}, met: boolean|null, bailOut?: boolean}[]}
+ * @returns {{strategy: {key: string}, met: boolean|null, bailOut?: boolean, opened?: string}[]}
  */
 export function bailOutOptions(options, { type, role, bailOut }) {
 	if (type !== "chase" || role !== "prey" || !bailOut) return options;
-	return options.map((option) => (option.strategy.key === BAIL_OUT_STRATEGY && option.met === false ? { ...option, met: true, bailOut: true } : option));
+	return options.map((option) => (option.strategy.key === BAIL_OUT_STRATEGY && option.met === false ? { ...option, met: true, bailOut: true, opened: "bailOut" } : option));
 }
 
 /**

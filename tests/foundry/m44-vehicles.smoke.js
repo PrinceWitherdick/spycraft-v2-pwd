@@ -185,6 +185,32 @@ describe("m44 vehicles", () => {
 		expect(next.previous.b).toBe("playThrough");
 		expect(sideStrategies(next, "b").filter((option) => option.met).map((option) => option.strategy.key)).toEqual(["playThrough"]);
 		expect((await conflictAction("pick", { id: conflict.id, side: "b", strategy: "codeSlinging" }))?.warning).toBe("spycraft.conflict.requirementsUnmet");
+		// F-209: a card the lock closes says why.
+		await ConflictTracker.show(conflict.id);
+		const card = await waitFor(() => foundry.applications.instances.get(`${SYSTEM_ID}-conflicts`)?.element
+			?.querySelector(".spycraft-strategy-card:has([data-action=pick][data-side=b][data-strategy=codeSlinging])"), { message: "a closed card in the sysop's hand" });
+		expect(card.querySelector(".spycraft-strategy-card__reason")?.textContent).toBe(loc("spycraft.strategy.barred.same"));
+	}, SLOW);
+
+	it("F-209: Change Strategies is taken once a round, and last round's card says why it's closed (p48, p70)", async () => {
+		const agent = await makeActor("agent");
+		const [rule] = await chaseFeat(agent, [{ id: "change", kind: "action", key: "smokeChange", text: "Change Strategies", time: "free", conflictMove: "change", conflict: "manhunt" }]);
+		const conflict = await start("manhunt", side(agent), flat(0, "Smoke trackers"));
+		const open = (key) => sideStrategies(getConflict(conflict.id), key).filter((option) => option.met !== false).map((option) => option.strategy.key);
+		const previous = { a: open("a")[0], b: open("b")[0] };
+		const all = foundry.utils.deepClone(setting("conflicts"));
+		Object.assign(all[conflict.id], { round: 2, previous });
+		await setSetting("conflicts", all);
+		await until(conflict.id, (entry) => entry.round === 2, "round 2");
+		expect(await useFeatAction(agent, rule.ref)).toBe(true);
+		await until(conflict.id, (entry) => entry.locks?.a === "different" && entry.locks?.b === "different", "both sides told to change");
+		const count = game.messages.size;
+		expect(await useFeatAction(agent, rule.ref), "a second press is refused").toBe(false);
+		expect(game.messages.size, "and posts no second card").toBe(count);
+		await ConflictTracker.show(conflict.id);
+		const card = await waitFor(() => foundry.applications.instances.get(`${SYSTEM_ID}-conflicts`)?.element
+			?.querySelector(`.spycraft-strategy-card:has([data-action=pick][data-side=a][data-strategy=${previous.a}])`), { message: "last round's card" });
+		expect(card.querySelector(".spycraft-strategy-card__reason")?.textContent).toBe(loc("spycraft.strategy.barred.different"));
 	}, SLOW);
 
 	it("It's All Relative halves the untrained penalty, and Soup Her Up improves the car while its Wheelman drives (p54, p83)", async () => {

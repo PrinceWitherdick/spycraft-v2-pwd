@@ -174,7 +174,7 @@ describe("M76 Chase feats at the controls (p193–195)", () => {
 		const options = strategyOptions("chase", "prey", { stats: { acceleration: 3, turning: 3 } });
 		const longGone = (list) => list.find((option) => option.strategy.key === BAIL_OUT_STRATEGY);
 		expect(longGone(options).met).toBe(false);
-		expect(longGone(bailOutOptions(options, { type: "chase", role: "prey", bailOut }))).toMatchObject({ met: true, bailOut: true });
+		expect(longGone(bailOutOptions(options, { type: "chase", role: "prey", bailOut }))).toMatchObject({ met: true, bailOut: true, opened: "bailOut" });
 		expect(longGone(bailOutOptions(options, { type: "chase", role: "predator", bailOut }))?.met ?? false).toBe(false);
 		expect(longGone(bailOutOptions(options, { type: "chase", role: "prey", bailOut: false })).met).toBe(false);
 		// Met already, it costs no crash.

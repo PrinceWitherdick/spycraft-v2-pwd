@@ -1321,6 +1321,12 @@ shares one middle. */
 	font-weight: bold;
 }
 
+/* A card opened whatever its requirements says by what, and at what cost (Bail Out!'s crash; F-088). */
+.spycraft .spycraft-strategy-card__opened {
+	color: var(--spycraft-warn);
+	font-weight: bold;
+}
+
 .spycraft .spycraft-strategy-card__advantages {
 	display: flex;
 	flex-direction: column;

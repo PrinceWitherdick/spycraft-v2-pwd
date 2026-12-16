@@ -86,8 +86,8 @@ export class StrategyHand extends HandlebarsApplicationMixin(ApplicationV2) {
 		const conflict = buildConflict({ type, name: "", sides: practiceSides(role, this.actor.uuid, chosenVehicle) });
 		const key = role === "prey" ? "b" : "a";
 		const [uuids, texts] = await Promise.all([strategyUuids(), strategyTexts()]);
-		const cards = handOptions(conflict, key).map(({ strategy, met, terms, total }) => ({
-			...strategyCardContext(strategy, { terms, met, texts, uuid: uuids.get(`${type}.${strategy.key}`) ?? "" }),
+		const cards = handOptions(conflict, key).map(({ strategy, met, terms, total, opened, barred }) => ({
+			...strategyCardContext(strategy, { terms, met, opened, barred, texts, uuid: uuids.get(`${type}.${strategy.key}`) ?? "" }),
 			roundTotal: signed(total)
 		}));
 		const shown = handOrder(cards).filter((card) => !(hideBlocked && card.blocked));

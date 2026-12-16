@@ -180,16 +180,17 @@ export function soupedNumbers(vehicle, counts) {
 /**
  * A side's Strategies under a lock: "same" leaves only the one it chose last round, open whatever its requirements
  * (Ghost in the Machine); "different" rules that one out (Shortest Way to the Heart). A Strategy no longer among the
- * side's (after a Swap) locks nothing.
+ * side's (after a Swap) locks nothing. A card the lock rules out is marked `barred` with the lock, so it can say why
+ * (F-209).
  * @param {{strategy: {key: string}, met: boolean|null}[]} options
  * @param {"same"|"different"|null|undefined} lock
  * @param {string} [previous] The Strategy the side chose last round.
- * @returns {{strategy: {key: string}, met: boolean|null}[]}
+ * @returns {{strategy: {key: string}, met: boolean|null, barred?: string}[]}
  */
 export function lockedOptions(options, lock, previous) {
 	if (!lock || !previous || !options.some((option) => option.strategy.key === previous)) return options;
-	if (lock === "same") return options.map((option) => ({ ...option, met: option.strategy.key === previous }));
-	return options.map((option) => (option.strategy.key === previous ? { ...option, met: false } : option));
+	if (lock === "same") return options.map((option) => (option.strategy.key === previous ? { ...option, met: true } : { ...option, met: false, barred: lock }));
+	return options.map((option) => (option.strategy.key === previous ? { ...option, met: false, barred: lock } : option));
 }
 
 /**

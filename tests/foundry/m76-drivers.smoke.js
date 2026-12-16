@@ -14,6 +14,7 @@ import { applyDamage } from "../../module/actions/damage.js";
 import { familiarTo } from "../../module/actions/drivers.js";
 import { actorRules, epochs, useFeatAction } from "../../module/actions/feat-rules.js";
 import { improvementsElsewhere, vehicleCrewEffects } from "../../module/actions/vehicle-feats.js";
+import { ConflictTracker } from "../../module/apps/ConflictTracker.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { attackDefense } from "../../module/rules/combat.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
@@ -179,6 +180,13 @@ describe("m76 drivers, mounts and familiar vehicles", () => {
 		const longGone = (conflict) => sideStrategies(conflict, "b").find((option) => option.strategy.key === "longGone");
 		const opened = longGone(getConflict(id));
 		expect([opened?.met, opened?.bailOut], "Long Gone open through Bail Out!").toEqual([true, true]);
+		// F-088: the card says it's open through Bail Out! and what it costs, with no failing requirement drawn.
+		await ConflictTracker.show(id);
+		const card = await waitFor(() => foundry.applications.instances.get(`${SYSTEM_ID}-conflicts`)?.element
+			?.querySelector(".spycraft-strategy-card:has([data-action=pick][data-side=b][data-strategy=longGone])"), { message: "Long Gone's card in the Prey's hand" });
+		expect(card.querySelector(".spycraft-strategy-card__opened")?.textContent).toBe(loc("spycraft.strategy.opened.bailOut"));
+		expect(card.querySelector(".spycraft-strategy-card__reason"), "no Needs line").toBe(null);
+		expect(card.querySelector(".spycraft-strategy-card__term--unmet"), "no requirement drawn as failing").toBe(null);
 		for (const [side, strategy] of Object.entries({ a: "buyTime", b: "longGone" })) {
 			expect((await conflictAction("pick", { id, side, strategy }))?.warning, `side ${side} picks ${strategy}`).toBeFalsy();
 		}

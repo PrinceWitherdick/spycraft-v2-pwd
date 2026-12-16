@@ -371,13 +371,18 @@ export function leadText(key, text) {
  * @param {{term: object, met: boolean|null, missing?: object[]}[]} [options.terms] checkStrategy's terms; without them the requirements are just listed.
  * @param {boolean|null} [options.met] checkStrategy's verdict.
  * @param {boolean} [options.picked] This side's pick this round.
+ * @param {string} [options.opened] What opens the card whatever its requirements: "bailOut" (Bail Out!, p193) or
+ *   "anyStrategy" (Breaking Points, Hold Out, p210–211). Its unmet requirements aren't drawn as failing (F-088).
+ * @param {string} [options.barred] The lock that rules the card out: "same" (Ghost in the Machine, p39) or "different"
+ *   (Shortest Way to the Heart and the like, p70), the card's reason in place of a requirement (F-209).
  * @returns {object}
  */
-export function strategyCardData(row, { terms = null, met = true, picked = false } = {}) {
+export function strategyCardData(row, { terms = null, met = true, picked = false, opened = "", barred = "" } = {}) {
+	const open = Boolean(opened) && met !== false;
 	const requires = (terms ?? row.requires.map((term) => ({ term, met: undefined }))).map(({ term, met: termMet, missing }) => ({
 		term,
 		...(missing?.length ? { missing } : {}),
-		status: termMet === undefined ? "neutral" : termMet === false ? "unmet" : termMet === null ? "unknown" : "met"
+		status: termMet === undefined || (open && termMet === false) ? "neutral" : termMet === false ? "unmet" : termMet === null ? "unknown" : "met"
 	}));
 	return {
 		key: row.key,
@@ -392,7 +397,9 @@ export function strategyCardData(row, { terms = null, met = true, picked = false
 		requires,
 		blocked: met === false,
 		unknown: met === null,
-		reason: requires.find((entry) => entry.status === "unmet")?.term ?? null,
+		reason: barred && met === false ? null : requires.find((entry) => entry.status === "unmet")?.term ?? null,
+		opened: open ? opened : "",
+		barred: met === false ? barred || "" : "",
 		picked: Boolean(picked)
 	};
 }

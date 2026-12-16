@@ -1125,8 +1125,8 @@ export class ConflictTracker extends SingletonApp {
 			const npc = isGM && context.mine;
 			const best = new Set(npc ? bestCards(npcCards(options)) : []);
 			// Each card's whole modifier this round, its parts on hover (M160 item 6).
-			context.hand = handOrder(options.map(({ strategy: entry, met, terms, total, rows }) => ({
-				...strategyCardContext(entry, { terms, met, picked: entry.key === picked, pickSide: key, uuid: uuidOf(entry), texts }),
+			context.hand = handOrder(options.map(({ strategy: entry, met, terms, total, rows, opened, barred }) => ({
+				...strategyCardContext(entry, { terms, met, opened, barred, picked: entry.key === picked, pickSide: key, uuid: uuidOf(entry), texts }),
 				roundTotal: signed(total),
 				ribbon: entry.key === picked ? ribbon : "",
 				parts: rows.map((row) => `${t(`spycraft.conflict.modifiers.${row.label}`)} ${signed(row.value)}`).join(" · "),

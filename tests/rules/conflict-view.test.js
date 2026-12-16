@@ -173,6 +173,27 @@ describe("strategyCardData", () => {
 		expect(card.requires[0].status).toBe("unmet");
 	});
 
+	it("draws a card opened whatever its requirements (Bail Out!, p193) without a failing requirement, and says what opened it (F-088)", () => {
+		const row = findStrategy("chase", "longGone");
+		const verdict = checkStrategy(row, { lead: 8, stats: { acceleration: 5, turning: 3 } });
+		expect(verdict.met).toBe(false);
+		const card = strategyCardData(row, { ...verdict, met: true, opened: "bailOut" });
+		expect(card.blocked).toBe(false);
+		expect(card.reason).toBe(null);
+		expect(card.opened).toBe("bailOut");
+		expect(card.requires.some((entry) => entry.status === "unmet")).toBe(false);
+		expect(strategyCardData(row, verdict).opened, "nothing opened").toBe("");
+	});
+
+	it("gives a lock's reason on a card the lock rules out, not a requirement (Ghost in the Machine, p39; p70; F-209)", () => {
+		const row = findStrategy("chase", "clip");
+		const card = strategyCardData(row, { ...checkStrategy(row, { lead: 1 }), met: false, barred: "different" });
+		expect(card.blocked).toBe(true);
+		expect(card.barred).toBe("different");
+		expect(card.reason).toBe(null);
+		expect(strategyCardData(row, { ...checkStrategy(row, { lead: 1 }), barred: "" }).barred).toBe("");
+	});
+
 	it("says what isn't known for a requirement it can't check", () => {
 		const row = findStrategy("chase", "cutOff");
 		const hint = (facts) => {

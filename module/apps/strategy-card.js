@@ -27,10 +27,12 @@ const STATUS_ICONS = Object.freeze({
  * @param {string} [options.pickSide] Make the card a pick button for this side.
  * @param {string} [options.uuid] The compendium entry to open from the card.
  * @param {Map<string, object>} [options.texts] The cards' words from the GC's import (strategyTexts). Without a card's, it has ours.
+ * @param {string} [options.opened] What opens the card whatever its requirements (sideStrategies; F-088).
+ * @param {string} [options.barred] The lock that rules it out (lockedOptions; F-209).
  * @returns {object}
  */
-export function strategyCardContext(row, { terms, met, picked, pickSide = "", uuid = "", texts } = {}) {
-	const card = strategyCardData(row, { terms, met, picked });
+export function strategyCardContext(row, { terms, met, picked, pickSide = "", uuid = "", texts, opened = "", barred = "" } = {}) {
+	const card = strategyCardData(row, { terms, met, picked, opened, barred });
 	const words = texts?.get(`${row.conflict}.${row.key}`);
 	return {
 		key: card.key,
@@ -48,7 +50,12 @@ export function strategyCardContext(row, { terms, met, picked, pickSide = "", uu
 			icon: STATUS_ICONS[status],
 			hint: cantTellHint(missing, card.unknown, t)
 		})),
-		reason: card.reason ? t("spycraft.strategy.needs", { requires: describeTerm(card.reason, t) }) : "",
+		// A lock's reason (F-209); an ability's spent uses read as they are, not as something the card needs.
+		reason: card.barred ? t(`spycraft.strategy.barred.${card.barred}`)
+			: card.reason?.usesLeft ? describeTerm(card.reason, t)
+				: card.reason ? t("spycraft.strategy.needs", { requires: describeTerm(card.reason, t) }) : "",
+		// What opened it whatever its requirements, and what that costs (Bail Out!'s crash; F-088).
+		opened: card.opened ? t(`spycraft.strategy.opened.${card.opened}`) : "",
 		special: words?.special ?? "",
 		flavor: words?.flavor ?? "",
 		// The book's words from the import, else ours. The first paragraph follows the Advantage's name on its line.
@@ -74,13 +81,14 @@ export function strategyCardContext(row, { terms, met, picked, pickSide = "", uu
  * Strategy's and the side's situation, as `sideModifiers` would read them with that card picked.
  * @param {object} conflict
  * @param {string} key
- * @returns {{strategy: object, met: boolean|null, terms: object[], total: number, rows: object[], blocked: boolean}[]}
+ * @returns {{strategy: object, met: boolean|null, terms: object[], total: number, rows: object[], blocked: boolean, opened: string, barred: string}[]}
  */
 export function handOptions(conflict, key) {
-	return sideStrategies(conflict, key).map(({ strategy, met, terms }) => {
+	return sideStrategies(conflict, key).map((option) => {
+		const { strategy, met, terms } = option;
 		const picked = { ...conflict, strategies: { ...conflict.strategies, [key]: strategy.key } };
 		const { modifier, rows } = sideModifiers(picked, key);
-		return { strategy, met, terms, total: modifier, rows, blocked: met === false };
+		return { strategy, met, terms, total: modifier, rows, blocked: met === false, opened: option.opened ?? "", barred: option.barred ?? "" };
 	});
 }
 

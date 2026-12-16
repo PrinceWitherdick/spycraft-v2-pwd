@@ -285,6 +285,11 @@ describe("lockedOptions and otherStrategyOpen (Ghost in the Machine, p39; Shorte
 		expect(met(lockedOptions(options, "different", "weave"))).toEqual([true, false, null]);
 	});
 
+	it("marks the cards a lock rules out with the lock, so the card can say why (F-209)", () => {
+		expect(lockedOptions(options, "same", "weave").map((option) => option.barred ?? "")).toEqual(["same", "", "same"]);
+		expect(lockedOptions(options, "different", "ram").map((option) => option.barred ?? "")).toEqual(["different", "", ""]);
+	});
+
 	it("doesn't change the options it was given", () => {
 		lockedOptions(options, "same", "weave");
 		expect(met(options)).toEqual([true, false, null]);

@@ -346,7 +346,8 @@ export function sideStrategies(conflict, side) {
 	const effects = conflictEffects(conflict, side);
 	// Breaking Points and Hold Out open every Strategy of their role (p210–211); Bail Out! opens Long Gone to a chase's
 	// Prey, at the price of a crash as the round ends (p193).
-	const opened = effects.anyStrategy ? options.map((option) => ({ ...option, met: true }))
+	// A card opened this way says so (F-088).
+	const opened = effects.anyStrategy ? options.map((option) => ({ ...option, met: true, ...(option.met === false ? { opened: "anyStrategy" } : {}) }))
 		: bailOutOptions(options, { type: conflict.type, role, bailOut: Boolean(effects.bailOut) });
 	// Ghost in the Machine holds a side to last round's Strategy, Shortest Way to the Heart bars it (p39, p70).
 	return lockedOptions(opened, conflict.locks?.[side], conflict.previous?.[side]);
@@ -401,6 +402,8 @@ export function featMoveProblem(conflict, side, move, strategy = "", type = "") 
 			return conflict.lockNext?.[other] ? "spycraft.vehicleFeats.lockedAlready" : "";
 		case "change": {
 			if (conflict.step !== "choose" || SIDES.some((key) => conflict.picked[key])) return "spycraft.vehicleFeats.changeWhen";
+			// Once a round: a second press would only post the same card again (F-209).
+			if (SIDES.every((key) => conflict.locks?.[key] === "different")) return "spycraft.vehicleFeats.changedAlready";
 			if (!conflict.previous?.[other] || !conflict.previous?.[side]) return "spycraft.vehicleFeats.changeFirstRound";
 			const open = (key) => otherStrategyOpen(sideStrategies({ ...conflict, locks: {} }, key), conflict.previous[key]);
 			return SIDES.every(open) ? "" : "spycraft.vehicleFeats.noOtherStrategy";
