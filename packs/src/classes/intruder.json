@@ -486,7 +486,7 @@
 					{
 						"id": "procure",
 						"kind": "effect",
-						"key": "extraReserveItems",
+						"key": "extraReserveHeld",
 						"value": 2,
 						"option": "procure"
 					},
@@ -675,7 +675,7 @@
 				]
 			}
 		],
-		"rulesVersion": 19
+		"rulesVersion": 20
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

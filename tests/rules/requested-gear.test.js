@@ -3,11 +3,11 @@
  */
 import { describe, expect, it } from "vitest";
 import {
-	POSSESSION_KINDS, REQUESTED_SOURCES, bugIncrement, kindPossessions, possessionKindOf, requestedChanges,
+	POSSESSION_KINDS, REQUESTED_SOURCES, bugIncrement, kindPossessions, kindSlotQuantity, possessionKindOf, requestedChanges,
 	requestedContext
 } from "../../module/rules/requested-gear.js";
 import { MAX_POWER_RATING } from "../../module/rules/check-dcs.js";
-import { fitPossessions, possessionRoom, withFavoredGear } from "../../module/rules/gear.js";
+import { fitPossessions, possessionFit, possessionRoom, withFavoredGear } from "../../module/rules/gear.js";
 import { pickFeatures, signalOf, unbreakableItem } from "../../module/rules/gear-feats.js";
 import { weaponDescriptor } from "../../module/rules/feat-rules.js";
 import { planPossessions } from "../../module/rules/archetypes.js";
@@ -68,14 +68,26 @@ describe("the feats' Possessions of one kind (p210–211)", () => {
 	});
 
 	it("are each of Caliber ⅓ the career level at most, rounded up", () => {
-		expect(kindPossessions([{ kind: "bug" }])).toEqual([{ count: 1, caliber: 1, kind: "bug" }]);
+		expect(kindPossessions([{ kind: "bug" }])).toEqual([{ count: 1, caliber: 1, kind: "bug", quantity: 1 }]);
 		expect(kindPossessions([{ kind: "bug" }, { kind: "coverIdentity" }], 3)).toEqual([
-			{ count: 1, caliber: 3, kind: "bug" }, { count: 1, caliber: 3, kind: "coverIdentity" }
+			{ count: 1, caliber: 3, kind: "bug", quantity: 1 }, { count: 1, caliber: 3, kind: "coverIdentity" }
 		]);
 		expect(kindPossessions([{ kind: "gadget" }], 3), "an unknown kind gives nothing").toEqual([]);
 		expect(kindPossessions(undefined, 3)).toEqual([]);
 		expect(pickFeatures({ kindPossession: [{ kind: "injector" }] }, 4).kindPossessions).toEqual([{ count: 1, caliber: 2, kind: "injector" }]);
-		expect(withFavoredGear([], pickFeatures({ kindPossession: [{ kind: "bug" }] }, 20)), "Caliber V at most").toEqual([{ count: 1, caliber: 5, kind: "bug" }]);
+		expect(withFavoredGear([], pickFeatures({ kindPossession: [{ kind: "bug" }] }, 20)), "Caliber V at most").toEqual([{ count: 1, caliber: 5, kind: "bug", quantity: 1 }]);
+	});
+
+	it("hold Bug Basics' 1 bug, not the table's pack of 4 (F-276, p210)", () => {
+		const slots = [{ count: 1, caliber: 2, kind: "bug", quantity: 1 }];
+		expect(fitPossessions(slots, [{ caliber: 1, gearKind: "bug", quantity: 4 }]).unplaced, "a pack of 4").toBe(1);
+		expect(fitPossessions(slots, [{ caliber: 1, gearKind: "bug", quantity: 1 }]).unplaced).toBe(0);
+		expect(possessionFit({ caliber: 1, itemKind: "bug", quantity: 4 })).toMatchObject({ gearKind: "bug", quantity: 4 });
+		const open = fitPossessions(slots, []).slots;
+		expect(kindSlotQuantity(open, "bug", 1), "the next bug comes singly").toBe(1);
+		expect(kindSlotQuantity(open, "bug", 3), "above the slot's Caliber").toBeNull();
+		expect(kindSlotQuantity(fitPossessions(slots, [{ caliber: 1, gearKind: "bug", quantity: 1 }]).slots, "bug", 1), "filled").toBeNull();
+		expect(kindSlotQuantity(open, "coverIdentity", 1)).toBeNull();
 	});
 
 	it("join Table 4.2's slots after Favored Gear's", () => {

@@ -65,7 +65,7 @@ describe("weapons requested (p183–185)", () => {
 describe("covert gear requested, and its Possessions (p210–211)", () => {
 	it("Bug Basics gives a bug Possession, doubles requested bugs and the range of those planted", () => {
 		const rules = rulesOf(["bug-basics"]);
-		expect(pickFeatures(effectsOf(rules, "picks", {}), 7).kindPossessions).toEqual([{ count: 1, caliber: 3, kind: "bug" }]);
+		expect(pickFeatures(effectsOf(rules, "picks", {}), 7).kindPossessions).toEqual([{ count: 1, caliber: 3, kind: "bug", quantity: 1 }]);
 		expect(requestedChanges({ quantity: 4 }, requested(["bug-basics"], requestedContext({ gearKind: "bug" })))).toEqual({ quantity: 8 });
 		expect(requested(["bug-basics"], requestedContext({ gearKind: "jammer" }))).toEqual({});
 		expect(effectsOf(rules, "actor", {}).bugRangeScale).toBe(2);

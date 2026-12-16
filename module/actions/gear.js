@@ -305,6 +305,14 @@ export function moveReservePick(actor, category, pick, change) {
 }
 
 /**
+ * Whether a rule holds only in a city (`when: {terrain: "urban"}`, p30): Procure's (p40). A Request reads the city from
+ * its "Where the agent is" where the map doesn't say (F-211).
+ * @param {object} rule
+ * @returns {boolean}
+ */
+const cityRule = (rule) => [rule?.when?.terrain ?? []].flat().includes("urban");
+
+/**
  * Make a Request check (p221): spend a Reserve pick and action dice equal to
  * the Caliber asked for, then roll d20 + the Request bonus against 10 ×
  * Caliber. No threat or error. Asking for money instead brings the result ×
@@ -339,9 +347,10 @@ export async function requestCheck(actor) {
 	const known = requestFeatures(before);
 	// The boxes: the rules still undecided once the category's known, whichever it is (Local Hero's home turf, p209;
 	// Technophile's bought success, p77). The free Requests are chosen on their own, one at most.
+	// A city's box isn't one: the dialog's "Where the agent is" says whether they're in a city (Procure, p40; F-211).
 	const offered = new Map();
 	for (const gearCategory of ["", ...CATEGORY_LETTERS]) {
-		for (const entry of gearRules({ gearCategory }).offered) if (entry.rule.key !== "freeRequest") offered.set(entry.ref, entry);
+		for (const entry of gearRules({ gearCategory }).offered) if (entry.rule.key !== "freeRequest" && !cityRule(entry.rule)) offered.set(entry.ref, entry);
 	}
 	const featToggles = ruleToggles(actor, [...offered.values()]);
 	// Procure treats the mission's Caliber as 1 higher, still at most IV (p40). A free Request that ignores the mission's
@@ -440,11 +449,15 @@ export async function requestCheck(actor) {
 	// The feats' and abilities' part, now the category's known: money comes from no gear table, so a category's bonus
 	// doesn't count for it (p68, p72).
 	const ticked = tickedRules(form, featToggles);
-	const after = gearRules({ gearCategory: cash ? "" : category }, ticked);
+	// Where the map doesn't say, the agent is in a city when the dialog's "Where the agent is" says so (p30, p40; F-211).
+	const place = roller.terrain === undefined ? { terrain: form.location === "city" ? "urban" : "none" } : {};
+	const after = gearRules({ gearCategory: cash ? "" : category, ...place }, ticked);
 	const features = requestFeatures(after.effects);
-	// A Caliber only an unticked box opened (Procure's, p40; M111).
+	// A Caliber only a city opens (Procure's, p40; M111), when the agent isn't in one: the refusal says so.
 	if (caliber > (requestCaliberList(after.effects).at(-1) ?? 0) && !free?.ignoreCaliber) {
-		warn("spycraft.request.aboveCaliber", { caliber: caliberNumeral(caliber) });
+		const city = appliedNames(gearRules({ gearCategory: category, terrain: "urban" }, ticked).applied.filter(cityRule), "requestCaliberUp");
+		if (city) warn("spycraft.request.aboveCaliberCity", { caliber: caliberNumeral(caliber), names: city });
+		else warn("spycraft.request.aboveCaliber", { caliber: caliberNumeral(caliber) });
 		return null;
 	}
 	const codeKind = !cash && REQUEST_POWERS[form.codeKind] && powerCutFor(known, form.codeKind) ? String(form.codeKind) : "";

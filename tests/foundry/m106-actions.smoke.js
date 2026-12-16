@@ -142,6 +142,29 @@ describe("m106 actions", () => {
 		expect(usesLeftFor(agent)(await ruleNamed("Political Favors"))).toBe(0);
 	}, SLOW);
 
+	it("Procure's Caliber counts in a city as Where the agent is says, with no second box, and a refusal names it (F-211, p40)", async () => {
+		await setSetting("missionCaliber", 3);
+		const intruder = await classAgent("Intruder", 6, [["Criminal Mind", "procure"]], { system: { gear: { reserve: { picks: { W: 2 } } }, actionDice: { value: 10 } } });
+		await ruleOf(intruder, "requestCaliberUp");
+		answerDialog((_dialog, element) => {
+			const boxes = [...element.querySelectorAll("input[name^='featRules']")].map((input) => input.closest("label, .form-group")?.textContent ?? "");
+			expect(boxes.some((words) => words.includes("Procure")), "no Procure box").toBe(false);
+			fill(element, { category: "W", caliber: 4, diceSpent: 4, location: "town" });
+			return undefined;
+		});
+		const before = game.messages.size;
+		await withDice([[20, 20]], () => requestCheck(intruder));
+		expect(game.messages.size, "refused outside a city").toBe(before);
+		expect(intruder.system.gear.reserve.picks.W, "no pick spent").toBe(2);
+
+		answerWith({ category: "W", caliber: 4, diceSpent: 4, location: "city" });
+		const count = game.messages.size;
+		await withDice([[20, 20], [1, 20], [1, 20], [1, 20]], () => requestCheck(intruder));
+		// The Request is made (granted or not, by the roll): Procure's Caliber counted in the city.
+		await newMessage(count, (message) => message.content.includes("Caliber IV"), "the Caliber IV Request made");
+		await waitFor(() => intruder.system.gear.reserve.picks.W === 1, { message: "the Reserve pick spent" });
+	}, SLOW);
+
 	it("Improvisation makes a Common Item with no Gear check and no Reserve item, even with none left (p40)", async () => {
 		const intruder = await classAgent("Intruder", 6, [["Criminal Mind", "improvisation"]], { system: { gear: { reserve: { items: 0 } } } });
 		const rule = await ruleOf(intruder, "gearCheckSure");

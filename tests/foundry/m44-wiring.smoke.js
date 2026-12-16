@@ -84,6 +84,53 @@ describe("m44-wiring", () => {
 		expect(warningKeys(agent)).not.toContain("spycraft.warnings.raisedPicksOver");
 	}, SLOW);
 
+	it("Bug Basics' Possession is 1 bug, not the table's pack of 4 (F-276, p210)", async () => {
+		const { giveItems } = await import("./harness.js");
+		const agent = await agentWithRules([{ id: "bug", kind: "effect", key: "kindPossession", value: { kind: "bug" } }]);
+		const [pack] = await giveItems(agent, "gear", "Bug, audio (×4)");
+		await pack.update({ "system.pick.source": "possession", "system.caliber": 1 });
+		const bugSlot = () => agent.system.loadout?.possessions?.slots?.find((slot) => slot.kind === "bug");
+		await waitFor(() => bugSlot() && bugSlot().used === 0, { message: "the pack of 4 isn't Bug Basics' bug" });
+		await pack.update({ "system.quantity": 1 });
+		await waitFor(() => bugSlot()?.used === 1, { message: "1 bug fills the slot" });
+	}, SLOW);
+
+	it("holds Big Stick's raised pick to the chosen proficiencies (F-288, p51)", async () => {
+		await setSetting("missionCaliber", 3);
+		const agent = await agentWithRules([{ id: "stick", kind: "effect", key: "caliberUpPicks", value: [{ category: "W", picks: 1, proficiencies: ["rifle"] }] }]);
+		const [launcher] = await agent.createEmbeddedDocuments("Item", [{
+			name: "Smoke Launcher", type: "weapon", system: { category: "grenadeLauncher", caliber: 4, pick: { source: "mission", mode: "up" } }
+		}]);
+		await waitFor(() => warningKeys(agent).includes("spycraft.warnings.raisedPicksOver"), { message: "the launcher isn't a rifle" });
+		await launcher.update({ "system.category": "assaultRifle" });
+		await waitFor(() => !warningKeys(agent).includes("spycraft.warnings.raisedPicksOver"), { message: "a rifle may be raised" });
+	}, SLOW);
+
+	it("counts Weapon Specialist only with a proficiency the Soldier holds, and says so (F-289, p51)", async () => {
+		const { giveItems } = await import("./harness.js");
+		const agent = await makeActor("agent");
+		const [soldier] = await giveItems(agent, "classes", "Soldier");
+		await soldier.update({
+			"system.prerequisites": "",
+			"system.picks": [{ ability: "weapon specialist", option: "noWorries" }, { ability: "weapon specialist.own", option: "rifle" }]
+		});
+		await agent.update({ "system.advancement": Array.from({ length: 6 }, (_, index) => ({ class: soldier.id, vitality: index ? 6 : 0, attribute: "" })) });
+		await waitFor(() => agent.system.careerLevel === 6, { message: "Soldier 6" });
+		if (agent.system.proficiencies?.has("rifle")) await agent.update({ "system.proficiencies": [...agent.system.proficiencies].filter((key) => key !== "rifle") });
+		await waitFor(() => warningKeys(agent).includes("spycraft.warnings.abilityProficiencyUnheld"), { message: "the unheld rifle warned" });
+		const noWorries = agent.system.rules.find((rule) => rule.ref?.includes("noWorries") || rule.id === "noWorries");
+		expect(noWorries?.when?.weapon?.proficiency ?? [], "No Worries covers no rifle").not.toContain("rifle");
+	}, SLOW);
+
+	it("holds Procure's 2 more Reserve picks, not only Common Items, past the Wisdom modifier (F-201, p40)", async () => {
+		const agent = await agentWithRules([{ id: "held", kind: "effect", key: "extraReserveHeld", value: 2 }], {
+			system: { attributes: { wis: { value: 10 } }, gear: { reserve: { picks: { W: 1, E: 1 }, items: 0 } } }
+		});
+		await waitFor(() => agent.system.loadout?.reserve?.extraHeld === 2, { message: "Procure's 2" });
+		expect(agent.system.loadout.reserve.limit, "Wisdom +0 and Procure's 2").toBe(2);
+		expect(warningKeys(agent), "2 Reserve picks held").not.toContain("spycraft.warnings.reserveOver");
+	}, SLOW);
+
 	it("War Chest rolls the dice spent into cash for the agent and each teammate, once a mission (p79)", async () => {
 		const player = await makePlayer();
 		const agent = await agentWithRules([

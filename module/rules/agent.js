@@ -60,6 +60,8 @@ import {
 	heldFeats,
 	heldOrigins,
 	expandSourceRules,
+	OWN_PICKS,
+	optionPickKey,
 	raiseTreeInsight,
 	resolveSourceRules,
 	ruleEffects,
@@ -569,6 +571,17 @@ function classStanding({ classes, classOf, facts, lapsed, proficienciesHeld }, w
 		openNames.push(...open.names.map((name) => `${name} (${cls.name})`));
 	}
 	if (openPicks) warnings.push(warning("spycraft.warnings.abilityPicksOpen", { count: openPicks, names: openNames.join(", ") }));
+	// A proficiency picked for an ability that the agent doesn't hold does nothing (Weapon Specialist, p51; F-289).
+	const held = new Set(proficienciesHeld);
+	for (const cls of classes) {
+		if (!(cls.level > 0)) continue;
+		const source = classOf(cls.id);
+		for (const ability of (source.abilities ?? []).filter((entry) => entry.picks?.kind === "proficiency")) {
+			const own = (source.picks ?? []).filter((pick) => pick.ability === optionPickKey(abilityKey(ability.name), OWN_PICKS) && pick.option);
+			const unheld = own.map((pick) => pick.option).filter((key) => !held.has(key));
+			if (unheld.length) warnings.push(warning("spycraft.warnings.abilityProficiencyUnheld", { name: ability.name, proficiencies: unheld.join(", ") }));
+		}
+	}
 }
 
 /**
@@ -635,7 +648,7 @@ function deriveOnce(input, lapsed) {
 	// Feats and the class abilities held bring grants and rules (module/rules/feat-rules.js), but not those that
 	// have lapsed, a temporary feat already held, or a copy past what may be held.
 	const idle = new Set([...lapsed.feats, ...duplicates, ...repeats.keys()]);
-	const classSources = new Map(classes.map((cls) => [cls.id, withoutCaliberShifts(classAbilitySources(input, cls, legacy, native, folded), profile)]));
+	const classSources = new Map(classes.map((cls) => [cls.id, withoutCaliberShifts(classAbilitySources(input, cls, legacy, native, folded, proficienciesHeld), profile)]));
 	warnings.push(...crossClassWarnings(classes, input, native));
 	// Glib Explanation and Statesman extend a Basic Skill feat, and its Skill Mastery feats, to another skill (p68, p78).
 	const covers = featCovers(classes.filter(({ id }) => !lapsed.classes.has(id)).flatMap(({ id }) => classSources.get(id)));
@@ -1277,7 +1290,7 @@ function ruleSources(input, idle, proficiencies = input.proficiencies ?? []) {
  * @param {Set<string>} [folded] Cross-class picks counted in a legacy ability held already (heldAbilities).
  * @returns {import("./feat-rules.js").RuleSource[]}
  */
-function classAbilitySources(input, { id, name, level, abilities }, legacy, native = new Set(), folded = new Set()) {
+function classAbilitySources(input, { id, name, level, abilities }, legacy, native = new Set(), folded = new Set(), proficiencies = null) {
 	const source = input.classes[id];
 	// `abilities` leaves out a core ability the class doesn't give (p30; deriveAgent's classes).
 	return heldAbilities({
@@ -1286,6 +1299,7 @@ function classAbilitySources(input, { id, name, level, abilities }, legacy, nati
 		legacy,
 		picks: { [id]: source.picks ?? [] },
 		native,
-		folded
+		folded,
+		proficiencies
 	});
 }

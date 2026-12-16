@@ -224,12 +224,13 @@ export const warChestCash = (total) => Math.max(0, Math.trunc(total) || 0) * WAR
  * What the character's gear picks gain from their "picks" effects (p39, p52, p74, p77, p80, p199, p211): the category
  * letters of Extra Gear's extra picks; Favored Gear's extra Possessions, each of Caliber ⅓ the career level at most
  * (rounded up); the picks chosen as if the Caliber were 1 higher, by category ("" any), which at Caliber V give the
- * starting action dice in extra upgrades instead; Utility Belt's extra Reserve Common Items; Total Control's rise; and
+ * starting action dice in extra upgrades instead; Utility Belt's extra Reserve Common Items; Procure's Reserve picks or Common Items held past the Wisdom modifier
+ * (p40); Total Control's rise; and
  * the Possessions of one kind that Bug Basics, Poison Basics and Superior Documentation give (p210–211).
  * @param {object} [effects] ruleEffects(rules, "picks", {}).effects.
  * @param {number} [careerLevel=1]
  * @returns {{extraPicks: string[], favored: number, favoredCaliber: number, caliberUp: {category: string, picks: number}[],
- *   reserveItems: number, teamCaliberRise: boolean, kindPossessions: {count: number, caliber: number, kind: string}[]}}
+ *   reserveItems: number, reserveHeld: number, teamCaliberRise: boolean, kindPossessions: {count: number, caliber: number, kind: string}[]}}
  */
 export function pickFeatures(effects = {}, careerLevel = 1) {
 	const favoredCaliber = Math.ceil(Math.max(1, Math.trunc(careerLevel) || 1) / 3);
@@ -239,6 +240,7 @@ export function pickFeatures(effects = {}, careerLevel = 1) {
 		favoredCaliber,
 		caliberUp: [effects.caliberUpPicks ?? []].flat().filter((entry) => entry && Number(entry.picks) > 0),
 		reserveItems: Number(effects.extraReserveItems) || 0,
+		reserveHeld: Number(effects.extraReserveHeld) || 0,
 		teamCaliberRise: Boolean(effects.teamCaliberRise),
 		kindPossessions: kindPossessions(effects.kindPossession, favoredCaliber)
 	};

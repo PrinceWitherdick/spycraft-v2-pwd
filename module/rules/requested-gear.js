@@ -90,18 +90,38 @@ export function possessionKindOf(kind, item) {
 }
 
 /**
+ * How many of a kind one of the feats' Possessions is, where the gear table sells them in packs: Bug Basics gives 1 bug,
+ * where a bug pick is 4 (p210, p228; F-276).
+ */
+export const KIND_QUANTITY = Object.freeze({ bug: 1 });
+
+/**
  * The Possessions the feats give of one kind each (Bug Basics, Poison Basics, Superior Documentation), as Table 4.2's
  * slots: Caliber ⅓ the career level at most, rounded up (p210–211), which module/rules/gear.js withFavoredGear caps.
+ * A kind given singly (KIND_QUANTITY) holds only so many of it: Bug Basics' slot takes 1 bug, not a pack of 4.
  * @param {{kind: string}[]|object} [entries] The "picks" effect `kindPossession`'s values.
  * @param {number} [caliber=1] gear-feats.js pickFeatures' `favoredCaliber`.
- * @returns {{count: number, caliber: number, kind: string}[]}
+ * @returns {{count: number, caliber: number, kind: string, quantity?: number}[]}
  */
 export function kindPossessions(entries, caliber = 1) {
 	const counts = new Map();
 	for (const entry of [entries ?? []].flat()) {
 		if (POSSESSION_KINDS.includes(entry?.kind)) counts.set(entry.kind, (counts.get(entry.kind) ?? 0) + 1);
 	}
-	return [...counts].map(([kind, count]) => ({ count, caliber, kind }));
+	return [...counts].map(([kind, count]) => ({ count, caliber, kind, ...(KIND_QUANTITY[kind] ? { quantity: KIND_QUANTITY[kind] } : {}) }));
+}
+
+/**
+ * The quantity a new Possession comes in when it fills one of the feats' slots of one kind that holds only so many
+ * (Bug Basics' 1 bug, p210; F-276): an open slot of its kind and Caliber, else null for the item's own.
+ * @param {{kind?: string, caliber: number, count: number, used: number, quantity?: number}[]} slots fitPossessions's.
+ * @param {string} kind The new item's gear kind.
+ * @param {number} caliber Its Caliber.
+ * @returns {number|null}
+ */
+export function kindSlotQuantity(slots, kind, caliber) {
+	const slot = (slots ?? []).find((entry) => entry.kind === kind && entry.quantity && entry.used < entry.count && entry.caliber >= caliber);
+	return slot?.quantity ?? null;
 }
 
 /**

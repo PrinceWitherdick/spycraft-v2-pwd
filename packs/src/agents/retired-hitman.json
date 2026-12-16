@@ -1063,7 +1063,8 @@
 								"value": [
 									{
 										"category": "W",
-										"picks": 1
+										"picks": 1,
+										"proficiencies": "@abilityPicks"
 									}
 								],
 								"option": "bigStick"
@@ -1356,7 +1357,7 @@
 						"crossClass": []
 					}
 				],
-				"rulesVersion": 10,
+				"rulesVersion": 11,
 				"picks": [
 					{
 						"ability": "fight on",

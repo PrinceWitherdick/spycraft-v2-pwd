@@ -42,11 +42,14 @@ describe("class options as data (M59)", () => {
 
 	it("Big Stick, Spy vs. Spy and Executive Decision raise a pick's Caliber; Procure keeps 2 Reserve items and asks a Caliber higher", () => {
 		const picksOf = (name, ability, option, level = 20) => effectsOf(abilityRules(name, level, { picks: option ? pick(name, ability, option) : [] }), "picks", {});
-		expect(picksOf("Soldier", "Weapon Specialist", "bigStick").caliberUpPicks).toContainEqual({ category: "W", picks: 1 });
+		// Held to the chosen proficiencies (F-288, p51).
+		expect(picksOf("Soldier", "Weapon Specialist", "bigStick").caliberUpPicks).toContainEqual({ category: "W", picks: 1, proficiencies: [] });
 		expect(picksOf("Snoop", "Spookshow", "spyVsSpy").caliberUpPicks).toContainEqual({ category: "T", picks: 1 });
 		expect(picksOf("Politico", "Executive Decision", null).caliberUpPicks).toContainEqual({ category: "R", picks: 1 });
 		const procure = abilityRules("Intruder", 20, { picks: pick("Intruder", "Criminal Mind", "procure") });
-		expect(effectsOf(procure, "picks", {}).extraReserveItems).toBe(2);
+		// 2 more Reserve picks and/or Common Items, not Common Items alone (F-201, p40).
+		expect(effectsOf(procure, "picks", {})).toMatchObject({ extraReserveHeld: 2 });
+		expect(effectsOf(procure, "picks", {}).extraReserveItems).toBeUndefined();
 		// In a city (p30; M111); asked where the map doesn't say.
 		expect(effectsOf(procure, "request", { terrain: "urban" }).requestCaliberUp).toBe(1);
 		expect(effectsOf(procure, "request", { terrain: "forest" }).requestCaliberUp).toBeUndefined();

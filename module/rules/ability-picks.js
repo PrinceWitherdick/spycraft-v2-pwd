@@ -75,7 +75,8 @@ export function abilityPickParts({ abilities, rows, classLevel, picks = [], clas
 	const levelsOf = new Map(abilityLevels(rows ?? []).map(({ key, levels }) => [key, levels]));
 	// Each ability's latest table entry so far, for the picks its parentheses allow.
 	const latestText = new Map(abilityLevels((rows ?? []).slice(0, classLevel)).map((entry) => [entry.key, entry.text]));
-	const held = proficiencies ? [...proficiencies] : [];
+	// On an agent, only the proficiencies they hold, even none (p51; F-289); off one, any.
+	const held = proficiencies ? [...proficiencies] : null;
 	// The options picked, by the ability (or an option's own picks' key) they were picked for.
 	const pickedFor = Map.groupBy(picks, (pick) => pick.ability);
 	const optionsOf = (ability) => (pickedFor.get(ability) ?? []).map((pick) => pick.option);
@@ -105,13 +106,14 @@ export function abilityPickParts({ abilities, rows, classLevel, picks = [], clas
 			};
 		});
 		// The ability's own picks beside its options (Weapon Specialist's proficiencies, p51; M80): proficiencies the
-		// character holds, or any on a class of its own. Only once the ability is gained, as its options are, since the
+		// character holds (F-289), or any on a class of its own. One picked already stays listed, so the sheet shows it,
+		// though the agent's warnings say it isn't held. Only once the ability is gained, as its options are, since the
 		// form keeps picks only beside those.
 		const ownCount = gainedTimes > 0 ? ownPickCount(ability, chosen) : 0;
-		const ownChoices = ownCount && ability.picks.kind === "proficiency"
-			? proficiencyChoices(held.length ? held : PROFICIENCIES)
-			: ownCount ? skillChoices(ability.picks.kind, classSkills) : [];
 		const ownChosen = optionsOf(optionPickKey(key, OWN_PICKS));
+		const ownChoices = ownCount && ability.picks.kind === "proficiency"
+			? proficiencyChoices(held ? [...new Set([...held, ...ownChosen.filter(Boolean)])] : PROFICIENCIES)
+			: ownCount ? skillChoices(ability.picks.kind, classSkills) : [];
 		// Focuses are typed, each slot with a label of its own (Field of Expertise's key skill focus and Profession focus,
 		// p86; M98).
 		const typed = ability.picks?.kind === "focus";
