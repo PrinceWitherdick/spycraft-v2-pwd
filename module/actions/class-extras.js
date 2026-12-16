@@ -7,7 +7,7 @@ import {
 import { fieldParts } from "../rules/expertise.js";
 import { SKILLS } from "../config.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { ANY_CHECK, askText, defaultCheck, previewCheck, registerCheckSituation, rollSkillCheck, skillChecks } from "./check.js";
+import { ANY_CHECK, askText, focusedCheck, previewCheck, registerCheckSituation, registerKnowledgePart, rollSkillCheck, skillChecks } from "./check.js";
 import { refuse } from "./check-results.js";
 import { clockAdvance } from "./class-dice.js";
 import { epochs, registerActionPart, roundSeconds } from "./feat-rules.js";
@@ -19,8 +19,8 @@ import { documentOf as resolved } from "./vehicle-feats.js";
 /**
  * Two class abilities M126 gives handlers (module/rules/class-extras.js):
  * - Breakthrough (Virtuoso, p86): once a scene, the action readies the key skill's total bonus, and the next Int- or
- *   Wis-based skill check this scene takes the difference from its own as a modifier. Knowledge checks roll apart from
- *   skill checks, so the GC adds it to one by hand.
+ *   Wis-based skill check this scene, an untyped one too, or Knowledge check takes the difference from its own as a
+ *   modifier (F-246).
  * - Nimble's Acrobatics (Raptor, p79): for 1 action die, once a round, a half-action Acrobatics check as a free action.
  *   The action pays the die and opens the check.
  *
@@ -50,7 +50,9 @@ const BREAKTHROUGH_ATTRIBUTES = Object.freeze(["int", "wis"]);
 function keySkillBonus(actor) {
 	const field = (actor.system.featEffects?.expertField ?? []).map(fieldParts).find((entry) => SKILLS[entry.skill]);
 	if (!field) return null;
-	const bonus = Math.max(...SKILLS[field.skill].attributes.map((attribute) => defaultCheck(actor, field.skill, null, attribute).bonus));
+	// With the key focus for a focus skill, so the field's own bonus counts (Field of Expertise, p86; F-246).
+	const focus = SKILLS[field.skill].focus ? field.keyFocus : undefined;
+	const bonus = Math.max(...SKILLS[field.skill].attributes.map((attribute) => focusedCheck(actor, field.skill, attribute, focus).bonus));
 	return { skill: field.skill, bonus };
 }
 
@@ -94,6 +96,28 @@ function breakthroughSituation(actor, { skill, check, attribute }) {
 	const value = key.bonus - own;
 	return {
 		...(value > 0 ? { modifiers: [{ label: "breakthrough", name: t("spycraft.classAbilities.breakthrough.name"), value }] } : {}),
+		commit: async () => {
+			await actor.unsetFlag(SYSTEM_ID, BREAKTHROUGH_FLAG);
+			return true;
+		}
+	};
+}
+
+/**
+ * A readied Breakthrough on a Knowledge check this scene (p86; F-246): the key skill's total bonus in place of the
+ * check's own, as Breakthrough's on a skill check (breakthroughSituation); the readiness is spent as it's rolled.
+ * @param {Actor} actor
+ * @param {{bonus: number}} own The Knowledge check as it stands without it.
+ * @returns {{modifiers: object[], commit: () => Promise<boolean>}|null}
+ */
+function breakthroughKnowledge(actor, { bonus }) {
+	const ready = actor?.getFlag?.(SYSTEM_ID, BREAKTHROUGH_FLAG);
+	if (!ready || ready.scene !== epochs().scene) return null;
+	const key = keySkillBonus(actor);
+	if (!key) return null;
+	const value = key.bonus - bonus;
+	return {
+		modifiers: value > 0 ? [{ label: "breakthrough", name: t("spycraft.classAbilities.breakthrough.name"), value }] : [],
 		commit: async () => {
 			await actor.unsetFlag(SYSTEM_ID, BREAKTHROUGH_FLAG);
 			return true;
@@ -380,7 +404,9 @@ async function crowdRoundStarts(combat, changed) {
 export function registerClassExtras() {
 	for (const skill of ["blend", "sneak"]) registerCheckSituation(skillChecks(skill), spiderSurpriseSituation, { everyRoll: true });
 	registerActionPart({ field: "breakthrough", prepare: prepareBreakthrough, run: runBreakthrough });
-	registerCheckSituation(ANY_CHECK, breakthroughSituation);
+	// An untyped check too: Notice or Search as "Other use" (p86; F-246).
+	registerCheckSituation(ANY_CHECK, breakthroughSituation, { untyped: true });
+	registerKnowledgePart(breakthroughKnowledge);
 	registerActionPart({ field: "acrobaticsCheck", posts: true, run: runNimbleAcrobatics });
 	// The Switcheroo (p85) and Crowd Control (p71; M147).
 	registerActionPart({ field: "switcheroo", posts: true, prepare: prepareSwitcheroo, run: runSwitcheroo });

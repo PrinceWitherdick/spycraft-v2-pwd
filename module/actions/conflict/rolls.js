@@ -178,13 +178,14 @@ export async function rollForSide(conflict, side, twist = null) {
 	if (!game.user.isGM && !actor.isOwner) return warn("spycraft.conflict.notYourLeader", { name: actor.name });
 	const { skill, check, attribute, tags } = sideCheck(conflict, side, twist);
 	// A Twist's Bluff check isn't a Maneuver check, so the fastest vehicle's bonus stays off it (Table 6.1 **; M158).
-	const { modifier, error } = sideModifiers(conflict, side, { twist });
+	const { modifier, error, rows } = sideModifiers(conflict, side, { twist });
+	const called = calledOf(rows);
 	const powerItems = sidePowerItems(conflict, side);
 	return rollSkillCheck(actor, skill, {
 		check: check ?? "",
 		attribute,
 		conflict: {
-			id: conflict.id, round: conflict.round, side, modifier, error, tags,
+			id: conflict.id, round: conflict.round, side, modifier: modifier - called, called, error, tags,
 			// A seductive NPC's +4 in a seduction (p452).
 			type: conflict.type,
 			synergy: sideHelpers(conflict, side).length ? ["tactics"] : []
@@ -193,6 +194,14 @@ export async function rollForSide(conflict, side, twist = null) {
 		...(powerItems.length ? { cardExtra: { powerItems } } : {})
 	});
 }
+
+/**
+ * What a called Strategy costs the side's check (Driving Instincts, p194–195), apart from the rest of the round's
+ * modifiers, so the check's card names it on its own line (F-085).
+ * @param {{label: string, value: number}[]} rows sideModifiers' rows.
+ * @returns {number}
+ */
+const calledOf = (rows) => rows.filter((row) => row.label === "called").reduce((sum, row) => sum + row.value, 0);
 
 /**
  * Roll a helper's cooperative check (p93): the leader's own check, with the
@@ -208,13 +217,14 @@ export async function rollForHelper(conflict, side, uuid) {
 	// The leader's own skill carries the conflict's tags; a Strategy's or Twist's other skill carries none.
 	const own = sideCheck(conflict, side);
 	const tags = leader.check ? null : (leader.skill === own.skill ? own.tags : []);
-	const { modifier, error } = sideModifiers(conflict, side, { maneuver: String(leader.check ?? "").startsWith("maneuver") });
+	const { modifier, error, rows } = sideModifiers(conflict, side, { maneuver: String(leader.check ?? "").startsWith("maneuver") });
+	const called = calledOf(rows);
 	const help = sideHelp({ leaderResult: leader.baseResult ?? leader.result, helpers: [] });
 	return rollSkillCheck(actor, leader.skill, {
 		check: leader.check ?? "",
 		attribute: leader.attribute,
 		dc: help.helperDc,
-		conflict: { id: conflict.id, round: conflict.round, side, prompt: helpId(uuid), role: "helper", modifier, error, tags }
+		conflict: { id: conflict.id, round: conflict.round, side, prompt: helpId(uuid), role: "helper", modifier: modifier - called, called, error, tags }
 	});
 }
 

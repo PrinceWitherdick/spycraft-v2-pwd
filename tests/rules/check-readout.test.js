@@ -89,4 +89,13 @@ describe("checkChance", () => {
 	});
 	it("is 0 when no roll reaches it, the threat range gone", () => expect(checkChance({ dc: 21, bonus: 1, cap: 15, threat: 21 })).toBe(0));
 	it("is 0 when even a threat falls short", () => expect(checkChance({ dc: 25, bonus: 1, cap: 15 })).toBe(0));
+	// Flawless Search and its kin: a failure but an error succeeds against a DC up to the class level + 20 (p49; F-210).
+	it("counts a sure success as every roll but an error", () => {
+		// Snoop 20, Search +13 against DC 40: only a natural 1 fails.
+		expect(checkChance({ dc: 40, bonus: 13, error: 1, autoSucceed: 40 })).toBe(95);
+		// A wider error range fails more.
+		expect(checkChance({ dc: 35, bonus: 5, error: 3, autoSucceed: 40 })).toBe(85);
+	});
+	it("leaves the sure success out past its reach", () => expect(checkChance({ dc: 41, bonus: 13, error: 1, autoSucceed: 40 })).toBe(0));
+	it("still counts a roll in the error range that beats the DC", () => expect(checkChance({ dc: 5, bonus: 13, error: 1, autoSucceed: 40 })).toBe(100));
 });

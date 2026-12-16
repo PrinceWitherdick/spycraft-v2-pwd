@@ -3,7 +3,8 @@ import { regionOptions } from "./region-options.js";
 import { loadedAmmoName, reloadSources, reloadWeapon, shotsLabel } from "../actions/ammo.js";
 import { attackLabel, isVehicleWeapon, weaponSlots, weaponsOf } from "../actions/attack.js";
 import { missionKitAction } from "../actions/archetypes.js";
-import { askText, confirm } from "../actions/check.js";
+import { askText, confirm, knowledgeCheck, sheetSkillTotals } from "../actions/check.js";
+import { initiativeBonus } from "../actions/initiative.js";
 import { activeCampaign, activeQualityKeys } from "../actions/campaign.js";
 import { buyFeat, mayGainLevel, rollVitality } from "../actions/campaign-play.js";
 import { liquidateAgentWealth, moveWealth, sellAsset } from "../actions/wealth.js";
@@ -32,6 +33,7 @@ import { bookTable, bookTextFor } from "../importer/book-text.js";
 import { abilityLayout } from "../rules/book-text.js";
 import { abilityTitle, canGainLevel } from "../rules/classes.js";
 import { classPickInput, picksAtLevel } from "../rules/ability-picks.js";
+import { formatRanges } from "../rules/checks.js";
 import { pointBuyCost } from "../rules/core-tables.js";
 import { distributeRanks } from "../rules/skills.js";
 import { LOADS, MISSION_SOURCES, liftLimits } from "../rules/gear.js";
@@ -567,10 +569,12 @@ export class AgentSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(Ha
 		], { area: "defense", base: defense.base, tooltip: t("spycraft.agent.defenseHint", {
 			class: defense.class, mod: defense.mod, size: signed(defense.size), origin: defense.origin, armor: signed(defense.armor)
 		}) });
-		const initiativeRow = row("spycraft.agent.initiative", signed(initiative.total), [
+		// The roll's own bonus, so the feats' modifiers it adds show here too (Brawling Basics' +2, p187; F-162).
+		const rolledInitiative = initiativeBonus(actor).total;
+		const initiativeRow = row("spycraft.agent.initiative", signed(rolledInitiative), [
 			part("spycraft.agent.class", initiative.base),
 			part(abbr("dex"), initiative.mod),
-			miscPart("spycraft.agent.misc", initiative.insight + initiative.conditions, initiative.conditions)
+			miscPart("spycraft.agent.misc", rolledInitiative - initiative.base - initiative.mod, initiative.conditions)
 		], { area: "initiative", action: "rollInitiative", tooltip: t("spycraft.agent.rollInitiative") });
 		const buildUp = (label, track, threshold) => ({
 			label: t(label),
@@ -608,7 +612,8 @@ export class AgentSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(Ha
 			checks: [
 				check({
 					area: "knowledge", label: "spycraft.agent.record.knowledgeCheck", short: "spycraft.agent.knowledge", attribute: "int",
-					total: system.knowledge, action: "rollKnowledge", tooltip: "spycraft.check.rollKnowledge"
+					// As the roll puts it together, the feats' modifiers that certainly apply with it (Photographic Memory, p202; F-193).
+					total: knowledgeCheck(actor).assembled.bonus, action: "rollKnowledge", tooltip: "spycraft.check.rollKnowledge"
 				}),
 				check({
 					area: "request", label: "spycraft.agent.record.requestCheck", short: "spycraft.agent.request", attribute: "cha",
@@ -1311,8 +1316,10 @@ export class AgentSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(Ha
 		// Class skills, and so prices, are those of the level being spent (p66).
 		const level = system.levels[index];
 		const classSkills = new Set(level?.classSkills ?? []);
+		// Each skill's bonus and cap as the roll dialog first reads them, the rules that certainly apply among them (F-206).
+		const totals = sheetSkillTotals(this.actor);
 		return Object.entries(SKILLS).map(([key, config]) => {
-			const skill = system.skills[key];
+			const skill = { ...system.skills[key], ...(totals[key] ?? {}) };
 			// What the row's Ranks, Attribute mod and Misc don't add up to, one per key attribute.
 			const other = skill.bonuses.map(({ attribute, total }) => total - skill.ranks - system.attributes[attribute].mod - skill.misc);
 			return {
@@ -1325,12 +1332,15 @@ export class AgentSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(Ha
 				misc: skill.misc,
 				classSkill: level ? classSkills.has(key) : skill.classSkill,
 				bonus: skill.bonuses.map(({ total }) => signed(total)).join("/"),
+				// For the Modern sheet's roll pills (file-parts.js skillPills).
+				bonuses: skill.bonuses,
 				bonusHint: other.some(Boolean) ? t("spycraft.agent.bonusOtherHint", { other: other.map((value) => signed(value)).join("/") }) : "",
 				// The record sheet's Attribute Mod column, one per key attribute like the bonus (p501).
 				attributeMods: config.attributes.map((attribute) => signed(system.attributes[attribute].mod)).join("/"),
 				resultCap: skill.resultCap,
-				threatRange: skill.threatRange,
-				errorRange: skill.errorRange,
+				// The ranges as the roll reads them, a rule's among them (Field of Expertise's threat range, p86; F-244).
+				threatRange: totals[key] ? formatRanges(totals[key]).threat : skill.threatRange,
+				errorRange: totals[key] ? formatRanges(totals[key]).error : skill.errorRange,
 				untrained: skill.untrained,
 				overMax: skill.overMax
 			};

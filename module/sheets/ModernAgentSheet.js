@@ -579,7 +579,8 @@ export class ModernAgentSheet extends FileSheetMixin(AgentSheet, { fieldTab: "ma
 			const known = focusGroups.get(row.key) ?? [];
 			return {
 				...row,
-				...skillPills(skills[row.key]),
+				// The bonuses as the roll reads them (AgentSheet's skill rows; F-206).
+				...skillPills(row.bonuses ? row : skills[row.key]),
 				ranked: row.ranks > 0,
 				search: searchIndex(row.label),
 				bonusTooltip: `${captions.mods} ${row.attributeMods} · ${captions.error} ${row.errorRange} · ${captions.threat} ${row.threatRange}`

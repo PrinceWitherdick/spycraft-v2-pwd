@@ -11,7 +11,7 @@ import { againstContext } from "../rules/known-boxes.js";
 import { shotSaveBonus } from "../rules/field-gear.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { stackModifiers } from "../rules/modifiers.js";
-import { coverOptions, formDialog, num, requestClosed, requestDc, requestDiscretionary, requestNote, shakenBarsTake, underwaterOf } from "./check.js";
+import { coverOptions, formDialog, formValues, num, requestClosed, requestDc, requestDiscretionary, requestNote, shakenBarsTake, underwaterOf } from "./check.js";
 import { rollRules, rollerContext, ruleToggles, spendRuleUses, tickedRules, firstRound } from "./feat-rules.js";
 import { cargoReflexRaise } from "./guarding.js";
 import { guideRows, wireQuickDialog } from "./check-dialog.js";
@@ -208,16 +208,18 @@ export async function promptSave(actor, key, { request } = {}) {
 			const root = dialog.element.querySelector(".spycraft-check-dialog--quick");
 			const value = (name) => root?.querySelector(`[name="${name}"]`)?.value;
 			const kept = new Map();
-			const bonusFor = (cover, resists, modifiers) => {
-				const at = JSON.stringify([cover, resists, modifiers]);
-				if (!kept.has(at)) kept.set(at, saveBonus(actor, key, { raiseCover: true, cover, resists: resists ? [resists] : [], modifiers }).stacked);
+			// The boxes ticked count as the roll counts them (F-099): a feat's box against poison, fire or smoke, and the
+			// cover rises a box gives (Aquatic Training, p208).
+			const bonusFor = (cover, resists, modifiers, ticked) => {
+				const at = JSON.stringify([cover, resists, modifiers, [...ticked]]);
+				if (!kept.has(at)) kept.set(at, saveBonus(actor, key, { raiseCover: true, cover, resists: resists ? [resists] : [], modifiers, ticked }).stacked);
 				return kept.get(at);
 			};
 			wireQuickDialog(root, dialog, {
 				readout: () => {
 					const stacked = bonusFor(num(value("cover")), value("resists") ?? "", {
 						discretionary: requestDiscretionary(request), unnamed: num(value("unnamed"))
-					});
+					}, tickedRules(formValues(root), featToggles));
 					return {
 						take: early.effects.saveTake10 && root.querySelector("[name=take10]")?.checked ? 10 : 0,
 						bonus: stacked.total,

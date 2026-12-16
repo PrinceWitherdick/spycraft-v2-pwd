@@ -9,7 +9,9 @@ import {
 } from "../rules/sweeps.js";
 import { inFight } from "../rules/team.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { chooseOption, confirm, skillBonusWith } from "./check.js";
+import { chooseOption, confirm, focusedCheck } from "./check.js";
+import { fieldParts } from "../rules/expertise.js";
+import { SKILLS } from "../config.js";
 import { refuse } from "./check-results.js";
 import { addStatus, gainConditionOn } from "./conditions.js";
 import { registerSaveConsequence } from "./damage.js";
@@ -264,11 +266,17 @@ async function runCyclone(actor, rule, { attack, weapon, damage, token }) {
 /* -------------------------------------------- */
 
 /**
- * The Profession bonus, its best (p87).
+ * The Profession bonus, its best (p87), with the field's related Profession focus, so the field's own bonus counts
+ * (Field of Expertise, p86; F-246); without one, the agent's first Profession focus.
  * @param {Actor} actor
  * @returns {number}
  */
-const professionBonus = (actor) => Math.max(0, skillBonusWith(actor, "profession") ?? 0);
+function professionBonus(actor) {
+	if (!actor.system.skills?.profession) return 0;
+	const related = (actor.system.featEffects?.expertField ?? []).map(fieldParts).find((field) => field.profession)?.profession;
+	const focus = related || ([...(actor.system.skills.profession.focuses ?? [])][0] ?? "");
+	return Math.max(0, ...SKILLS.profession.attributes.map((attribute) => focusedCheck(actor, "profession", attribute, focus).bonus));
+}
 
 /**
  * The lecture's listeners and numbers (p87): the user's targets are the willing listeners. Spends nothing.

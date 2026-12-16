@@ -298,8 +298,10 @@ const TAG_BOXES = {
 			// and no Communication rhythm found with them this scene (p125–126).
 			noLanguage.checked = needsCommunication(actor, targetedActor());
 		}
-		// The check's tags and those it gains as it's made (an Innuendo sender's Hands-On, p160).
-		const tags = () => [...(findCheck(skill, chosen().check)?.tags ?? []), ...extraTags];
+		// The check's tags and those it gains as it's made (an Innuendo sender's Hands-On, p160), less those the roller's
+		// rules take away, as the roll reads them (Spider Basics' Hands-On on a Climb, p198; F-129).
+		const dropped = () => effects?.().dropTags ?? [];
+		const tags = () => [...(findCheck(skill, chosen().check)?.tags ?? []), ...extraTags].filter((tag) => !dropped().includes(tag));
 		return {
 			refresh: () => {
 				for (const box of boxes) box.hidden = !tags().includes(box.dataset.checkTag);

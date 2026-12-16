@@ -1896,7 +1896,7 @@
       "originForteLimit": "The origin's forte must go in the focus it grants: {limits}. Move it in the Focuses panel.",
       "originPicksOpen": "{name} has {count} NPC quality pick(s) still to make. Open the Specialty to pick, with the GC's approval.",
       "originPicksBad": "{name} has an NPC quality picked twice, one it doesn't offer, or one still missing its terrain or damage type.",
-      "bankedUnspent": "I Can Swim:Career Level(s) {levels} still have skill points to spend, and they had to be spent before the next level.",
+      "bankedUnspent": "I Can Swim: Career Level(s) {levels} still have skill points to spend, and they had to be spent before the next level.",
       "subplotRequired": "Trouble Magnet: the agent must always have at least 1 Subplot in play.",
       "secretWeaponSplit": "Secret Weapon's gear feats are for one weapon type, but they name {picks} (p80).",
       "secretWeaponKind": "Secret Weapon's gear feats name {name}, which isn't a melee or hurled weapon (p80).",
@@ -2601,7 +2601,7 @@
     "skillBank": {
       "button": "Buy a rank ({cost} pt)",
       "hint": "I Can Swim: spend banked skill points on 1 more {skill} rank before the check ({banked} banked).",
-      "bought": "{name} spends banked skill points: {skill} is now {ranks} ranks."
+      "bought": "{name} spends banked skill points on a rank of {skill} ({ranks} in all)."
     },
     "endurance": {
       "aftermath": "{name}'s {ended} ended after {held} rounds: {status} for {rounds} rounds.",

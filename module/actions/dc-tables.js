@@ -112,16 +112,16 @@ export async function pickFromTable(name, { picked = [], odds: oddsOf, changes =
 }
 
 /**
- * The DC a check takes from its table's picks: the table's own, or the typed DC with the table's modifiers when it
- * sets none. The DC field holds the table's own as picked, or one typed over it, so the roller's feats' changes to
- * the rows (`dcShift`) move it.
- * @param {object} reading
+ * The DC a check takes from its table's picks: the DC typed, which the dialog fills in with the table's as the roller's
+ * feats read its rows (Get Radical!, Lane Dancer, p194), or the table's own with none typed; or, for a table that sets
+ * none, the typed DC with the table's modifiers. What the DC field shows is the DC the card holds (F-086).
+ * @param {object} reading Read with the roller's feats' changes to the rows.
  * @param {number|null} typed
  * @returns {number|null}
  */
 export function checkDcFrom(reading, typed) {
 	if (!reading) return typed;
-	if (reading.dc !== null) return typed == null ? reading.dc : typed + (reading.dcShift ?? 0);
+	if (reading.dc !== null) return typed ?? reading.dc;
 	return tableDc(reading, typed);
 }
 
@@ -251,11 +251,13 @@ const TABLE_BUTTON = {
 			});
 			if (!reading) return;
 			field("dcTable").value = JSON.stringify({ name, picks: reading.picks });
-			if (reading.dc !== null && field("dc")) {
-				field("dc").value = reading.dc;
+			// The DC as the roller's feats read the rows, as the picker showed it and the card holds it (F-086).
+			const read = readPicks(name, reading.picks, changes());
+			if (read.dc !== null && field("dc")) {
+				field("dc").value = read.dc;
 				filledDc = field("dc").value;
 			}
-			if (line) line.textContent = readingLine(readPicks(name, reading.picks, changes()));
+			if (line) line.textContent = readingLine(read);
 			refresh();
 		});
 		return {
@@ -263,8 +265,8 @@ const TABLE_BUTTON = {
 				if (button) button.hidden = !tableFor(skill, chosen().check);
 			},
 			label: "dcTable",
-			// The odds read the DC typed, so what the roll does to it (the feats' shift, or a table that only modifies
-			// one) counts here as a modifier the other way.
+			// The odds read the DC typed, so what the roll does to it (a table that only modifies one) counts here as a
+			// modifier the other way.
 			modifier: () => {
 				const saved = stored();
 				if (!saved) return 0;

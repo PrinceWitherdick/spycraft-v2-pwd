@@ -59,19 +59,25 @@ export function takeOutcome({ take = 0, bonus, dc, cap = null }) {
 
 /**
  * The chance in percent a rolled check meets its DC, before action dice: each natural roll worked out as the roll is
- * (resolveCheck), so a result cap holds unless a threat lifts it (p90, p98; F-050). With no cap it is Table 7.1's.
+ * (resolveCheck), so a result cap holds unless a threat lifts it (p90, p98; F-050). A check that succeeds anyway up
+ * to a result (All Over the World and its kin: Flawless Search, Human Nature, 'L337, p33–49) succeeds on every roll
+ * but an error against a DC that low (F-210). With neither, it is Table 7.1's.
  * @param {object} input
  * @param {number} input.dc
  * @param {number} input.bonus
  * @param {number|null} [input.cap=null] The result cap, null with none.
  * @param {number} [input.threat=20] The lowest natural roll in the threat range; above 20 for none.
+ * @param {number} [input.error=1] The highest natural roll in the error range, read only with `autoSucceed`.
+ * @param {number} [input.autoSucceed=0] The highest DC the check succeeds against anyway (the card's), 0 for none.
  * @returns {number}
  */
-export function checkChance({ dc, bonus, cap = null, threat = 20 }) {
-	if (!Number.isFinite(cap)) return chanceOfSuccess(dc, bonus);
+export function checkChance({ dc, bonus, cap = null, threat = 20, error = 1, autoSucceed = 0 }) {
+	const sure = autoSucceed > 0 && dc <= autoSucceed;
+	if (!Number.isFinite(cap) && !sure) return chanceOfSuccess(dc, bonus);
 	let hits = 0;
 	for (let natural = 1; natural <= 20; natural++) {
-		if (resolveCheck({ natural, bonus, cap, threat, error: 0, dc }).success) hits++;
+		const rolled = resolveCheck({ natural, bonus, cap, threat, error: sure ? error : 0, dc });
+		if (rolled.success || (sure && !rolled.error)) hits++;
 	}
 	return hits * 5;
 }

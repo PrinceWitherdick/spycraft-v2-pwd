@@ -929,6 +929,17 @@ function previewChoices(field, request) {
 }
 
 /**
+ * The roll dialog's fields its check's rules read (chosenRules), as they stand: the boxes ticked, the focus, the item
+ * it's made with and whether it's a retry.
+ * @param {HTMLElement} root
+ * @returns {Record<string, string|boolean>}
+ */
+function ruleFields(root) {
+	const values = formValues(root);
+	return Object.fromEntries(Object.entries(values).filter(([name]) => name.startsWith("featRules.") || ["focus", "madeWith", "retry"].includes(name)));
+}
+
+/**
  * Wire the roll dialog's parts (registerCheckDialogPart), its read-out of the roll with Table 7.1's odds (p399), which
  * count the check modifiers the parts bring, and its Advanced fold (M184; module/actions/check-dialog.js).
  * @param {Actor} actor
@@ -945,7 +956,7 @@ function previewChoices(field, request) {
  * @param {string[]} [shown.untypedTags] The tags an untyped check carries.
  * @returns {(event: Event, dialog: foundry.applications.api.DialogV2) => void}
  */
-function wireCheckDialog(actor, skill, parts, extraTags, { roller, request = null, ...preview }, {
+function wireCheckDialog(actor, skill, parts, extraTags, { roller, request = null, rulesFor = null, ...preview }, {
 	bribeable = false, building = false, group = null, untypedTags = []
 } = {}) {
 	return (event, dialog) => {
@@ -953,19 +964,27 @@ function wireCheckDialog(actor, skill, parts, extraTags, { roller, request = nul
 		if (!root) return;
 		const field = (name) => root.querySelector(`[name="${name}"]`);
 		const chosen = () => parseCheckChoice(field("check")?.value);
-		// The rules that certainly apply to the chosen check, and the check with them and the dialog's choices.
-		const rulesOf = memoByChoice(chosen, (check, attribute) => quickRules(actor, skill, check ? findCheck(skill, check) : null, attribute ?? "", {
-			aimedAt: preview.aimedAt, roller
-		}));
+		// Bumped by a part that changes the character itself (I Can Swim's rank bought, F-190), so nothing kept from before
+		// it is read again.
+		let epoch = 0;
+		// The rules of the chosen check as the roll reads the dialog's choices (rulesFor: the boxes ticked, the focus and
+		// item picked, a retry), or else those that certainly apply; and the check with them and the dialog's choices.
+		const ruleChoices = () => `${epoch}|${rulesFor ? JSON.stringify(ruleFields(root)) : ""}`;
+		const rulesOf = memoByChoice(chosen, (check, attribute) => (rulesFor
+			? rulesFor({ ...ruleFields(root), check: field("check")?.value ?? "" })
+			: quickRules(actor, skill, check ? findCheck(skill, check) : null, attribute ?? "", { aimedAt: preview.aimedAt, roller })), ruleChoices);
 		const previewOf = memoByChoice(chosen, (check, attribute) => (attribute
 			? previewCheck(actor, skill, check, attribute, { ...preview, ...previewChoices(field, request), featRules: rulesOf(), quiet: true }) : null),
-		() => JSON.stringify(previewChoices(field, request)));
+		() => `${ruleChoices()}|${JSON.stringify(previewChoices(field, request))}`);
 		const bonus = (extra = 0) => {
 			const value = previewOf()?.bonus ?? null;
 			return value === null ? null : value + extra;
 		};
 		let update = () => {};
-		const helpers = { actor, skill, field, chosen, bonus, effects: () => rulesOf().effects, extraTags, refresh: () => update() };
+		const helpers = { actor, skill, field, chosen, bonus, effects: () => rulesOf().effects, extraTags, refresh: () => {
+			epoch++;
+			update();
+		} };
 		// The parts listen first, so a part's own reaction to a change comes before the read-out is worked out again.
 		const wired = parts.map((part) => part.render?.(root, helpers) ?? {});
 		// A form built off the page (quickForm) shows nothing, so the costly bonus isn't worked out for it.
@@ -998,8 +1017,8 @@ function wireCheckDialog(actor, skill, parts, extraTags, { roller, request = nul
 				fillReadout(root, {
 					take: Number(field("take")?.value) || 0, bonus: made ? made.bonus + modifier : null,
 					modifiers: [...(made?.modifiers ?? []), ...named], dc: parseDc(field("dc")?.value),
-					// The odds hold to the result cap, as the roll does (p90; F-050).
-					cap: made?.cap ?? null, threat: made?.threat ?? 20
+					// The odds hold to the result cap, as the roll does (p90; F-050), and count a sure success (F-210).
+					cap: made?.cap ?? null, threat: made?.threat ?? 20, error: made?.error ?? 1, autoSucceed: made?.autoSucceed ?? 0
 				});
 			}
 			fold.refresh();
@@ -1193,8 +1212,12 @@ function taggedRow(row, { gained = [], untyped = [] } = {}) {
 function gearChoices(actor, row, gearChoice, dropped = []) {
 	// An NPC's gear picks aren't items (p445), so it's taken to have what a check needs unless the GC says otherwise.
 	const choice = gearChoice === "auto" && actor.type === "npc" ? "1" : gearChoice;
-	const used = row && dropped.includes(row.gear) ? { ...row, gear: null } : row;
-	const gear = checkGearEffect({ row: used, kits: actor.system.loadout?.kits ?? {}, choice });
+	const freed = Boolean(row) && dropped.includes(row.gear);
+	const used = freed ? { ...row, gear: null } : row;
+	const effect = checkGearEffect({ row: used, kits: actor.system.loadout?.kits ?? {}, choice });
+	// Freed of the gear, the check takes no penalty for going without it, whatever the dialog's choice says (Spider
+	// Basics' climb "Without it", p198; F-129).
+	const gear = freed ? { ...effect, gear: Math.max(0, effect.gear), fails: false } : effect;
 	const tagged = (tag) => Boolean(row?.tags.includes(tag));
 	const armor = (tagged("ACP") ? (actor.system.armorCheckPenalty ?? 0) : 0) + (tagged("VIS") ? (actor.system.visionPenalty ?? 0) : 0);
 	// A miniature kit's Result cap boost raises the kit's result cap modifier (p281).
@@ -1554,9 +1577,17 @@ export function defaultCheck(actor, skill, row, attribute, {
 		// shows the whole bonus (F-045).
 		conflict: conflict?.modifier ?? 0,
 		capBonus: base.choices.capBonus + capBonus,
-		featModifiers: [...base.choices.featModifiers, ...modifiers]
+		featModifiers: [...base.choices.featModifiers, ...modifiers, ...conflictCalled(conflict)]
 	});
 }
+
+/**
+ * A called Strategy's penalty on a side's check, named on its own line rather than lumped into the conflict's
+ * modifier (Driving Instincts, p194–195; F-085).
+ * @param {{called?: number}|null|undefined} conflict
+ * @returns {object[]}
+ */
+const conflictCalled = (conflict) => (conflict?.called ? [{ label: "conflict", name: t("spycraft.conflict.modifiers.called"), value: conflict.called }] : []);
 
 /**
  * What a henchman or mastermind the check is aimed at does to it (p449–450): the threat range narrows and a critical
@@ -1677,8 +1708,9 @@ export async function rollQuickCheck(actor, {
  *   interestPlan reads them.
  * @param {number} [options.shared=0] The Interests the targeted NPC shares.
  * @param {boolean} [options.quiet=false] Warn of nothing, as a read-out worked out on every change mustn't.
- * @returns {{bonus: number, ranks: number, modifiers: object[], cap: number|null, threat: number}} The modifiers, result cap
- *   and threat range are the assembled check's.
+ * @returns {{bonus: number, ranks: number, modifiers: object[], cap: number|null, threat: number, error: number, autoSucceed: number}}
+ *   The modifiers, result cap and ranges are the assembled check's; `autoSucceed` the highest DC it succeeds against
+ *   anyway, 0 for none.
  */
 export function previewCheck(actor, skill, checkKey, attribute, options = {}) {
 	const row = checkKey ? findCheck(skill, checkKey) : null;
@@ -1692,7 +1724,54 @@ export function previewCheck(actor, skill, checkKey, attribute, options = {}) {
 	const interest = interests ? interestPlan(actor, interests, { shared, tags: checkTags, quiet }).check : 0;
 	const typed = interest ? { ...options.typed, interest } : options.typed;
 	const assembled = defaultCheck(actor, skill, row, attribute, { ...options, featRules, modifiers, ...(typed ? { typed } : {}) });
-	return { bonus: assembled.bonus, ranks: actor.system.skills[skill].ranks, modifiers: assembled.modifiers, cap: assembled.cap ?? null, threat: assembled.threat ?? 20 };
+	// The DC it succeeds up to anyway, as the card reads it (All Over the World and its kin, p33; F-210).
+	const card = ruleCardNumbers(featRules.effects);
+	return {
+		bonus: assembled.bonus, ranks: actor.system.skills[skill].ranks, modifiers: assembled.modifiers, cap: assembled.cap ?? null,
+		threat: assembled.threat ?? 20, error: assembled.error ?? 1, autoSucceed: Math.max(card.autoSucceed ?? 0, card.autoSucceedDc ?? 0)
+	};
+}
+
+/**
+ * An untyped check with a skill made with a focus, as the roll dialog previews it (previewCheck), its rules read with
+ * the skill's ranks and that focus: a field of expertise's bonus counts with the key focus or the related Profession
+ * focus (p86; F-244, F-246).
+ * @param {Actor} actor
+ * @param {string} skill
+ * @param {string} attribute
+ * @param {string|undefined} focus Undefined for a skill without focuses; "" for none.
+ * @param {object} [known] What's already read: the actor's rules (actorRules) and rollerContext's.
+ * @returns {ReturnType<typeof previewCheck>}
+ */
+export function focusedCheck(actor, skill, attribute, focus, { rules = actorRules(actor), roller = rollerContext(actor, { rules }) } = {}) {
+	const featRules = rollRules(actor, "skill", {
+		...roller, skill, check: "", attribute, tags: [], ranks: actor.system.skills[skill]?.ranks ?? 0, ...(focus !== undefined ? { focus } : {})
+	}, { scope: "check", rules });
+	return previewCheck(actor, skill, null, attribute, { featRules, quiet: true, ...(focus !== undefined ? { hasFocus: Boolean(focus) } : {}) });
+}
+
+/**
+ * Each skill's bonus with each key attribute as the agent sheet shows it, worked out as the roll dialog first reads it
+ * (previewCheck): an untyped check with the skill, the focus the dialog starts on (the first held) and the roller's
+ * rules that certainly apply, so the sheet, the read-out and the card agree (F-162's kin: Electronics Familiarity,
+ * Hard-Wired, Well-Rounded's cap, Field of Expertise; F-191, F-206, F-244). A rule for one check alone (a "when"
+ * naming the check) isn't on the sheet.
+ * @param {Actor} actor
+ * @returns {Record<string, {bonuses: {attribute: string, total: number}[], resultCap: number|null, threat: number, error: number}>}
+ */
+export function sheetSkillTotals(actor) {
+	const rules = actorRules(actor);
+	const roller = rollerContext(actor, { rules });
+	return Object.fromEntries(Object.entries(SKILLS).filter(([key]) => actor.system.skills?.[key]).map(([key, config]) => {
+		const data = actor.system.skills[key];
+		const focus = config.focus ? (focusesOf(actor, key)[0] ?? NO_FOCUS) : undefined;
+		const made = config.attributes.map((attribute) => ({ attribute, check: focusedCheck(actor, key, attribute, focus, { rules, roller }) }));
+		const first = made[0]?.check;
+		return [key, {
+			bonuses: made.map(({ attribute, check }) => ({ attribute, total: check.bonus })),
+			resultCap: first?.cap ?? data.resultCap ?? null, threat: first?.threat ?? 20, error: first?.error ?? 1
+		}];
+	}));
 }
 
 /**
@@ -1901,22 +1980,60 @@ async function askCheck(state) {
 		dialogParts: partFields
 	}, t("spycraft.check.title", { skill: t(`spycraft.skills.${skill}`) }), {
 		render: wireCheckDialog(actor, skill, dialogParts, gained, {
-			aimedAt, conflict: conflict ?? null, forcedMode: forceMode, roller, request: request ?? null, shared: shared.length
+			aimedAt, conflict: conflict ?? null, forcedMode: forceMode, roller, request: request ?? null, shared: shared.length,
+			// The rules as the roll reads the dialog's choices (chosenRules), so the read-out counts the boxes ticked, the
+			// focus and item picked and the conflict's context as the card does (F-099).
+			rulesFor: (values) => chosenRules(state, values).featRules
 		}, { bribeable: swappable, building: !complexTask?.investment, group: group ?? null, untypedTags: [conflict?.tags, complexTask?.tags, presetTags].find((tags) => tags?.length) ?? [] })
 	});
 	if (!form || requestClosed(request)) return { result: null };
 	return { form };
 }
 
-/** rollSkillCheck's third step: the chosen check held to the rules, its retries, gear, conditions and situation, and the DC they leave. */
-async function checkChosen(state) {
-	const { form, skill, extraAttribute, substitutes, actor, held, gained, conflict, complexTask, presetTags, cardExtra,
-		other, aimedUuid, retryWaits, failed, forceMode, earlyRules, group, madeWithChoices, config, rules, ruleContext,
-		featToggles, aimedAt, request, insteadOf, standIn, parts, campaign, disposed, shared } = state;
-	// The chosen check and attribute. Its row sets the mode, an untyped check's is active, unless the GC or a group forces
-	// one (M187).
+/**
+ * The rules of the check the dialog's choices make: the check and attribute chosen, its tags, a retry of this scene's
+ * failed tries, the item it's made with and the focus picked, and the boxes ticked. The roll reads them so (checkChosen),
+ * and so does the dialog's read-out as the choices stand (wireCheckDialog), so the dialog, its odds and the card count
+ * the same rules (F-099, F-086, F-129, F-244).
+ * @param {object} state rollSkillCheck's, as checkOffers leaves it.
+ * @param {object} form The dialog's values, as they stand or as given.
+ * @returns {{row: object|null, attribute: string, tagged: object|null, attempts: {failures: number, criticalFailure: boolean},
+ *   madeWith: Item|null, checkContext: object, ticked: Set<string>, featRules: ReturnType<typeof rollRules>}}
+ */
+function chosenRules(state, form) {
+	const { actor, skill, gained, conflict, complexTask, presetTags, madeWithChoices, config, rules, ruleContext, featToggles,
+		aimedAt, aimedUuid } = state;
 	const { check: checkKey, attribute } = parseCheckChoice(form.check);
 	const row = checkKey ? findCheck(skill, checkKey) : null;
+	// An untyped check a Dramatic Conflict calls for carries the conflict's tags (p370–389), a Complex Task's Challenge
+	// its own (a streamlined manhunt's, p384), and one an ability calls for its own (Status Quo's, p69; M104).
+	const tagged = taggedRow(row, { gained, untyped: [conflict?.tags, complexTask?.tags, presetTags].find((tags) => tags?.length) ?? [] });
+	// A retry of this scene's failed tries at the check, against the same target (p104).
+	const attempts = form.retry && row ? attemptsAt(actor, skill, row.key, aimedUuid) : { failures: 0, criticalFailure: false };
+	// The item it's made with, as the dialog's Made with picks it.
+	const madeWith = madeWithChoices.find((item) => item.id === form.madeWith) ?? null;
+	// The focus the dialog picked, for the field of expertise's rules (p86; M98).
+	const itemContext = { item: checkItemContext(madeWith), ...(config.focus ? { focus: form.focus || NO_FOCUS } : {}) };
+	// A teammate's Assistance and orders were offered before the check was picked; a Profession/Accomplishment check
+	// takes neither (p442).
+	const checkRules = withoutBarredAssist(rules, skill, row?.key);
+	// The chosen check as its rules, and its card's re-rolls, read it.
+	const checkContext = { ...ruleContext, ...itemContext, check: row?.key ?? "", attribute };
+	// A retry, whose Retry entry's penalties Persistent may take away (p22). The rules of the character it's aimed at
+	// count too, such as Silver Tongue's or 100 Moves Ahead's (p69, p207). Only one option ticked cuts the time (p31).
+	const ticked = tickedRules(form, featToggles);
+	const featRules = rollRules(actor, "skill", { ...checkContext, tags: tagged?.tags ?? [], retry: attempts.failures > 0 },
+		{ ticked: oneTimeCut(ticked, checkRules, boxRef), scope: "check", target: aimedAt, rules: checkRules });
+	return { row, attribute, tagged, attempts, madeWith, checkContext, ticked, featRules };
+}
+
+/** rollSkillCheck's third step: the chosen check held to the rules, its retries, gear, conditions and situation, and the DC they leave. */
+async function checkChosen(state) {
+	const { form, skill, extraAttribute, substitutes, actor, held, conflict, complexTask, cardExtra, other, aimedUuid,
+		retryWaits, failed, forceMode, earlyRules, group, aimedAt, request, insteadOf, standIn, parts, campaign, disposed, shared } = state;
+	// The chosen check and attribute, and its rules (chosenRules). Its row sets the mode, an untyped check's is active,
+	// unless the GC or a group forces one (M187).
+	const { row, attribute, tagged, attempts, madeWith, checkContext, ticked, featRules } = chosenRules(state, form);
 	// An attribute picked in place of the check's own spends a use of the rule that allows it, as the card posts (p81; M107).
 	const ownAttributes = row ? row.attributes : untypedAttributes(skill, extraAttribute);
 	const substituted = substitutes && !ownAttributes.includes(attribute) ? substitutes.rules.filter((rule) => [rule.value].flat().includes(attribute)) : [];
@@ -1926,9 +2043,6 @@ async function checkChosen(state) {
 	// A stance may rule out a check (Guard Stance's Acrobatics/Tumble, p190).
 	const stance = currentStance(actor, held);
 	if (stanceBarsCheck(stance, skill, row?.key ?? "")) return { result: refuseRoll("spycraft.styleMoves.stanceBarsCheck", { name: actor.name, stance: stance.text, check: checkTitle(skill, row?.key ?? null) }) };
-	// An untyped check a Dramatic Conflict calls for carries the conflict's tags (p370–389), a Complex Task's Challenge
-	// its own (a streamlined manhunt's, p384), and one an ability calls for its own (Status Quo's, p69; M104).
-	const tagged = taggedRow(row, { gained, untyped: [conflict?.tags, complexTask?.tags, presetTags].find((tags) => tags?.length) ?? [] });
 	// A Bribe check to the same end as a Bribe-tagged check, with Bureaucracy or Streetwise (p103).
 	if (form.bribeInstead && BRIBE_SKILLS.includes(form.bribeInstead)) {
 		if (!row?.tags.includes("BRB")) return { result: refuseRoll("spycraft.check.bribeInsteadUntagged", { check: checkTitle(skill, row?.key ?? null) }) };
@@ -1938,8 +2052,6 @@ async function checkChosen(state) {
 	if (row && other?.system?.crowdRow && !row.tags.includes("CWD")) {
 		ui.notifications.info(t("spycraft.crowd.notTagged", { name: other.name, check: checkTitle(skill, row.key) }));
 	}
-	// A retry of this scene's failed tries at the check, against the same target (p104).
-	const attempts = form.retry && row ? attemptsAt(actor, skill, row.key, aimedUuid) : { failures: 0, criticalFailure: false };
 	const refused = retryCheck(row, attempts);
 	if (!refused.allowed) return { result: refuseRoll(`spycraft.check.retry.${refused.reason}`, { check: checkTitle(skill, row.key) }) };
 	// Too soon: the failed try's time hasn't passed (p104; M141). The GC may overrule; a player waits. The clock may
@@ -1957,20 +2069,6 @@ async function checkChosen(state) {
 	const take = Number(form.take) || 0;
 	// Persistent's take 10 on a Challenge (p32).
 	const persistentTake = take === 10 && Boolean(complexTask?.persistent);
-	// A retry, whose Retry entry's penalties Persistent may take away (p22). The rules of the character it's aimed at
-	// count too, such as Silver Tongue's or 100 Moves Ahead's (p69, p207). Only one option ticked cuts the time (p31).
-	// The item it's made with, as the dialog's Made with picks it.
-	const madeWith = madeWithChoices.find((item) => item.id === form.madeWith) ?? null;
-	// The focus the dialog picked, for the field of expertise's rules (p86; M98).
-	const itemContext = { item: checkItemContext(madeWith), ...(config.focus ? { focus: form.focus || NO_FOCUS } : {}) };
-	// A teammate's Assistance and orders were offered before the check was picked; a Profession/Accomplishment check
-	// takes neither (p442).
-	const checkRules = withoutBarredAssist(rules, skill, row?.key);
-	// The chosen check as its rules, and its card's re-rolls, read it.
-	const checkContext = { ...ruleContext, ...itemContext, check: row?.key ?? "", attribute };
-	const ticked = tickedRules(form, featToggles);
-	const featRules = rollRules(actor, "skill", { ...checkContext, tags: tagged?.tags ?? [], retry: attempts.failures > 0 },
-		{ ticked: oneTimeCut(ticked, checkRules, boxRef), scope: "check", target: aimedAt, rules: checkRules });
 	// The gear, conditions, qualities and rules every check takes (baseCheckChoices). The GC's or a group's mode stands,
 	// and a Cross-Check made actively is active.
 	const { kept, gear: { gear, kitItem }, conditions, choices: base } = baseCheckChoices(actor, row, tagged, attribute, featRules, {
@@ -2077,8 +2175,8 @@ async function checkAssembled(state) {
 		capBonus: base.capBonus + (situation?.cap ?? 0),
 		// The rules' modifiers, the target's among them, and the situation's: its synergy, which stacks as synergy does
 		// (Mingling Basics, p197), and the features' own, such as a pose's Profession bonus or Stone Cold's (p148, p207).
-		featModifiers: [...base.featModifiers, ...situationModifiers(situation)],
-		// A conflict's Strategy and situation (p365–390).
+		featModifiers: [...base.featModifiers, ...situationModifiers(situation), ...conflictCalled(conflict)],
+		// A conflict's Strategy and situation (p365–390); a called Strategy's penalty is named apart (conflictCalled).
 		conflict: conflict?.modifier ?? 0,
 		disposition: disposition?.modifier ?? 0,
 		threatIncrease: base.threatIncrease + (disposition?.threat ?? 0) + (request?.threat ?? 0) + (situation?.threat ?? 0),
@@ -2324,6 +2422,61 @@ export async function rollSkillCheck(actor, skill, {
 }
 
 /**
+ * A Knowledge check as it would be made (p101): its roller's rules, with the synergy skill and the boxes ticked, and the
+ * check put together with them. The roll, its dialog's read-out and the agent sheet's Knowledge total all read it, so
+ * they agree (F-099, F-193): with nothing chosen, it's the rules that certainly apply, such as Photographic Memory's +2.
+ * @param {Actor} actor
+ * @param {object} [options]
+ * @param {object} [options.ruleContext] What the rules read of the roller, already worked out (rollerContext's, with
+ *   `knowledge`).
+ * @param {string|null} [options.synergy] The skill lending synergy.
+ * @param {Set<string>} [options.ticked] The dialog's boxes ticked.
+ * @param {Actor|null} [options.target] Whom the check is about, whose `against` rules count.
+ * @param {RollRequest|null} [options.request] The GC's request: its modifier and ranges.
+ * @param {number|string} [options.unnamed=0] The dialog's unnamed modifier.
+ * @param {number} [options.interest=0] Interests claimed (p55).
+ * @returns {{featRules: ReturnType<typeof rollRules>, assembled: ReturnType<typeof assembleKnowledgeCheck>}}
+ */
+export function knowledgeCheck(actor, { ruleContext = null, synergy = null, ticked = new Set(), target = null, request = null, unnamed = 0, interest = 0 } = {}) {
+	const context = ruleContext ?? { ...rollerContext(actor), knowledge: true };
+	const featRules = rollRules(actor, "knowledge", { ...context, synergy: synergy ?? "" }, { ticked, scope: "knowledge", target });
+	const assemble = (more = []) => assembleKnowledgeCheck({
+		careerLevel: actor.system.careerLevel,
+		intMod: actor.system.attributes.int.mod,
+		insight: actor.system.knowledgeInsight,
+		bonus: actor.system.knowledgeBonus ?? 0,
+		synergyRanks: synergy ? actor.system.skills[synergy]?.ranks ?? 0 : 0,
+		choices: {
+			synergy, discretionary: requestDiscretionary(request), unnamed: num(unnamed), interest,
+			featModifiers: [...featRules.modifiers, ...more],
+			threatIncrease: (request?.threat ?? 0) + featRules.threat,
+			errorIncrease: (request?.error ?? 0) + featRules.error
+		}
+	});
+	const plain = assemble();
+	// What the parts registered for Knowledge checks bring, read against the check as it stands (Breakthrough, p86).
+	const parts = KNOWLEDGE_PARTS.map((part) => part(actor, plain)).filter(Boolean);
+	const more = parts.flatMap((part) => part.modifiers ?? []).filter((modifier) => modifier.value);
+	return { featRules, assembled: more.length ? assemble(more) : plain, commits: parts.map((part) => part.commit).filter(Boolean) };
+}
+
+/**
+ * What else a Knowledge check takes (registerKnowledgePart): each part is given the roller and the check as it stands,
+ * and may return modifiers and a `commit` to run as it's rolled, or null.
+ * @type {((actor: Actor, assembled: {bonus: number}) => {modifiers?: object[], commit?: () => Promise<boolean>}|null)[]}
+ */
+const KNOWLEDGE_PARTS = [];
+
+/**
+ * Add a part to every Knowledge check, its read-out and the sheet's total (knowledgeCheck), such as a readied
+ * Breakthrough (p86; module/actions/class-extras.js).
+ * @param {(actor: Actor, assembled: {bonus: number}) => {modifiers?: object[], commit?: () => Promise<boolean>}|null} part
+ */
+export function registerKnowledgePart(part) {
+	KNOWLEDGE_PARTS.push(part);
+}
+
+/**
  * Ask for, then roll, an agent's Knowledge check (p101). It's passive, so it
  * goes to the GC blind.
  * @param {Actor} actor
@@ -2338,14 +2491,11 @@ export async function rollKnowledgeCheck(actor, { request, fixed = null } = {}) 
 	const ruleContext = { ...rollerContext(actor), knowledge: true };
 	const early = rollRules(actor, "knowledge", ruleContext, { scope: "knowledge" });
 	const featToggles = ruleToggles(actor, early.offered);
-	// The check as the dialog stands, for its read-out, and as it's rolled.
-	const assemble = (synergy, unnamed, choices) => assembleKnowledgeCheck({
-		careerLevel: actor.system.careerLevel,
-		intMod: actor.system.attributes.int.mod,
-		insight: actor.system.knowledgeInsight,
-		bonus: actor.system.knowledgeBonus ?? 0,
-		synergyRanks: synergy ? actor.system.skills[synergy]?.ranks ?? 0 : 0,
-		choices: { synergy, discretionary: requestDiscretionary(request), unnamed: num(unnamed), ...choices }
+	// The check as the dialog stands, for its read-out, and as it's rolled: the same rules, boxes ticked and all (F-099).
+	// A Knowledge check about a targeted character reads their rules too (Plausible Deniability, p76).
+	const madeWith = (values, { quiet = false } = {}) => knowledgeCheck(actor, {
+		ruleContext, synergy: values.synergy || null, ticked: tickedRules(values, featToggles), target: request ? null : targetedActor(),
+		request, unnamed: values.unnamed, interest: interestPlan(actor, values, { knowledge: true, quiet }).check
 	});
 	const form = await formDialog("knowledge", {
 		featToggles,
@@ -2360,32 +2510,26 @@ export async function rollKnowledgeCheck(actor, { request, fixed = null } = {}) 
 		guideRows: guideRows("knowledge"),
 		interests: interestDialog(actor, { knowledge: true })
 	}, t("spycraft.check.knowledge"), {
-		// The read-out (M185): Career Level, Int, insight, the synergy and modifiers chosen, and the rules that certainly apply.
+		// The read-out (M185): the check as it would be rolled with the dialog's choices (knowledgeCheck).
 		render: (_event, dialog) => {
 			const root = dialog.element.querySelector(".spycraft-check-dialog--quick");
-			const value = (name) => root?.querySelector(`[name="${name}"]`)?.value;
+			if (!root) return;
+			const kept = new Map();
 			wireQuickDialog(root, dialog, {
 				readout: () => {
-					const synergy = value("synergy") || null;
-					const assembled = assemble(synergy, value("unnamed"), { featModifiers: early.modifiers });
-					return { take: Number(value("take")) || 0, bonus: assembled.bonus, modifiers: assembled.modifiers, dc: parseDc(value("dc")) };
+					const values = formValues(root);
+					const key = JSON.stringify(values);
+					if (!kept.has(key)) kept.set(key, madeWith(values, { quiet: true }).assembled);
+					const assembled = kept.get(key);
+					return { take: Number(values.take) || 0, bonus: assembled.bonus, modifiers: assembled.modifiers, dc: parseDc(values.dc) };
 				}
 			});
 		}
 	});
 	if (!form || requestClosed(request)) return null;
 
-	const synergy = form.synergy || null;
-	// A Knowledge check about a targeted character reads their rules too (Plausible Deniability, p76).
-	const featRules = rollRules(actor, "knowledge", { ...ruleContext, synergy: synergy ?? "" },
-		{ ticked: tickedRules(form, featToggles), scope: "knowledge", target: request ? null : targetedActor() });
-	const interests = interestPlan(actor, form, { knowledge: true });
-	const assembled = assemble(synergy, form.unnamed, {
-		interest: interests.check,
-		featModifiers: featRules.modifiers,
-		threatIncrease: (request?.threat ?? 0) + featRules.threat,
-		errorIncrease: (request?.error ?? 0) + featRules.error
-	});
+	const { featRules, assembled, commits } = madeWith(form);
+	const interests = interestPlan(actor, form, { knowledge: true, quiet: true });
 	// Black Cat's curse widens the error range, and with Tough Luck prices each threat higher (p191, p193).
 	ruleCosts(assembled, featRules, actor);
 	// Photographic Memory and Card Shark's gambling make it active, so action dice may boost it (p202–203).
@@ -2403,6 +2547,8 @@ export async function rollKnowledgeCheck(actor, { request, fixed = null } = {}) 
 		if (!allowed.allowed) return refuseRoll(`spycraft.check.cantTake.${allowed.reason}`, { take });
 	}
 	const { natural, roll } = await naturalD20({ take });
+	// A readied Breakthrough is spent as the check is made (p86; F-246).
+	for (const commit of commits) await commit();
 	// One update spends the agent's Interests and rules' uses. A Knowledge check taken as 10 or 20 is never boosted
 	// (p91), so an Interest's boost isn't spent on it.
 	const ruleUses = ruleUsesUpdate(actor, featRules.applied);

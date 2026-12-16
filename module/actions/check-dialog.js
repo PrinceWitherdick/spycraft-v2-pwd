@@ -245,8 +245,10 @@ export function wireModifierGuide(root, dialog) {
  * @param {string} [input.note=""] Words that stand in for the odds, when they'd mislead (an attack's other action, M209).
  * @param {number|null} [input.cap=null] A skill check's result cap, which the odds hold to unless a threat lifts it (F-050).
  * @param {number} [input.threat=20] The lowest natural roll in its threat range.
+ * @param {number} [input.error=1] The highest natural roll in its error range.
+ * @param {number} [input.autoSucceed=0] The highest DC it succeeds against anyway but on an error (F-210).
  */
-export function fillReadout(root, { take = 0, bonus, modifiers = [], dc = null, against = "dc", chance = null, note = "", cap = null, threat = 20 }) {
+export function fillReadout(root, { take = 0, bonus, modifiers = [], dc = null, against = "dc", chance = null, note = "", cap = null, threat = 20, error = 1, autoSucceed = 0 }) {
 	const formula = root.querySelector(".spycraft-check-dialog__formula");
 	if (formula) formula.textContent = readoutFormula({ take, bonus });
 	const breakdown = root.querySelector(".spycraft-check-dialog__breakdown");
@@ -260,6 +262,8 @@ export function fillReadout(root, { take = 0, bonus, modifiers = [], dc = null, 
 	// A GC's request shows no odds, so its dialog has no odds line.
 	const odds = root.querySelector(".spycraft-check-dialog__odds");
 	if (!odds) return;
+	// A note may run long, so it wraps rather than being cut at the read-out's edge (F-181).
+	odds.classList.toggle("spycraft-check-dialog__odds--note", Boolean(note && bonus !== null));
 	if (note && bonus !== null) {
 		odds.textContent = note;
 		return;
@@ -268,9 +272,11 @@ export function fillReadout(root, { take = 0, bonus, modifiers = [], dc = null, 
 		odds.textContent = "";
 		return;
 	}
-	const taken = takeOutcome({ take, bonus, dc, cap });
+	const outcome = takeOutcome({ take, bonus, dc, cap });
+	// A check taken short of the DC still succeeds where it succeeds anyway, since a taken roll never errs (F-210).
+	const taken = outcome === "short" && autoSucceed > 0 && dc <= autoSucceed ? "meets" : outcome;
 	odds.textContent = taken ? t(`spycraft.check.readout.${taken}`, { dc })
-		: t(against === "defense" ? "spycraft.check.readout.oddsDefense" : "spycraft.check.readout.odds", { chance: chance ?? checkChance({ dc, bonus, cap, threat }), dc });
+		: t(against === "defense" ? "spycraft.check.readout.oddsDefense" : "spycraft.check.readout.odds", { chance: chance ?? checkChance({ dc, bonus, cap, threat, error, autoSucceed }), dc });
 }
 
 /**
