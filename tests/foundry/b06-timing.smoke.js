@@ -5,6 +5,7 @@
 import { rollAttack } from "../../module/actions/attack.js";
 import { actionRefusal, mayTakeAction } from "../../module/actions/combat-actions.js";
 import { firstRound, useFeatAction } from "../../module/actions/feat-rules.js";
+import { CARGO_FLAG } from "../../module/actions/guarding.js";
 import { startManeuver } from "../../module/actions/maneuvers.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { abilityKey } from "../../module/rules/classes.js";
@@ -292,6 +293,31 @@ describe("B6 Snake Strike, Horde Supremacy, Dueling Basics and You Better Think 
 		await waitFor(() => agent.items.get(club.id).system.ready === "drawn", { message: "the weapon drawn with the Feint" });
 		await waitFor(() => agent.getFlag(SYSTEM_ID, "snakeDraw")?.weapon === club.id, { message: "kept for the die" });
 		await combat.delete();
+	}, SLOW);
+
+	it("F-298: You Better Think Again's Stand Off takes 5 off the Transporter's count (p85, p361)", async () => {
+		const transporter = await classAgent("Transporter", 7);
+		const cargo = await makeActor("npc", { system: { category: "standard" } });
+		const shooter = await makeActor("agent", { ...linked, system: { actionDice: { value: 0 } } });
+		const [pistol] = await arm(shooter, [PISTOL]);
+		releaseTargets();
+		await viewScene([{ actor: transporter, x: 5, y: 5, disposition: FRIENDLY }, { actor: cargo, x: 7, y: 5, disposition: FRIENDLY },
+			{ actor: shooter, x: 9, y: 5, disposition: HOSTILE }]);
+		await tokensDrawn(transporter, cargo, shooter);
+		await transporter.setFlag(SYSTEM_ID, CARGO_FLAG, { uuid: tokenOf(cargo).actor.uuid, name: tokenOf(cargo).name });
+		const combat = await fight([tokenOf(transporter), tokenOf(cargo), tokenOf(shooter)], [10, 6, 20]);
+		await combat.startCombat();
+		await waitFor(() => combat.combatant?.actorId === shooter.id, { message: "the shooter's turn" });
+		tokenOf(cargo).setTarget(true, { releaseOthers: true });
+		fillNext({ action: "standardAttack" });
+		answerDialog(() => "yes");
+		await withDice(everyDie(15), () => rollAttack(shooter, { weapon: pistol.id }));
+		const mine = combat.combatants.find((entry) => entry.actorId === transporter.id);
+		await waitFor(() => mine.system.pendingEntries.some((entry) => entry.event === "standOff" && entry.value === -5), {
+			message: "the Stand Off's −5 on the Transporter's count"
+		});
+		await combat.delete();
+		releaseTargets();
 	}, SLOW);
 
 	it("F-122: Dueling Basics' reach box starts ticked where the target stands 5 ft. past Reach (p180)", async () => {
