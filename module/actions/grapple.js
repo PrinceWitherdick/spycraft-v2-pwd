@@ -13,6 +13,7 @@ import {
 	benefitNeedsMet,
 	canGrapple,
 	exitSquares,
+	flingSquares,
 	freeNeighbours,
 	freeTrickOpponents,
 	grappleGroup,
@@ -45,14 +46,14 @@ import { actorRules, registerActionPart } from "./feat-rules.js";
 import { addStatuses, hasCondition, heldByAnother, removeStatuses } from "./conditions.js";
 import { contestsOf, postContest, registerContestKind } from "./contest.js";
 import { combatantOf } from "./initiative.js";
-import { readsMap } from "./map-reading.js";
+import { moveWalled, readsMap } from "./map-reading.js";
 import { actorToken, goneActorUuid, shownName } from "./scene.js";
 import { drawnWeapons, dropWeapon as dropReady, handHeld } from "./readiness.js";
 import { manipulateGear, registerGrappleGear } from "./grapple-gear.js";
 import { endNoose, endPinSuffocation, spreadByTouch, startNoose, startSuffocation } from "./hazards.js";
 import { barClobbered, shotHoldOf } from "./holds.js";
 import { pickSquare } from "./suppression.js";
-import { blockedAround, feetBetween, placeTokens, squareOf, takenSquares } from "./token-moves.js";
+import { blockedAround, feetBetween, placeTokens, squareCenter, squareOf, takenSquares } from "./token-moves.js";
 
 /**
  * Grapples (p359–360). The attack dialog's Grapple action posts a contest
@@ -648,6 +649,8 @@ async function useGrappleTrick(rule, { winner, loser, winnerName, loserName, wea
 	if (rule.summary) lines.push(rule.summary);
 	await changeStatuses(winner, loser, rule);
 	if (rule.releases) await release(winner, loser);
+	// Fling: the opponent lands in an empty square up to its feet away, picked on the map as a Throw's is (p191; F-164).
+	if (rule.throwFeet) lines.push(...(await flingOpponent(loser, loserName, rule.throwFeet)));
 	const dealt = rule.damage ? await dealTrickDamage(winner, loser, {
 		title: rule.text, from: rule.damage.from ?? "unarmed", weapon, times: Number(rule.damage.times) || 1, types: rule.damage.types ?? null,
 		names: { winner: winnerName, loser: loserName }, source
@@ -1008,6 +1011,29 @@ async function throwOpponent(loser, name, { pick = "spycraft.grapple.pickThrow",
 	const square = await pickDestination(scene, t(pick, { name }), (to) => free.some((entry) => squareKey(entry) === squareKey(to))) ?? free[0];
 	await placeTokens(scene, [{ token, square }], "throw");
 	return [t(done, { name })];
+}
+
+/**
+ * Fling (p191): the thrown character lands in an empty square up to so many feet from the grapple's, the GC's pick or
+ * the nearest free.
+ * @param {Actor} loser
+ * @param {string} name
+ * @param {number} feet
+ * @returns {Promise<string[]>}
+ */
+async function flingOpponent(loser, name, feet) {
+	const token = actorToken(loser);
+	const scene = grappleScene(token);
+	if (!scene) return [];
+	const from = squareOf(token);
+	const open = flingSquares(from, feet, {
+		step: scene.grid.distance, blocked: takenSquares(scene, { except: [token] }), feetTo: (to) => feetBetween(scene, from, to),
+		walled: (a, b) => moveWalled(scene, squareCenter(scene, a), squareCenter(scene, b))
+	});
+	if (!open.length) return [t("spycraft.grapple.noFlingSquare", { name, feet })];
+	const square = await pickDestination(scene, t("spycraft.grapple.pickFling", { name, feet }), (to) => open.some((entry) => squareKey(entry) === squareKey(to))) ?? open[0];
+	await placeTokens(scene, [{ token, square }], "throw");
+	return [t("spycraft.grapple.flungTo", { name, feet: feetBetween(scene, from, square) })];
 }
 
 /**

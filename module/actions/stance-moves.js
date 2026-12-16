@@ -335,8 +335,12 @@ async function shiftAfter(state, actor, rule, commit) {
 			return false;
 		}
 	}
+	// The move first: one refused posts nothing and spends nothing (F-120).
+	if (!(await placeTokens(scene, [{ token, square }], "shift"))) {
+		warn("spycraft.styleMoves.notMoved", { name: token.name, rule: rule.name });
+		return false;
+	}
 	await commit();
-	await placeTokens(scene, [{ token, square }], "shift");
 	await postNote(actor, t("spycraft.stanceMoves.shifted", { name: token.name, rule: rule.name }));
 	return true;
 }
@@ -402,7 +406,8 @@ async function turnBack(message, state, actor, rule, commit) {
 		warn("spycraft.stanceMoves.noDamage");
 		return false;
 	}
-	await commit();
+	// Marked used first, so a second press of a player's (one card, one Hand of God) turns nothing (F-139).
+	if (!(await commit())) return false;
 	const { turnDamage } = await import("./attack/damage-roll.js");
 	await turnDamage(message, state, actor);
 	await postNote(actor, t("spycraft.stanceMoves.turned", { name: shownName(actor), attacker: shownName(fromUuidSync(state.actor)), rule: rule.name }));

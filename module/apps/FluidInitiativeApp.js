@@ -197,6 +197,28 @@ const gateOf = (refusal, hint = "") => (refusal ? { barred: true, tip: t(refusal
  */
 const panelsWhere = (predicate) => [...foundry.applications.instances.values()].filter((app) => app instanceof FluidInitiativeApp && predicate(app));
 
+/**
+ * Whether a panel's fight is over: its combat deleted, or the combatant taken out of it. Such a panel takes no presses
+ * (F-243): what it ran would count toward no fight.
+ * @param {Combatant|null|undefined} combatant
+ * @returns {boolean}
+ */
+const fightGone = (combatant) => {
+	const combat = combatant?.parent;
+	return !combat || game.combats.get(combat.id) !== combat || !combat.combatants.has(combatant.id);
+};
+
+/**
+ * Bring the open dialogs in front of a window that has just opened on its own, so a question already asked (Hot-Blooded's
+ * die as a fight starts, Terminally Harmless before anyone acts; p73, p76) isn't hidden behind it (F-234).
+ */
+function raiseDialogs() {
+	const { DialogV2 } = foundry.applications.api;
+	for (const app of foundry.applications.instances.values()) {
+		if (app instanceof DialogV2 && app.rendered && !app.minimized) app.bringToFront();
+	}
+}
+
 /** Every open turn panel showing a combatant: its own, and the GC's follower while it's on that combatant. */
 const panelsOf = (combatant) => panelsWhere((app) => app.combatant?.id === combatant.id);
 
@@ -244,21 +266,28 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 	/**
 	 * Open the window for a combatant, or bring it forward.
 	 * @param {Combatant} combatant
+	 * @param {object} [options]
+	 * @param {boolean} [options.behindDialogs=false] It opens on its own, as a turn starts (M186), so it stays behind the
+	 *   dialogs already open (F-234).
 	 */
-	static open(combatant) {
+	static async open(combatant, { behindDialogs = false } = {}) {
 		const existing = foundry.applications.instances.get(windowId(combatant));
-		return (existing ?? new this(combatant)).render({ force: true });
+		const app = await (existing ?? new this(combatant)).render({ force: true });
+		if (behindDialogs) raiseDialogs();
+		return app;
 	}
 
 	/**
 	 * Open the GC's one window that follows the NPCs' turns, on a combatant (M186), unless that combatant's own window
-	 * is open already.
+	 * is open already. It opens on its own, so behind the dialogs already open (F-234).
 	 * @param {Combatant} combatant
 	 */
-	static openFollow(combatant) {
+	static async openFollow(combatant) {
 		const own = foundry.applications.instances.get(windowId(combatant));
 		if (own?.rendered) return own;
-		return new this(combatant, { id: FOLLOW_ID }).render({ force: true });
+		const app = await new this(combatant, { id: FOLLOW_ID }).render({ force: true });
+		raiseDialogs();
+		return app;
 	}
 
 	/**
@@ -293,6 +322,7 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 	 * @param {Record<string, string>} [data] The button's dataset.
 	 */
 	static async runAction(combatant, action, data = {}) {
+		if (fightGone(combatant)) return warn("spycraft.turnPanel.fightOver", { name: combatant?.name ?? "" });
 		if (Object.hasOwn(COMBATANT_ACTIONS, action)) return COMBATANT_ACTIONS[action](combatant);
 		if (Object.hasOwn(PANEL_ACTIONS, action)) return PANEL_ACTIONS[action](combatant, data);
 		return warn("spycraft.turnPanel.unknownAction", { action });
@@ -461,6 +491,20 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 			undo: system.turnUndo && turnUndoOffered(combatant) ? t(`spycraft.turnPanel.undo.${system.turnUndo.kind}`) : "",
 			standOffAsk: standOffAsked(system.standOffAsk, actor.hasPlayerOwner)
 		};
+	}
+
+	/** @override */
+	async _onFirstRender(context, options) {
+		await super._onFirstRender?.(context, options);
+		// A panel left from a fight that's over takes no presses, and goes (F-243); the fight's end closes it as a rule.
+		this.element.addEventListener("click", (event) => {
+			const pressed = event.target.closest?.("[data-action]");
+			if (!pressed || !pressed.closest(".window-content") || !fightGone(this.combatant)) return;
+			event.preventDefault();
+			event.stopImmediatePropagation();
+			warn("spycraft.turnPanel.fightOver", { name: this.combatant?.name ?? "" });
+			this.close();
+		}, { capture: true });
 	}
 
 	/** @override */

@@ -10,7 +10,7 @@ import { cycleReady } from "../../module/actions/readiness.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, giveItems, importFromPack, it, messagesSince, sceneWithTokens, stage, waitFor } from "./harness.js";
-import { agentWithGear, clickCard, everyDie, fight, fillNext, flagOf, loc, newMessage, setSetting, warnedBy, withDice } from "./helpers.js";
+import { agentWithGear, clickCard, everyDie, fight, fillNext, flagOf, giveFeats, loc, newMessage, setSetting, warnedBy, withDice } from "./helpers.js";
 import { asPlayer, givePlayer } from "./player.js";
 
 // ---- Helpers ----
@@ -156,6 +156,24 @@ describe("grapples on the map", () => {
 		expect(squareOf(thug)).toEqual({ x: 6, y: 6 });
 		expect(thug.actor.statuses.has("sprawled"), "sprawled").toBe(true);
 		expect(thug.actor.statuses.has("held"), "no longer held").toBe(false);
+	});
+
+	it("Fling lands the held opponent in the square the GC clicks up to 15 ft. away (p191; F-164)", async () => {
+		const { tokens: [agent, thug] } = await onSquares([{ who: "agent", x: 5, y: 5 }, { who: "thug", x: 6, y: 5 }]);
+		await giveFeats(agent.actor, ["Wrestling Basics", "Wrestling Moves"]);
+		const fling = await waitFor(() => agent.actor.system.rules?.find((rule) => rule.kind === "trick" && rule.key === "fling"), { message: "Fling" });
+		await hold(agent, thug);
+		const contest = await grapple(agent, thug);
+		await roll(contest, "a", 20);
+		await roll(contest, "b", 1);
+		fillNext({ choice: `trick:${fling.ref}` });
+		const resolving = resolve(contest);
+		await clickSquare(loc("spycraft.grapple.pickFling", { name: thug.name, feet: 15 }), { x: 9, y: 5 });
+		await resolving;
+		await waitFor(() => squareOf(thug).x === 9, { message: "the Thug flung 15 ft." });
+		expect(squareOf(thug)).toEqual({ x: 9, y: 5 });
+		expect(thug.actor.statuses.has("sprawled"), "sprawled").toBe(true);
+		expect(thug.actor.statuses.has("held"), "let go").toBe(false);
 	});
 
 	it("Escape Hold moves the escaper off, and the others leave the square in Initiative order (p359)", async () => {

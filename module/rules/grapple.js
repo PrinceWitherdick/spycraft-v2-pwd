@@ -564,6 +564,35 @@ export function freeNeighbours(square, blocked) {
 }
 
 /**
+ * The squares a held character may be flung into (Fling, p191): unoccupied ones up to so many feet from the grapple's
+ * square, with no wall in the straight way there, the nearest first (at the same distance, those straight across
+ * before the diagonals).
+ * @param {{x: number, y: number}} from The grapple's square.
+ * @param {number} feet How far the throw may go.
+ * @param {object} input
+ * @param {number} input.step Feet a square is across (the grid's distance).
+ * @param {Set<string>} input.blocked squareKey of each square someone else fills.
+ * @param {(to: {x: number, y: number}) => number} input.feetTo Feet from the grapple's square, as the grid measures it.
+ * @param {(a: {x: number, y: number}, b: {x: number, y: number}) => boolean} [input.walled] Whether a wall stops the way.
+ * @returns {{x: number, y: number}[]}
+ */
+export function flingSquares(from, feet, { step, blocked, feetTo, walled = () => false }) {
+	const reach = Math.floor((Number(feet) || 0) / (Number(step) || 5));
+	const found = [];
+	for (let dy = -reach; dy <= reach; dy++) {
+		for (let dx = -reach; dx <= reach; dx++) {
+			if (!dx && !dy) continue;
+			const to = { x: from.x + dx, y: from.y + dy };
+			if (blocked.has(squareKey(to))) continue;
+			const distance = feetTo(to);
+			if (!(distance > 0) || distance > feet || walled(from, to)) continue;
+			found.push({ to, distance, straight: dx === 0 || dy === 0 ? 0 : 1 });
+		}
+	}
+	return found.sort((a, b) => a.distance - b.distance || a.straight - b.straight).map((entry) => entry.to);
+}
+
+/**
  * Where those leaving a grapple's square go once no one is held (p359): each
  * to a free adjacent square, in Initiative order. Anyone left when the squares
  * run out waits in the grapple's square for one to free up.

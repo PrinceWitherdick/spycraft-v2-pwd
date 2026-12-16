@@ -6,8 +6,11 @@ import { moveWalled } from "./map-reading.js";
  * Moves the system makes for characters: a drunk's stagger (p343), and a
  * grapple's steps, escapes, moves and throws (p359–360). They aren't the
  * character moving, so they're never charged as their movement nor stopped
- * as a player's move would be (module/actions/exertion.js characterMoved).
- * GM's client.
+ * as a player's move would be (module/actions/exertion.js characterMoved), nor
+ * vetoed by the occupancy rules a player's own drag is held to (map-reading.js
+ * onPreMoveToken), having picked their squares by their own rules. Mostly on the
+ * GM's client; a trick's or reaction's move, on the player's (style-moves.js,
+ * stance-moves.js).
  */
 
 /** The update option that marks a move the system made. */
@@ -85,10 +88,14 @@ export function feetBetween(scene, from, to) {
  * @param {Scene} scene
  * @param {{token: TokenDocument, square: {x: number, y: number}}[]} moves Each token's new top-left square.
  * @param {string} reason Why, kept in the update's options.
+ * @returns {Promise<boolean>} Whether every token stands in its square now: false when the move was refused (a
+ *   hook vetoed it), so the caller goes no further.
  */
 export async function placeTokens(scene, moves, reason) {
 	const size = scene.grid.size;
-	const updates = moves.filter(({ token, square }) => token.parent === scene && (token.x !== square.x * size || token.y !== square.y * size))
+	const there = ({ token, square }) => token.x === square.x * size && token.y === square.y * size;
+	const updates = moves.filter((move) => move.token.parent === scene && !there(move))
 		.map(({ token, square }) => ({ _id: token.id, x: square.x * size, y: square.y * size }));
 	if (updates.length) await scene.updateEmbeddedDocuments("Token", updates, { [FORCED_MOVE]: reason });
+	return moves.every((move) => move.token.parent === scene && there(move));
 }

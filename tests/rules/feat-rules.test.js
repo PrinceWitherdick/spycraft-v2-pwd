@@ -309,6 +309,10 @@ describe("checking rules", () => {
 		expect(ruleProblems({ kind: "trick", key: "t", text: "Trick", group: "grapple", sleeper: 1, jointLock: true })).toEqual(["sleeper is true or left out"]);
 		expect(ruleProblems({ kind: "trick", key: "t", text: "Trick", group: "grapple", attributeDamage: { choose: ["luck"] } }))
 			.toEqual(["an attributeDamage chooses attributes and a whole amount"]);
+		// Fling's throw into a square up to 15 ft. away (p191; F-164).
+		expect(ruleProblems({ kind: "trick", key: "t", text: "Trick", group: "grapple", throwFeet: 15 })).toEqual([]);
+		expect(ruleProblems({ kind: "trick", key: "t", text: "Trick", group: "grapple", throwFeet: "far" })).toEqual(["a throwFeet is a whole number of feet above 0"]);
+		expect(ruleProblems({ kind: "trick", key: "t", text: "Trick", group: "unarmed", throwFeet: 15 })).toEqual(["only a grapple trick has throwFeet"]);
 		expect(ruleProblems({ kind: "onHit", text: "Hit", attributeHit: { choose: [] }, save: { key: "fortitude" } })).toEqual(["an attributeHit chooses attributes"]);
 		expect(ruleProblems({ kind: "stance", key: "s", text: "Stance", lecture: true, time: "half" })).toEqual(["a sweep, a cyclone or a lecture is a full action"]);
 		expect(ruleProblems({ kind: "modifier", roll: "derived", target: "will", value: 1 })).toEqual([]);
