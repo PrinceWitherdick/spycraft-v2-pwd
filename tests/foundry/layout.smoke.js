@@ -2618,7 +2618,9 @@ describe("layout", () => {
 			if (name === "attack" && action) {
 				change(action, "disarm");
 				await pause(150);
-				seen.push({ name: "attack note", note: element.querySelector(".spycraft-check-dialog__odds")?.textContent ?? "" });
+				const odds = element.querySelector(".spycraft-check-dialog__odds");
+				// Never cut at the read-out's edge: the words wrap (F-181).
+				seen.push({ name: "attack note", note: odds?.textContent ?? "", cut: odds ? odds.scrollWidth > odds.clientWidth + 1 || odds.getBoundingClientRect().right > odds.closest(".spycraft-check-dialog__readout").getBoundingClientRect().right + 1 : true });
 				// Its own count: the guide's is held to at least the open dialogs', which this would lift.
 				audit(`${name}, another action's note`, element, "note");
 				change(action, "standardAttack");
@@ -2652,6 +2654,7 @@ describe("layout", () => {
 		}
 		expect(seen.map(({ name }) => name)).toEqual(["knowledge", "reflex save", "attack", "attack note"]);
 		expect(seen.at(-1).note, "the note drawn").toBe(game.i18n.localize("spycraft.attack.readoutAction"));
+		expect(seen.at(-1).cut, "the note whole, wrapped rather than cut (F-181)").toBe(false);
 		expect(seen.find(({ name }) => name === "attack").open, "the attack's fold opens with One hand ticked").toBe(true);
 		expect(findings, listed(findings)).toEqual([]);
 		expect(measured.closed, "the pieces measured, closed").toBeGreaterThan(8);
