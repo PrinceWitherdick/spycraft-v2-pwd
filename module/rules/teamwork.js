@@ -9,7 +9,7 @@
  *   advantage reaches every member of the holder's side, as Horde Basics' cover already does: a team rule (`team: true`)
  *   on the holder is copied to each teammate. A teammate holding the same feat keeps their own, and two holders give a
  *   teammate one copy.
- * - Synchronized (Hacker, p39): at the start of a round, before the Hacker acts, they back up 1 teammate who can see or
+ * - Synchronized (Hacker, p39): at the start of a round, before anyone acts, they back up 1 teammate who can see or
  *   hear them (any number from its second stage, Level 20). Until the round ends, the teammate's threat range with skill
  *   checks is 2 higher and their Initiative Count 5 higher. The Hacker takes no non-free actions that round, and nobody
  *   is backed by 2 Synchronized at once.
@@ -128,18 +128,20 @@ export function backedThisRound(flag, round) {
 
 /**
  * Why a Hacker can't back anyone up now (p39), as a localization key, or "" when they can: only in a started combat,
- * at the start of a round, before they've acted in it, and not twice in a round.
+ * at the start of a round, before anyone has acted in it, and not twice in a round.
  * @param {object} input
  * @param {boolean} input.started The combat has started.
  * @param {number} input.spent The Hacker's half actions spent this round.
  * @param {number} [input.actions=0] The actions they've taken this round.
  * @param {boolean} [input.backing=false] They've backed someone up this round already.
+ * @param {boolean} [input.late=false] Someone in the fight has acted this round: it's no longer the round's start (F-281).
  * @returns {string}
  */
-export function synchronizedRefusal({ started, spent, actions = 0, backing = false }) {
+export function synchronizedRefusal({ started, spent, actions = 0, backing = false, late = false }) {
 	if (!started) return "spycraft.teamwork.syncNoCombat";
 	if (backing) return "spycraft.teamwork.syncAlready";
 	if ((Number(spent) || 0) > 0 || (Number(actions) || 0) > 0) return "spycraft.teamwork.syncActed";
+	if (late) return "spycraft.teamwork.syncLate";
 	return "";
 }
 

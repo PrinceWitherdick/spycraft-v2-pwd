@@ -103,19 +103,25 @@ async function runSurge(actor) {
 		options: [{ value: "", label: t("spycraft.strikes.surgeNobody") }, ...teammates.map((other) => ({ value: other.id, label: other.name }))]
 	});
 	if (!picked) return;
-	const given = await askOrRun(SURGE_QUERY, onSurgeQuery, { combat: combatant.combat.id, combatant: picked });
+	const given = await askOrRun(SURGE_QUERY, onSurgeQuery, { combat: combatant.combat.id, combatant: picked, from: combatant.id });
 	if (given) await postNote(actor, t("spycraft.strikes.surgeGiven", { name: actor.name, teammate: combatant.combat.combatants.get(picked)?.name ?? "" }));
 }
 
 /**
- * On the GM's client (or the owner's): give a combatant back a half action this round.
- * @param {{combat: string, combatant: string}} data
+ * On the GM's client (or the owner's): give a teammate a half action this round, beyond their budget, taken on the
+ * giver's count (p83; F-241): module/actions/fight-timing.js lets them act then, and takes it back as that count ends
+ * if it's still unused.
+ * @param {{combat: string, combatant: string, from?: string}} data
  * @returns {Promise<boolean>}
  */
-async function onSurgeQuery({ combat: combatId, combatant: id }) {
-	const combatant = game.combats.get(combatId)?.combatants.get(id);
-	if (!combatant?.isOwner) return false;
-	await combatant.update({ "system.spent": Math.max(0, combatant.system.spent - 1) });
+async function onSurgeQuery({ combat: combatId, combatant: id, from = "" }) {
+	const combat = game.combats.get(combatId);
+	const combatant = combat?.combatants.get(id);
+	if (!combatant?.isOwner || !combat.started) return false;
+	await combatant.update({
+		"system.extraHalves": (combatant.system.extraHalves ?? 0) + 1,
+		...(from && from !== id ? { "system.surgeFrom": from, "system.surgeRound": combat.round } : {})
+	});
 	return true;
 }
 

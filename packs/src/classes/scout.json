@@ -520,6 +520,8 @@
 						"text": "Overrun, at the start of the first round, in your Terrain feats' terrain",
 						"label": "Opening Overrun",
 						"time": "free",
+						"opening": true,
+						"coveredTerrain": true,
 						"uses": {
 							"per": "session",
 							"max": "@cell.uses"
@@ -536,7 +538,7 @@
 				]
 			}
 		],
-		"rulesVersion": 15
+		"rulesVersion": 16
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

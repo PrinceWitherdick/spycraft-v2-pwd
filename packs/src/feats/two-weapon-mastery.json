@@ -25,7 +25,8 @@
 				},
 				"finalAttack": true,
 				"otherWeapon": true,
-				"ownCount": true
+				"ownCount": true,
+				"countStart": true
 			},
 			{
 				"id": "twoWeaponMoreAttack",
@@ -46,7 +47,7 @@
 				}
 			}
 		],
-		"rulesVersion": 5
+		"rulesVersion": 6
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

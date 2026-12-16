@@ -160,7 +160,9 @@ describe("M74 final attacks and special strikes", () => {
 		fillNext({ choice: "half" });
 		fillNext({ choice: theirs.id });
 		expect(await useFeatAction(agent, surge.ref)).toBe(true);
-		await waitFor(() => mine.system.spent === 0 && theirs.system.spent === 0, { message: "both half actions back" });
+		// Each gains a half action beyond the round's budget, the teammate's taken on the Tactician's count (F-241).
+		await waitFor(() => mine.system.extraHalves === 1 && theirs.system.extraHalves === 1, { message: "a half action more each" });
+		expect([mine.system.spent, theirs.system.spent, theirs.system.surgeFrom]).toEqual([1, 1, mine.id]);
 		// Tempo's extra uses share the round's one.
 		expect(await useFeatAction(agent, tempo.ref)).toBe(false);
 		await combat.nextRound();
@@ -173,7 +175,7 @@ describe("M74 final attacks and special strikes", () => {
 		expect(await withDice(everyDie(15), () => useFeatAction(agent, tempo.ref))).toBe(true);
 		const card = await newMessage(count, isAttack, "the surge's final attack");
 		expect(cardState(card).attack.finalFrom).toBe("feat");
-		expect(mine.system.spent, "no extra half action for a final attack").toBe(1);
+		expect([mine.system.spent, mine.system.extraHalves], "no extra half action for a final attack").toEqual([1, 0]);
 	}, SLOW);
 
 	it("Hurricane Kick splits its kicks among the targeted adjacent opponents (p188)", async () => {

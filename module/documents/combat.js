@@ -23,6 +23,8 @@ import { BLEED, bleedDamage } from "../rules/bleeding.js";
 import { FIGHT_END_STATUSES, ROUND_END_STATUSES, costsInitiative, roundConditionFluid } from "../rules/conditions.js";
 import { initiativeRolls, nextActingTurn } from "../rules/crowd.js";
 import { alreadyRun, compareInitiative, endRound, roundEndReset, turnStartReset } from "../rules/initiative.js";
+import { firstStandardRound } from "../rules/fight-timing.js";
+import { lapseSurgeGifts } from "../actions/fight-timing.js";
 import { FLIGHT } from "../rules/movement.js";
 import { fullRoundMarksKept } from "../rules/strikes.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -37,6 +39,7 @@ const ROUND_QUERY = `${SYSTEM_ID}.nextRound`;
 /** Combat flags: who may act in the surprise round, and which round it is (p325). */
 const SURPRISE_FLAG = "surprise";
 const SURPRISE_ROUND_FLAG = "surpriseRound";
+const FIRST_STANDARD_FLAG = "firstStandardRound";
 
 /**
  * Combat flags: the last round whose end was settled, and the last whose start ran. Foundry lets the GC step the
@@ -330,6 +333,8 @@ export class SpycraftCombat extends foundry.documents.Combat {
 				if (ambushers.length) flags[SURPRISE_FLAG] = ambushers;
 			}
 			if ((flags[SURPRISE_FLAG] ?? this.surpriseList).length) flags[SURPRISE_ROUND_FLAG] = 1;
+			// The first standard round, after an opening surprise round, which a later Ambush's doesn't move (Shoot First, p71).
+			flags[FIRST_STANDARD_FLAG] = flags[SURPRISE_ROUND_FLAG] === 1 ? 2 : 1;
 			// One combat update for them all, since each sets off every client's combat hooks.
 			await this.update(Object.fromEntries(Object.entries(flags).map(([key, value]) => [`flags.${SYSTEM_ID}.${key}`, value])));
 		}
@@ -348,6 +353,11 @@ export class SpycraftCombat extends foundry.documents.Combat {
 	 */
 	async setSurpriseList(ids) {
 		await this.setFlag(SYSTEM_ID, SURPRISE_FLAG, ids);
+	}
+
+	/** The fight's first standard round: 2 after an opening surprise round, else 1 (p325; F-311). */
+	get firstStandardRound() {
+		return firstStandardRound({ recorded: this.getFlag(SYSTEM_ID, FIRST_STANDARD_FLAG), surpriseRound: this.getFlag(SYSTEM_ID, SURPRISE_ROUND_FLAG) });
 	}
 
 	/** Whether the round under way is the surprise round (p325). */
@@ -729,6 +739,8 @@ export class SpycraftCombat extends foundry.documents.Combat {
 		const started = combatant.system?.turnStarted ?? context.round;
 		if (alreadyRun(combatant.system?.turnEnded, started)) return;
 		if (!this.gone && combatant.isOwner) await combatant.update({ "system.turnEnded": started }, { turnEvents: false });
+		// A half action Tempo gave a teammate on this count, not taken, is gone (p83; F-241).
+		if (!this.gone) await lapseSurgeGifts(this, combatant).catch((error) => console.error(error));
 		// What an enraged, frenzied or fixated character had to do and didn't, for the GC (p343–344; M142).
 		await noteCompulsions(combatant).catch((error) => console.error(error));
 	}

@@ -70,6 +70,18 @@ export class CombatantModel extends foundry.abstract.TypeDataModel {
 			// Half actions spent this round, and actions taken, against actionBudget (p325).
 			spent: countField(),
 			actions: countField(),
+			// Half actions gained this round beyond the budget: Surge of Speed's, a Tactician's Tempo given to a teammate
+			// (p83, p177; F-241). The round's end takes them back.
+			extraHalves: countField(),
+			// Tempo's half action given to this teammate, taken on the giver's count (by combatant id) in that round (p83).
+			surgeFrom: new fields.StringField({ required: true, blank: true, initial: "" }),
+			surgeRound: roundField(),
+			// The start of its count (module/rules/fight-timing.js): its actions as the count came round, moved on past each
+			// count-start action, and those taken this count by key (Follow-Up Shot and the like, p178–190; F-111).
+			countActions: countField(),
+			countStarts: new fields.ArrayField(new fields.StringField({ required: true, blank: false })),
+			// A round it may not act in at all: the one after its First Strike (p72; F-315).
+			idleRound: roundField(),
 			// The half actions this round's movement has been charged so far, and whether it took a Withdraw (p327–328, p363).
 			movedHalves: countField(),
 			withdrawing: new fields.BooleanField({ initial: false }),

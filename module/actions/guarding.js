@@ -12,7 +12,8 @@ import { registerAttackStep } from "./attack-steps.js";
 import { hasCondition } from "./conditions.js";
 import { registerActionPart } from "./feat-rules.js";
 import { tokensAdjacent } from "./grapple.js";
-import { combatantOf } from "./initiative.js";
+import { addFluid, combatantOf } from "./initiative.js";
+import { FLUID_EVENTS } from "../rules/initiative.js";
 import { actorToken, distanceBetween, sceneCharacters, shownName } from "./scene.js";
 import { spycraftDialog } from "../dialogs.js";
 import { touches } from "../foundry-compat.js";
@@ -438,7 +439,8 @@ async function onTakeHit({ message: id, guard: uuid, claim = false }, { user } =
 
 /**
  * Offer the Transporters guarding an attack's target a Stand Off that cancels it, before its check (You Better Think
- * Again, p85): no action die, and no save. The first to accept faces the attacker.
+ * Again, p85): no action die, and no save, but the Stand Off's 5 off the Initiative Count (p361; F-298). The first to
+ * accept faces the attacker.
  * @param {Actor} attacker
  * @param {Actor} cargo The attack's target.
  * @param {{weapon: string}} input
@@ -471,11 +473,14 @@ export async function guardStandOff(attacker, cargo, { weapon }) {
 async function answerThinkAgain({ attacker: attackerUuid, guard: guardUuid, cargo: cargoUuid, weapon }) {
 	const [attacker, guard, cargo] = [fromUuidSync(attackerUuid), fromUuidSync(guardUuid), fromUuidSync(cargoUuid)];
 	if (!guard?.isOwner || !attacker || !cargo) return false;
-	return Boolean(await spycraftDialog.confirm({
+	const accepted = Boolean(await spycraftDialog.confirm({
 		window: { title: t("spycraft.guarding.thinkAgainTitle") },
 		content: `<p>${t("spycraft.guarding.thinkAgainOffer", { name: shownName(attacker), cargo: shownName(cargo), weapon })}</p>`,
 		rejectClose: false
 	}));
+	// The ability waives the action die and the save, not the Stand Off's other cost: 5 off the count (p85, p361; F-298).
+	if (accepted) await addFluid(guard, "standOff", FLUID_EVENTS.standOff.value);
+	return accepted;
 }
 
 /* -------------------------------------------- */

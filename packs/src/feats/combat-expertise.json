@@ -20,9 +20,10 @@
 				"time": "free",
 				"mark": "expertise",
 				"duration": "fullRound",
+				"ownCount": true,
 				"input": {
-					"max": "@bdb",
-					"text": "Penalty to take (up to your base Defense bonus)"
+					"max": "min(6, @bdb)",
+					"text": "Penalty to take for an equal dodge bonus (up to your base Defense bonus, at most 6)"
 				}
 			},
 			{
@@ -54,7 +55,7 @@
 				}
 			}
 		],
-		"rulesVersion": 5
+		"rulesVersion": 6
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

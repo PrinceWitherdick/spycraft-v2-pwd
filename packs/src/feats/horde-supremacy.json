@@ -18,7 +18,10 @@
 				"type": "morale",
 				"value": 2,
 				"when": {
-					"band": "cqb",
+					"band": [
+						"melee",
+						"cqb"
+					],
 					"odds": 2
 				},
 				"text": "Your side outnumbers the opposition 2 to 1",
@@ -35,7 +38,7 @@
 				"text": "Your side outnumbers the opposition 2 to 1"
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

@@ -3034,6 +3034,7 @@ the Foundry side:
   off ("standOff"): each holder guarding the
   target within 15 ft. is asked through the `thinkAgain` query, and the first to accept faces the attacker in a stand
   off (stand-off.js `beginStandOff`, which `offerStandOff` now uses too), with no die or save; the attack is cancelled.
+  Accepting costs the holder the Stand Off's 5 off the count (`answerThinkAgain`'s `addFluid`, F-298).
 - `sideCover` entries may carry `ignores: true` (Horde Basics). team-rules.js `sideCoverParts` returns the steps and
   the `ignoringCoverSteps`; the target situation's `ignoredCover` is that when it's the only cover there
   (`ignoredCoverOf`: no wall or vehicle between, no hostage or Portable Cover as good), and marks the card's target
@@ -7514,7 +7515,9 @@ descends.
 - **Unbeatable Stance.** The damage card carries `attackKind`; Apply calls `noteMeleeHurt` (standing.js), which keeps the
   target flag `meleeHurtBy` (a `HurtBy` record, as `hurtBy`) when the hit cost anything; `meleeHurtBy` reads it.
 - **Opportunist.** `featFinalAttack` takes `finalRule` into `preset`, and `useFeatAction` passes the action's key.
-- **Snake Strike.** Its `actionTime` rule has `keepsDraw`: `chargeHandling` (readiness.js) calls `recordSnakeDraw`, the
+- **Snake Strike.** Its `actionTime` rule (the Feint's alone since F-143) has `keepsDraw`: once the Feint takes it,
+  maneuvers.js `snakeDraw` draws a stowed weapon not readied this combat (`drawWeapon` with `free`, asked when there's
+  more than one) and calls `recordSnakeDraw`, the
   actor flag `snakeDraw` ({weapon, combat, round}); `recordFeint` puts that weapon on a Snake Strike Feint's entry.
   `snakeFeintOf` reads it, and the FACT gives `snakeFeint`, which `rollAttack` turns into `snakeFeinted` with its weapon
   (`snakeDie`). A card the die went with carries `snakeStrike`; `syncHit` marks the entry `snakeSpent` on a hit
@@ -8599,6 +8602,34 @@ An agent built to Level 20 by hand (Soldier 5 / Sniper 10 / Scout 5) and played 
   are known, and a rule the action and trick chosen settle either way, for every action and trick the dialog offers, is
   settled at the roll and gets no box (CQB Basics within CQB Range, Soldier of Fortune's Autofire bonus on a weapon
   that can't Autofire). A rule with uses keeps its box.
+
+## When in a fight, and how often (live test, B6)
+
+One record answers "before", "since" and "at the start of": a combatant's `actions`, the actions taken this round,
+which the round's end sets back to 0. The pure parts are `module/rules/fight-timing.js`, the action parts
+`module/actions/fight-timing.js`.
+
+- **The start of a count.** `turnStartReset` sets the combatant's `countActions` to its `actions` as its count comes
+  round, and clears `countStarts`. An action rule's `countStart` (with `ownCount`; Follow-Up Shot, Darting Weapon,
+  Two-Hit Combo, Two-Weapon Basics and their second attacks) is refused once the character has acted in the count
+  (`countStartRefusal`) or took it this count; once taken, its final attack made, `countActions` moves on to the
+  actions then, so a second count-start action may follow (F-111).
+- **The start of a round.** `roundActed` (anyone in the fight has spent or acted this round) gates Synchronized
+  (`synchronizedRefusal`'s `late`, F-281), First Strike and an action rule's `opening` (Overrun, with `coveredTerrain`:
+  one of the character's `terrainCovers`, asked when the map's terrain isn't set; F-282).
+- **The opening rounds.** The combat records `firstStandardRound` as it starts (2 after an opening surprise round);
+  `firstRound()` (Shoot First's doubled dice) is the surprise round or any round up to it (F-311).
+- **The card's moment.** `recordAttack`'s charge keeps `after`, the attacker's actions once the attack was counted. A
+  reaction on a card made in a round that's over, or a fight that's gone, isn't offered or taken (`staleCard`, F-114);
+  one with `next` (Strut) only while the attacker's actions are still `after` (`nextActionOpen`, F-252).
+- **Half actions beyond the budget.** The combatant's `extraHalves` (cleared as the round ends) adds to `actionBudget`:
+  an action's `extraHalf` and Tempo's teammate gift raise it, rather than lowering `spent` (F-241). The gift also sets
+  the teammate's `surgeFrom`/`surgeRound`: on the giver's count `refusalFacts` lets them act (`surgeTurn`), not attack,
+  and their first action there clears it; `lapseSurgeGifts` takes an unused one back as the giver's turn ends.
+- **Cheaper actions at the budget's gate.** `actionRefusal` counts `cheaperTimes`, the `actionTime` rules that may apply
+  (uses left, circumstances not failing), before refusing for want of room (Wily, F-242).
+- **The round after First Strike.** Its answer sets the combatant's `idleRound`; `actionBlock` refuses every action in
+  that round, whatever the dials say (F-315).
 
 ## Archetypes (M35)
 

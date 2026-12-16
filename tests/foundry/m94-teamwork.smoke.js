@@ -88,6 +88,9 @@ describe("m94-teamwork", () => {
 		expect(grapple.some((modifier) => modifier.value === 1 && modifier.type === "morale"), "the grapple's +1 at 3 to 1").toBe(true);
 		const damage = rollRules(ally, "damage", { ...rollerContext(ally), band: "cqb" }).modifiers;
 		expect(damage.some((modifier) => modifier.value === 2 && modifier.type === "morale"), "the CQB damage's +2").toBe(true);
+		// Melee Range is within CQB Range (F-142).
+		const melee = rollRules(ally, "damage", { ...rollerContext(ally), band: "melee" }).modifiers;
+		expect(melee.some((modifier) => modifier.value === 2 && modifier.type === "morale"), "the +2 at Melee Range too").toBe(true);
 		// Out of the fight, the holder gives nothing.
 		await addStatus(holder, "unconscious");
 		await waitFor(() => holder.statuses.has("unconscious"), { message: "the holder down" });
