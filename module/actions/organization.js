@@ -336,7 +336,7 @@ export async function spinOffSubsidiary(organization) {
 		type: "organization",
 		img: organization.img,
 		folder: organization.folder?.id ?? null,
-		system: { ratings: result.child, parent: organization.id }
+		system: { ratings: result.child, parentOrganization: organization.id }
 	});
 	subsidiary?.sheet.render(true);
 	return subsidiary;

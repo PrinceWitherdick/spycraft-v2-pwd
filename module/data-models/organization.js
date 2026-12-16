@@ -97,8 +97,9 @@ export class OrganizationModel extends foundry.abstract.TypeDataModel {
 			// only the GM may unlock. A new point of Tools can still raise a category.
 			toolsLocked: new fields.BooleanField({ initial: false }),
 			toolsFixed: toolsField(),
-			// The organization this one answers to, by actor id (p152, p396).
-			parent: textField(),
+			// The organization this one answers to, by actor id (p152, p396). Not `parent`: that is DataModel's own
+			// read-only property, which v13 throws on assigning (F-321; migrateData moves the old key).
+			parentOrganization: textField(),
 			// Whether the leaders have granted this session's goal dice (p391).
 			goalDiceGranted: new fields.BooleanField({ initial: false }),
 			// World time it last grew, or the clock first saw it with a player among its members: the GC is asked to raise
@@ -109,13 +110,22 @@ export class OrganizationModel extends foundry.abstract.TypeDataModel {
 		};
 	}
 
+	/** @override */
+	static migrateData(source) {
+		// The parent organization was stored as `parent`, DataModel's own property (F-321).
+		if (source && typeof source.parent === "string") {
+			source.parentOrganization ||= source.parent;
+			delete source.parent;
+		}
+		return super.migrateData(source);
+	}
+
 	/**
-	 * The parent organization's id. Read it here, not as `system.parent`: DataModel#parent (the
-	 * actor) shadows the stored field of that name, which lives only in the source.
+	 * The parent organization's id.
 	 * @returns {string}
 	 */
 	get parentId() {
-		return this._source.parent ?? "";
+		return this.parentOrganization ?? "";
 	}
 
 	/** @returns {boolean} Not a character: it never rolls, and gives a side its Ratings (p391). */

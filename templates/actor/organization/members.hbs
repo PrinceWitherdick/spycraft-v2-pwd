@@ -48,7 +48,7 @@
 		<div class="spycraft-lines">
 			{{#if editMode}}
 			<label class="spycraft-line spycraft-line--wide">
-				<select name="system.parent">{{selectOptions parentOptions selected=system.parentId valueAttr="value" labelAttr="label"}}</select>
+				<select name="system.parentOrganization">{{selectOptions parentOptions selected=system.parentId valueAttr="value" labelAttr="label"}}</select>
 				<span data-tooltip="{{localize 'spycraft.organization.parentHint'}}" class="spycraft-line__caption">{{localize "spycraft.organization.parent"}}</span>
 			</label>
 			{{else}}

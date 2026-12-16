@@ -120,7 +120,7 @@
 			"V": 4,
 			"W": 4
 		},
-		"parent": "",
+		"parentOrganization": "",
 		"goalDiceGranted": false,
 		"notes": "<p>A service shared by several nations, famous for its aims but careful to keep its leaders unknown. Caliber IV in every category and 32 total Ratings.</p>",
 		"source": "Spycraft 2.0 Rulebook p397"

@@ -263,6 +263,23 @@ describe("org", () => {
 		expect(dialogLog.map((entry) => entry.answered)).toEqual(["ok", "ok", "ok"]);
 	}, SLOW);
 
+	it("an organization is made and opens on either core, and an old `parent` id is read back (F-321)", async () => {
+		// v13 threw on a schema field named `parent`, DataModel's own read-only property: none could be made or opened.
+		const head = await makeActor("organization");
+		expect(head?.id, "made").toBeTruthy();
+		const sheet = await renderSheet(head);
+		expect(sheet.rendered, "its sheet open").toBe(true);
+		await sheet.close({ animate: false });
+		// One stored before the field was renamed keeps its parent.
+		const old = await makeActor("organization", { system: { parent: head.id } });
+		expect(old.system.parentId, "the old parent id").toBe(head.id);
+		expect(old.system.parentOrganization).toBe(head.id);
+		expect(old.system._source.parent, "the old key gone").toBeUndefined();
+		const pack = game.packs.get(`${SYSTEM_ID}.organizations`);
+		const entry = await pack.getDocument(pack.index.contents[0]._id);
+		expect(entry?.system?.parentOrganization, "a compendium entry opens").toBe("");
+	}, SLOW);
+
 	it("a subsidiary spins off at 5 in every Rating", async () => {
 		const small = await importFromPack("organizations", "Isolated Cell");
 		expect(small.system.canSpinOff, "Isolated Cell is too small").toBe(false);
@@ -285,7 +302,7 @@ describe("org", () => {
 		// subsidiary has no goals, so it opens unlocked.
 		const childView = await checkSheet(subsidiary);
 		await openTab(childView, "worksheet");
-		const parentSelect = await waitFor(() => childView.element.querySelector(".tab[data-tab=worksheet].active select[name='system.parent']"), { message: "the parent select" });
+		const parentSelect = await waitFor(() => childView.element.querySelector(".tab[data-tab=worksheet].active select[name='system.parentOrganization']"), { message: "the parent select" });
 		expect(parentSelect.value, "the parent chosen").toBe(organization.id);
 		const parentView = await sheetOn(organization, "worksheet");
 		await waitFor(() => parentView.element.querySelector(`.tab[data-tab=worksheet] [data-action=openActor][data-actor-id="${subsidiary.id}"]`), { message: "the subsidiary listed" });
@@ -317,7 +334,7 @@ describe("org", () => {
 		expect(worksheet.querySelectorAll(".spycraft-heading [name^='system.ratings.']"), "the Ratings in the banners").toHaveLength(RATINGS.length);
 		// The Members tab leaves the parent to the Worksheet.
 		const members = await openTab(sheet, "members");
-		expect(members.querySelector("[name='system.parent']"), "no parent on the Members tab").toBe(null);
+		expect(members.querySelector("[name='system.parentOrganization']"), "no parent on the Members tab").toBe(null);
 		expect(inked(members.querySelector(".spycraft-panel > .spycraft-heading")), "the Members banner in ink").toBe(true);
 		expectClean(sheet.element, "the Classic sheet");
 	}, SLOW);
