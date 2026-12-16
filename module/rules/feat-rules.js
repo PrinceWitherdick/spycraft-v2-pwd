@@ -1653,8 +1653,11 @@ export function heldAbilities({ classes, sources, legacy = {}, picks = {}, nativ
 				if (!counts[entry.key] || native.has(entry.key) || folded.has(entry.key)) continue;
 				const own = optionsOf(entry.key);
 				const read = readAbility(entry.cell);
+				// Its chosen options' own picks, under its key (Skill Mastery's skill, p44; F-199).
+				const crossOptionPicks = Object.fromEntries((entry.options ?? []).filter((option) => option.picks?.count > 0 && own.includes(option.key))
+					.map((option) => [option.key, optionsOf(optionPickKey(entry.key, option.key))]));
 				held.push(abilitySource(`ability:${cls.id}:${entry.key}`, entry, {
-					options: own, numeral: read.numeral && (legacy[read.key]?.stage ?? read.numeral), classLevel: entry.level, gained: Math.min(counts[entry.key], entry.grades ?? 1),
+					options: own, optionPicks: crossOptionPicks, numeral: read.numeral && (legacy[read.key]?.stage ?? read.numeral), classLevel: entry.level, gained: Math.min(counts[entry.key], entry.grades ?? 1),
 					cell: readCell(entry.cell), optionCount: countPicks(own)
 				}));
 			}

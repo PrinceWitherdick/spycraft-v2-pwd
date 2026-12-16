@@ -177,6 +177,14 @@ export function usesLeftFor(actor, { period = false, ...options } = {}) {
 }
 
 /**
+ * A rule's words without its name before them, as a box shows them after the name.
+ * @param {string} text
+ * @param {string} name
+ * @returns {string}
+ */
+const withoutName = (text, name) => (name && String(text ?? "").startsWith(`${name}: `) ? String(text).slice(name.length + 2) : text ?? "");
+
+/**
  * The boxes a roll dialog shows for the rules it can't decide alone.
  * @param {Actor} actor
  * @param {{ref: string, name: string, text: string, value?: unknown, rule: object}[]} offered
@@ -188,7 +196,8 @@ export function ruleToggles(actor, offered, options = {}) {
 		index,
 		ref: entry.ref,
 		name: entry.name,
-		text: entry.text !== entry.name ? entry.text : "",
+		// A rule's words that start with its own name don't say it twice ("One Hand on the Wheel: One Hand on the Wheel: …", F-087).
+		text: entry.text === entry.name ? "" : withoutName(entry.text, entry.name),
 		value: typeof entry.value === "number" && entry.value ? signed(entry.value) : (typeof entry.value === "string" ? entry.value : ""),
 		left: entry.rule.uses ? t("spycraft.featRules.usesLeft", { left: left(entry.rule), max: entry.rule.uses.max, per: t(`spycraft.featRules.per.${entry.rule.uses.per}`) }) : "",
 		// Ticked to start with (likelyWhen, M89).
@@ -432,6 +441,21 @@ export function armedOf(actor, rules = actor ? actorRules(actor) : []) {
 export const isImprovised = (item) => Boolean(item.flags?.[SYSTEM_ID]?.improvised);
 
 /**
+ * An agent's class skills by class, as their latest level in each class has them (module/rules/agent.js levels): the
+ * class's own and those its abilities add. None for a character without levels.
+ * @param {Actor} actor
+ * @returns {Record<string, string[]>}
+ */
+function classSkillsOf(actor) {
+	const byClass = {};
+	for (const row of actor?.system?.levels ?? []) {
+		const name = actor.items?.get(row.classId)?.name;
+		if (name && Array.isArray(row.classSkills)) byClass[name.toLowerCase()] = row.classSkills;
+	}
+	return byClass;
+}
+
+/**
  * What every roll's rules may read about the roller and the moment.
  * @param {Actor} actor
  * @param {object} [options]
@@ -453,6 +477,9 @@ export function rollerContext(actor, { rules = actorRules(actor) } = {}) {
 		combat: Boolean(game.combat?.started),
 		// The round a Tactician made their critical moment counts the other way (Seize the Moment, p84; M107).
 		dramatic: dramaticScene(),
+		// Each class's class skills for the character at their latest level in it, by the class's name in lower case, which a
+		// rule's `classSkillOf` reads (Crusade's Advocate class skills, By Any Means' among them, p32–33; F-259).
+		classSkills: classSkillsOf(actor),
 		// The character's fields of expertise, which a rule's `field` condition reads with the check's skill and focus
 		// (Field of Expertise, p86; M98). None for a character without one.
 		fields: [...(actor?.system?.featEffects?.expertField ?? [])],

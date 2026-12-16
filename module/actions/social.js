@@ -454,6 +454,7 @@ async function rollOpposition(message) {
 		if (!(await commitCheckChange(message, { type: "dc", dc: 0 }))) warn("spycraft.check.changeRefused");
 		return;
 	}
+	const ours = cardOutcome(state);
 	const opposing = await rollQuickCheck(target, {
 		skill, check, attribute: "wis",
 		modifiers: [{ label: "unnamed", value: state.oppose.modifier ?? 0 }],
@@ -461,13 +462,14 @@ async function rollOpposition(message) {
 		aimedAt: roller,
 		// It opposes the roller's check, as the rules read it (Absolute Certainty, p32; M111).
 		opposed: true,
+		// Crusade or Master Thief may set the target's result 1 over the roller's (p33, p40; F-259).
+		otherResult: Number.isFinite(ours?.result) ? ours.result : null,
 		reason: t("spycraft.social.opposing", { name: roller?.name ?? "" }),
 		// Whom it was against, for a Detect Lie threat or error against the same target (p160).
 		extra: roller ? { against: roller.uuid } : {}
 	});
 	if (!opposing) return;
 	const theirs = cardOutcome(cardState(opposing));
-	const ours = cardOutcome(state);
 	const dc = theirs.result + (theirs.bonus > ours.bonus ? 1 : 0);
 	if (!(await commitCheckChange(message, { type: "dc", dc }))) warn("spycraft.check.changeRefused");
 	// A Resist check's error counts as a threat for the roller, who may activate it as usual (p151, p161; M116).

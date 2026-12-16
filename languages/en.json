@@ -2771,6 +2771,7 @@
         "disposition": "target's disposition",
         "opposed": "opposed check",
         "minRanks": "at least this many ranks",
+        "classSkillOf": "a class skill of",
         "notTerrain": "any terrain but",
         "coverIdentity": "under a cover identity",
         "madeWith": "made with",
@@ -16518,6 +16519,7 @@
       "persistentClosed": "Persistent is used before a Complex Task's first Challenge, once a task.",
       "tracelessMore": "{name}'s actions are hard to examine: {more} more Challenges (Traceless).",
       "longConNeedsDc": "Long Con sets the result to the DC + 1, so the check needs its DC first.",
+      "declareNeedsDc": "{name} sets the result to 1 more than the opponent's: type the opponent's result as the DC, or roll it as a contest.",
       "freeRequestTooHigh": "{name} reaches a Request check of DC {most} at most; this one is DC {dc}.",
       "freeRequestSure": "{name}: it succeeds by itself (DC {most} at most).",
       "freeRequestAlways": "{name}: it succeeds by itself, whatever its DC.",
@@ -16535,7 +16537,9 @@
       "declareAsk": "Use {name}? Your result becomes 1 more than your opponent's, with no error or threat.",
       "convincing": {
         "button": "Convincing",
+        "buttonFor": "Convincing ({name})",
         "ask": "Use {name}? Spend 1 action die to make {roller} roll this check again. Only if it would see through your disguise or cover.",
+        "askFor": "Spend 1 of {holder}'s action dice and a use of Convincing to make {roller} roll this hidden check again? Only if it would see through {holder}'s disguise or cover, and {holder}'s player agrees.",
         "done": "{name}: rolled again, forced by Convincing (the first roll was {natural})."
       }
     },
@@ -16989,7 +16993,7 @@
         "markDone": "Carried out",
         "done": "{name}'s order has been carried out.",
         "name": "{name}'s order",
-        "box": "Supports the order “{order}” (+{bonus} synergy)"
+        "box": "Supports the order “{order}”"
       },
       "diplomacy": {
         "npcsOnly": "{name} works only on NPCs: target them alone.",

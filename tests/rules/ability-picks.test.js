@@ -123,6 +123,35 @@ describe("the Hacker's Mad Skillz (p38–39)", () => {
 	});
 });
 
+describe("Skill Mastery's class skill (p38–39, p44; F-199)", () => {
+	it("asks for 1 class skill once it's picked, for every class that offers it", () => {
+		for (const [file, name] of [["scientist", "Research Project"], ["hacker", "Mad Skillz"], ["intruder", "Criminal Mind"], ["wheelman", "Drivers Only"]]) {
+			const group = named(groups(file, 20, [{ ability: abilityKey(name), option: "skillMastery" }]), name);
+			expect(group.optionPicks, file).toHaveLength(1);
+			expect(group.optionPicks[0].picks, file).toHaveLength(1);
+			expect(group.optionPicks[0].picks[0].options.map((option) => option.value), file).toEqual([...classDoc(file).classSkills]);
+		}
+	});
+
+	it("asks it of a Pointman who took Masks' Skill Mastery cross-class, and keeps it under the pick's key", () => {
+		const picks = [{ ability: "cross-class ability", option: "faceman: masks" }, { ability: "faceman: masks", option: "skillMastery" }];
+		const cross = named(groups("pointman", 6, picks), "Cross-Class Ability");
+		expect(cross.optionPicks).toHaveLength(1);
+		expect(cross.optionPicks[0].pickKey).toBe("faceman: masks.skillMastery");
+		const chosen = [...picks, { ability: "faceman: masks.skillMastery", option: "bluff" }];
+		const back = picksFromForm(classDoc("pointman").abilities, formOf(groups("pointman", 6, chosen)));
+		expect(back).toContainEqual({ ability: "faceman: masks.skillMastery", option: "bluff" });
+		// The rules read the skill picked.
+		const system = classDoc("pointman");
+		const held = heldAbilities({
+			classes: [{ id: "p", name: "Pointman", level: 6, abilities: [{ key: "cross-class ability", text: "Cross-Class Ability", levels: [2] }] }],
+			sources: { p: system.abilities }, picks: { p: chosen }
+		});
+		const masks = held.find((source) => source.ref.endsWith("faceman: masks"));
+		expect(masks.optionPicks).toEqual({ skillMastery: ["bluff"] });
+	});
+});
+
 describe("the Pointman's Cross-Class Ability (p42)", () => {
 	it("asks for a cross-class pick's own options", () => {
 		const picks = [{ ability: "cross-class ability", option: "soldier: fight on" }];

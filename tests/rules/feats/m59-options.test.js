@@ -23,14 +23,20 @@ function abilityRules(name, level, { picks = [], context = {} } = {}) {
 const pick = (name, abilityName, option) => [{ ability: abilityKey(abilityName), option }];
 
 describe("class options as data (M59)", () => {
-	it("Skill Mastery asks one box: −2 error range and taking 10 without doubling the time (p38 and on)", () => {
-		const rules = abilityRules("Hacker", 20, { picks: pick("Hacker", "Mad Skillz", "skillMastery") });
-		const offered = ruleEffects(rules, "check", {}).offered.filter((entry) => /Skill Mastery/.test(entry.text));
-		expect(offered).toHaveLength(1);
-		const ticked = new Set([offered[0].ref]);
-		expect(ruleEffects(rules, "check", {}, { ticked }).effects.take10NoDouble).toBe(true);
-		expect(rollModifiers(rules, "skill", {}, { field: "error", ticked }).modifiers.map((entry) => entry.value)).toContain(-2);
-		expect(boxRef(rules.find((rule) => rule.id === "skillMastery"))).toBe(offered[0].ref);
+	it("Skill Mastery counts for its one chosen class skill alone: −2 error range and taking 10 without doubling the time (p38 and on; F-199)", () => {
+		const picks = [...pick("Hacker", "Mad Skillz", "skillMastery"), { ability: "mad skillz.skillMastery", option: "computers" }];
+		const rules = abilityRules("Hacker", 20, { picks });
+		const errorOf = (skill) => rollModifiers(rules, "skill", { skill }, { field: "error" });
+		expect(errorOf("computers").modifiers.map((entry) => entry.value)).toContain(-2);
+		expect(ruleEffects(rules, "check", { skill: "computers" }).effects.take10NoDouble).toBe(true);
+		// Never asked: another skill takes nothing, not even a box.
+		expect(errorOf("electronics").modifiers.map((entry) => entry.value)).not.toContain(-2);
+		expect(errorOf("electronics").offered).toEqual([]);
+		expect(ruleEffects(rules, "check", { skill: "electronics" }).effects.take10NoDouble).toBeUndefined();
+		// With no skill chosen yet, nothing.
+		const unpicked = abilityRules("Hacker", 20, { picks: pick("Hacker", "Mad Skillz", "skillMastery") });
+		expect(rollModifiers(unpicked, "skill", { skill: "computers" }, { field: "error" }).modifiers.map((entry) => entry.value)).not.toContain(-2);
+		expect(boxRef(rules.find((rule) => rule.id === "skillMastery"))).toBe(rules.find((rule) => rule.id === "skillMastery").ref);
 	});
 
 	it("Uncanny Dodge III–V: +4 against devices, half the count lost, never flat-footed (p86)", () => {

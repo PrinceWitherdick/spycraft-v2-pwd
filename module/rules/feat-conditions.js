@@ -171,6 +171,13 @@ export const CONDITION_READERS = Object.freeze({
 	// its key skill, with the focus picked for a focus skill, or the related Profession focus; "key" for the key skill
 	// alone (Meticulous, p87). Read from the context's `fields` and the check's `focus`, asked while either is unknown.
 	field: (expected, context) => inField(context.fields, context, { keyOnly: expected === "key" }),
+	// The check's skill is a class skill of the named class for the character, its abilities' added ones too (an
+	// Advocate's By Any Means skills for Crusade, p32–33; F-259): read from `classSkills`, each class's by its key (its
+	// name in lower case), and asked where the character has no levels in it or the skill isn't known.
+	classSkillOf: (expected, context) => {
+		const skills = context.classSkills?.[String(expected).toLowerCase()];
+		return skills === undefined || context.skill === undefined ? undefined : skills.includes(context.skill);
+	},
 	// The ranks the character holds in the check's skill (Well-Rounded's 0, p203).
 	ranks: (expected, context) => (context.ranks === undefined ? undefined : Number(context.ranks) === Number(expected)),
 	// At least so many ranks in the check's skill (Master Thief's 4, p40; M108).
