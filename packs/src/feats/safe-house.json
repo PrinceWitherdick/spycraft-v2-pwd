@@ -22,10 +22,11 @@
 					"per": "mission",
 					"max": "@featCount.tradecraft"
 				},
-				"safeHouse": true
+				"safeHouse": true,
+				"sceneStart": true
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "424d5708015aa35e",

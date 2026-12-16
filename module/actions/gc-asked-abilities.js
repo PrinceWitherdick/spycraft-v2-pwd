@@ -6,7 +6,7 @@ import { askActiveGm } from "../queries.js";
 import { playerAgents, spendGcDice, spendRollerDice } from "./action-dice.js";
 import { ANY_CHECK, askFields, askWhom, registerCheckDialogPart, registerCheckSituation, skillChecks } from "./check.js";
 import { automaticShift, changeDisposition } from "./disposition.js";
-import { DISPOSITION_ORDER, dispositionSteps, moveDisposition } from "../rules/disposition.js";
+import { DISPOSITION_ORDER, dispositionSteps, undoHeldShift } from "../rules/disposition.js";
 import { actorRules, epochs, registerActionPart } from "./feat-rules.js";
 import { currentTargets, onClockTick, targetedActor } from "./scene.js";
 import { registerMoraleExemption } from "./morale.js";
@@ -181,8 +181,9 @@ async function swayTargets(actor, { level = 1, already = [], willing = [] } = {}
 	const moved = {};
 	for (const npc of targets) {
 		const before = gradeOf(npc);
-		// For the Cha minutes only, undone as they run out (rallyEnds), or with the scene if that comes first (p33; F-258).
-		if (await automaticShift(npc, actor, RALLY.steps, { lasts: "scene" })) {
+		// For the Cha minutes, undone as they run out (rallyEnds), whatever scenes end meanwhile: the book gives only the
+		// minutes (p33; F-258). Kept as the mission's, so a mission ending first takes it back too.
+		if (await automaticShift(npc, actor, RALLY.steps, { lasts: "mission" })) {
 			swayed.push(npc.uuid);
 			moved[npc.uuid] = dispositionSteps(before, gradeOf(npc));
 		}
@@ -208,8 +209,8 @@ async function runTrueBeliever(actor, rule) {
 }
 
 /**
- * As a rally's minutes run out, the swayed characters' dispositions go back by what it moved them, if the scene hasn't
- * already undone it (p33; F-258). Active GC, on the clock's tick.
+ * As a rally's minutes run out, the swayed characters' dispositions go back by what it moved them, if the mission's end
+ * hasn't already undone it (p33; F-258). Active GC, on the clock's tick.
  */
 async function rallyEnds() {
 	const now = game.time.worldTime;
@@ -219,11 +220,8 @@ async function rallyEnds() {
 		for (const [uuid, steps] of Object.entries(rally.moved ?? {})) {
 			const npc = fromUuidSync(uuid);
 			if (!npc || !steps) continue;
-			// Only what the scene still holds of it: a scene that ended took it back already.
-			await changeDisposition(npc, advocate.id, (entry) => {
-				const held = Math.min(steps, Math.max(0, Math.trunc(entry.scene ?? 0)));
-				return held ? moveDisposition(entry, { steps: -held, lasts: "scene" }).entry : null;
-			});
+			// Only what the mission still holds of it: a mission that ended took it back already.
+			await changeDisposition(npc, advocate.id, (entry) => undoHeldShift(entry, steps, "mission"));
 		}
 		await advocate.setFlag(SYSTEM_ID, RALLY_FLAG, { ...rally, ended: true });
 	}

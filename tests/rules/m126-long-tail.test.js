@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { cardOutcome, changeCard, errorDiscount } from "../../module/rules/check-card.js";
 import { backsIntoDue } from "../../module/rules/class-abilities.js";
@@ -133,5 +134,13 @@ describe("Subplot pacing (p56, p59)", () => {
 		expect(challengeRefusal("mistakenIdentity", [{ mission: "2", scene: "4", success: false }], now)).toBeNull();
 		expect(challengeRefusal("mistakenIdentity", [{ mission: "2", scene: "4", success: true }], now)).toBe("convinced");
 		expect(challengeRefusal("debt", [{ mission: "2", scene: "5", success: false }], now)).toBeNull();
+	});
+});
+
+describe("Safe House (p211)", () => {
+	it("is declared at the start of a scene (F-169, rules as written)", () => {
+		const feat = JSON.parse(readFileSync(new URL("../../packs/src/feats/safe-house.json", import.meta.url), "utf8"));
+		const [rule] = feat.system.rules;
+		expect(rule).toMatchObject({ safeHouse: true, sceneStart: true, uses: { per: "mission", max: "@featCount.tradecraft" } });
 	});
 });
