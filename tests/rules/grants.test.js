@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-	extremeTies, grantKeys, grantStage, grantTarget, isOpenGrant, parseLevels, scaledValue, stageScores, tieTarget, totalGrants,
+	choicesTaken, extremeTies, grantKeys, grantStage, grantTarget, isOpenGrant, linkGrantChoices, parseLevels, scaledValue, stageScores, tieTarget, totalGrants,
 	upgradeOriginGrants
 } from "../../module/rules/grants.js";
 
@@ -43,6 +43,10 @@ describe("isOpenGrant", () => {
 		expect(isOpenGrant({ type: "attribute", key: "lowest" })).toBe(true);
 		expect(isOpenGrant({ type: "attribute", key: "str" })).toBe(false);
 		expect(isOpenGrant({ type: "note", key: "any" })).toBe(false);
+		// A pool asks nothing: Disciplined's focus or forte goes in any focus skill (p21; F-303).
+		expect(isOpenGrant({ type: "focus", key: "any" })).toBe(false);
+		// One that takes another's choice asks nothing of its own (p22; F-302).
+		expect(isOpenGrant({ type: "resultCap", key: "any", sameAs: 3 })).toBe(false);
 	});
 });
 
@@ -285,5 +289,47 @@ describe("totalGrants: each stage's lowest and highest (F-166, F-301, F-170)", (
 		expect([...feat.tiedSources]).toEqual(["feat:c"]);
 		// With one lowest alone there's no tie to settle.
 		expect(totalGrants(reliable, 1, { scores: bought }).ties).toBe(0);
+	});
+});
+
+describe("linkGrantChoices (Gifted, City Dweller, p22, p23; F-302)", () => {
+	it("gives the class skill's choice to the result cap that goes with it", () => {
+		const grants = [
+			{ type: "classSkill", key: "any", choice: "computers" },
+			{ type: "resultCap", key: "any", choice: "medicine", value: 5, sameAs: 1 },
+			{ type: "threat", key: "any", choice: "sneak", value: 1 }
+		];
+		linkGrantChoices(grants);
+		expect(grants.map((grant) => grant.choice)).toEqual(["computers", "computers", "sneak"]);
+		const totals = totalGrants(grants, 1);
+		expect([...totals.classSkills]).toEqual(["computers"]);
+		expect(totals.resultCap).toEqual({ computers: 5 });
+		expect(totals.unchosen).toBe(0);
+	});
+});
+
+describe("a note that asks for an answer (Clergyman's religion, p23; F-333)", () => {
+	it("waits on the player's answer", () => {
+		const note = { type: "note", text: "Choose 1 organized religion", asks: true, choice: "" };
+		expect(totalGrants([note], 1).unchosen).toBe(1);
+		expect(totalGrants([{ ...note, choice: "Jainism" }], 1).unchosen).toBe(0);
+		expect(totalGrants([{ ...note, asks: false }], 1).unchosen).toBe(0);
+	});
+});
+
+describe("a different skill each time (Contract Professional, Reliable, p22, p24; F-330)", () => {
+	const contract = [
+		{ type: "maxRank", key: "any", choice: "notice", value: 1, origin: "specialty" },
+		{ type: "maxRank", key: "any", choice: "notice", value: 0, levels: "4", origin: "specialty" }
+	];
+
+	it("leaves out of the choices a skill an earlier choice took", () => {
+		expect([...choicesTaken(contract, 1)]).toEqual(["notice"]);
+		expect([...choicesTaken([{ type: "attribute", key: "any", choice: "str" }, { type: "attribute", key: "any" }], 1)]).toEqual([]);
+	});
+
+	it("gives nothing for a repeat, and asks for the choice again", () => {
+		expect(totalGrants(contract, 4)).toMatchObject({ maxRank: { notice: 1 }, unchosen: 1 });
+		expect(totalGrants([contract[0], { ...contract[1], choice: "search" }], 4)).toMatchObject({ maxRank: { notice: 1, search: 1 }, unchosen: 0 });
 	});
 });

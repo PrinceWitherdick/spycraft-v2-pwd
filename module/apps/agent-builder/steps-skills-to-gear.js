@@ -6,7 +6,7 @@ import { HEIGHT_WEIGHT, RANDOM_AGE, ageCategory, ageYears, contactMerges, openOr
 import { PERSONAL_SOURCES, possessionFit, possessionRoom } from "../../rules/gear.js";
 import { anotherButton, heldByKey, heldFor, heldKey, pickButton } from "../../rules/gear-picker.js";
 import { SIZE_ORDER } from "../../rules/gear-codes.js";
-import { grantsToChoose } from "../../rules/grants.js";
+import { choicesTaken, grantsToChoose } from "../../rules/grants.js";
 import { standingKey } from "../../rules/mission.js";
 import { activeCampaign } from "../../actions/campaign.js";
 import { featFitsChoice } from "../../rules/campaign-qualities.js";
@@ -56,7 +56,8 @@ export function skillsContext(app) {
 			return {
 				itemId: item._id, index, choice: grant.choice,
 				summary: `${item.name}: ${describeGrant(grant, system.careerLevel)}`,
-				choiceOptions: grantChoiceOptions(grant.type)
+				// A skill an earlier choice of the kind took isn't offered again (Contract Professional, p24; F-330).
+				choiceOptions: grantChoiceOptions(grant.type).filter(({ value }) => !choicesTaken(item.system.grants, index).has(value))
 			};
 		})) : [];
 	return {

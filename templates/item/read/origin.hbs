@@ -11,6 +11,11 @@ Subject's qualities. --}}
 				<span>{{summary}}</span>
 				<select name="system.grants.{{index}}.choice">{{selectOptions choiceOptions selected=choice blank="—"}}</select>
 			</label>
+			{{else if answerable}}
+			<label class="spycraft-item-read__choice">
+				<span>{{summary}}</span>
+				<input type="text" name="system.grants.{{index}}.choice" value="{{choice}}" placeholder="{{localize 'spycraft.grants.answer'}}" autocomplete="off">
+			</label>
 			{{else}}{{summary}}{{/if}}
 		</li>
 		{{/each}}

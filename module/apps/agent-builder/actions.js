@@ -60,6 +60,7 @@ export async function onChooseOrigin(_event, target) {
 	const { type, uuid } = target.dataset;
 	if (pressed(target)) {
 		await kit.change((draft) => {
+			untickNamedFocuses(draft, type, null);
 			draft.items = draft.items.filter((item) => item.type !== type);
 		});
 		return;
@@ -68,6 +69,7 @@ export async function onChooseOrigin(_event, target) {
 	const data = await kit.sourceItem(uuid);
 	if (data?.type !== type) return;
 	await kit.change((draft) => {
+		untickNamedFocuses(draft, type, data);
 		draft.items = [...draft.items.filter((item) => item.type !== type), data];
 		// A focus the origin names comes ticked, such as Financier's Science (Economy) (p25; M112).
 		for (const grant of data.system?.grants ?? []) {
@@ -77,6 +79,30 @@ export async function onChooseOrigin(_event, target) {
 		}
 	});
 }
+
+/**
+ * Take back the focuses the origin of a type named, as it's put back or replaced (F-328): those it ticked, unless the
+ * new one or the other half names them too. A forte in such a focus goes with it.
+ * @param {object} draft
+ * @param {string} type "talent" or "specialty".
+ * @param {object|null} incoming The origin taking its place.
+ */
+function untickNamedFocuses(draft, type, incoming) {
+	const named = (item) => (item?.system?.grants ?? []).map((grant) => [grant.key, namedFocus(grant)]).filter(([, focus]) => focus);
+	const kept = new Set([incoming, ...draft.items.filter((item) => ORIGIN_HALVES.includes(item.type) && item.type !== type)]
+		.flatMap((item) => named(item).map(([key, focus]) => `${key}:${focus}`)));
+	for (const item of draft.items.filter((entry) => entry.type === type)) {
+		for (const [key, focus] of named(item)) {
+			const skill = draft.system.skills[key];
+			if (!skill || kept.has(`${key}:${focus}`)) continue;
+			skill.focuses = skill.focuses.filter((entry) => entry !== focus);
+			if (Array.isArray(skill.fortes)) skill.fortes = skill.fortes.filter((forte) => forte.focus !== focus);
+		}
+	}
+}
+
+/** The two halves of an Origin (p19). */
+const ORIGIN_HALVES = Object.freeze(["talent", "specialty"]);
 
 export async function onGoStep(_event, target) {
 	await goTo(this, target.dataset.step);

@@ -73,7 +73,7 @@ import { ownGearWarnings } from "./own-gear.js";
 import { pickFeatures } from "./gear-feats.js";
 import { longTermGearApplies } from "./long-term-gear.js";
 import { GADGET_FLIGHT, userBurrow, withGadgetFlight } from "./gadgets.js";
-import { grantedProficiencies, stageScores, totalGrants, unmetFocusLimits } from "./grants.js";
+import { grantedProficiencies, stageScores, totalGrants, unmetFocusLimits, unmetForteLimits } from "./grants.js";
 import { abilityClassSkills, abilityClassSkillsAt, isAbilityClassSkill } from "./ability-class-skills.js";
 import { originPickProblems } from "./origin-options.js";
 import { crossroadsBenefits } from "./mission.js";
@@ -854,6 +854,9 @@ function deriveOnce(input, lapsed) {
 	// Pilot's air vehicles, p24–28; M112).
 	const unmetFocus = unmetFocusLimits(grants.focusLimits, Object.fromEntries(Object.keys(grants.focusLimits).map((key) => [key, input.skills[key]?.focuses ?? []])));
 	if (unmetFocus.length) warnings.push(warning("spycraft.warnings.originFocusLimit", { limits: unmetFocus.map(({ skill, limit }) => `${skill[0].toUpperCase()}${skill.slice(1)} (${limit})`).join(", ") }));
+	// The origin's fortes go in the focus it gives (Pilot's air vehicle focus, p26; F-331).
+	const unmetForte = unmetForteLimits(originGrants, Object.fromEntries(Object.keys(originGrants.fortes).map((key) => [key, input.skills[key]?.fortes ?? []])));
+	if (unmetForte.length) warnings.push(warning("spycraft.warnings.originForteLimit", { limits: unmetForte.map(({ skill, limit }) => `${skill[0].toUpperCase()}${skill.slice(1)} (${limit})`).join(", ") }));
 	// Test Subject's NPC qualities still to pick, or picked wrongly (p27; M112).
 	for (const origin of input.origins ?? []) {
 		const { open, problems } = originPickProblems(origin);

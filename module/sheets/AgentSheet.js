@@ -1119,7 +1119,8 @@ export class AgentSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(Ha
 			const own = rules.filter((rule) => rule.ref.startsWith(`origin:${origin.id}/`));
 			const reminders = [
 				...own.filter((rule) => rule.kind === "note").map((rule) => rule.text),
-				...origin.system.grants.filter((grant) => grant.type === "note" && grant.text).map((grant) => grant.text)
+				// A note asking for an answer is the grant's row, with the answer (Clergyman's religion; F-333).
+				...origin.system.grants.filter((grant) => grant.type === "note" && grant.text && !grant.asks).map((grant) => grant.text)
 			];
 			const buttons = ruleButtons(this.actor, own);
 			const description = buttons.length && origin.system.description;

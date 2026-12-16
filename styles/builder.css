@@ -383,6 +383,7 @@ on its line as the others are, with an arrow after them. */
 }
 
 .spycraft-builder .spycraft-builder__grants select,
+.spycraft-builder .spycraft-builder__grants input[type="text"],
 .spycraft-builder .spycraft-builder__picks input[type="text"] {
 	flex: 1 1 8rem;
 }

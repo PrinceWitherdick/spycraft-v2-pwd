@@ -156,8 +156,45 @@ export function stageScores(grants, careerLevel, scores) {
  * @param {{type: string, key: string}} grant
  * @returns {boolean}
  */
-export function isOpenGrant({ type, key }) {
-	return Boolean(GRANT_TYPES[type]?.keys) && OPEN_KEYS.includes(key);
+export function isOpenGrant({ type, key, sameAs }) {
+	const config = GRANT_TYPES[type];
+	// "Any" for a pool is no choice: Disciplined's focus or forte goes in any focus skill (p21; F-303).
+	if (config?.anyPool && key === "any") return false;
+	return Boolean(config?.keys) && OPEN_KEYS.includes(key) && !(sameAs > 0);
+}
+
+/**
+ * Give each grant that shares another's choice (`sameAs`, the other counted from 1) that choice, so one pick serves
+ * both: Gifted's and City Dweller's skill is a class skill and has its result cap raised (p22, p23; F-302).
+ * @param {object[]} grants One origin's, changed in place.
+ * @returns {object[]} The same list.
+ */
+export function linkGrantChoices(grants) {
+	for (const grant of grants ?? []) {
+		const from = grant.sameAs > 0 ? grants[grant.sameAs - 1] : null;
+		if (from && from !== grant) grant.choice = from.choice ?? "";
+	}
+	return grants;
+}
+
+/**
+ * The grant types whose choices, made again and again at later Career Levels, must each be a different skill:
+ * Contract Professional's and Jack-of-all-Trades' maximum ranks (p24, p26) and Reliable's class skills (p22).
+ */
+const DIFFERENT_EACH_TIME = Object.freeze(["classSkill", "maxRank"]);
+
+/**
+ * What the other grants of one origin's (or feat's) kind have chosen, which a grant of the same kind may not choose
+ * again (DIFFERENT_EACH_TIME; F-330).
+ * @param {object[]} grants One origin's.
+ * @param {number} index The grant choosing.
+ * @returns {Set<string>}
+ */
+export function choicesTaken(grants, index) {
+	const grant = grants?.[index];
+	if (!grant || !DIFFERENT_EACH_TIME.includes(grant.type)) return new Set();
+	return new Set(grants.filter((other, at) => at !== index && other.type === grant.type && OPEN_KEYS.includes(other.key) && other.choice)
+		.map((other) => other.choice));
 }
 
 /**
@@ -303,7 +340,8 @@ export function keepGrantChoices(owned, theirs) {
  * @property {number} actionDice
  * @property {string[]} feats                      Bonus feats, by name or tree.
  * @property {string[]} notes                      Benefits the sheet lists but doesn't apply.
- * @property {number} unchosen                     Grants still waiting on the player's choice.
+ * @property {number} unchosen                     Grants still waiting on the player's choice, or whose choice repeats
+ *   another's that must differ (DIFFERENT_EACH_TIME).
  * @property {number} ties                         Origin "lowest" or "highest" grants tied with no choice among the ties,
  *   which land on the first in sheet order until one is made (p19).
  * @property {Set<string>} tiedSources             The feats and abilities (`source`) with such a grant (Candidate, p210).
@@ -320,6 +358,8 @@ export function keepGrantChoices(owned, theirs) {
  */
 export function totalGrants(grants, careerLevel, { scores = {}, stages = null } = {}) {
 	const totals = { unchosen: 0, ties: 0, tiedSources: new Set(), forteLimits: {}, focusLimits: {} };
+	// What each origin's or feat's choices of a kind that must differ each time have taken (F-330).
+	const chosenOnce = new Map();
 	// Each stage's "lowest" and "highest" read the scores with the stages before it applied (grantStage).
 	const extremeGrant = (grant) => GRANT_TYPES[grant.type]?.keys === "attribute" && (grant.key === "lowest" || grant.key === "highest");
 	const staged = stages ?? ((grants ?? []).some((grant) => extremeGrant(grant) && grantStage(grant) !== "talent")
@@ -340,6 +380,8 @@ export function totalGrants(grants, careerLevel, { scores = {}, stages = null } 
 		if (careerLevel < (grant.minLevel ?? 0)) continue;
 		const total = totals[config.into];
 		if (config.add === "list") {
+			// A note that asks the player to name something waits on its answer (Clergyman's religion, p23; F-333).
+			if (grant.asks && !String(grant.choice ?? "").trim()) totals.unchosen++;
 			if (grant.text) total.push(grant.text);
 			continue;
 		}
@@ -368,6 +410,17 @@ export function totalGrants(grants, careerLevel, { scores = {}, stages = null } 
 				else totals.ties++;
 			}
 			if (grant.source && target) extremes.set(grant.source, taken.add(target));
+		}
+		// A skill chosen again where each choice must be another skill brings nothing, and is asked again (p22, p24, p26).
+		if (target && DIFFERENT_EACH_TIME.includes(grant.type) && OPEN_KEYS.includes(grant.key)) {
+			const kind = `${grant.source ?? grant.origin ?? ""}:${grant.type}`;
+			const taken = chosenOnce.get(kind) ?? new Set();
+			chosenOnce.set(kind, taken);
+			if (taken.has(target)) {
+				totals.unchosen++;
+				continue;
+			}
+			taken.add(target);
 		}
 		// A choice that brings nothing until a later Career Level can wait until then.
 		if (!target) {
@@ -458,4 +511,25 @@ export function namedFocus(grant) {
 	if (grant?.type !== "focus" || !(grant.key in FOCUS_OPTIONS) || !grant.text) return null;
 	const text = grant.text.trim().toLowerCase();
 	return FOCUS_OPTIONS[grant.key].find((focus) => focus.toLowerCase() === text) ?? null;
+}
+
+/**
+ * The origin fortes not in the focus their Specialty gives (Pilot's in its air vehicle focus, p26; F-331): for each
+ * skill with fortes and a focus limit from the origin, as many fortes as it gives must be in a focus that meets the
+ * limit. Fortes whose focus isn't recorded aren't judged.
+ * @param {GrantTotals} totals
+ * @param {Record<string, {focus: string}[]>} fortes The fortes held, by skill.
+ * @returns {{skill: string, limit: string}[]}
+ */
+export function unmetForteLimits(totals, fortes) {
+	const unmet = [];
+	for (const [skill, count] of Object.entries(totals?.fortes ?? {})) {
+		const limits = totals.focusLimits?.[skill] ?? [];
+		const texts = totals.forteLimits?.[skill] ?? [];
+		if (skill === "any" || !count || !limits.length || !texts.length) continue;
+		const placed = (fortes?.[skill] ?? []).map((forte) => forte?.focus).filter(Boolean);
+		const fitting = placed.filter((focus) => limits.some((limit) => focusLimitMatches(limit, focus))).length;
+		if (fitting < Math.min(count, placed.length)) unmet.push({ skill, limit: texts.join("; ") });
+	}
+	return unmet;
 }

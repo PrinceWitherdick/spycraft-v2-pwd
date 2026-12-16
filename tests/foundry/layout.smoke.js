@@ -416,6 +416,32 @@ describe("layout", () => {
 		await level.close();
 	}, BUILDING);
 
+	// The Origin step's typed answer (Clergyman's religion, F-333) and a tie's select (Reliable, F-301), and the
+	// Specialty's own sheet on an agent with the answer's field.
+	it("the builder's origin answers and ties", async () => {
+		const actor = await makeActor("agent", { system: { attributes: { str: { base: 13 }, dex: { base: 14 }, con: { base: 12 }, int: { base: 12 }, wis: { base: 12 }, cha: { base: 12 } } } });
+		const sheet = await renderSheet(actor);
+		await click(sheet, "[data-action=openBuilder]");
+		const builder = await builderWindow(windowId(actor));
+		await redraw(builder, () => click(builder, "[data-action=goStep][data-step=origin]"));
+		for (const [type, name] of [["talent", "Reliable"], ["specialty", "Clergyman"]]) {
+			await redraw(builder, () => builder.element.querySelector(`[data-name="${name}"] [data-action=chooseOrigin][data-type=${type}]`).click());
+		}
+		const findings = [];
+		for (const name of ["Reliable", "Clergyman"]) {
+			const list = await waitFor(() => builder.element.querySelector(`[data-name="${name}"] .spycraft-builder__grants`), { message: `${name}'s benefits` });
+			expect(measure(findings, `origin ${name}`, list).length, `${name}'s rows measured`).toBeGreaterThan(0);
+		}
+		await builder.close();
+		const [clergyman] = await giveItems(actor, "specialties", "Clergyman");
+		const form = await renderSheet(actor.items.get(clergyman.id));
+		const read = await waitFor(() => form.element.querySelector(".spycraft-item-read__lines"), { message: "the Specialty's benefits" });
+		expect(read.querySelector("input[type=text]"), "the answer's field").toBeTruthy();
+		expect(measure(findings, "Clergyman sheet", read).length, "the sheet's rows measured").toBeGreaterThan(0);
+		await form.close();
+		expect(findings, listed(findings)).toEqual([]);
+	}, BUILDING);
+
 	// The feats step with a repeatable feat taken, whose row offers Take again beside its pressed button (M138).
 	it("the builder's feat rows with a repeatable feat taken", async () => {
 		const { builder, goTo } = await filledBuilder();

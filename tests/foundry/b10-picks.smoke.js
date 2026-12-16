@@ -3,12 +3,13 @@
  * names the finding it would have caught.
  */
 import { rollKnowledgeCheck } from "../../module/actions/check.js";
+import { windowId } from "../../module/apps/AgentBuilder.js";
 import { FeatTreeApp } from "../../module/apps/FeatTreeApp.js";
 import { TAKEN_AT_FLAG } from "../../module/rules/partners.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { abilityKey } from "../../module/rules/classes.js";
 import { describe, expect, flagOf, giveItems, it, makeActor, renderSheet, waitFor } from "./harness.js";
-import { boughtAttributes, fillNext, giveFeats, redraw, SLOW, warningKeys, withDice } from "./helpers.js";
+import { BUILDING, boughtAttributes, builderWindow, change, click, fillNext, giveFeats, redraw, SLOW, warningKeys, withDice } from "./helpers.js";
 
 /**
  * An agent with bought scores, levels in one compendium class, and options picked for its abilities.
@@ -38,6 +39,25 @@ async function treeOn(actor, tree) {
 	await waitFor(() => app.rendered && app.element.querySelector(".spycraft-feat-tree"), { message: "the feat tree window" });
 	return app;
 }
+
+/** A new agent's builder, opened from its sheet and shown at the Origin step. */
+async function originStep(actor) {
+	const sheet = await renderSheet(actor);
+	await click(sheet, "[data-action=openBuilder]");
+	const builder = await builderWindow(windowId(actor));
+	await redraw(builder, () => click(builder, "[data-action=goStep][data-step=origin]"));
+	return builder;
+}
+
+/** Take a Talent or Specialty from the Origin step's rows. */
+async function chooseOrigin(builder, type, name) {
+	const button = builder.element.querySelector(`[data-name="${name}"] [data-action=chooseOrigin][data-type=${type}]`);
+	expect(button, `the ${name} row`).toBeTruthy();
+	await redraw(builder, () => button.click());
+}
+
+/** The chosen origin card's grant rows. */
+const grantRows = (builder, name) => [...builder.element.querySelectorAll(`[data-name="${name}"] .spycraft-builder__grants > li`)];
 
 /** The agent's six scores, in sheet order. */
 const scoresOf = (agent) => ["str", "dex", "con", "int", "wis", "cha"].map((key) => agent.system.attributes[key].value);
@@ -192,5 +212,100 @@ describe("B10 attributes, skills and picks", () => {
 		expect(agent.system.skills.electronics.ranks, "no ranks for those bought before").toBe(0);
 		await agent.update({ "system.skills.computers.bought": [2, 2, 1] });
 		await waitFor(() => agent.system.skills.electronics.ranks === 1, { message: "a rank for the one bought now" });
+	}, SLOW);
+
+	it("F-301: the Origin step offers only the attributes tied for Reliable's lowest and highest (p22)", async () => {
+		const actor = await makeActor("agent", { system: { attributes: boughtAttributes({ str: 13, dex: 14, con: 12, int: 12, wis: 12, cha: 12 }) } });
+		const builder = await originStep(actor);
+		try {
+			await chooseOrigin(builder, "talent", "Reliable");
+			const grants = builder.draft.items.find((item) => item.type === "talent").system.grants;
+			const lowest = grants.findIndex((grant) => grant.key === "lowest");
+			const highest = grants.findIndex((grant) => grant.key === "highest");
+			const select = builder.element.querySelector(`select[name$='.grants.${lowest}.choice']`);
+			expect([...select.options].map((option) => option.value).filter(Boolean)).toEqual(["con", "int", "wis", "cha"]);
+			expect(builder.element.querySelector(`select[name$='.grants.${highest}.choice']`), "Dex alone is highest").toBe(null);
+			expect(warningKeys(builder.preview), "the tie is the player's to settle").toContain("spycraft.warnings.grantsUnchosen");
+		} finally {
+			await builder.close();
+		}
+	}, BUILDING);
+
+	it("F-302, F-303: Gifted asks its one skill once; Disciplined's focus asks nothing (p21, p22)", async () => {
+		const actor = await makeActor("agent");
+		const builder = await originStep(actor);
+		try {
+			await chooseOrigin(builder, "talent", "Gifted");
+			const grants = builder.draft.items.find((item) => item.type === "talent").system.grants;
+			const classSkill = grants.findIndex((grant) => grant.type === "classSkill");
+			const cap = grants.findIndex((grant) => grant.type === "resultCap");
+			expect(builder.element.querySelector(`select[name$='.grants.${cap}.choice']`), "the cap asks nothing of its own").toBe(null);
+			await redraw(builder, () => change(builder.element.querySelector(`select[name$='.grants.${classSkill}.choice']`), "computers"));
+			const talent = builder.preview.items.find((item) => item.type === "talent");
+			expect(talent.system.grants[cap].choice, "the cap takes the class skill's choice").toBe("computers");
+
+			await chooseOrigin(builder, "talent", "Disciplined");
+			const focus = builder.draft.items.find((item) => item.type === "talent").system.grants.findIndex((grant) => grant.type === "focus");
+			expect(builder.element.querySelector(`select[name$='.grants.${focus}.choice']`), "a pool asks nothing").toBe(null);
+		} finally {
+			await builder.close();
+		}
+	}, BUILDING);
+
+	it("F-328: a Specialty's named focus goes when another Specialty is chosen, or none (p25)", async () => {
+		const actor = await makeActor("agent");
+		const builder = await originStep(actor);
+		try {
+			await chooseOrigin(builder, "specialty", "Financier");
+			expect(builder.draft.system.skills.science.focuses).toContain("Economy");
+			await chooseOrigin(builder, "specialty", "Tradesman");
+			expect(builder.draft.system.skills.science.focuses).toEqual(["Fabrication"]);
+			// Pressed again, the chosen Specialty goes, its focus with it.
+			await chooseOrigin(builder, "specialty", "Tradesman");
+			expect(builder.draft.system.skills.science.focuses).toEqual([]);
+		} finally {
+			await builder.close();
+		}
+	}, BUILDING);
+
+	it("F-333: Clergyman asks for the religion, flagged until it's named (p23)", async () => {
+		const actor = await makeActor("agent");
+		const builder = await originStep(actor);
+		try {
+			await chooseOrigin(builder, "specialty", "Clergyman");
+			const input = builder.element.querySelector("[data-name=Clergyman] .spycraft-builder__grants input[type=text]");
+			expect(input, "a field for the religion").toBeTruthy();
+			expect(warningKeys(builder.preview)).toContain("spycraft.warnings.grantsUnchosen");
+			await redraw(builder, () => change(input, "Jainism"));
+			expect(warningKeys(builder.preview)).not.toContain("spycraft.warnings.grantsUnchosen");
+			expect(grantRows(builder, "Clergyman")[0].textContent).toContain("Jainism");
+		} finally {
+			await builder.close();
+		}
+	}, BUILDING);
+
+	it("F-331: the Specialty's forte goes in the focus it gives (p26)", async () => {
+		const agent = await agentWith();
+		await giveItems(agent, "specialties", "Pilot");
+		await agent.update({ "system.skills.drive": { focuses: ["Personal Aircraft", "Standard Ground Vehicles"], fortes: [{ focus: "Standard Ground Vehicles", detail: "" }] } });
+		await waitFor(() => warningKeys(agent).includes("spycraft.warnings.originForteLimit"), { message: "the forte misplaced" });
+		await agent.update({ "system.skills.drive.fortes": [{ focus: "Personal Aircraft", detail: "" }] });
+		await waitFor(() => !warningKeys(agent).includes("spycraft.warnings.originForteLimit"), { message: "the forte in place" });
+	}, SLOW);
+
+	it("F-330: Contract Professional's later skill can't be the first again (p24)", async () => {
+		const agent = await agentWith({ levels: 4 });
+		const [specialty] = await giveItems(agent, "specialties", "Contract Professional");
+		const grants = specialty.system.toObject().grants;
+		const ranks = grants.flatMap((grant, index) => (grant.type === "maxRank" ? [index] : []));
+		await specialty.update({ "system.grants": grants.map((grant, index) => (ranks.slice(0, 2).includes(index) ? { ...grant, choice: "notice" } : grant)) });
+		await waitFor(() => warningKeys(agent).includes("spycraft.warnings.grantsUnchosen"), { message: "the repeat flagged" });
+		const sheet = await renderSheet(agent.items.get(specialty.id));
+		try {
+			const select = sheet.element.querySelector(`select[name='system.grants.${ranks[1]}.choice']`);
+			expect([...select.options].map((option) => option.value), "the first skill not offered again").not.toContain("notice");
+		} finally {
+			await sheet.close();
+		}
 	}, SLOW);
 });

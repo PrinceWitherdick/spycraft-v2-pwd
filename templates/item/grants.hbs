@@ -27,6 +27,11 @@
 				<span>{{localize "spycraft.grants.choice"}}</span>
 				<select name="system.grants.{{index}}.choice">{{selectOptions choiceOptions selected=choice blank="—"}}</select>
 			</label>
+			{{else if asks}}
+			<label>
+				<span>{{localize "spycraft.grants.choice"}}</span>
+				<input type="text" name="system.grants.{{index}}.choice" value="{{choice}}" autocomplete="off">
+			</label>
 			{{else}}
 			<input type="hidden" name="system.grants.{{index}}.choice" value="{{choice}}">
 			{{/if}}

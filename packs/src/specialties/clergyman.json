@@ -15,7 +15,8 @@
 				"choice": "",
 				"value": 0,
 				"levels": "",
-				"text": "Choose 1 organized religion (GC approval required)"
+				"text": "Choose 1 organized religion (GC approval required)",
+				"asks": true
 			},
 			{
 				"type": "feat",
@@ -69,7 +70,7 @@
 				}
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": null,

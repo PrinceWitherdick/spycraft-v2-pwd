@@ -34,6 +34,8 @@
 						<select name="items.{{../id}}.system.grants.{{index}}.choice" aria-label="{{summary}}">
 							{{selectOptions choiceOptions selected=choice valueAttr="value" labelAttr="label" blank=(localize "spycraft.builder.choose")}}
 						</select>
+						{{else if asks}}
+						<input type="text" name="items.{{../id}}.system.grants.{{index}}.choice" value="{{choice}}" placeholder="{{localize 'spycraft.grants.answer'}}" aria-label="{{summary}}" autocomplete="off">
 						{{/if}}
 					</li>
 					{{/each}}

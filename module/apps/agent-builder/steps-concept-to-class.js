@@ -9,7 +9,7 @@ import { classPickInput, heldPickGroups, openAbilityPicks } from "../../rules/ab
 import { localizedPickParts } from "../../sheets/ability-pick-labels.js";
 import { pointBuyCost } from "../../rules/core-tables.js";
 import { STARTING_LEVELS } from "../../rules/creation.js";
-import { isOpenGrant } from "../../rules/grants.js";
+import { choicesTaken, isOpenGrant, linkGrantChoices } from "../../rules/grants.js";
 import { attributeTiesOn, describeGrant, grantChoiceOptions, originPickContext } from "../../sheets/grant-labels.js";
 import { classImage } from "./class-art.js";
 import { internals } from "./internals.js";
@@ -83,13 +83,15 @@ export async function originContext(app) {
 		const [item] = draftItems(app, type);
 		const source = item?._stats?.compendiumSource ?? "";
 		const ties = item ? attributeTiesOn(app.preview, type, item.system.grants) : new Map();
+		// A grant that takes another's choice shows it, and asks nothing of its own (Gifted's one skill, p22; F-302).
+		const grants = item ? linkGrantChoices(item.system.grants.map((grant) => ({ ...grant }))) : [];
 		const held = item && {
 			id: item._id,
 			name: item.name,
 			chosen: true,
 			description: await kit.enrich(item._id, item.system.description),
 			source: item.system.source,
-			grants: item.system.grants.map((grant, index) => {
+			grants: grants.map((grant, index) => {
 				// A lowest or highest attribute offers only those tied for it, and none when it isn't tied (p19, p22).
 				const tied = ties.get(index);
 				const open = isOpenGrant(grant) && (!tied || tied.length > 1);
@@ -97,8 +99,12 @@ export async function originContext(app) {
 					index,
 					summary: describeGrant(grant, Math.max(1, level), { ties: tied }),
 					open,
+					// A note that asks the player to name something takes typed words (Clergyman's religion, p23; F-333).
+					asks: Boolean(grant.asks),
 					choice: grant.choice,
-					choiceOptions: !open ? [] : grantChoiceOptions(grant.type).filter(({ value }) => !tied || tied.includes(value))
+					// A skill another of its kind took isn't offered again (Reliable's class skills, p22; F-330).
+					choiceOptions: !open ? [] : grantChoiceOptions(grant.type)
+						.filter(({ value }) => (!tied || tied.includes(value)) && !choicesTaken(grants, index).has(value))
 				};
 			}),
 			// Test Subject's NPC qualities to pick, with the GC's approval (p27; M112).

@@ -69,6 +69,11 @@ export function describeGrant(grant, careerLevel, { ties } = {}) {
 	const config = GRANT_TYPES[grant.type] ?? {};
 	// A feat a class ability names for one of its options, such as CSI's Advanced Skill Mastery (Examiner) (p72).
 	if (config.text && grant.featOption) return `${grant.text} (${grant.featOption.replace(/-/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase())})`;
+	// A note that asks for a name gives the answer, or says it's still to give (Clergyman's religion, p23; F-333).
+	if (config.text && grant.asks) {
+		const answer = String(grant.choice ?? "").trim();
+		return answer ? t("spycraft.grants.answered", { text: grant.text, answer }) : `${grant.text} (${t("spycraft.grants.unchosen")})`;
+	}
 	if (config.text) return grant.text || t(`spycraft.grants.types.${grant.type}`);
 
 	// A proficiency an origin names, and a focus it names or limits, such as Science (Economy) (p20–28; M112).
@@ -80,11 +85,16 @@ export function describeGrant(grant, careerLevel, { ties } = {}) {
 	const amount = scaledValue({ value: grant.value, levels: grant.levels }, careerLevel);
 	// A "lowest" or "highest" lands where the scores say, the stored choice counting only within a tie (p19).
 	const tied = Array.isArray(ties) && ties.length > 1 && !ties.includes(grant.choice);
-	const target = Array.isArray(ties) ? (tied ? null : tieTarget(ties, grant.choice)) : grantTarget(grant);
+	// "Any" for a pool is no choice to make (Disciplined's focus or forte, p21; F-303).
+	const pool = config.anyPool && grant.key === "any";
+	const target = pool ? null : Array.isArray(ties) ? (tied ? null : tieTarget(ties, grant.choice)) : grantTarget(grant);
 	const what = grant.eachOption ? t("spycraft.grants.optionPicked")
+		: pool ? t("spycraft.grants.anyPool")
 		: target ? grantKeyLabel(target)
 			: tied ? t("spycraft.grants.tied", { which: grantKeyLabel(grant.key), names: ties.map(grantKeyLabel).join(", ") })
-				: `${grantKeyLabel(grant.key)} (${t("spycraft.grants.unchosen")})`;
+				// One that takes another's choice names it once that's made (Gifted's one skill, p22).
+				: grant.sameAs > 0 ? t("spycraft.grants.sameChoice")
+					: `${grantKeyLabel(grant.key)} (${t("spycraft.grants.unchosen")})`;
 	const breakpoints = parseLevels(grant.levels);
 	// A class skill gained at a later Career Level comes then, rather than growing (Reliable, p22).
 	const arrives = grantArrives(grant);

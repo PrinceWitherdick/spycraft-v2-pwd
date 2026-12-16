@@ -336,6 +336,8 @@ export const WARNING_STEPS = Object.freeze({
 	proficienciesOver: "skills",
 	// A focus the origin names, or the vehicles it must cover (p24–28; M112).
 	originFocusLimit: "skills",
+	// The forte it gives goes in that focus (p26; F-331).
+	originForteLimit: "skills",
 	contactsOver: "skills",
 	contactPeople: "skills",
 	originContactsOver: "skills",

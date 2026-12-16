@@ -1,6 +1,6 @@
 import { CLASS_TIERS, FEAT_HOLDS, FEAT_TREES, GRANT_TYPES, ORIGIN_CATEGORIES, SKILLS, VITALITY_DICE } from "../config.js";
 import { CLASS_TABLE_NUMBERS, abilityKey, blankClassRow, maxClassLevel } from "../rules/classes.js";
-import { upgradeOriginGrants } from "../rules/grants.js";
+import { linkGrantChoices, upgradeOriginGrants } from "../rules/grants.js";
 import { featChain, parsePrerequisites } from "../rules/prerequisites.js";
 import { countField, htmlField, rulesField, signedField, textField } from "./fields.js";
 
@@ -139,6 +139,11 @@ function grantsField() {
 		minLevel: countField(),
 		// An attribute grant's ceiling: it never raises the score past this (Test Subject's 20, p27); 0 for none.
 		max: countField(),
+		// An origin's: the grant, counted from 1, whose choice this one takes, so one skill is chosen for both (Gifted's
+		// class skill and result cap, p22; F-302); 0 for none.
+		sameAs: countField(),
+		// A note's: it asks the player to name something, which `choice` holds (Clergyman's religion, p23; F-333).
+		asks: new fields.BooleanField({ required: true, initial: false }),
 		featOption: textField(),
 		// One copy for each option chosen, its key in place of "@option" (Field of Expertise's key skill, p86).
 		eachOption: new fields.BooleanField({ required: true, initial: false }),
@@ -197,6 +202,12 @@ export class OriginModel extends DescribedModel {
 	static migrateData(source) {
 		if (Array.isArray(source.grants)) source.grants = upgradeOriginGrants(source.grants);
 		return super.migrateData(source);
+	}
+
+	/** A grant that shares another's choice takes it (Gifted's one skill, p22; F-302). */
+	prepareDerivedData() {
+		super.prepareDerivedData?.();
+		linkGrantChoices(this.grants);
 	}
 
 	/**

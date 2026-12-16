@@ -141,7 +141,8 @@
 						"choice": "",
 						"value": 5,
 						"levels": "",
-						"text": ""
+						"text": "",
+						"sameAs": 2
 					},
 					{
 						"type": "insight",
@@ -159,7 +160,8 @@
 						"levels": "4/8/12/16/20",
 						"text": ""
 					}
-				]
+				],
+				"rulesVersion": 1
 			},
 			"effects": [],
 			"sort": 100,

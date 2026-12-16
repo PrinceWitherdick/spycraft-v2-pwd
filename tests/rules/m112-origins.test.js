@@ -115,6 +115,15 @@ describe("origin focuses (p24–28)", () => {
 		const pilot = agent({ origins: ["Pilot"], levels: ["Soldier"], skills: { drive: { focuses: ["Standard Ground Vehicles"] } } });
 		expect(pilot.warnings.find((entry) => entry.key === "spycraft.warnings.originFocusLimit")?.data).toEqual({ limits: "Drive (any air vehicle category)" });
 	});
+
+	it("warn while the origin's forte is in another focus (p26; F-331)", () => {
+		const forte = (focus) => agent({ origins: ["Pilot"], levels: ["Soldier"], skills: { drive: { focuses: ["Personal Aircraft", "Standard Ground Vehicles"], fortes: [{ focus, detail: "" }] } } });
+		expect(forte("Standard Ground Vehicles").warnings.find((entry) => entry.key === "spycraft.warnings.originForteLimit")?.data)
+			.toEqual({ limits: "Drive (your air vehicle Drive focus)" });
+		expect(warningKeys(forte("Personal Aircraft"))).not.toContain("spycraft.warnings.originForteLimit");
+		const rodder = agent({ origins: ["Hot Rodder"], levels: ["Soldier"], skills: { drive: { focuses: ["Standard Ground Vehicles", "Personal Ground Vehicles"], fortes: [{ focus: "Personal Ground Vehicles", detail: "" }] } } });
+		expect(warningKeys(rodder)).toContain("spycraft.warnings.originForteLimit");
+	});
 });
 
 describe("Test Subject's NPC qualities (p27, p448–453)", () => {
