@@ -77,8 +77,41 @@ Questions:
 
 | Finding | Commit | Smoke batch(es) to run | Notes |
 |---|---|---|---|
+| F-197 | a30671a | b02-use, m107-dice-gear, origins | a pick naming a Reputation entry brings it (freePickChoices); Trap Door's past Caliber V too |
+| F-326 | a30671a | b02-use, origins | same cause as F-197 |
+| F-277 | 79caabc | b02-use, layout | Cross-Class Ability's row holds its picks' buttons (ownRefs) and names them |
+| F-327 | 79caabc | b02-use, layout | origin:<id>:<option> rules on the Specialty's row |
+| F-104 | 632138e | b02-use, layout, m153-turn | turn panel fold "Feats and abilities" (TURN_FOLDS gains `abilities`) |
+| F-202 | 1b5dc18 | b02-use, m127-intel-phase | "A Caliber higher" button in the Intel Phase picker; loadout `raised`, raisedPickOpen |
+| F-223 | 27737e0 | b02-use, m64-maneuvers | Gun-Fu's `gunFuFinal` follow-up; a named weapon on finalAttack follow-ups |
+| F-155 | 79caabc | b02-use, layout | partly: rows name the choice (chosenChoices, featChosenLabel, originChosenLabel); cards still credit the ability |
+| F-269 | 79caabc | b02-use, layout | levels note gives way first (`spycraft-file-row__levels`) |
+| F-307 | 79caabc | b02-use, layout | origin rows list their non-button rules with uses left (`gives`) |
+
+Run: b02-use (new, tests/foundry/b02-use.smoke.js), layout, m107-dice-gear, origins, m127-intel-phase, m153-turn,
+m64-maneuvers.
 
 Questions:
+
+- **F-197, F-326**: only a free pick that names its item (`name` or `names`) brings a Reputation-only entry; a pick by
+  kind or category still never does. Where a name is both a pick's and a Reputation entry's at one Caliber (Smuggling),
+  the pick's comes first. An item held from an origin's or ability's free pick (source "origin") is no longer warned as
+  Reputation-only, whatever it is: a GC who sets that source by hand on a Reputation entry isn't warned either.
+- **F-155**: the rows name the choice; the chat cards and the Field tab's action groups still credit the ability or
+  feat by its own name ("Research Project", "Criminal Mind"). Naming the option there means threading it through every
+  card's source line, left for a decision. An option picked twice reads "Feat ×2".
+- **F-307**: a Talent's or Specialty's rules without a button are listed in the system's own words (describeRule, as
+  the item's sheet shows them), so some read as numbers and conditions ("Check +2 [skill: Survival]") rather than the
+  book's sentence. Feats and class abilities keep their folds' descriptions; their non-button rules aren't listed.
+- **F-104**: the fold lists feats', class abilities' and the origin's buttons (not gear's), with no gate of its own:
+  each action's own rules refuse it, as from the sheet. The eight unarmed stances, the rages and the Soldier's actions
+  come with it. A turn panel for an NPC shows its abilities' buttons too.
+- **F-202**: only the Intel Phase's picker offers the pick a Caliber higher; the builder's gear step doesn't (it picks
+  Possessions and the like, not mission picks). A kit isn't offered it, its category being chosen as it's taken. The
+  button needs an entry above the mission's Caliber, and none is offered at Caliber V, where the allowance gives
+  upgrades (F-225).
+- **F-223**: with both hands full, Gun-Fu's weapon falls and the card says so; a critical Disarm with no hand free
+  keeps its "a teammate or ally may take it" line. The final attack fires the taken weapon by id, while it's still held.
 
 ### B3 · One total for the sheet, the read-out and the card
 

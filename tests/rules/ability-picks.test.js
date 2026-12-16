@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { heldAbilities } from "../../module/rules/feat-rules.js";
-import { abilityPickParts, classPickInput, heldPickGroups, openAbilityPicks, picksAtLevel, picksFromForm } from "../../module/rules/ability-picks.js";
+import { abilityPickParts, chosenChoices, classPickInput, heldPickGroups, openAbilityPicks, picksAtLevel, picksFromForm } from "../../module/rules/ability-picks.js";
 import { abilityKey } from "../../module/rules/classes.js";
 
 const CLASSES = fileURLToPath(new URL("../../packs/src/classes/", import.meta.url));
@@ -129,6 +129,28 @@ describe("the Pointman's Cross-Class Ability (p42)", () => {
 		const cross = named(groups("pointman", 6, picks), "Cross-Class Ability");
 		expect(cross.crossPicks).toHaveLength(1);
 		expect(cross.crossPicks[0].picks[0].options.map((option) => option.value)).toEqual(["feat", "proficiencies"]);
+	});
+});
+
+describe("what a row names as chosen (F-155, F-277)", () => {
+	it("names the Cross-Class Ability's picks and their own options (p42)", () => {
+		const picks = [{ ability: "cross-class ability", option: "soldier: fight on" }, { ability: "soldier: fight on", option: "feat" }];
+		const cross = named(groups("pointman", 6, picks), "Cross-Class Ability");
+		const chosen = chosenChoices(cross);
+		expect(chosen.map((entry) => entry.value)).toEqual(["soldier: fight on", "feat"]);
+		expect(chosen[0].label).toMatch(/Fight On/i);
+	});
+
+	it("counts an option picked twice once, with how many times (Fight On, p51)", () => {
+		const fightOn = named(groups("soldier", 3, [{ ability: "fight on", option: "feat" }, { ability: "fight on", option: "feat" }]), "Fight On");
+		expect(chosenChoices(fightOn)).toEqual([expect.objectContaining({ value: "feat", count: 2 })]);
+	});
+
+	it("names a skill by its key for the sheet to localize, and nothing when nothing's chosen (Hard-Wired, p39)", () => {
+		const picks = [{ ability: "mad skillz", option: "hardWired" }, { ability: "mad skillz.hardWired", option: "computers" }];
+		const madSkillz = named(groups("hacker", 6, picks), "Mad Skillz");
+		expect(chosenChoices(madSkillz).map((entry) => entry.labelKey ?? entry.label)).toEqual([expect.any(String), "spycraft.skills.computers"]);
+		expect(chosenChoices(named(groups("soldier", 1), "Fight On"))).toEqual([]);
 	});
 });
 

@@ -158,8 +158,11 @@ export function freePickSize(maxSize, stage = 1) {
  *   p38) or the kits of a `kitGrade` (Tool Shed's Grade III, p199);
  * - and may cap their Size (`maxSize`, freePickSize) and Power Rating (`maxPower`). An entry with no Size of its own
  *   passes the Size cap, the GC judging what it fits in.
- * What only Reputation or Net Worth buys is never a pick's to bring, free or not (p227; M120): its table lists it past
- * Caliber V, under the same name as picks a Caliber or two lower.
+ * What only Reputation or Net Worth buys is no pick's to bring, free or not (p227; M120): its table lists it past
+ * Caliber V, under the same name as picks a Caliber or two lower. Only a pick that names it brings it: Eye in the Sky's
+ * keyhole reconnaissance (p50), the Playboy's gaggle of civilians (p26) and Trap Door's dossiers and cover identities
+ * past Caliber V's Power Rating (p38) are Reputation entries the rule itself hands out (F-197, F-326). Where the name
+ * is a pick's too, the pick's comes first (freePickChoices).
  * @param {{name: string, type: string, system?: object}} entry
  * @param {object} pick The rule's `freePick`, its counts worked out.
  * @param {{missionCaliber?: number}} [now]
@@ -167,7 +170,7 @@ export function freePickSize(maxSize, stage = 1) {
  */
 export function freePickFits(entry, pick, { missionCaliber = 1 } = {}) {
 	const system = entry?.system ?? {};
-	if (system.reputationOnly) return false;
+	if (system.reputationOnly && !pick.name && !pick.names) return false;
 	const caliber = Number(system.caliber) || 0;
 	const name = String(entry?.name ?? "").toLowerCase();
 	if (pick.name) return name === String(pick.name).toLowerCase() && caliber === (pick.atMission ? missionCaliber : Number(pick.caliber));
@@ -186,4 +189,21 @@ export function freePickFits(entry, pick, { missionCaliber = 1 } = {}) {
 		if (!Number.isFinite(power) || power > Number(pick.maxPower)) return false;
 	}
 	return true;
+}
+
+/**
+ * The entries a free pick may bring, of those given (freePickFits): a pick naming one item finds the one a pick buys
+ * before its namesake only Reputation or Net Worth buys (Bag Full of Guns' Smuggling at Caliber V, p86), and that
+ * namesake only when it's all there is (Eye in the Sky's keyhole reconnaissance, p50; F-197).
+ * @template {{name: string, type: string, system?: object}} T
+ * @param {T[]} entries
+ * @param {object} pick
+ * @param {{missionCaliber?: number}} [now]
+ * @returns {T[]}
+ */
+export function freePickChoices(entries, pick, now) {
+	const fits = (entries ?? []).filter((entry) => freePickFits(entry, pick, now));
+	if (!pick.name) return fits;
+	const bought = fits.filter((entry) => !entry.system?.reputationOnly);
+	return bought.length ? bought : fits;
 }

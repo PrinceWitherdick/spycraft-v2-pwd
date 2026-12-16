@@ -968,8 +968,14 @@ describe("layout", () => {
 		const { giveFeats, onModern } = await import("./helpers.js");
 		const actor = await onModern(await premadeAgent());
 		await actor.update({ "system.proficiencies": ["handgun", "rifle", "blunt"], "system.proficiencyFortes": ["handgun"] });
-		await giveFeats(actor, ["Vital Points Basics", "Iron Will"]);
+		await giveFeats(actor, ["Vital Points Basics", "Iron Will", "Favored Gear"]);
 		await waitFor(() => actor.system.rules.some((rule) => rule.kind === "stance"), { message: "the feat's stance" });
+		// A feat's pick named on its row, and a Talent's rule with uses on its row (F-155, F-307).
+		const favored = actor.items.find((item) => item.name === "Favored Gear");
+		await favored.update({ "system.pick": "Layout pistol with a long enough name to be cut" });
+		const { giveItems } = await import("./harness.js");
+		for (const talent of actor.items.filter((item) => item.type === "talent")) await talent.delete();
+		await giveItems(actor, "talents", "Persistent");
 		const { findings, measured } = await sweepAgentFile(actor, {
 			tabs: ["abilities"],
 			prepare: (tab) => {
@@ -979,6 +985,14 @@ describe("layout", () => {
 		expect(findings, listed(findings)).toEqual([]);
 		// The rows, their stances, the pills and edit mode's ticks.
 		expect(measured.get("abilities"), "pieces measured").toBeGreaterThan(100);
+		const sheet = await renderSheet(actor);
+		try {
+			const tab = await openTab(sheet, "abilities");
+			expect(tab.querySelector(".spycraft-file-row__chosen"), "a feat's pick on its row (F-155)").toBeTruthy();
+			expect(tab.querySelector(".spycraft-file-origins .spycraft-feat-rules"), "the Talent's free retries on its row (F-307)").toBeTruthy();
+		} finally {
+			await sheet.close({ animate: false });
+		}
 	}, BUILDING);
 
 	// The agent file's Gear, Dossier, Wealth, Career and Notes tabs (M152): a premade with mission gear, armor worn, a car
@@ -4018,6 +4032,10 @@ describe("layout", () => {
 		// The pips are measured with the budget dial above off (M188), and the strip without them at off below.
 		await game.settings.set(SYSTEM_ID, "budgetDial", "warn");
 		const agent = await agentWithGear();
+		// A feat's stance, so the Feats and abilities fold is drawn with a source and its button (F-104).
+		const { giveFeats } = await import("./helpers.js");
+		await giveFeats(agent, ["Vital Points Basics"]);
+		await waitFor(() => agent.system.rules.some((rule) => rule.kind === "stance"), { message: "the feat's stance" });
 		const thug = await importFromPack("npcs", "Thug");
 		await viewScene([{ actor: agent, x: 5, y: 5 }, { actor: thug, x: 7, y: 5, disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE }]);
 		const [agentToken, thugToken] = await tokensDrawn(agent, thug);
@@ -4052,7 +4070,8 @@ describe("layout", () => {
 		await pause(200);
 		// The folds closed (the Ready and the Press owed hold two open; shut them for this), then all three open (M186).
 		const folds = () => [...app.element.querySelectorAll("details.spycraft-turn-fold")];
-		expect(folds().length, "three folds").toBe(3);
+		expect(folds().length, "four folds, Feats and abilities among them (F-104)").toBe(4);
+		expect(app.element.querySelector("details[data-fold=abilities] [data-action=featStance]"), "the feat's stance").toBeTruthy();
 		expect(app.element.querySelector("details[data-fold=prepare] [data-action=standOffAsk]"), "the stand-off tick").toBeTruthy();
 		for (const fold of folds()) fold.open = false;
 		await frames();
@@ -4172,6 +4191,10 @@ describe("layout", () => {
 			measured += measure(findings, where, element).length;
 		};
 		const agent = await agentWithGear();
+		// A feat's stance, so the Feats and abilities fold is drawn with a source and its button (F-104).
+		const { giveFeats } = await import("./helpers.js");
+		await giveFeats(agent, ["Vital Points Basics"]);
+		await waitFor(() => agent.system.rules.some((rule) => rule.kind === "stance"), { message: "the feat's stance" });
 		const thug = await importFromPack("npcs", "Thug");
 		await viewScene([{ actor: agent, x: 5, y: 5 }, { actor: thug, x: 7, y: 5, disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE }]);
 		const [agentToken, thugToken] = await tokensDrawn(agent, thug);

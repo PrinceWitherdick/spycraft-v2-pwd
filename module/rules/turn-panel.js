@@ -237,7 +237,7 @@ export function turnPanelStep(state, turn) {
 }
 
 /** The turn panel's folds, in the order it draws them (M186). */
-export const TURN_FOLDS = Object.freeze(["move", "prepare", "initiative"]);
+export const TURN_FOLDS = Object.freeze(["move", "prepare", "abilities", "initiative"]);
 
 /**
  * Each of the turn panel's folds' one-line state, and whether the turn needs it open (M186): a Ready waits on Trigger
@@ -249,7 +249,8 @@ export const TURN_FOLDS = Object.freeze(["move", "prepare", "initiative"]);
  * @param {boolean} [facts.refreshing]
  * @param {boolean} [facts.mustPress]
  * @param {number} [facts.pendingTotal] The round's modifiers, within ±10.
- * @returns {Record<"move"|"prepare"|"initiative", {state: {key: string, data?: object}|null, needed: boolean}>}
+ * @param {string} [facts.featStance] The name of the feat's or ability's stance held (F-104), or "".
+ * @returns {Record<"move"|"prepare"|"abilities"|"initiative", {state: {key: string, data?: object}|null, needed: boolean}>}
  *   Keys under spycraft.turnPanel.
  */
 export function foldStates(facts = {}) {
@@ -261,6 +262,8 @@ export function foldStates(facts = {}) {
 	return {
 		move: { state: facts.stance === "prone" || facts.stance === "crouched" ? { key: `foldState.${facts.stance}` } : null, needed: false },
 		prepare: { state: prepare, needed: Boolean(facts.readied) },
+		// The feats' and class abilities' stances and actions (F-104): the stance a feat holds the character in.
+		abilities: { state: facts.featStance ? { key: "foldState.featStance", data: { name: facts.featStance } } : null, needed: false },
 		initiative: { state: initiative, needed: Boolean(facts.mustPress) }
 	};
 }

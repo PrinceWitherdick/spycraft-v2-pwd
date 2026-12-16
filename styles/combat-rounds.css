@@ -542,3 +542,19 @@ reminder is bad. */
 li.combatant.spycraft-passed-over .token-name {
 	opacity: 0.6;
 }
+
+/* Feats and abilities (F-104): a source's name over its buttons, the stance held pressed, an action's uses dim. */
+.spycraft-fluid-app .spycraft-turn__source {
+	color: var(--spycraft-muted);
+	font-weight: normal;
+}
+
+.spycraft-fluid-app .spycraft-fluid__buttons button[aria-pressed="true"] {
+	border-color: var(--spycraft-selected);
+	box-shadow: inset 0 0 0 1px var(--spycraft-selected);
+}
+
+.spycraft-fluid-app .spycraft-turn__uses {
+	font-size: var(--spycraft-font-xs);
+	opacity: 0.75;
+}

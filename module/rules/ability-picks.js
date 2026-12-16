@@ -138,6 +138,29 @@ export function abilityPickParts({ abilities, rows, classLevel, picks = [], clas
 const slotsOf = (group) => [...group.picks, ...group.crossPicks.flatMap((entry) => entry.picks), ...group.optionPicks.flatMap((entry) => entry.picks), ...group.ownPicks];
 
 /**
+ * What's chosen in one ability's slots, for its row to name (F-155, F-277): each option picked, as its slot offers it,
+ * once each, with how many times when it's picked more than once; a typed pick as typed. Its options first, then a
+ * cross-class pick's own, an option's own picks and the ability's own.
+ * @param {AbilityPicks} group
+ * @returns {(PickChoice & {count: number})[]}
+ */
+export function chosenChoices(group) {
+	const chosen = new Map();
+	for (const slot of slotsOf(group)) {
+		const value = String(slot.selected ?? "").trim();
+		if (!value) continue;
+		const known = chosen.get(value);
+		if (known) {
+			known.count++;
+			continue;
+		}
+		const offered = slot.options.find((option) => option.value === value);
+		chosen.set(value, { ...(offered ?? { value, label: value }), count: 1 });
+	}
+	return [...chosen.values()];
+}
+
+/**
  * The abilities that ask for a choice, of those the holder has from the class: a core ability it doesn't give asks for
  * nothing (p30; M209). Only those held are built.
  * @param {Parameters<typeof abilityPickParts>[0]} input

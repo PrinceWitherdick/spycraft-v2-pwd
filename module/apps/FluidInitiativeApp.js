@@ -37,7 +37,9 @@ import { doublesInitiative, raiseOpponentCount } from "../actions/dramatic.js";
 import { rollerDice } from "../actions/action-dice.js";
 import { startManeuver } from "../actions/maneuvers.js";
 import { MANEUVER_KEYS } from "../rules/maneuvers.js";
-import { parseDc, signed, t, warn } from "../i18n.js";
+import { enterStance, leaveStance, ruleButtons, useFeatAction } from "../actions/feat-rules.js";
+import { groupActions } from "../rules/action-groups.js";
+import { formatList, parseDc, signed, t, warn } from "../i18n.js";
 import { FLUID_EVENTS, PRESS_MINIMUM, delayFloor, jointActionLimit, limitFluid, regroupGain } from "../rules/initiative.js";
 import { screenWidth } from "../dialogs.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
@@ -76,8 +78,37 @@ const PANEL_ACTIONS = Object.freeze({
 	attackWith: (combatant, data) => rollAttack(combatant.actor, { weapon: data.weapon || null, quick: data.quick === "true" || data.quick === true }),
 	reload: (combatant, data) => reloadOn(combatant.actor, data.weapon),
 	stance: (combatant, data) => changeStance(combatant, data.stance),
-	undoTurn: (combatant) => undoTurnChange(combatant)
+	undoTurn: (combatant) => undoTurnChange(combatant),
+	// A feat's, class ability's or origin's stance, action or move before its attack, as the sheet's buttons take them (F-104).
+	featStance: (combatant, data) => (combatant.actor?.system.stance === data.ref ? leaveStance(combatant.actor) : enterStance(combatant.actor, data.ref)),
+	featAction: (combatant, data) => useFeatAction(combatant.actor, data.ref),
+	featMove: async (combatant, data) => (await import("../actions/style-moves.js")).moveThenAttack(combatant.actor, data.ref)
 });
+
+/** The rule sources whose stances and actions the turn panel offers (F-104): feats, class abilities, Talents and Specialties. */
+const ABILITY_SOURCES = new Set(["feat", "ability", "origin"]);
+
+/**
+ * The feats', class abilities' and origin's stances and actions, by where they're from, one that two sources give shown
+ * once, as the agent file's Field tab draws them (module/rules/action-groups.js; F-104).
+ * @param {Actor} actor
+ * @returns {{label: string, buttons: object[]}[]}
+ */
+function abilityGroups(actor) {
+	const bySource = Map.groupBy((actor.system.rules ?? []).filter((rule) => ABILITY_SOURCES.has(rule.source)), (rule) => rule.ref.split("/")[0]);
+	const entries = [...bySource.values()].map((rules) => ({ source: rules[0].name, buttons: ruleButtons(actor, rules) })).filter((entry) => entry.buttons.length);
+	return groupActions(entries).map((group) => {
+		const source = formatList(group.sources);
+		return {
+			label: source,
+			buttons: group.buttons.map((button) => ({
+				action: button.action, ref: button.ref, label: button.label, icon: button.icon, uses: button.uses ?? "",
+				disabled: Boolean(button.disabled), active: Boolean(button.active),
+				tip: [t("spycraft.turnPanel.abilityHint", { source }), button.hint].filter(Boolean).join(" ")
+			}))
+		};
+	});
+}
 
 /**
  * @param {Combatant} combatant
@@ -147,7 +178,8 @@ const FOLD_STATES = Object.freeze({
 	"foldState.aiming": "spycraft.turnPanel.foldState.aiming",
 	"foldState.refreshing": "spycraft.turnPanel.foldState.refreshing",
 	"foldState.mustPress": "spycraft.turnPanel.foldState.mustPress",
-	"foldState.pending": "spycraft.turnPanel.foldState.pending"
+	"foldState.pending": "spycraft.turnPanel.foldState.pending",
+	"foldState.featStance": "spycraft.turnPanel.foldState.featStance"
 });
 
 /**
@@ -308,6 +340,7 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 		// Each fold's state line, and whether the turn holds it open (M186); else as this client left it.
 		const folds = Object.fromEntries(Object.entries(foldStates({
 			stance: statuses.has("prone") ? "prone" : statuses.has("crouched") ? "crouched" : null,
+			featStance: combatant.actor?.system.stance ? combatant.actor.system.rules?.find((rule) => rule.ref === combatant.actor.system.stance)?.text ?? "" : "",
 			...held,
 			pendingTotal
 		})).map(([key, { state, needed }]) => {
@@ -423,6 +456,8 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 			}),
 			unarmed: gateOf(attackGate, "spycraft.turnPanel.attackHint"),
 			stances: stanceChoices(statuses).map((stance) => ({ stance, label: actionName(stance), ...gateOf(actionRefusal(actor, stance, { facts }), "spycraft.turnPanel.stanceHint") })),
+			// What the feats, class abilities and origin give to take in a turn (F-104).
+			abilities: abilityGroups(actor),
 			undo: system.turnUndo && turnUndoOffered(combatant) ? t(`spycraft.turnPanel.undo.${system.turnUndo.kind}`) : "",
 			standOffAsk: standOffAsked(system.standOffAsk, actor.hasPlayerOwner)
 		};
@@ -592,4 +627,9 @@ export function registerFluidInitiativeApp() {
 	});
 	Hooks.on("createActiveEffect", onEffect);
 	Hooks.on("deleteActiveEffect", onEffect);
+	// A feat's stance taken or left, and an action's use spent, change the Feats and abilities fold (F-104).
+	Hooks.on("updateActor", (actor, changes) => {
+		if (!changes.system || !("stance" in changes.system || "featUses" in changes.system)) return;
+		for (const app of panelsWhere((panel) => panel.combatant.actor === actor)) app.renderSoon();
+	});
 }

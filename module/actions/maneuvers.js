@@ -627,10 +627,12 @@ export async function takeFollowUp(message, state, _action, { id }) {
 		return posted;
 	}
 	const { featFinalAttack, finalWeapon } = await import("./feat-rules.js");
-	const weapon = await finalWeapon(by, { text: t("spycraft.maneuvers.finalAttackButton", { name: entry.byName, penalty: "" }), when: entry.ranged ? { armed: "ranged" } : {} });
+	// One with its weapon named fires that (Gun-Fu's taken firearm, p85; F-223), while it's still in hand.
+	const named = entry.weapon && by.items.get(entry.weapon) ? entry.weapon : null;
+	const weapon = named ?? await finalWeapon(by, { text: t("spycraft.maneuvers.finalAttackButton", { name: entry.byName, penalty: "" }), when: entry.ranged ? { armed: "ranged" } : {} });
 	if (weapon === false) return null;
 	const posted = await featFinalAttack(by, {
-		weapon, penalty: entry.penalty ? { penalty: entry.penalty, penaltyName: t("spycraft.maneuvers.names.trip") } : null
+		weapon, penalty: entry.penalty ? { penalty: entry.penalty, penaltyName: t("spycraft.maneuvers.names.trip") } : null, finalRule: entry.finalRule ?? ""
 	});
 	if (posted) await runAction(message, "followUpUsed", { id });
 	return posted;

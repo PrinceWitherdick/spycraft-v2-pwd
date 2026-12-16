@@ -1193,6 +1193,18 @@ export function raisedPicksOver(picks, allowed = []) {
 }
 
 /**
+ * Whether one more mission pick may be taken a Caliber higher (p39, p51, p52, p74, p80; F-202): it and those taken
+ * already fit what the feats and abilities allow (raisedPicksOver).
+ * @param {{allowed: object[], taken: {category: string, proficiency?: string}[]}|null|undefined} raised deriveLoadout's.
+ * @param {{category: string, proficiency?: string}} pick
+ * @returns {boolean}
+ */
+export function raisedPickOpen(raised, pick) {
+	if (!raised?.allowed?.length) return false;
+	return raisedPicksOver([...(raised.taken ?? []), pick], raised.allowed) === 0;
+}
+
+/**
  * The upgrades the raised picks give instead in a Caliber V mission (p39, p52, p74, p80): the starting action dice for
  * each, for that category's mission gear ("" any). Only Security, Vehicle and Weapon gear take upgrades (p214), so a
  * Gadget pick's (Cutting Edge) gives none here.
@@ -1313,9 +1325,10 @@ function caliberProblems({ counted, picked, missionCaliber, peakCaliber, caliber
 		&& item.caliber > toolLimit(toolLimits, item.category)).map((item) => item.id) : [];
 	if (outsideTools.length) warning("spycraft.warnings.toolsOver", { count: outsideTools.length });
 	tooHigh.push(...outsideTools.filter((id) => !tooHigh.includes(id)));
-	// What only Reputation or Net Worth buys can't come from a pick, a Request, an origin, Possessions or Lifestyle
-	// (p227). The GC's bundle may hold anything (p431), and under Long-Term Gear what was bought is kept and brought (p224).
-	const standingOnly = longTerm ? [] : counted.filter((item) => item.reputationOnly && item.source && !["reputation", "bundle", KEPT_SOURCE].includes(item.source));
+	// What only Reputation or Net Worth buys can't come from a pick, a Request, Possessions or Lifestyle (p227). The GC's
+	// bundle may hold anything (p431), and under Long-Term Gear what was bought is kept and brought (p224). A free pick
+	// that names it hands it out itself (Eye in the Sky, the Playboy, Trap Door, p26, p38, p50; F-197, F-326).
+	const standingOnly = longTerm ? [] : counted.filter((item) => item.reputationOnly && item.source && !["reputation", "bundle", "origin", KEPT_SOURCE].includes(item.source));
 	if (standingOnly.length) {
 		warning("spycraft.warnings.standingOnly", { count: standingOnly.length, names: standingOnly.map((item) => item.name ?? "").filter(Boolean).join(", ") });
 	}
@@ -1690,6 +1703,12 @@ export function deriveLoadout({
 		itemUpgrades,
 		// At Caliber V, what the picks a feat or ability would raise give instead (F-225).
 		raisedAtV: caliberV ? raisedPickNotes(featPicks?.caliberUp, startingDice) : [],
+		// The picks a feat or ability lets be taken a Caliber higher, below Caliber V, and those taken so (raisedPickOpen;
+		// F-202).
+		raised: {
+			allowed: caliberV ? [] : featPicks?.caliberUp ?? [],
+			taken: picked.filter((item) => item.mode === "up").map((item) => ({ category: item.category, proficiency: item.proficiency ?? "" }))
+		},
 		carrying: { weight, load, size, capacity: carryingCapacity(strength, size), encumbrance: ENCUMBRANCE[load] },
 		protection,
 		kits,

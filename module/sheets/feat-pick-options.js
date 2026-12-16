@@ -44,3 +44,16 @@ export function featChoiceContext(item) {
 		pickLabel: pickKind ? t(`spycraft.featRules.pick.${pickKind}`) : ""
 	};
 }
+
+/**
+ * A feat's option and pick in words, for its row on the agent's sheet (F-155): two copies of Favored Gear read apart.
+ * @param {Item} item A feat.
+ * @returns {string} "" with neither chosen.
+ */
+export function featChosenLabel(item) {
+	const { choice = "", pick = "" } = item.system;
+	if (!choice && !pick) return "";
+	const { choiceOptions, pickOptions } = featChoiceContext(item);
+	const named = (options, value) => (value ? options?.find((option) => option.value === value)?.label ?? value : "");
+	return [named(choiceOptions, choice), named(pickOptions, pick)].filter(Boolean).join(", ");
+}

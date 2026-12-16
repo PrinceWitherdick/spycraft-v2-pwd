@@ -55,6 +55,21 @@
 		</div>
 	</details>
 	{{/inline}}
+	{{!-- Feats and abilities (F-104): the stances and actions the feats, class abilities and origin give, by where they're
+	from, as the agent file's Field tab draws them; a stance held is pressed. --}}
+	{{#*inline "foldAbilities"}}
+	<details class="spycraft-turn-fold" data-fold="abilities"{{#if folds.abilities.open}} open{{/if}}>
+		{{> foldSummary title=(localize "spycraft.turnPanel.folds.abilities") fold=folds.abilities}}
+		<div class="spycraft-turn-fold__body">
+			{{#each turn.abilities}}
+			<h3 class="spycraft-turn-fold__heading spycraft-turn__source">{{label}}</h3>
+			<div class="spycraft-fluid__buttons">
+				{{#each buttons}}<button type="button" data-action="{{action}}" data-ref="{{ref}}" data-drag data-drag-label="{{label}}"{{#if (eq action "featStance")}} aria-pressed="{{#if active}}true{{else}}false{{/if}}"{{/if}}{{#if disabled}} disabled{{/if}} data-tooltip="{{tip}}"><i class="{{icon}}" inert></i> {{label}}{{#if uses}} <span class="spycraft-turn__uses">{{uses}}</span>{{/if}}</button>{{/each}}
+			</div>
+			{{/each}}
+		</div>
+	</details>
+	{{/inline}}
 	{{!-- An exerted tick corrects what bleeding recorded (p342). --}}
 	{{#*inline "exerted"}}
 	<label class="spycraft-fluid__exerted">
@@ -162,6 +177,7 @@
 		<div class="spycraft-form-columns__column spycraft-turn-column spycraft-turn-column--wide">
 			{{> foldMove}}
 			{{#if rolled}}{{> foldPrepare}}{{/if}}
+			{{#if turn.abilities.length}}{{> foldAbilities}}{{/if}}
 		</div>
 		{{#if rolled}}
 		<div class="spycraft-form-columns__column spycraft-turn-column">

@@ -18,7 +18,7 @@ import {
 	repeatedUpgrades, tradeDown, tradeDownUpgrades, upgradeTitle
 } from "../../module/rules/gear.js";
 import { penaltyWithout, senseCheck, senseConditions, senseRange } from "../../module/rules/map-reading.js";
-import { freePickFits } from "../../module/rules/requested-gear.js";
+import { freePickChoices, freePickFits } from "../../module/rules/requested-gear.js";
 import { DETENTION, LODGING_NAME, detention, lodgingNameCheck, supportKind } from "../../module/rules/resource-picks.js";
 import {
 	NO_UPGRADE_TYPE, OPTION_UPGRADES, TRAILER_KINDS, TRAILER_MAX, TRAILER_SLOTS, optionKey, optionUpgrades, optionedColumns, trailerLimit, trailersTaken,
@@ -105,11 +105,32 @@ describe("what only Reputation or Net Worth buys (p227)", () => {
 		expect(software.filter((doc) => freePickFits(doc, electronic, now)).map((doc) => doc.system.reputationOnly)).not.toContain(true);
 		expect(GEAR.filter((doc) => freePickFits(doc, electronic, now)).length).toBeGreaterThan(10);
 		// A pick that names its item at the mission's Caliber finds the one a pick buys, not its namesake past Caliber V.
-		const named = GEAR.filter((doc) => freePickFits(doc, { name: "Smuggling", atMission: true }, now));
+		const named = freePickChoices(GEAR, { name: "Smuggling", atMission: true }, now);
 		expect(named.map((doc) => [doc.system.caliber, doc.system.reputationOnly])).toEqual([[5, false]]);
 		for (const doc of [...GEAR, ...GADGETS, ...VEHICLES].filter((entry) => entry.system.reputationOnly)) {
 			expect(freePickFits(doc, { upToMission: true }, now), doc.name).toBe(false);
 		}
+	});
+
+	it("is brought by a free pick that names it (p26, p38, p50; F-197, F-326)", () => {
+		const now = { missionCaliber: 2 };
+		// Eye in the Sky's keyhole reconnaissance and the Playboy's gaggle of civilians are only Reputation entries.
+		for (const name of ["Reconnaissance, keyhole", "Civilians, gaggle"]) {
+			const found = freePickChoices(GEAR, { name, caliber: 5 }, now);
+			expect(found.map((doc) => [doc.name, doc.system.reputationOnly]), name).toEqual([[name, true]]);
+		}
+		// Trap Door: a dossier or cover identity up to half the class level's Power Rating, those past Caliber V's from
+		// Level 11 (Power Rating 6 and up) and Level 17 (9 and up).
+		const trapDoor = (classLevel) => freePickChoices(GEAR, { names: ["Cover identity", "Dossier"], maxCaliber: 5, maxPower: Math.ceil(classLevel / 2) }, now)
+			.map((doc) => `${doc.name} ${doc.system.powerRating}`).sort();
+		expect(trapDoor(10)).not.toContain("Dossier 6");
+		expect(trapDoor(11)).toContain("Dossier 6");
+		expect(trapDoor(19)).toEqual(expect.arrayContaining(["Cover identity 9", "Cover identity 10", "Dossier 7"]));
+		// A pick that lets the player choose by kind still never brings one.
+		expect(freePickChoices(GEAR, { categories: ["R"], upToMission: true }, { missionCaliber: 5 }).some((doc) => doc.system.reputationOnly)).toBe(false);
+		// Held from the free pick, it's no warning (p227).
+		const keyhole = item({ name: "Reconnaissance, keyhole", category: "R", caliber: 5, source: "origin", reputationOnly: true });
+		expect(keys(deriveLoadout({ ...base, inventory: [keyhole] }))).not.toContain("spycraft.warnings.standingOnly");
 	});
 
 	it("warns when one is held from a pick, a Request or Possessions, and holds one bought to no Caliber", () => {

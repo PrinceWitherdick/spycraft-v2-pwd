@@ -216,10 +216,15 @@ describe("the turn panel opening by itself (M186)", () => {
 describe("the turn panel's folds (M186)", () => {
 	it("are all quiet on a plain turn", () => {
 		const folds = foldStates({ stance: null, readied: false, aimTarget: "", refreshing: false, mustPress: false, pendingTotal: 0 });
-		expect(Object.values(folds).map((fold) => fold.state)).toEqual([null, null, null]);
+		expect(Object.values(folds).map((fold) => fold.state)).toEqual([null, null, null, null]);
 		expect(Object.values(folds).some((fold) => fold.needed)).toBe(false);
-		expect(Object.keys(foldStates())).toEqual(["move", "prepare", "initiative"]);
+		expect(Object.keys(foldStates())).toEqual(["move", "prepare", "abilities", "initiative"]);
 		expect(Object.keys(foldStates())).toEqual([...TURN_FOLDS]);
+	});
+
+	it("say a feat's stance on Feats and abilities (F-104)", () => {
+		expect(foldStates({ featStance: "Rage" }).abilities).toEqual({ state: { key: "foldState.featStance", data: { name: "Rage" } }, needed: false });
+		expect(foldStates({ featStance: "" }).abilities.state).toBeNull();
 	});
 
 	it("say the stance on Move and stance", () => {

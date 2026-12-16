@@ -7,7 +7,7 @@ import {
 	REQUEST_POWERS, autoSuccessPrice, codeRequestCaliber, missionFeatures, pickFeatures, requestFeatures, warChestCash
 } from "../../../module/rules/gear-feats.js";
 import {
-	deriveLoadout, pickModeCaliber, raisedPickNotes, raisedPickUpgrades, raisedPicksOver, requestCalibers, withExtraPicks, withFavoredGear
+	deriveLoadout, pickModeCaliber, raisedPickNotes, raisedPickOpen, raisedPickUpgrades, raisedPicksOver, requestCalibers, withExtraPicks, withFavoredGear
 } from "../../../module/rules/gear.js";
 import { exposurePenalty, standingReward } from "../../../module/rules/mission.js";
 import { effectsOf, rulesOf } from "./feat-data.js";
@@ -145,6 +145,21 @@ describe("gear picks (module/rules/gear.js deriveLoadout)", () => {
 		expect(keys(deriveLoadout({ ...base, inventory: [car] }))).toContain("spycraft.warnings.raisedPicksOver");
 		// Higher still is too high.
 		expect(deriveLoadout({ ...base, inventory: [{ ...car, caliber: 4 }], featPicks }).tooHigh).toEqual(["car"]);
+	});
+
+	it("says whether one more pick may be taken a Caliber higher, for the gear picker (F-202, p39)", () => {
+		const featPicks = pickFeatures(effectsOf(abilityRules("wheelman", "Custom Ride"), "picks", {}));
+		const open = deriveLoadout({ ...base, inventory: [], featPicks });
+		expect(open.raised.allowed).toEqual(featPicks.caliberUp);
+		expect(raisedPickOpen(open.raised, { category: "V" })).toBe(true);
+		expect(raisedPickOpen(open.raised, { category: "W" })).toBe(false);
+		const car = item({ name: "car", type: "vehicle", category: "V", source: "mission", caliber: 3, mode: "up" });
+		const taken = deriveLoadout({ ...base, inventory: [car], featPicks });
+		expect(taken.raised.taken).toEqual([{ category: "V", proficiency: "" }]);
+		expect(raisedPickOpen(taken.raised, { category: "V" })).toBe(false);
+		// None at Caliber V, where the allowance gives upgrades instead (p39).
+		expect(raisedPickOpen(deriveLoadout({ ...base, inventory: [], missionCaliber: 5, featPicks }).raised, { category: "V" })).toBe(false);
+		expect(raisedPickOpen(deriveLoadout({ ...base, inventory: [] }).raised, { category: "V" })).toBe(false);
 	});
 
 	it("holds Big Stick's raised pick to a weapon of the chosen proficiencies (F-288, p51)", () => {

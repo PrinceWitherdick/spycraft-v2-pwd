@@ -258,3 +258,17 @@ export function originPickContext(system) {
 		};
 	});
 }
+
+/**
+ * A Talent's or Specialty's options picked in words, each with its own pick, for its row on the agent's sheet (Test
+ * Subject's NPC qualities, p27; F-155).
+ * @param {object} system The origin's system data.
+ * @returns {string} "" with none picked.
+ */
+export function originChosenLabel(system) {
+	return originPickContext(system).filter((slot) => slot.option).map((slot) => {
+		const label = (system.options ?? []).find((entry) => entry.key === slot.option)?.label || slot.option;
+		const pick = slot.pick ? slot.pickOptions.find((entry) => entry.value === slot.pick)?.label ?? slot.pick : "";
+		return pick ? `${label} (${pick})` : label;
+	}).join(", ");
+}

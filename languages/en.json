@@ -87,6 +87,7 @@
       "folds": {
         "move": "Move and stance",
         "prepare": "Prepare and defend",
+        "abilities": "Feats and abilities",
         "initiative": "Initiative"
       },
       "foldState": {
@@ -96,8 +97,10 @@
         "aiming": "Aiming at {name}",
         "refreshing": "Refreshing",
         "mustPress": "Press first",
-        "pending": "{total} this round"
+        "pending": "{total} this round",
+        "featStance": "In {name}"
       },
+      "abilityHint": "From {source}. Its own rules say when and how often it may be used.",
       "attackHint": "Attack at your target. Shift-click to roll the dialog's defaults without it.",
       "stanceHint": "A half action on your turn (p355, p358, p362).",
       "undoHint": "Takes the count back to where it was. Only until you act again.",
@@ -963,6 +966,8 @@
       "toggleClassAbilities": "Open or close all of this class's abilities",
       "gainedAt": "Level {levels}",
       "legacyStage": "Legacy stage {stage}",
+      "chosenTimes": "{name} ×{count}",
+      "chosenHint": "What was chosen for it",
       "requirementsUnmet": "Prerequisites not met: {list}",
       "classLapsed": "Prerequisites lost: {list}. The class keeps its numbers, but its abilities do nothing until they're met again.",
       "origin": "Origin",
@@ -3345,6 +3350,7 @@
       "combatStartDiceMany": "{names} each gain {count} bonus action dice as the fight starts ({source}).",
       "unchosen": "Choose this feat's option or pick on its sheet.",
       "remindersHint": "What the system leaves to you and the GC.",
+      "givesHint": "What it gives, which the system counts where it applies; a use spent shows here.",
       "enteredStance": "{name} takes {stance}.",
       "leftStance": "{name} leaves {stance}.",
       "usedAction": "{name}: {action}",
@@ -10226,6 +10232,10 @@
       "showHeld": "Show it in the gear picker, where its button puts it back",
       "another": "Another",
       "anotherHint": "Take one more of this item",
+      "raised": "A Caliber higher",
+      "raisedHint": "Take it as a mission pick a Caliber higher, as a feat or class ability allows (Caliber {caliber} at most)",
+      "raisedLine": "Picks a Caliber higher: {taken} of {allowed}",
+      "raisedRefused": "No pick a Caliber higher is left for {name}, or it's above Caliber {caliber}.",
       "tabsLabel": "Kinds of gear",
       "tabs": {
         "weapons": "Weapons",
@@ -12086,6 +12096,7 @@
       "landsChoice": "{target}'s {weapon} falls: {actor} picks the adjacent square, or sends it {squares} squares toward {direction} on the Deviation Diagram.",
       "takes": "{actor} takes the {weapon}.",
       "gunFu": "Gun-Fu: {actor} may fire the {weapon} at {target} as a free final attack.",
+      "gunFuHands": "Gun-Fu: {actor} has no hand free to ready the {weapon}, so it falls.",
       "allyTakes": "{actor}, or a teammate or ally beside {target} with a free hand, may take the {weapon}.",
       "counter": "{target} may take a Disarm action against {actor} as a free action.",
       "counterButton": "{name}: Disarm back (free)",

@@ -2,10 +2,12 @@ import { currentMission, inIntelPhase } from "../../actions/campaign.js";
 import { formDialog } from "../../actions/check.js";
 import { playerAgents } from "../../actions/action-dice.js";
 import { CATEGORY_LETTERS } from "../../config.js";
+import { WEAPON_CATEGORIES } from "../../rules/weapons.js";
 import { t, warn } from "../../i18n.js";
 import { takeTeamPick } from "../../actions/intel-phase.js";
 import { ownedCopy } from "../../actions/pick-items.js";
 import { anotherButton, heldByKey, heldFor, pickButton } from "../../rules/gear-picker.js";
+import { pickModeCaliber, raisedPickOpen, raisedPicksOver } from "../../rules/gear.js";
 import { missionPickFit, missionPicksHeld, pickRoom, sumUpRoom, teamPickPool } from "../../rules/intel-phase.js";
 import { toolLimit } from "../../rules/organizations.js";
 import { caliberNumeral } from "../../rules/wealth.js";
@@ -22,6 +24,9 @@ import { adoptOnRender } from "../window-owner.js";
 
 /** The sources this picker hands out. Reserve picks and Common Items are counts and names, kept in the picks window. */
 const SOURCES = Object.freeze(["mission", "team"]);
+
+/** The button that takes a mission pick a Caliber higher (F-202): a mission pick whose mode is "up". */
+const RAISED = "up";
 
 /** Open pickers by actor id, so the item hooks can redraw them. */
 const PICKERS = new Map();
@@ -47,7 +52,7 @@ export function missionPickState(actor) {
 	const { loadout, toolLimits } = actor.system;
 	const { picks } = loadout;
 	const inPhase = inIntelPhase();
-	const held = heldByKey(actor.items.filter((item) => SOURCES.includes(item.system.pick?.source)));
+	const heldItems = heldByKey(actor.items.filter((item) => SOURCES.includes(item.system.pick?.source)));
 
 	const pool = teamPickPool(playerAgents().map((agent) => ({
 		id: agent.id,
@@ -77,6 +82,17 @@ export function missionPickState(actor) {
 		const fits = categoriesOf(entry).map((category) => fitIn(entry, source, category));
 		return fits.find((fit) => fit.fits) ?? fits[0] ?? { fits: false, reason: "noRoom" };
 	});
+	// A mission pick taken a Caliber higher, as a feat or ability allows (Gear Prep, Spy vs. Spy, Custom Ride, Heavily
+	// Armed, Cutting Edge, Big Stick; p39, p50, p51, p52, p74, p80; F-202): only an entry above the mission's Caliber, in
+	// a category with room, while an allowance for it is left. A kit's category is chosen as it's taken, so it isn't one.
+	const raisedLimit = pickModeCaliber("up", loadout.missionCaliber);
+	const proficiencyOf = (entry) => (entry.type === "weapon" ? WEAPON_CATEGORIES[entry.system?.category]?.proficiency ?? "" : "");
+	const raisedFor = (entry) => {
+		if (entry.type === "kit" || !entry.category || !(Number(entry.caliber) > loadout.missionCaliber)) return null;
+		if (!raisedPickOpen(loadout.raised, { category: entry.category, proficiency: proficiencyOf(entry) })) return null;
+		return missionPickFit({ caliber: entry.caliber, room: roomIn(entry.category), caliberLimit: raisedLimit, toolLimit: toolLimit(toolLimits, entry.category), inPhase });
+	};
+	const raisedHint = t("spycraft.gearPicker.raisedHint", { caliber: caliberNumeral(raisedLimit) });
 	const sourceLabels = Object.fromEntries(SOURCES.map((source) => [source, t(`spycraft.pickSources.${source}`)]));
 	const putBack = t("spycraft.intelPhase.putBack");
 	const anotherLabel = t("spycraft.gearPicker.another");
@@ -86,17 +102,24 @@ export function missionPickState(actor) {
 		: t(`spycraft.intelPhase.fit.${fit.reason}`, { caliber: caliberNumeral(caliberLimit(source)) })));
 	return {
 		stateOf(entry) {
-			const item = heldFor(held, entry);
+			const held = heldFor(heldItems, entry);
+			// One held as a pick a Caliber higher presses that button, not the plain mission pick's.
+			const raisedItem = held?.system.pick.source === "mission" && held.system.pick.mode === "up" ? held : null;
+			const item = raisedItem ? undefined : held;
 			const mission = fitFor(entry, "mission");
 			const team = fitFor(entry, "team");
+			const raised = raisedItem ? null : raisedFor(entry);
 			const button = (source, fit) => pickButton(source, sourceLabels[source], item, (pressed) => (pressed ? putBack : fitTooltip(source, fit)));
+			const fits = mission.fits || team.fits || Boolean(raised?.fits);
 			return {
-				fits: mission.fits || team.fits,
+				fits,
 				// Why it doesn't fit, for the row's badge (F-057).
-				reason: mission.fits || team.fits ? "" : mission.reason,
-				held: Boolean(item),
+				reason: fits ? "" : mission.reason,
+				held: Boolean(held),
 				buttons: [
 					button("mission", mission),
+					...(raisedItem ? [{ source: RAISED, label: t("spycraft.gearPicker.raised"), pressed: true, tooltip: putBack, itemId: raisedItem.id }]
+						: raised?.fits ? [{ source: RAISED, label: t("spycraft.gearPicker.raised"), pressed: false, tooltip: raisedHint, itemId: "" }] : []),
 					...(team.fits || item?.system.pick.source === "team" ? [button("team", team)] : []),
 					// Two picks may buy two of one item, and the pressed button only puts one back.
 					...(item?.system.pick.source === "mission" && mission.fits ? [anotherButton("mission", anotherLabel, anotherHint)] : [])
@@ -114,12 +137,20 @@ export function missionPickState(actor) {
 				over: false
 			}] : []),
 			{ label: t("spycraft.loadout.total", picks.total), over: picks.total.spent > picks.total.allowed },
+			...(loadout.raised?.allowed.length ? [{
+				label: t("spycraft.gearPicker.raisedLine", {
+					taken: loadout.raised.taken.length,
+					allowed: loadout.raised.allowed.reduce((sum, entry) => sum + Math.max(0, Math.trunc(entry.picks) || 0), 0)
+				}),
+				over: raisedPicksOver(loadout.raised.taken, loadout.raised.allowed) > 0
+			}] : []),
 			...(sumUp ? [{ label: t(sumUp.by === actor.id ? "spycraft.sumUp.exchange" : "spycraft.sumUp.notYours", { count: Math.max(0, sumUp.held - heldNow) }), over: sumUp.by !== actor.id }] : []),
 			...(inPhase ? [] : [{ label: t("spycraft.loadout.intelOver"), over: true }])
 		],
 		fitFor,
 		fitIn,
-		roomIn
+		roomIn,
+		raisedFor
 	};
 }
 
@@ -154,7 +185,7 @@ async function kitCategory(entry, source, state) {
  * @returns {Promise<boolean>} Whether an item was made, moved or put back: the item hooks redraw the picker for it.
  */
 export async function chooseMissionGear(actor, entry, { source, itemId, pressed }) {
-	if (!SOURCES.includes(source) || !actor.isOwner) return false;
+	if (![...SOURCES, RAISED].includes(source) || !actor.isOwner) return false;
 	if (pressed && itemId) {
 		const item = actor.items.get(itemId);
 		if (!item) return false;
@@ -165,6 +196,7 @@ export async function chooseMissionGear(actor, entry, { source, itemId, pressed 
 	}
 	// The GC may hand out what doesn't fit; a player is held to the rules.
 	const state = missionPickState(actor);
+	if (source === RAISED) return takeRaisedPick(actor, entry, itemId, state);
 	const fit = state.fitFor(entry, source);
 	if (!fit.fits && !game.user.isGM) {
 		const { teamCaliber, missionCaliber } = actor.system.loadout;
@@ -184,6 +216,30 @@ export async function chooseMissionGear(actor, entry, { source, itemId, pressed 
 	const existing = itemId ? actor.items.get(itemId) : null;
 	if (existing) return Boolean(await existing.update({ "system.pick.source": source, ...(category ? { "system.pick.category": category } : {}) }));
 	return (await actor.createEmbeddedDocuments("Item", [ownedCopy(document, { source, category })])).length > 0;
+}
+
+/**
+ * Take an entry as a mission pick a Caliber higher (F-202): the pick counts in its category as any mission pick, and the
+ * loadout holds it to the feats' and abilities' allowance (raisedPicksOver).
+ * @param {Actor} actor
+ * @param {object} entry
+ * @param {string} itemId The item held for it already, from elsewhere, which moves to this pick.
+ * @param {ReturnType<typeof missionPickState>} state
+ * @returns {Promise<boolean>}
+ */
+async function takeRaisedPick(actor, entry, itemId, state) {
+	const fit = state.raisedFor(entry);
+	if (!fit?.fits && !game.user.isGM) {
+		warn("spycraft.gearPicker.raisedRefused", { name: entry.name, caliber: caliberNumeral(pickModeCaliber("up", actor.system.loadout.missionCaliber)) });
+		return false;
+	}
+	const document = await fromUuid(entry.uuid);
+	if (!document) return false;
+	const existing = itemId ? actor.items.get(itemId) : null;
+	if (existing) return Boolean(await existing.update({ "system.pick.source": "mission", "system.pick.mode": "up" }));
+	const data = ownedCopy(document, { source: "mission" });
+	data.system.pick.mode = "up";
+	return (await actor.createEmbeddedDocuments("Item", [data])).length > 0;
 }
 
 /**
