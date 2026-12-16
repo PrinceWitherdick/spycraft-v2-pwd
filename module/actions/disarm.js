@@ -87,12 +87,17 @@ async function resolveDisarm(_message, state, summary) {
 	const names = { actor: first.name, target: second.name, weapon: state.targetWeaponName };
 	const lines = [t("spycraft.contest.won", { name: (actorWon ? first : second).name })];
 	const weapon = target?.items.get(state.targetWeapon);
+	// The taken weapon Gun-Fu's final attack is made with, by its new id.
+	let gunFuFinal = "";
 	if (result.drop && weapon) {
-		// A weapon the winner takes goes straight into their hands; otherwise it falls. Gun-Fu takes an adjacent
-		// opponent's firearm and fires it back as a free final attack (p85).
-		const gunFu = actorWon && !result.take && await gunFuTakes(actor, target, weapon);
-		const taking = result.take || gunFu ? await takeWeapon(actor, weapon, names) : null;
-		if (gunFu && taking?.taken) lines.push(t("spycraft.disarm.gunFu", names));
+		// A weapon the winner takes goes straight into their hands; otherwise it falls. Gun-Fu readies an adjacent
+		// opponent's firearm in a free hand, a critical Disarm's too, and fires it back as a free final attack (p85; F-223).
+		const gunFu = actorWon && await gunFuReach(actor, target, weapon);
+		const taking = result.take || (gunFu && handsFreeFor(actor, weapon)) ? await takeWeapon(actor, weapon, names) : null;
+		if (gunFu && taking?.taken) {
+			lines.push(t("spycraft.disarm.gunFu", names));
+			gunFuFinal = taking.item.id;
+		} else if (gunFu && !result.take) lines.push(t("spycraft.disarm.gunFuHands", names));
 		if (!taking?.taken) await dropWeapon(target, weapon, { reason: "disarm" });
 		if (result.landing === "choose") {
 			const flight = await new Roll(DISARM_FLIGHT).evaluate();
@@ -112,21 +117,25 @@ async function resolveDisarm(_message, state, summary) {
 	// Each is a button for the opponent's owners, as a Trip's follow-ups are (M150).
 	const followUps = target && actor ? [
 		...(result.counter ? [{ id: "disarmBack", kind: "disarmBack", by: target.uuid, byName: names.target, against: actor.uuid, penalty: 0, used: false }] : []),
-		...(result.finalAttack ? [{ id: "disarmFinal", kind: "finalAttack", by: target.uuid, byName: names.target, against: actor.uuid, penalty: 0, used: false }] : [])
+		...(result.finalAttack ? [{ id: "disarmFinal", kind: "finalAttack", by: target.uuid, byName: names.target, against: actor.uuid, penalty: 0, used: false }] : []),
+		// Gun-Fu's free final attack with the weapon taken, a button for the winner's owners (p85; F-223).
+		...(gunFuFinal ? [{
+			id: "gunFuFinal", kind: "finalAttack", by: actor.uuid, byName: names.actor, against: target.uuid, penalty: 0, used: false, weapon: gunFuFinal, finalRule: "gunFu"
+		}] : [])
 	] : [];
 	return { over: true, lines, followUps };
 }
 
 /**
- * Whether Gun-Fu lets the winner of a Disarm take the weapon (p85): a firearm, from an opponent next to them, as far
- * as the map shows.
+ * Whether Gun-Fu reaches the winner of a Disarm's weapon (p85): a firearm, from an opponent next to them, as far as the
+ * map shows. They ready it only with a hand free for it.
  * @param {Actor|null} actor
  * @param {Actor|null} target
  * @param {Item} weapon
  * @returns {Promise<boolean>}
  */
-async function gunFuTakes(actor, target, weapon) {
-	if (!actor?.system.featEffects?.gunFu || attackKind(weapon.system.category) !== "firearm" || !handsFreeFor(actor, weapon)) return false;
+async function gunFuReach(actor, target, weapon) {
+	if (!actor?.system.featEffects?.gunFu || attackKind(weapon.system.category) !== "firearm") return false;
 	const { edgeDistance } = await import("./attack.js");
 	const feet = edgeDistance(actorToken(actor)?.object, actorToken(target)?.object);
 	return feet === null || feet <= 5;
@@ -138,7 +147,8 @@ async function gunFuTakes(actor, target, weapon) {
  * @param {Actor|null} actor
  * @param {Item} weapon
  * @param {object} names
- * @returns {Promise<{taken: boolean, line: string}>} Whether the acting character took it, and the card's line.
+ * @returns {Promise<{taken: boolean, line: string, item?: Item}>} Whether the acting character took it, the card's line, and
+ *   the weapon in their hands.
  */
 async function takeWeapon(actor, weapon, names) {
 	const ally = { taken: false, line: t("spycraft.disarm.allyTakes", names) };
@@ -149,7 +159,7 @@ async function takeWeapon(actor, weapon, names) {
 	const [taken] = await actor.createEmbeddedDocuments("Item", [data]);
 	if (!taken) return ally;
 	await weapon.delete();
-	return { taken: true, line: t("spycraft.disarm.takes", names) };
+	return { taken: true, line: t("spycraft.disarm.takes", names), item: taken };
 }
 
 /**

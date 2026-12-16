@@ -12090,6 +12090,7 @@
       "landsChoice": "{target}'s {weapon} falls: {actor} picks the adjacent square, or sends it {squares} squares toward {direction} on the Deviation Diagram.",
       "takes": "{actor} takes the {weapon}.",
       "gunFu": "Gun-Fu: {actor} may fire the {weapon} at {target} as a free final attack.",
+      "gunFuHands": "Gun-Fu: {actor} has no hand free to ready the {weapon}, so it falls.",
       "allyTakes": "{actor}, or a teammate or ally beside {target} with a free hand, may take the {weapon}.",
       "counter": "{target} may take a Disarm action against {actor} as a free action.",
       "counterButton": "{name}: Disarm back (free)",
