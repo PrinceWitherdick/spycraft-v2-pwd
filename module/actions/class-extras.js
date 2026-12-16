@@ -358,20 +358,34 @@ function activateCrowdClash(message, html) {
 async function crowdRoundStarts(combat, changed) {
 	if (!game.users.activeGM?.isSelf || !("round" in changed) || !combat.started) return;
 	const byCard = new Map();
-	for (const combatant of combat.combatants) {
-		const npc = combatant.actor;
-		if (!npc) continue;
+	// The fight's combatants, and everyone its instructions reached who isn't in the tracker (a bystander on the scene,
+	// a crowd with no one in it; p71; F-314).
+	const people = new Map(combat.combatants.filter((combatant) => combatant.actor).map((combatant) => [combatant.actor.uuid, { npc: combatant.actor, name: combatant.name }]));
+	for (const message of flaggedMessages(CROWD_CARD)) {
+		const state = flagState(message, CROWD_CARD);
+		if (state?.combat !== combat.id) continue;
+		for (const entry of state.targets ?? []) {
+			const npc = resolved(entry.uuid);
+			if (npc && !people.has(npc.uuid)) people.set(npc.uuid, { npc, name: shownName(npc) });
+		}
+	}
+	for (const { npc, name } of people.values()) {
 		for (const entry of heldOrders(npc).filter((held) => followsCrowdOrders(held, combat.id, combat.round))) {
 			const list = byCard.get(entry.card) ?? { entry, names: [] };
-			list.names.push(combatant.name);
+			list.names.push(name);
 			byCard.set(entry.card, list);
 		}
 	}
-	await postNotes([...byCard.values()].map(({ entry, names }) => ({
-		actor: null,
-		text: t("spycraft.classAbilities.crowdControl.follow", { name: entry.byName, names: [...new Set(names)].join(", "), order: entry.text }),
-		options: { mode: "gm", flags: { [CROWD_ROUND]: { combat: combat.id, round: combat.round } } }
-	})));
+	await postNotes([...byCard.values()].map(({ entry, names }) => {
+		const named = [...new Set(names)];
+		return {
+			actor: null,
+			text: t(named.length === 1 ? "spycraft.classAbilities.crowdControl.followOne" : "spycraft.classAbilities.crowdControl.follow", {
+				name: entry.byName, names: named.join(", "), order: entry.text
+			}),
+			options: { mode: "gm", flags: { [CROWD_ROUND]: { combat: combat.id, round: combat.round } } }
+		};
+	}));
 }
 
 /* -------------------------------------------- */

@@ -2,23 +2,25 @@
  * B12 of the live test's fixes: identities, disguise and dealing with people (docs/plans/live-test-findings.md). Each
  * test names the finding it would have caught.
  */
-import { rollSkillCheck } from "../../module/actions/check.js";
+import { rollAttack } from "../../module/actions/attack.js";
+import { rollQuickCheck, rollSkillCheck } from "../../module/actions/check.js";
 import { setDisposition } from "../../module/actions/disposition.js";
-import { requestCheck } from "../../module/actions/gear.js";
+import { endMission, requestCheck } from "../../module/actions/gear.js";
 import { endScene } from "../../module/actions/scene.js";
 import { applyShifts } from "../../module/actions/social.js";
 import { socialEffect } from "../../module/rules/social.js";
 import { coverItemsOf } from "../../module/actions/conflict/changes.js";
-import { useFeatAction, usesLeftFor } from "../../module/actions/feat-rules.js";
+import { epochs, useFeatAction, usesLeftFor } from "../../module/actions/feat-rules.js";
 import { abilityKey } from "../../module/rules/classes.js";
+import { CROWD_FLAG } from "../../module/rules/class-extras.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { heldPowerOf } from "../../module/sheets/item-facts.js";
 import { gearPlayContext, runGearPlay } from "../../module/sheets/gear-play.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, giveItems, it, makeActor, messagesSince, waitFor } from "./harness.js";
 import {
-	SLOW, advanceClock, change, clickCard, everyDie, fight, fill, fillNext, giveFeats, linked, newMessage, pause, releaseTargets, tokenOf, tokensDrawn,
-	viewScene, warnedBy, withDice
+	SLOW, advanceClock, cardElement, change, clickCard, everyDie, fight, fill, fillNext, flagOf, giveFeats, linked, makePlayer, newMessage, pause,
+	releaseTargets, rendered, setDc, tokenOf, tokensDrawn, viewScene, warnedBy, withDice
 } from "./helpers.js";
 
 /** An agent holding a homebrew feat with these rules, once they're worked out. */
@@ -319,7 +321,6 @@ describe("B12 identities, disguise and dealing with people", () => {
 
 	it("F-260: Cover-Up makes Search checks harder too (p32)", async () => {
 		const advocate = await classAgent("Advocate", 20);
-		const { epochs } = await import("../../module/actions/feat-rules.js");
 		await advocate.setFlag(SYSTEM_ID, "coverUps", [{ event: "The kidnapping", dc: 20, session: epochs().session }]);
 		const searcher = await makeActor("agent", linked);
 		answerWith({ dc: "15", coverUp: "0" });
@@ -347,5 +348,132 @@ describe("B12 identities, disguise and dealing with people", () => {
 		expect(houses[0].city).toBe(false);
 		expect(await useFeatAction(agent, rule.ref), "a second this scene").toBe(false);
 		expect(agent.getFlag(SYSTEM_ID, "safeHouses").length).toBe(1);
+	}, SLOW);
+
+	it("F-293: a teammate's successful Sense Motive at the Con Artist gives no d4 (p70)", async () => {
+		releaseTargets();
+		const con = await classAgent("Con Artist", 6, [], { name: "Smoke Con" });
+		await waitFor(() => con.system.featEffects?.baitAndSwitch, { message: "Bait and Switch" });
+		const mate = await makeActor("agent", { ...linked, name: "Smoke Teammate" });
+		await viewScene([{ actor: con, x: 5, y: 5 }, { actor: mate, x: 6, y: 5 }]);
+		await tokensDrawn(con, mate);
+		const card = await withDice([[15, 20]], () => rollQuickCheck(mate, { skill: "senseMotive", check: "detectLie", attribute: "wis", aimedAt: con, extra: { against: con.uuid } }));
+		await setDc(card, 5);
+		await pause(500);
+		expect(document.querySelector(`#chat [data-message-id="${card.id}"] [data-card-extra=baitAndSwitch]`), "no d4 offered").toBe(null);
+		expect(con.getFlag(SYSTEM_ID, "baited") ?? null, "nobody baited").toBe(null);
+	}, SLOW);
+
+	it("F-294: a check 100 Moves Ahead hides still gives the d4, and its failure says who decides what it tells (p70)", async () => {
+		const player = await makePlayer();
+		const con = await classAgent("Con Artist", 10, [], { name: "Smoke Deep Con", ownership: { [player.id]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER } });
+		await waitFor(() => con.system.featEffects?.baitAndSwitch, { message: "Bait and Switch" });
+		const spec = await makeActor("npc", { name: "Smoke Spec" });
+		const held = () => con.system.actionDice.extra.filter((entry) => entry.count > 0);
+		const won = await withDice([[15, 20]], () => rollQuickCheck(spec, { skill: "investigation", attribute: "int", aimedAt: con, extra: { against: con.uuid } }));
+		await setDc(won, 5);
+		await waitFor(() => held(con).length === 1, { message: "the d4 given by the GC" });
+		const lost = await withDice([[2, 20]], () => rollQuickCheck(spec, { skill: "investigation", attribute: "int", aimedAt: con, extra: { against: con.uuid } }));
+		await setDc(lost, 60);
+		await waitFor(() => game.messages.get(lost.id).content.includes("100 Moves Ahead"), { message: "the failed card's note" });
+	}, SLOW);
+
+	it("F-295: Cool Customer is refused in a fight under way (p70)", async () => {
+		releaseTargets();
+		const con = await classAgent("Con Artist", 4, [], { name: "Smoke Cool Con" });
+		const npc = await makeActor("npc", { ...linked, name: "Smoke Heavy" });
+		await viewScene([{ actor: con, x: 5, y: 5 }, { actor: npc, x: 7, y: 5 }]);
+		const combat = await fight(await tokensDrawn(con, npc), [20, 10]);
+		await combat.startCombat();
+		try {
+			const rule = await ruleOf(con, "coolCustomer");
+			expect(await useFeatAction(con, rule.ref), "not mid-scene").toBe(false);
+		} finally {
+			await combat.delete();
+		}
+	}, SLOW);
+
+	it("F-268: Cold Read names a stranger with no token (p36)", async () => {
+		releaseTargets();
+		const face = await classAgent("Faceman", 2);
+		const rule = await ruleOf(face, "coldRead");
+		const count = game.messages.size;
+		fillNext({ whom: "the barman" });
+		expect(await useFeatAction(face, rule.ref)).toBe(true);
+		const card = await newMessage(count, (message) => flagOf(message, "askedAbility")?.kind === "coldRead", "the Cold Read card");
+		expect(card.content).toContain("the barman");
+	}, SLOW);
+
+	it("F-267: Smooth Operator's feats go at End Mission (p37)", async () => {
+		const agent = await makeActor("agent", linked);
+		const [feat] = await agent.createEmbeddedDocuments("Item", [{
+			name: "Smoke Lent Feat", type: "feat", system: { held: "temporary" },
+			flags: { [SYSTEM_ID]: { lent: { per: "mission", until: epochs().mission, from: agent.name, source: "Smooth Operator" } } }
+		}]);
+		answerDialog(() => "yes");
+		await endMission();
+		await waitFor(() => !agent.items.has(feat.id), { message: "the temporary feat gone at End Mission" });
+	}, SLOW);
+
+	it("F-314: Crowd Control's note names those instructed who aren't in the fight (p71)", async () => {
+		releaseTargets();
+		const officer = await classAgent("Counter-Terrorist", 1, [], { system: { attributes: { cha: { base: 10 } } } });
+		const civilian = (name) => makeActor("npc", { name: `Smoke ${name}`, ...linked, system: { qualities: [{ key: "nonCombatant", rank: 1, choice: "" }] } });
+		const inside = await civilian("Inside");
+		const outside = await civilian("Bystander");
+		await viewScene([{ actor: officer, x: 5, y: 5 }, { actor: inside, x: 7, y: 5 }, { actor: outside, x: 8, y: 5 }]);
+		await tokensDrawn(officer, inside, outside);
+		const combat = await fight([tokenOf(officer), tokenOf(inside)], [10, 10]);
+		await combat.startCombat();
+		try {
+			tokenOf(inside).setTarget(true, { releaseOthers: true });
+			tokenOf(outside).setTarget(true, { releaseOthers: false });
+			const rule = await ruleOf(officer, "crowdControl");
+			fillNext({ text: "Stay down" });
+			expect(await useFeatAction(officer, rule.ref)).toBe(true);
+			await waitFor(() => outside.getFlag(SYSTEM_ID, CROWD_FLAG)?.length, { message: "the bystander's instructions" });
+			const count = game.messages.size;
+			await combat.nextRound();
+			const note = await newMessage(count, (message) => flagOf(message, "crowdRound"), "the GC's note");
+			expect(note.content).toContain("Smoke Bystander");
+			expect(note.content).toContain("Smoke Inside");
+		} finally {
+			await combat.delete();
+			releaseTargets();
+		}
+	}, SLOW);
+
+	it("F-095: Glint of Madness' free Threaten is taken once from a drop, however often it's pressed (p205)", async () => {
+		releaseTargets();
+		const agent = await makeActor("agent", { ...linked, system: { attributes: { cha: { base: 14 } } } });
+		await giveFeats(agent, ["Glint of Madness"]);
+		const dropped = await makeActor("npc", { ...linked, name: "Smoke Dropped" });
+		const next = await makeActor("npc", { ...linked, name: "Smoke Next" });
+		await viewScene([{ actor: agent, x: 5, y: 5 }, { actor: dropped, x: 6, y: 5 }, { actor: next, x: 6, y: 6 }]);
+		await tokensDrawn(agent, dropped, next);
+		const combat = await fight([tokenOf(agent), tokenOf(dropped), tokenOf(next)], [20, 10, 5]);
+		await combat.startCombat();
+		try {
+			tokenOf(dropped).setTarget(true, { releaseOthers: true });
+			let count = game.messages.size;
+			fillNext({ action: "standardAttack" });
+			await withDice(everyDie(18), () => rollAttack(agent, { weapon: null }));
+			const attack = await newMessage(count, (message) => cardState(message)?.attack, "the attack card");
+			// The drop as the GC's client marks it once the damage is settled (module/actions/hit-triggers.js).
+			await attack.setFlag(SYSTEM_ID, "dropped", true);
+			await rendered(attack, (element) => element.querySelector("[data-card-extra^=reaction-]"));
+			tokenOf(next).setTarget(true, { releaseOthers: true });
+			count = game.messages.size;
+			const button = cardElement(attack).querySelector("[data-card-extra^=reaction-]");
+			button.click();
+			button.click();
+			await newMessage(count, (message) => message.flags?.[SYSTEM_ID]?.contest?.maneuver === "threaten", "the free Threaten");
+			await pause(1500);
+			expect(messagesSince(count).filter((message) => message.flags?.[SYSTEM_ID]?.contest?.maneuver === "threaten").length, "one Threaten").toBe(1);
+			await waitFor(() => (cardState(game.messages.get(attack.id)).attack.reactionsUsed ?? []).length === 1, { message: "the reaction marked used" });
+		} finally {
+			await combat.delete();
+			releaseTargets();
+		}
 	}, SLOW);
 });

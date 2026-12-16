@@ -544,7 +544,14 @@ async function resolveManeuver(message, state, summary) {
 	// Venomous Dialogue: a won Taunt may crush its target instead, once a scene (p207; M109; module/actions/class-play.js).
 	if (state.maneuver === "taunt" && actorWon && actor && target) {
 		const { venomousRule } = await import("./class-play.js");
-		if (venomousRule(actor)) followUps.push({ id: "venomous", kind: "venomous", by: actor.uuid, byName: names.actor, against: target.uuid, penalty: 0, used: false });
+		// Taken, its line stands in the card for the Taunt's "must attack" (F-094).
+		if (venomousRule(actor)) {
+			followUps.push({
+				id: "venomous", kind: "venomous", by: actor.uuid, byName: names.actor, against: target.uuid, penalty: 0, used: false,
+				replaces: t("spycraft.maneuvers.notes.mustAttack", names),
+				instead: t("spycraft.classAbilities.venomous.crushed", { name: names.actor, target: names.target })
+			});
+		}
 	}
 	// Quake Strike: the Brawler's critical failure, or any opponent's critical success, sprawls them (p68; M88).
 	if (state.sprawlOnCrit && actor) {
@@ -647,7 +654,9 @@ export async function takeFollowUp(message, state, _action, { id }) {
 export async function followUpUsed(_message, state, { id }, user) {
 	const entry = (state.followUps ?? []).find((item) => item.id === id);
 	if (!entry || entry.used || !fromUuidSync(entry.by)?.testUserPermission(user, "OWNER")) return null;
-	return { followUps: (state.followUps ?? []).map((item) => (item.id === id ? { ...item, used: true } : item)) };
+	// Venomous Dialogue's remark stands in place of the Taunt's result on the card (p207; F-094).
+	const lines = entry.instead ? { lines: (state.lines ?? []).filter((line) => line !== entry.replaces).concat(entry.instead) } : {};
+	return { followUps: (state.followUps ?? []).map((item) => (item.id === id ? { ...item, used: true } : item)), ...lines };
 }
 
 /** Called during init. */

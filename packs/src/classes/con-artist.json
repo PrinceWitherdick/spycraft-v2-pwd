@@ -329,15 +329,16 @@
 						"id": "coolCustomer",
 						"kind": "action",
 						"key": "coolCustomer",
-						"text": "Make this scene mellow (stress at 1/4 if it already is); from Level 8, it's a standard scene",
-						"label": "Mellow the scene",
+						"text": "As a scene begins: make it mellow (stress at 1/4 if it already is); from Level 8, it's a standard scene",
+						"label": "Mellow a new scene",
 						"time": "free",
 						"uses": {
 							"per": "session",
 							"max": 1
 						},
 						"mark": "coolCustomer",
-						"duration": "scene"
+						"duration": "scene",
+						"sceneStart": true
 					},
 					{
 						"id": "coolStandard",
@@ -526,7 +527,7 @@
 				]
 			}
 		],
-		"rulesVersion": 12
+		"rulesVersion": 13
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

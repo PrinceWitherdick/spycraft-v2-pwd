@@ -4,7 +4,7 @@ import { wholeNumber } from "../rules/modifiers.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { askActiveGm } from "../queries.js";
 import { playerAgents, spendGcDice, spendRollerDice } from "./action-dice.js";
-import { ANY_CHECK, askFields, registerCheckDialogPart, registerCheckSituation, skillChecks } from "./check.js";
+import { ANY_CHECK, askFields, askWhom, registerCheckDialogPart, registerCheckSituation, skillChecks } from "./check.js";
 import { automaticShift, changeDisposition } from "./disposition.js";
 import { DISPOSITION_ORDER, dispositionSteps, moveDisposition } from "../rules/disposition.js";
 import { actorRules, epochs, registerActionPart } from "./feat-rules.js";
@@ -70,6 +70,29 @@ async function runColdRead(actor, rule, target) {
 	const state = { kind: "coldRead", by: actor.uuid, target: target.uuid, questions, refused: 0 };
 	// The GCs, the asker and the target's owners: the target's player refuses questions from it (p36).
 	return postAskedCard(actor, state, { mode: "gm", whisper: whisperTo({ owners: target }) });
+}
+
+/**
+ * Cold Read with nothing targeted: the stranger may have no token, so the player names them (p36; F-268), as
+ * Doublespeak's and Bald-Faced Lie's dialogs ask.
+ * @param {Actor} _actor
+ * @param {object} rule
+ * @returns {Promise<{whom: string}|false>}
+ */
+async function prepareUntargetedColdRead(_actor, rule) {
+	const form = await askWhom({ title: rule.label || rule.text, hint: t("spycraft.askedAbilities.coldRead.untargetedHint"), ok: t("spycraft.featRules.take") });
+	return form?.whom ? { whom: form.whom } : false;
+}
+
+/**
+ * The card for a stranger named: the GC answers, and refuses questions for them.
+ * @param {Actor} actor
+ * @param {object} rule
+ * @param {{whom: string}} state
+ */
+async function runUntargetedColdRead(actor, rule, { whom }) {
+	const questions = wholeNumber(rule.value, { min: 1 });
+	return postAskedCard(actor, { kind: "coldRead", by: actor.uuid, target: "", whom, questions, refused: 0 }, { mode: "gm" });
 }
 
 /**
@@ -321,7 +344,7 @@ function askedCard(state, swayed = []) {
 	const target = state.target ? fromUuidSync(state.target) : null;
 	const lines = {
 		coldRead: () => [
-			t("spycraft.askedAbilities.coldRead.line", { name: by?.name ?? "", target: target?.name ?? "", questions: state.questions }),
+			t("spycraft.askedAbilities.coldRead.line", { name: by?.name ?? "", target: target?.name ?? state.whom ?? "", questions: state.questions }),
 			...(state.refused ? [t("spycraft.askedAbilities.coldRead.refused", { count: state.refused, left: state.questions - state.refused })] : [])
 		],
 		intercept: () => [t(state.delivered ? "spycraft.askedAbilities.intercept.delivered" : "spycraft.askedAbilities.intercept.line", { name: by?.name ?? "", place: state.place })],
@@ -420,7 +443,10 @@ function activateAskedCard(message, html) {
 
 /** Called during init. */
 export function registerAskedAbilities() {
-	registerActionPart({ field: "questions", posts: true, prepare: prepareColdRead, run: runColdRead });
+	registerActionPart({
+		field: "questions", posts: true, prepare: prepareColdRead, run: runColdRead,
+		untargeted: { prepare: prepareUntargetedColdRead, run: runUntargetedColdRead }
+	});
 	registerActionPart({ field: "intercept", posts: true, prepare: askOneLine("intercept", "fa-solid fa-tower-broadcast", "place"), run: runIntercept });
 	registerActionPart({ field: "rally", posts: true, run: runTrueBeliever });
 	registerActionPart({ field: "coverUp", posts: true, prepare: askOneLine("coverUp", "fa-solid fa-user-secret", "event"), run: runCoverUp });

@@ -295,10 +295,12 @@ export function fortuneDice(holders) {
  * @param {{skill?: string, actor?: string, target?: {uuid: string}, against?: string}} state The check card's.
  * @param {{success: boolean|null}} outcome
  * @param {string} holder The Con Artist's UUID.
+ * @param {object} [options]
+ * @param {boolean} [options.allied=false] The roller is on the Con Artist's side: only an opponent's success counts (F-293).
  * @returns {boolean}
  */
-export function baitEarned(state, outcome, holder) {
-	return Boolean(holder) && BAIT_SKILLS.includes(state?.skill) && (state?.target?.uuid ?? state?.against) === holder && state?.actor !== holder
+export function baitEarned(state, outcome, holder, { allied = false } = {}) {
+	return Boolean(holder) && !allied && BAIT_SKILLS.includes(state?.skill) && (state?.target?.uuid ?? state?.against) === holder && state?.actor !== holder
 		&& !state?.attack && outcome?.success === true;
 }
 

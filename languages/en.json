@@ -2960,6 +2960,7 @@
         "partitionDr": "seat shield DR",
         "accelerationBoost": "an acceleration boost to trigger",
         "errorCost": "+{value} action dice to activate an error",
+        "errorCostCut": "Opponents pay {value} action die less to activate an error (at least 1)",
         "threatCostCut": "{value} fewer action dice to activate a threat",
         "crossCheckTag": "the Cross-Check tag on checks you make or help with",
         "ambushRush": "a faster ambush, for more error range",
@@ -9034,6 +9035,7 @@
       "coldRead": {
         "name": "Cold Read",
         "noTarget": "Target the character you've just met first.",
+        "untargetedHint": "No one is targeted. Name the character you've just met; the GC answers the questions, and may refuse one for them.",
         "line": "{name} cold-reads {target}: {questions} personal questions for the GC to answer (p36).",
         "refused": "{count} refused for an action die each; {left} left. A refused question can't be asked of them again this mission.",
         "refuse": "Refuse a question (1 die)"
@@ -16992,6 +16994,9 @@
         "baited": "Bait and Switch: {opponent} took the bait, and takes −{penalty} on attacks and skill checks against {name} until the scene ends.",
         "someone": "their opponent"
       },
+      "movesAhead": {
+        "failed": "100 Moves Ahead: {name}'s player decides what this check reveals about them, if anything, true or not, even if they don't know of it (p70)."
+      },
       "statusQuo": {
         "npcsOnly": "{name} works only on NPCs: target them alone.",
         "none": "Target the witnesses first: 1 special NPC, or standard NPCs.",
@@ -17052,7 +17057,8 @@
         "clash": "Another Counter-Terrorist instructed some of the same NPCs this round as {name}. If the instructions contradict, every one is spent and none takes hold.",
         "cancel": "They contradict: cancel both",
         "cancelled": "Crowd Control: the contradictory instructions cancel out.",
-        "follow": "{names} follow {name}'s instructions this round: \"{order}\"."
+        "follow": "{names} follow {name}'s instructions this round: \"{order}\".",
+        "followOne": "{names} follows {name}'s instructions this round: \"{order}\"."
       },
       "deadToRights": {
         "button": "Dead to Rights (+{dice} to wounds)",
@@ -17107,6 +17113,10 @@
         "crushed": "Venomous Dialogue: {name}'s remark leaves {target} at a loss. In place of the Taunt's result, {target} makes no attacks until attacked or the scene ends.",
         "freed": "{name} was attacked, and may attack again.",
         "barred": "{name} is at a loss after {by}'s Venomous Dialogue, and makes no attacks until attacked or the scene ends (p207)."
+      },
+      "sceneStart": {
+        "inFight": "{name} is taken as a scene begins, not in a fight under way (p70).",
+        "ask": "{name} is taken at the beginning of a scene. Is this scene just beginning?"
       },
       "coolCustomer": {
         "noDramatic": "A Cool Customer made this a standard scene, and nothing can make it dramatic (p70)."

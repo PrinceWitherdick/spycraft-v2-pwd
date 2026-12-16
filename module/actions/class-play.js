@@ -21,7 +21,7 @@ import { heldProficiencies } from "./attack/weapons.js";
 import { askWhom, chooseOption, confirm } from "./check.js";
 import { refuse } from "./check-results.js";
 import { canAct, combatantBudget } from "./combat-actions.js";
-import { removeStatuses } from "./conditions.js";
+import { removeStatuses, statusFocus } from "./conditions.js";
 import { applyDamage, isCharacter } from "./damage.js";
 import { armedOf, epochs, registerActionPart, ruleWithUse, spendFor } from "./feat-rules.js";
 import { tokensAdjacent } from "./grapple.js";
@@ -490,8 +490,10 @@ async function answer(data) {
 			const target = resolved(data.target);
 			if (!by || !target) return false;
 			await target.setFlag(SYSTEM_ID, CRUSHED_FLAG, { scene: epochs().scene, by: by.uuid, byName: shownName(by) });
-			// The Taunt's own result gives way: a critical Taunt's rage goes (p207, p363).
+			// The Taunt's own result gives way: a critical Taunt's rage goes (p207, p363), and so does its "must attack the
+			// taunter", the taunted status this taunter gave (F-094).
 			if (target.statuses?.has("enraged")) await removeStatuses(target, ["enraged"]);
+			if (target.statuses?.has("taunted") && statusFocus(target, "taunted", "source") === by.uuid) await removeStatuses(target, ["taunted"]);
 			await postNote(by, t("spycraft.classAbilities.venomous.crushed", { name: shownName(by), target: shownName(target) }));
 			return true;
 		}
@@ -542,8 +544,21 @@ async function rollBeside(message, grunt) {
 	} else warn("spycraft.check.changeRefused");
 }
 
+/**
+ * An action taken as a scene begins (`sceneStart`; Cool Customer, p70; F-295): refused in a fight under way, and asked
+ * otherwise, so it isn't taken in the middle of a scene by mistake. Spends nothing.
+ * @param {Actor} actor
+ * @param {object} rule
+ * @returns {Promise<boolean>}
+ */
+async function prepareSceneStart(actor, rule) {
+	if (combatantOf(actor)?.combat?.started) return refuse("spycraft.classAbilities.sceneStart.inFight", { name: rule.name });
+	return confirm(rule.label || rule.text, t("spycraft.classAbilities.sceneStart.ask", { name: rule.name }));
+}
+
 export function registerClassPlay() {
 	CONFIG.queries[QUERY] = answer;
+	registerActionPart({ field: "sceneStart", prepare: prepareSceneStart, run: async () => {} });
 	// "Put Your Backs Into It!"'s button on an adjacent teammate's Power Lifting or Forced March card (p74; M126).
 	registerCardControls((message, state) => {
 		if (!cardAllows(message, state, "backsInto")) return [];
