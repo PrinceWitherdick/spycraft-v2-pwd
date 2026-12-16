@@ -3,7 +3,7 @@ import { t } from "../i18n.js";
 import { beingPlayed } from "../rules/conflict-play.js";
 import { otherSide, roleOf } from "../rules/conflicts.js";
 import {
-	FAMILIAR_ACTIONS, FAMILIAR_FLAG, SOUPED_FLAG, SOUP_STATS, crewEffects, drivingFacts, familiarize, soupCounts, soupProblems, soupTotal
+	FAMILIAR_ACTIONS, FAMILIAR_FLAG, SOUPED_FLAG, SOUP_STATS, crewEffects, drivingFacts, familiarize, soupCounts, soupMinutes, soupProblems, soupTotal
 } from "../rules/vehicle-feats.js";
 import { SETTINGS, safeSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -180,9 +180,28 @@ async function familiarizeWith(actor, vehicle) {
  * @returns {number}
  */
 export function improvementsElsewhere(actor, vehicle) {
-	return actorsInPlay({ type: "vehicle", allScenes: true })
-		.filter((other) => other !== vehicle && other.getFlag(SYSTEM_ID, SOUPED_FLAG)?.by === actor.uuid && familiarTo(actor, other))
-		.reduce((sum, other) => sum + soupTotal(soupCounts(other.getFlag(SYSTEM_ID, SOUPED_FLAG))), 0);
+	// A vehicle's unlinked token reads its improvements from the vehicle in the sidebar, so the two are one vehicle
+	// (F-218): each counts once, and neither is "another" vehicle of the one being improved.
+	const own = soupKey(vehicle);
+	const counted = new Map();
+	for (const other of actorsInPlay({ type: "vehicle", allScenes: true })) {
+		const key = soupKey(other);
+		if (key === own || counted.has(key) || other.getFlag(SYSTEM_ID, SOUPED_FLAG)?.by !== actor.uuid || !familiarTo(actor, other)) continue;
+		counted.set(key, soupTotal(soupCounts(other.getFlag(SYSTEM_ID, SOUPED_FLAG))));
+	}
+	return [...counted.values()].reduce((sum, count) => sum + count, 0);
+}
+
+/**
+ * Which vehicle an actor's improvements are on: an unlinked token whose own changes hold none reads them from the
+ * vehicle in the sidebar, so it's that vehicle; a linked one is it anyway; a token improved itself is its own.
+ * @param {Actor} vehicle
+ * @returns {string}
+ */
+function soupKey(vehicle) {
+	if (!vehicle?.isToken) return vehicle?.uuid ?? "";
+	const own = vehicle.token?.delta?.flags?.[SYSTEM_ID]?.[SOUPED_FLAG];
+	return own ? vehicle.uuid : game.actors.get(vehicle.id)?.uuid ?? vehicle.uuid;
 }
 
 /**
@@ -214,7 +233,7 @@ async function prepareSoup(actor, rule) {
 	const counts = soupCounts(form);
 	const problems = soupProblems(counts, { classLevel, elsewhere });
 	if (problems.length) return refuse(`spycraft.vehicleFeats.soup.${problems[0]}`, { level: classLevel, elsewhere });
-	return { vehicle, counts };
+	return { vehicle, counts, before: current };
 }
 
 
@@ -223,11 +242,11 @@ async function prepareSoup(actor, rule) {
  * @param {Actor} actor
  * @param {{vehicle: Actor, counts: Record<string, number>}} state
  */
-async function soupUp(actor, { vehicle, counts }) {
+async function soupUp(actor, { vehicle, counts, before = {} }) {
 	await vehicle.setFlag(SYSTEM_ID, SOUPED_FLAG, { by: actor.uuid, ...counts });
 	const list = SOUP_STATS.filter((key) => counts[key]).map((key) => `${t(`spycraft.vehicleFeats.soup.stats.${key}`)} ×${counts[key]}`).join(", ");
-	const total = soupTotal(counts);
-	await postNote(actor, t("spycraft.vehicleFeats.soup.done", { name: actor.name, vehicle: vehicle.name, list: list || "—", minutes: total * 30 }));
+	// Only the improvements made or changed take time (F-219).
+	await postNote(actor, t("spycraft.vehicleFeats.soup.done", { name: actor.name, vehicle: vehicle.name, list: list || "—", minutes: soupMinutes(before, counts) }));
 }
 
 /** Called during init. */

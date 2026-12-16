@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
 	EASED_ROOM, FAMILIAR_ACTIONS, FAMILIAR_FLAG, PHOTO_FINISH, SOUPED_FLAG, SOUP_STATS,
 	calledPenalty, crewEffects, drivingFacts, easedRoom, familiarWith, familiarize, greatEscape, halvedPenalty, lockedOptions,
-	otherStrategyOpen, photoFinished, rideOnConditions, soupCounts, soupProblems, soupTotal, soupedNumbers
+	otherStrategyOpen, photoFinished, rideOnConditions, soupCounts, soupMinutes, soupProblems, soupTotal, soupedNumbers
 } from "../../module/rules/vehicle-feats.js";
 
 // Unit tests of module/rules/vehicle-feats.js's pure functions. tests/rules/feats/m44-vehicles.test.js covers them
@@ -342,5 +342,16 @@ describe("greatEscape (The Great Escape, p41)", () => {
 		expect(greatEscape(10, undefined)).toBe(false);
 		expect(greatEscape(10, null)).toBe(false);
 		expect(greatEscape(10, Number.NaN)).toBe(false);
+	});
+});
+
+describe("soupMinutes (Soup Her Up, p54; F-219)", () => {
+	it("takes 30 minutes for each improvement made or changed, not for those kept", () => {
+		const made = { acceleration: 9, turning: 9, defense: 0, save: 0, top: 0 };
+		expect(soupMinutes({}, made), "18 made").toBe(540);
+		expect(soupMinutes(made, { ...made, top: 2 }), "2 more").toBe(60);
+		expect(soupMinutes(made, { ...made, acceleration: 8, defense: 1 }), "1 moved").toBe(30);
+		expect(soupMinutes(made, { ...made, turning: 7 }), "2 taken off").toBe(60);
+		expect(soupMinutes(made, made), "nothing changed").toBe(0);
 	});
 });
