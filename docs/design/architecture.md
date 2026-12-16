@@ -3034,6 +3034,7 @@ the Foundry side:
   off ("standOff"): each holder guarding the
   target within 15 ft. is asked through the `thinkAgain` query, and the first to accept faces the attacker in a stand
   off (stand-off.js `beginStandOff`, which `offerStandOff` now uses too), with no die or save; the attack is cancelled.
+  Accepting costs the holder the Stand Off's 5 off the count (`answerThinkAgain`'s `addFluid`, F-298).
 - `sideCover` entries may carry `ignores: true` (Horde Basics). team-rules.js `sideCoverParts` returns the steps and
   the `ignoringCoverSteps`; the target situation's `ignoredCover` is that when it's the only cover there
   (`ignoredCoverOf`: no wall or vehicle between, no hostage or Portable Cover as good), and marks the card's target

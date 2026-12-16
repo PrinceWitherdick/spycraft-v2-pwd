@@ -466,8 +466,9 @@ What the system reads into a feat when it writes it as data (module/rules/feat-r
 - Take the Hit's "adjacent" (M80) is a token beside the target's, and the hit is offered until its damage is rolled.
   The Transporter takes the hit whatever their own Defense, and the two tokens trade places. Each Transporter gets
   one save an attack: a failed save can't be tried again on the same hit.
-- You Better Think Again's "take a Stand Off action ... (thus canceling the attack)" (M80) makes no Reflex save and
-  costs no Initiative: the attack is cancelled outright, and the action die is waived.
+- You Better Think Again's "take a Stand Off action ... (thus canceling the attack)" (M80) makes no Reflex save: the
+  attack is cancelled outright, and the action die is waived. The Stand Off's other cost, 5 off the Initiative Count
+  (p361), isn't waived (F-298).
 - Weapon Specialist's Killer Instinct (M80) counts a hurled melee weapon's attack as ranged, so it too needs CQB Range.
 - Horde Basics' "any attack that hits this cover is ignored" (M80) holds when the side's cover is all the cover the
   attack met; beside a wall or a hostage, the GC rolls which cover was hit (p347).
