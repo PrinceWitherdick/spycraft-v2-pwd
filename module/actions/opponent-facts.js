@@ -226,8 +226,8 @@ export async function recordFeint(actor, target, { snake = false } = {}) {
 const SNAKE_DRAW_FLAG = "snakeDraw";
 
 /**
- * Keep the weapon a character drew with a cheaper action that keeps its draw (`keepsDraw`, Snake Strike's free one,
- * p177; M151), for the Feint that follows it this round. The drawer's client.
+ * Keep the weapon a cheaper action that keeps its draw drew (`keepsDraw`: Snake Strike's free Feint draws one as part
+ * of it, p177; M151, F-143), for the Feint's win this round. The drawer's client.
  * @param {Actor} actor
  * @param {object} rule The `actionTime` rule taken.
  * @param {string|null|undefined} weapon The weapon's id.

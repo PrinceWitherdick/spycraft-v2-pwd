@@ -16626,6 +16626,8 @@
       "beyondReach": "{name} is beyond your Reach ({reach} ft.), so Open Stance can't draw them in.",
       "pulled": "{name} draws {other} into their square.",
       "onceSpent": "{rule} has been used on {name} already this combat, so this action costs its usual time.",
+      "snakeDraw": "Draw for the Feint (a weapon unused this combat)",
+      "snakeNoDraw": "{name} has no stowed weapon left unused this combat to draw: the Feint goes ahead, and Snake Strike's die is asked at the attack.",
       "camouflageBroken": {
         "move": "{name} moves faster than half their Speed. Master of Camouflage's invisibility is gone for 1 minute.",
         "attack": "{name} attacks. Master of Camouflage's invisibility is gone for 1 minute.",

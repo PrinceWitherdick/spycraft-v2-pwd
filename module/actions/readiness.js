@@ -139,13 +139,8 @@ async function chargeHandling(actor, weapon = null, { readying = false, stowed =
 	// Drawing, picking up or holstering, for the feats that make it cheaper (Quick Draw, Knife Basics, Gun-Fu; p85, p177,
 	// p181), which may ask what the weapon is.
 	const action = readying ? (picking ? "pickUp" : "draw") : "holster";
-	// Snake Strike's free draw keeps the weapon for the Feint that follows (p177; M151).
-	const used = async (rule) => {
-		if (!rule.keepsDraw || action !== "draw") return;
-		const { recordSnakeDraw } = await import("./opponent-facts.js");
-		await recordSnakeDraw(actor, rule, weapon?.id);
-	};
-	const charged = await takeAction(actor, time, { action, weapon: weapon ? weaponOf(weapon) : null, used });
+	// Snake Strike's draw comes with its free Feint, not here (module/actions/maneuvers.js snakeDraw, p177; F-143).
+	const charged = await takeAction(actor, time, { action, weapon: weapon ? weaponOf(weapon) : null });
 	const marks = {
 		...(time === incidental.time && !joins && !full && !(readying && readiedSingly(weapon?.system)) ? incidental.fields : {}),
 		...(oneHanded ? { drawOpen: !joins } : {})
@@ -201,9 +196,11 @@ const onTheMap = (actor) => actor.getActiveTokens?.().length > 0;
  * @param {object} [options]
  * @param {boolean} [options.quiet=false] Leave the chat note out (the attack that drew it says so).
  * @param {boolean} [options.attack=false] For an attack that may be made (it checked the grapple itself).
+ * @param {boolean} [options.free=false] Part of another action that's paid for already (Snake Strike's Feint, p177):
+ *   it charges nothing.
  * @returns {Promise<boolean>} Whether it's in hand now.
  */
-export async function drawWeapon(actor, weapon, { quiet = false, attack = false } = {}) {
+export async function drawWeapon(actor, weapon, { quiet = false, attack = false, free = false } = {}) {
 	if (!actor?.isOwner || !handHeld(weapon)) return false;
 	if (weapon.system.ready === "drawn") return true;
 	// In a grapple a weapon is drawn only as a grapple benefit (p359; F-031).
@@ -227,7 +224,7 @@ export async function drawWeapon(actor, weapon, { quiet = false, attack = false 
 	// the player is reminded. Off the map there's no square to stand in, and the pick-up simply goes ahead (F-022).
 	if (picking && onTheMap(actor)) ui.notifications.info(t("spycraft.readiness.pickUpHint", { weapon: weapon.name }));
 	await weapon.update({ "system.ready": "drawn", "system.carried": true });
-	const time = await chargeHandling(actor, weapon, { readying: true, stowed: !picking, picking });
+	const time = free ? (combatantOf(actor)?.combat?.started ? "free" : null) : await chargeHandling(actor, weapon, { readying: true, stowed: !picking, picking });
 	if (!quiet) await announce(actor, picking ? "pickedUp" : "drew", weapon, time);
 	return true;
 }

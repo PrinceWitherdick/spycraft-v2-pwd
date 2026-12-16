@@ -156,6 +156,7 @@ export async function startManeuver(actor, key, { free = false, against = null, 
 	// it on them, as for a once-per-opponent trick, once the maneuver is settled.
 	const spentOn = (rule) => Boolean(rule.oncePerOpponent && theirs?.combat?.started && theirs.system.maneuvered?.[opponentOnceKey(rule.ref, actor.id)]);
 	let once = null;
+	let snake = null;
 	if (!free) {
 		// An attack action at the taunter answers a Taunt (p363; M142).
 		if (ACTIONS[key]?.group === "attack") await answerTaunt(actor, target.actor);
@@ -170,9 +171,12 @@ export async function startManeuver(actor, key, { free = false, against = null, 
 			},
 			used: async (rule) => {
 				if (rule.oncePerOpponent && theirs?.combat?.started) once = opponentOnceKey(rule.ref, actor.id);
+				if (rule.keepsDraw) snake = rule;
 				await spendDrop(rule);
 			}
 		});
+		// Snake Strike's free action draws a weapon unused this combat as part of the Feint, for its die (p177; F-143).
+		if (snake && key === "feint") await snakeDraw(actor, snake);
 		// A Bull Rush's full action includes its move to the opponent (p356; M150).
 		const own = key === "bullRush" ? combatantOf(actor) : null;
 		if (own?.combat?.started && own.isOwner) {
@@ -208,6 +212,28 @@ export async function startManeuver(actor, key, { free = false, against = null, 
 			}
 		]
 	});
+}
+
+/**
+ * Snake Strike's draw, part of its free Feint (p177; F-143): a weapon in hand the character hasn't readied yet this
+ * combat, picked when there's more than one, drawn at no cost of its own and kept for the die the Feint's win gives.
+ * With none to draw, the Feint goes ahead and the die is asked at the attack.
+ * @param {Actor} actor
+ * @param {object} rule The Snake Strike rule taken.
+ */
+async function snakeDraw(actor, rule) {
+	const { drawWeapon, handHeld } = await import("./readiness.js");
+	const readied = combatantOf(actor)?.system.readied ?? new Set();
+	const unused = actor.items.filter((item) => handHeld(item) && item.system.ready === "stowed" && item.system.carried !== false && !readied.has(item.id));
+	if (!unused.length) return void ui.notifications.info(t("spycraft.closeCombat.snakeNoDraw", { name: actor.name }));
+	const picked = unused.length === 1 ? unused[0].id : await chooseOption({
+		title: rule.name ?? rule.text, label: t("spycraft.closeCombat.snakeDraw"),
+		options: unused.map((item) => ({ value: item.id, label: item.name }))
+	});
+	const weapon = picked ? actor.items.get(picked) : null;
+	if (!weapon || !(await drawWeapon(actor, weapon, { free: true }))) return;
+	const { recordSnakeDraw } = await import("./opponent-facts.js");
+	await recordSnakeDraw(actor, rule, weapon.id);
 }
 
 /**

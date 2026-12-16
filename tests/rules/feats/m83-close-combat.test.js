@@ -66,10 +66,12 @@ describe("sneak attack dice (p82, p195, p341)", () => {
 });
 
 describe("Snake Strike, once per opponent a combat (p177)", () => {
-	it("keeps its free draw and Feint, marked once per opponent, with no note left", () => {
+	it("keeps its free Feint, which draws its weapon, marked once per opponent, with no note left", () => {
 		const snake = rulesOf(["snake-strike"]);
 		const [free] = timeOverrides(snake, "feint", "half");
-		expect(free).toMatchObject({ oncePerOpponent: "combat", value: { actions: ["draw", "feint"], time: "free" } });
+		// The draw is part of the Feint (module/actions/maneuvers.js snakeDraw), so a plain draw never asks it (F-143).
+		expect(free).toMatchObject({ oncePerOpponent: "combat", keepsDraw: true, value: { actions: ["feint"], time: "free" } });
+		expect(timeOverrides(snake, "draw", "half")).toEqual([]);
 		expect(notes(snake)).toEqual([]);
 		expect(problems(snake)).toEqual([]);
 	});
