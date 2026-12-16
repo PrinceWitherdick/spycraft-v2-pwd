@@ -1,6 +1,6 @@
 import { postNote } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
-import { countStartRefusal, firstStandardRound, openingRound, roundUnderWay } from "../rules/fight-timing.js";
+import { countStartRefusal, firstStandardRound, openingRound, overrunMoment, roundUnderWay } from "../rules/fight-timing.js";
 import { registerActionPart } from "./feat-rules.js";
 import { combatantOf } from "./initiative.js";
 
@@ -78,15 +78,15 @@ async function runCountStart(actor, rule, state) {
 }
 
 /**
- * Overrun's moment (p46): as the fight's first round starts (its surprise round, or its first standard round), before
- * anyone has acted in it. Out of a fight it's refused too: it's declared as one begins.
+ * Overrun's moment (p46): as the fight's first round starts (its opening surprise round, if there was one), before
+ * anyone has acted in it, and never after (overrunMoment). Out of a fight it's refused too: it's declared as one begins.
  * @param {Actor} actor
  * @param {object} rule
  * @returns {boolean}
  */
 function prepareOpening(actor, rule) {
 	const combat = combatantOf(actor)?.combat;
-	if (inOpeningRound(combat) && !roundActed(combat)) return true;
+	if (combat?.started && overrunMoment({ round: combat.round, acted: roundActed(combat) })) return true;
 	warn("spycraft.featRules.openingOnly", { name: rule.text });
 	return false;
 }

@@ -152,6 +152,7 @@
 						"text": "A Surge of Speed past the feat's own uses: an extra half action that isn't an attack",
 						"label": "Extra Surge of Speed",
 						"time": "free",
+						"ownCount": true,
 						"extraHalf": true,
 						"uses": {
 							"per": "session",
@@ -340,7 +341,7 @@
 				]
 			}
 		],
-		"rulesVersion": 10
+		"rulesVersion": 11
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

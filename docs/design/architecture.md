@@ -7516,8 +7516,9 @@ descends.
   target flag `meleeHurtBy` (a `HurtBy` record, as `hurtBy`) when the hit cost anything; `meleeHurtBy` reads it.
 - **Opportunist.** `featFinalAttack` takes `finalRule` into `preset`, and `useFeatAction` passes the action's key.
 - **Snake Strike.** Its `actionTime` rule (the Feint's alone since F-143) has `keepsDraw`: once the Feint takes it,
-  maneuvers.js `snakeDraw` draws a stowed weapon not readied this combat (`drawWeapon` with `free`, asked when there's
-  more than one) and calls `recordSnakeDraw`, the
+  maneuvers.js `snakeDraw` draws a stowed weapon not used this combat (close-combat.js `snakeDrawable`, against the
+  combatant's `usedWeapons`, which `recordAttack` adds each attack's weapon to; `drawWeapon` with `free`, asked when
+  there's more than one) and calls `recordSnakeDraw`, the
   actor flag `snakeDraw` ({weapon, combat, round}); `recordFeint` puts that weapon on a Snake Strike Feint's entry.
   `snakeFeintOf` reads it, and the FACT gives `snakeFeint`, which `rollAttack` turns into `snakeFeinted` with its weapon
   (`snakeDie`). A card the die went with carries `snakeStrike`; `syncHit` marks the entry `snakeSpent` on a hit

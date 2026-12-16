@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
-	countStartRefusal, firstStandardRound, nextActionOpen, openingRound, roundUnderWay, staleCard
+	countStartRefusal, firstStandardRound, nextActionOpen, openingRound, overrunMoment, roundUnderWay, staleCard
 } from "../../module/rules/fight-timing.js";
 import { actionBudget, refundCharge, roundEndReset, spendAction, turnStartReset } from "../../module/rules/initiative.js";
 import { synchronizedRefusal } from "../../module/rules/teamwork.js";
@@ -175,5 +175,15 @@ describe("Horde Supremacy's damage within CQB Range, Melee Range included (p176;
 		expect(matchWhen(rule.when, { band: "melee", odds: 2 })).toBe(true);
 		expect(matchWhen(rule.when, { band: "cqb", odds: 2 })).toBe(true);
 		expect(matchWhen(rule.when, { band: "beyond", odds: 2 })).toBe(false);
+	});
+});
+
+describe("Overrun's moment (p46; F-282)", () => {
+	it("comes only at the start of the fight's first round, a surprise round included, and never after", () => {
+		expect(overrunMoment({ round: 1 })).toBe(true);
+		expect(overrunMoment({ round: 1, acted: true })).toBe(false);
+		// The first standard round after a surprise round is too late: the first round has gone.
+		expect(overrunMoment({ round: 2 })).toBe(false);
+		expect(overrunMoment({ round: 5 })).toBe(false);
 	});
 });

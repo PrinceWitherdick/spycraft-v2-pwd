@@ -112,6 +112,14 @@ describe("M74 uses a round beside a longer period", () => {
 		expect(spentRecords(tempo, inFight(1))[1]).toEqual({ ref: "pool:surgeOfSpeed", per: "round", epoch: "c1:1" });
 	});
 
+	it("Surge of Speed is a free action, so it's taken on the character's own count (p325, p177, p83)", () => {
+		const [surge] = rulesOf(["surge-of-speed"], { context: { startingDice: 3 } }).filter((entry) => entry.kind === "action");
+		const tempo = actionOf(abilityRules("Tactician", 4), "tempoSurge");
+		expect(surge).toMatchObject({ time: "free", ownCount: true });
+		expect(tempo).toMatchObject({ time: "free", ownCount: true });
+		for (const rule of [surge, tempo]) expect(ruleProblems(rule), rule.key).toEqual([]);
+	});
+
 	it("Tempo gives a teammate a half action from Level 5, and a final attack from Level 9 (p83)", () => {
 		const effects = (level) => ruleEffects(abilityRules("Tactician", level), "actor", {}).effects;
 		expect(effects(4)).not.toHaveProperty("surgeTeammate");

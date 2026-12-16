@@ -28,13 +28,13 @@ import {
 import { stackModifiers } from "../rules/modifiers.js";
 import { SWEEP_TIME } from "../rules/sweeps.js";
 import { braceCost, needsMount } from "../rules/field-gear.js";
-import { doubledTime, timeOverrides } from "../rules/action-time.js";
+import { affordable, doubledTime, timeOverrides } from "../rules/action-time.js";
 import { PILOT_MULTITASK_FLAG } from "../rules/weapon-handling.js";
 import { animalAllows } from "../rules/npc.js";
 import { matchWhen } from "../rules/feat-conditions.js";
 import { FIRST_STRIKE_MARK } from "../rules/class-abilities.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { rollRollerDice, spendRollerDice } from "./action-dice.js";
+import { diceSurcharge, rollRollerDice, rollerDice, spendRollerDice } from "./action-dice.js";
 import { activeCampaign } from "./campaign.js";
 import { ambushOf } from "./ambush.js";
 import { actionNoteMode, cantActDial, dial, lateAction, showsBudget } from "./dials.js";
@@ -310,6 +310,8 @@ export async function recordAttack(actor, time, { untrained = null, action = nul
 	if (action === "finalAttack") update["system.finalAttacks"] = (system.finalAttacks ?? 0) + 1;
 	// Which weapon it was, for Two-Weapon Basics' weapon attacked with less this round (p178; M74).
 	if (weapon?.id) update["system.weaponAttacks"] = [...(system.weaponAttacks ?? []), weapon.id];
+	// And that it's been used this combat, which Snake Strike's draw reads (p177; F-143).
+	if (weapon?.id && !system.usedWeapons?.has(weapon.id)) update["system.usedWeapons"] = [...(system.usedWeapons ?? []), weapon.id];
 	if (!combatant.isOwner) return null;
 	if (!foundry.utils.isEmpty(update)) await combatant.update(update);
 	return {
@@ -449,7 +451,8 @@ export function actionRefusal(actor, action, { turn = true, attack = action ? AC
 /**
  * The times an action may cost the character instead of its own, by the feats and abilities that make it cheaper and
  * may apply now (actionTimeFor's candidates, without asking or spending): one with a use left whose circumstances
- * don't fail. For the budget's gate, which mustn't refuse what one of them would let through (F-242).
+ * don't fail, and whose action dice the roller can pay (Wily's, p83). For the budget's gate, which mustn't refuse what
+ * one of them would let through, nor let through what none can (F-242).
  * @param {Actor} actor
  * @param {string} action A key of ACTIONS.
  * @param {"free"|"half"|"full"|"round"} time
@@ -461,7 +464,9 @@ function cheaperTimes(actor, action, time) {
 	if (!candidates.length) return [];
 	const left = usesLeftFor(actor);
 	const context = { ...rollerContext(actor, { rules }), action };
-	return candidates.filter((rule) => !(rule.uses && left(rule) <= 0) && matchWhen(rule.when, context) !== false).map((rule) => rule.value.time);
+	const purse = { have: rollerDice(actor).value, surcharge: diceSurcharge(actor), noDice: Boolean(actor.system.conditionEffects?.noDice) };
+	return candidates.filter((rule) => !(rule.uses && left(rule) <= 0) && matchWhen(rule.when, context) !== false && affordable(rule, purse))
+		.map((rule) => rule.value.time);
 }
 
 /**

@@ -4,7 +4,7 @@
  */
 import { rollAttack } from "../../module/actions/attack.js";
 import { actionRefusal, mayTakeAction } from "../../module/actions/combat-actions.js";
-import { firstRound, useFeatAction } from "../../module/actions/feat-rules.js";
+import { firstRound, useFeatAction, usesLeftFor } from "../../module/actions/feat-rules.js";
 import { CARGO_FLAG } from "../../module/actions/guarding.js";
 import { startManeuver } from "../../module/actions/maneuvers.js";
 import { cardState } from "../../module/chat/check-card.js";
@@ -167,6 +167,26 @@ describe("B6 the start of a round", () => {
 		await combat.delete();
 	}, SLOW);
 
+	it("F-282 (rules as written): after a surprise round, the first standard round is too late for Overrun (p46)", async () => {
+		const scout = await classAgent("Scout", 14);
+		await giveFeats(scout, ["Forest Training"]);
+		const overrun = await actionKeyed(scout, "overrun");
+		const foe = await makeActor("npc", { system: { category: "special" } });
+		releaseTargets();
+		await viewScene([{ actor: scout, x: 5, y: 5, disposition: FRIENDLY }, { actor: foe, x: 7, y: 5, disposition: HOSTILE }]);
+		const combat = await fight(await tokensDrawn(scout, foe), [20, 10]);
+		await combat.setSurpriseList([combat.combatants.find((entry) => entry.actorId === scout.id).id]);
+		await combat.startCombat();
+		await waitFor(() => combat.isSurpriseRound, { message: "the surprise round" });
+		await combat.nextRound();
+		await waitFor(() => combat.round === 2, { message: "the first standard round" });
+		await withSetting("mapReadingTerrain", true, async () => {
+			await canvas.scene.setFlag(SYSTEM_ID, "terrain", "forest");
+			await refusedWith("spycraft.featRules.openingOnly", { name: overrun.text }, () => useFeatAction(scout, overrun.ref));
+		});
+		await combat.delete();
+	}, SLOW);
+
 	it("F-315: the round after First Strike refuses every action, with the budget dial off (p72)", async () => {
 		const ct = await classAgent("Counter-Terrorist", 10);
 		const rule = await waitFor(() => ct.system.rules?.find((entry) => entry.kind === "action" && entry.firstStrike), { message: "First Strike" });
@@ -286,6 +306,19 @@ describe("B6 half actions and the budget", () => {
 		await combat.delete();
 	}, SLOW);
 
+	it("F-241 (rules as written): Surge of Speed, a free action, waits for the Tactician's own count (p325, p177)", async () => {
+		const tactician = await classAgent("Tactician", 5);
+		await giveFeats(tactician, ["Surge of Speed"]);
+		const surge = await actionKeyed(tactician, "surge");
+		const npc = await makeActor("npc", { system: { category: "special" } });
+		const { combat, of } = await inFight(tactician, [{ actor: npc, x: 9 }], [10, 20]);
+		await waitFor(() => combat.combatant?.actorId === npc.id, { message: "the NPC's turn" });
+		expect(await useFeatAction(tactician, surge.ref), "refused on another's count").toBe(false);
+		expect(of(tactician).system.extraHalves).toBe(0);
+		expect(usesLeftFor(tactician)(surge), "nothing spent").toBeGreaterThan(0);
+		await combat.delete();
+	}, SLOW);
+
 	it("F-242: Wily's free Regroup isn't refused for want of room at enforce (p83)", async () => {
 		const tactician = await classAgent("Tactician", 1);
 		const npc = await makeActor("npc", { system: { category: "special" } });
@@ -294,6 +327,9 @@ describe("B6 half actions and the budget", () => {
 			await of(tactician).update({ "system.spent": 2, "system.actions": 2 });
 			expect(actionRefusal(tactician, "regroup"), "Wily may make it free").toBeNull();
 			expect(actionRefusal(tactician, "refresh")?.key, "nothing makes a Refresh free").toBe("spycraft.bookends.noRoom");
+			// With no die to pay for Wily, nothing makes the Regroup free, and the round has no room for it.
+			await tactician.update({ "system.actionDice.value": 0 });
+			expect(actionRefusal(tactician, "regroup")?.key, "Wily can't be paid").toBe("spycraft.bookends.noRoom");
 		});
 		await combat.delete();
 	}, SLOW);
@@ -312,6 +348,23 @@ describe("B6 Snake Strike, Horde Supremacy, Dueling Basics and You Better Think 
 		await startManeuver(agent, "feint");
 		await waitFor(() => agent.items.get(club.id).system.ready === "drawn", { message: "the weapon drawn with the Feint" });
 		await waitFor(() => agent.getFlag(SYSTEM_ID, "snakeDraw")?.weapon === club.id, { message: "kept for the die" });
+		await combat.delete();
+	}, SLOW);
+
+	it("F-143 (rules as written): Snake Strike draws a weapon not used this combat, whether or not it was drawn before (p177)", async () => {
+		const agent = await makeActor("agent", { ...linked, system: { actionDice: { value: 4 } } });
+		await giveFeats(agent, ["Quick Draw", "Snake Strike"]);
+		const [club, pistol] = await giveItems(agent, "weapons", [CLUB, PISTOL]);
+		await agent.updateEmbeddedDocuments("Item", [club, pistol].map((item) => ({ _id: item.id, "system.ready": "stowed", "system.carried": true })));
+		const npc = await makeActor("npc", { system: { category: "special" } });
+		const { combat, of } = await inFight(agent, [{ actor: npc }], [20, 10]);
+		// The pistol was attacked with this combat; the club was drawn and put away, never used.
+		await of(agent).update({ "system.usedWeapons": [pistol.id], "system.readied": [club.id] });
+		// Snake Strike's question, yes; only the club may be drawn, so nothing more is asked.
+		answerDialog(() => "yes");
+		await startManeuver(agent, "feint");
+		await waitFor(() => agent.items.get(club.id).system.ready === "drawn", { message: "the unused club drawn" });
+		expect(agent.items.get(pistol.id).system.ready, "the pistol, used this combat, stays stowed").toBe("stowed");
 		await combat.delete();
 	}, SLOW);
 

@@ -9,7 +9,7 @@ import { combatProfile } from "../../../module/rules/character.js";
 import { abilityKey, abilityLevels, legacyAbilities } from "../../../module/rules/classes.js";
 import {
 	CAMOUFLAGE_OFF_SECONDS, LIFELINE_ANSWER_TIME, LIFELINE_STATUS, LIFELINE_TIMEOUT, bonusStepFeet, camouflageMoveBreaks, camouflageOff,
-	closeCombatProblems, contestAttacker, lifelineInTime, lifelineNeeds, lifelineResult, opponentOnceKey, sharesSquare, sneakCounts, standUpMoves, withinReach
+	closeCombatProblems, contestAttacker, lifelineInTime, lifelineNeeds, lifelineResult, opponentOnceKey, sharesSquare, snakeDrawable, sneakCounts, standUpMoves, withinReach
 } from "../../../module/rules/close-combat.js";
 import { heldAbilities, reactionTriggered, ruleEffects, sourceRules } from "../../../module/rules/feat-rules.js";
 import { ruleProblems } from "../../../module/rules/rule-problems.js";
@@ -79,6 +79,15 @@ describe("Snake Strike, once per opponent a combat (p177)", () => {
 	it("files its use under a key that stays one key in an update", () => {
 		expect(opponentOnceKey("Item.abc/draw", "actor1")).toBe("once-Item-abc-draw-actor1");
 		expect(opponentOnceKey("a.b.c", "x")).not.toContain(".");
+	});
+
+	it("draws a stowed weapon not used this combat; one drawn before but never attacked with still counts (p177; F-143)", () => {
+		const weapons = [
+			{ id: "club", stowed: true, carried: true }, { id: "pistol", stowed: true, carried: true },
+			{ id: "knife", stowed: false, carried: true }, { id: "rifle", stowed: true, carried: false }
+		];
+		expect(snakeDrawable(weapons, new Set(["pistol"]))).toEqual(["club"]);
+		expect(snakeDrawable(weapons)).toEqual(["club", "pistol"]);
 	});
 });
 

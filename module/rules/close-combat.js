@@ -7,7 +7,7 @@
  *   within CQB Range (p341). Bludgeon keeps them on a lethal attack converted to subdual, as subdual (p195), and Ranged
  *   Sneak Attack reaches as many range increments as the Sniper's class level with a 2-handed firearm or a hurled
  *   weapon (p82).
- * - Snake Strike's free Feint is once per opponent a combat (p177).
+ * - Snake Strike's free Feint is once per opponent a combat (p177), and draws a weapon not used this combat.
  * - Tricky answers an adjacent attacker's miss by 5 or more with a free Tire made with Acrobatics (Dex) (p41).
  * - Open Stance's free Grapple or Trip after a miss reaches only an attacker within the holder's Reach, who's drawn into
  *   the holder's square first (p191). Closed Stance bars an opponent in the boxer's square from a bonus 5-ft. step
@@ -58,6 +58,18 @@ export function sneakCounts({ action, convert = false, toSubdual = false, conver
  * @returns {string}
  */
 export const opponentOnceKey = (ref, actorId) => `once-${String(ref ?? "").replace(/[^A-Za-z0-9]+/g, "-")}-${actorId}`;
+
+/**
+ * The weapons Snake Strike's free Feint may draw (p177; F-143): a stowed one, carried, that the character hasn't used
+ * this combat. Drawing one isn't using it; attacking with it is (the combatant's `usedWeapons`).
+ * @param {{id: string, stowed: boolean, carried?: boolean}[]} weapons The character's hand-held weapons.
+ * @param {Iterable<string>} used The ids of those attacked with this combat.
+ * @returns {string[]} The ids that may be drawn.
+ */
+export function snakeDrawable(weapons, used = []) {
+	const spent = new Set(used);
+	return (weapons ?? []).filter((weapon) => weapon.stowed && weapon.carried !== false && !spent.has(weapon.id)).map((weapon) => weapon.id);
+}
 
 /* -------------------------------------------- */
 /*  Stances up close (p186, p189, p191)          */
