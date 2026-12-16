@@ -476,4 +476,13 @@ describe("B12 identities, disguise and dealing with people", () => {
 			releaseTargets();
 		}
 	}, SLOW);
+
+	it("F-097: Simply Irresistible's disguise costs an opponent a die less to activate its error, at least 1 (p207)", async () => {
+		const agent = await agentWithRules([{ id: "dear", kind: "effect", key: "errorCost", value: 1, when: { check: "falsify.disguise" } }]);
+		await giveFeats(agent, ["Simply Irresistible"]);
+		await waitFor(() => agent.system.rules.some((rule) => rule.key === "errorCostCut"), { message: "the feat's rules" });
+		answerWith({});
+		const card = await withDice([[1, 20]], () => rollSkillCheck(agent, "falsify", { check: "disguise" }));
+		expect(cardState(card).errorCost, "2 less 1").toBe(1);
+	}, SLOW);
 });
