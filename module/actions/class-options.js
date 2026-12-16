@@ -1,7 +1,8 @@
 import { appendControls, flagState, postNote } from "../chat/cards.js";
 import { cardState, registerCardNotes } from "../chat/check-card.js";
 import { t } from "../i18n.js";
-import { baitEarned } from "../rules/bonus-dice.js";
+import { BAIT_SKILLS, baitEarned } from "../rules/bonus-dice.js";
+import { baitAllied } from "./bonus-dice.js";
 import { cardOutcome } from "../rules/check-card.js";
 import {
 	BAIT_PENALTY, DIPLOMACY_FLAG, ORDERS_FLAG, PLACATED_FLAG, STATUS_QUO_TAGS, cardBaited, diplomacyDc, diplomacyTargets, everyonePlacated, orderAllies,
@@ -12,7 +13,7 @@ import { TIME_UNITS } from "../rules/time.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { refuse } from "./check-results.js";
 import { askText, rollSkillCheck } from "./check.js";
-import { BAITED_FLAG, epochs, refundRuleUses, registerActionPart } from "./feat-rules.js";
+import { BAITED_FLAG, actorRules, epochs, refundRuleUses, registerActionPart } from "./feat-rules.js";
 import { registerAttackBar } from "./attack-bars.js";
 import { isOpponent } from "./dramatic.js";
 import { shownName } from "./scene.js";
@@ -62,7 +63,7 @@ async function baitFrom(message) {
 	const holder = resolved(state.target?.uuid ?? state.against);
 	if (!holder?.system?.featEffects?.baitPenalty) return;
 	const kept = holder.getFlag(SYSTEM_ID, BAITED_FLAG);
-	if (cardBaited(kept, message.id) || !baitEarned(state, cardOutcome(state), holder.uuid)) return;
+	if (cardBaited(kept, message.id) || !baitEarned(state, cardOutcome(state), holder.uuid, { allied: baitAllied(state, holder) })) return;
 	await holder.setFlag(SYSTEM_ID, BAITED_FLAG, withBaited(kept, epochs().scene, state.actor, message.id));
 	const opponent = resolved(state.actor);
 	await postNote(holder, t("spycraft.classOptions.bait.baited", {
@@ -118,6 +119,21 @@ function statusQuoNotes(state, outcome) {
 	const names = (state.statusQuo.names ?? []).join(", ");
 	return [reading.overlooked ? t("spycraft.classOptions.statusQuo.overlooked", { names })
 		: t("spycraft.classOptions.statusQuo.days", { names, days: reading.days })];
+}
+
+/**
+ * A failed Investigation or Sense Motive check aimed at a Con Artist with 100 Moves Ahead: the card says they decide
+ * what it reveals, even unaware of it (p70; F-294).
+ * @param {object} state
+ * @param {{success: boolean|null}} outcome
+ * @returns {string[]}
+ */
+function movesAheadNotes(state, outcome) {
+	if (!BAIT_SKILLS.includes(state?.skill) || outcome?.success !== false || state.attack) return [];
+	const aimed = state.target?.uuid ?? state.against;
+	const holder = typeof aimed === "string" && aimed && aimed !== state.actor ? resolved(aimed) : null;
+	if (!holder || !actorRules(holder).some((rule) => rule.kind === "effect" && rule.key === "aimedPassive")) return [];
+	return [t("spycraft.classOptions.movesAhead.failed", { name: shownName(holder) })];
 }
 
 /* -------------------------------------------- */
@@ -317,6 +333,7 @@ export function registerClassOptions() {
 		baitFrom(message).catch((error) => console.error(error));
 	});
 	registerCardNotes(statusQuoNotes);
+	registerCardNotes(movesAheadNotes);
 	registerActionPart({ field: "statusQuo", posts: true, prepare: prepareStatusQuo, run: runStatusQuo });
 	registerActionPart({ field: "orders", posts: true, prepare: prepareOrders, run: runOrders });
 	Hooks.on("renderChatMessageHTML", activateOrderCard);

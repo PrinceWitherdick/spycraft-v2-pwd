@@ -118,6 +118,8 @@ const GROUP_SYNERGY_ROLES = Object.freeze(["leader", "helper", "tutor", "watcher
  *   Challenge's money; false calls it off then (after saying why).
  * @property {() => Promise<void>} [undo] Takes back what `commit` did, when a later commit calls the roll off after all
  *   (module/actions/cash.js cashCommit).
+ * @property {{count: number, unit: string}} [time] The check's time where the situation sets it, in place of the
+ *   table's (an Influence check's pace, p134).
  */
 
 /**
@@ -252,7 +254,9 @@ function mergeSituations(parts) {
 		retryError: sum("retryError"),
 		commits: parts.filter((part) => part.commit).map((part) => ({ commit: part.commit, undo: part.undo ?? null })),
 		// An earlier critical success's result, kept without rolling (module/actions/kept-results.js, M116).
-		kept: parts.find((part) => part.kept)?.kept ?? null
+		kept: parts.find((part) => part.kept)?.kept ?? null,
+		// The check's time where the situation sets it, such as an Influence check's pace (p134; F-096).
+		time: parts.find((part) => part.time?.unit)?.time ?? null
 	};
 }
 
@@ -1794,7 +1798,7 @@ export const bonusAndRanks = ({ bonus, ranks }) => ({ bonus, ranks });
 /** rollSkillCheck's first step: the checks the skill offers this character, who it's aimed at, the rules that may apply and the dialog's parts. */
 async function checkOffers(state) {
 	const { skill, actor, commanded, group, conflict, request, preselect, preselectAttribute, standIn, fresh,
-		complexTask, presetItem, insteadOf, extraTags } = state;
+		complexTask, presetItem, insteadOf, extraTags, presetAimedAt } = state;
 	const config = SKILLS[skill];
 	const data = actor.system.skills[skill];
 	if (!config || !data) return { result: null };
@@ -1834,7 +1838,8 @@ async function checkOffers(state) {
 	const grade = disposed?.system.dispositionToward(actor.id);
 	// Any character targeted: black and white, shifts a player character or villain took instead (p408, p460). The
 	// roller targeting themself aims the check at no one else.
-	const aimedAt = request ? null : targetedActor();
+	// A Complex Task that examines a character aims its Challenges at them, whoever is targeted (F-230).
+	const aimedAt = request ? null : presetAimedAt ?? targetedActor();
 	const other = aimedAt && aimedAt !== actor ? aimedAt : null;
 	// A check asked for by name that's made as another before anything is asked: a construct's healing (p449; M115).
 	if (!standIn && preselected && preselect === preselected.key) {
@@ -2314,10 +2319,12 @@ async function postCheck(state) {
 		// How long it takes: taking 10 or 20 (4× under comedy of errors, 1× for a cakewalk pick) and Priority (p99, p408, p460).
 		// Quick Change makes it a free action (p36; M106).
 		// Tac-Squad Basics makes it a half action (p177; M138).
-		time: freeCheckTime(halfCheckTime(checkTime(row?.time, {
+		time: freeCheckTime(halfCheckTime(checkTime(situation?.time ?? row?.time, {
 			take, forte: Boolean(form.forte),
-			// Only a check that keeps its Disposition tag takes the NPC's Priority (Mingling Mastery's Stealth, p197).
-			priority: disposition?.time ?? (kept?.tags.includes("DSP") && disposed ? DISPOSITIONS[grade].priority : 1),
+			// Only a check that keeps its Disposition tag takes the NPC's Priority (Mingling Mastery's Stealth, p197). A feat
+			// that names the time takes none (Charmer, Hard Core, p204–205; F-096).
+			priority: featRules.effects.timeNoPriority ? 1
+				: disposition?.time ?? (kept?.tags.includes("DSP") && disposed ? DISPOSITIONS[grade].priority : 1),
 			// Feats' and abilities' times: taking 10 undoubled, taking 20 in 15×, a fraction of the time (p35, p70, p202, p209),
 			// and the target's, which may lengthen it (Faceless' ×3, p197).
 			// Persistent's take 10 on a Challenge doesn't double the time either (p32).
@@ -2414,14 +2421,17 @@ async function postCheck(state) {
  * @param {Item|string|null} [options.item] The item it's made with, or its id, which the dialog's Made with starts on
  *   (module/actions/check-item.js).
  * @param {string[]|null} [options.tags] The tags an untyped check carries, when an ability gives it some (Status Quo, p69).
+ * @param {Actor|null} [options.aimedAt] Whom the check is aimed at, in place of the character targeted: a Complex
+ *   Task's subject (F-230).
  * @returns {Promise<ChatMessage|null>}
  */
 export async function rollSkillCheck(actor, skill, {
 	check: preselect, attribute: preselectAttribute, dc: presetDc = null, group, conflict, parts = [], commanded = false, request, complexTask,
-	cardExtra = null, insteadOf = null, standIn = null, fresh = false, item: presetItem = null, tags: presetTags = null, extraTags = null
+	cardExtra = null, insteadOf = null, standIn = null, fresh = false, item: presetItem = null, tags: presetTags = null, extraTags = null,
+	aimedAt: presetAimedAt = null
 } = {}) {
 	const state = { actor, skill, preselect, preselectAttribute, presetDc, group, conflict, parts, commanded, request,
-		complexTask, cardExtra, insteadOf, standIn, fresh, presetItem, presetTags, extraTags };
+		complexTask, cardExtra, insteadOf, standIn, fresh, presetItem, presetTags, extraTags, presetAimedAt };
 	// Each step reads what the steps before it worked out, and may end the check with its result.
 	for (const step of [checkOffers, askCheck, checkChosen, checkAssembled, postCheck]) {
 		const found = await step(state);

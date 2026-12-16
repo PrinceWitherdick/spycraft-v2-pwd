@@ -168,11 +168,24 @@ export const dispositionSteps = (from, to) =>
  * @param {{cut?: number, undone?: boolean}} [softening] The character's `worseningCut` and `worseningUndone` effects.
  * @returns {{steps: number, lasts: "scene"|"mission"|null}}
  */
-export function softenedShift({ steps, lasts = null }, { cut = 0, undone = false } = {}) {
-	if (!(steps < 0)) return { steps, lasts };
-	const softened = Math.min(0, Math.trunc(steps) + Math.max(0, Math.trunc(Number(cut) || 0)));
-	return { steps: softened, lasts: undone && softened && lasts !== "scene" ? "mission" : lasts };
+export function softenedShift({ steps, lasts = null, after }, { cut = 0, undone = false } = {}) {
+	const less = Math.max(0, Math.trunc(Number(cut) || 0));
+	// Domination's drop below where the check found it, set as it ends, is a worsening too (p137; F-222): a grade less,
+	// and from Level 8 only until the mission ends.
+	const soft = Number.isFinite(after) && after < 0 ? Math.min(0, Math.trunc(after) + less) : after;
+	const afterPart = after === undefined ? {} : { after: soft, ...(undone && soft < 0 ? { afterLasts: "mission" } : {}) };
+	if (!(steps < 0)) return { steps, lasts, ...afterPart };
+	const softened = Math.min(0, Math.trunc(steps) + less);
+	return { steps: softened, lasts: undone && softened && lasts !== "scene" ? "mission" : lasts, ...afterPart };
 }
+
+/**
+ * What the holds ending now add to an entry's `temporary`: Domination's `after` that lasts only the mission (No Hard
+ * Feelings at Level 8, p79; F-222), undone as the mission ends with the rest.
+ * @param {{after?: number, afterLasts?: string}[]} ending
+ * @returns {number} Grades, 0 or less.
+ */
+export const missionAfter = (ending) => ending.reduce((sum, hold) => sum + (hold.afterLasts === "mission" ? Math.min(0, Math.trunc(hold.after ?? 0) || 0) : 0), 0);
 
 /**
  * An improvement held to a best grade (Doublespeak's Supportive, p35): the steps it may still take from `grade`,
@@ -260,8 +273,9 @@ export function triumphShift({ special, villain, shiftedThisSession = false }) {
  */
 export function newMissionDisposition(entry) {
 	const grade = undoShifts(entry.grade, (Math.trunc(entry.temporary ?? 0) || 0) + (Math.trunc(entry.scene ?? 0) || 0));
-	// A social check's holds all end with the mission at the latest (M27).
-	return { ...entry, grade: releaseHolds(grade, entry.holds ?? []), start: "", temporary: 0, scene: 0, holds: [] };
+	// A social check's holds all end with the mission at the latest (M27); an `after` that lasts the mission goes with it.
+	const holds = (entry.holds ?? []).map((hold) => (hold.afterLasts === "mission" ? { ...hold, after: 0 } : hold));
+	return { ...entry, grade: releaseHolds(grade, holds), start: "", temporary: 0, scene: 0, holds: [] };
 }
 
 /**
@@ -287,7 +301,8 @@ export function endSceneDisposition(entry) {
 	const holds = entry.holds ?? [];
 	const ending = holds.filter((hold) => hold.lasts === "scene");
 	const grade = releaseHolds(undoShifts(entry.grade, Math.trunc(entry.scene ?? 0) || 0), ending);
-	return { ...entry, grade, scene: 0, holds: holds.filter((hold) => hold.lasts !== "scene") };
+	const temporary = (Math.trunc(entry.temporary ?? 0) || 0) + missionAfter(ending);
+	return { ...entry, grade, scene: 0, holds: holds.filter((hold) => hold.lasts !== "scene"), ...(temporary ? { temporary } : {}) };
 }
 
 /**

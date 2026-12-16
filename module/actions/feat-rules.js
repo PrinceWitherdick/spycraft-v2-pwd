@@ -1189,17 +1189,31 @@ export function registerReaction(reaction) {
  * @param {object} rule
  */
 async function react(message, actor, rule) {
-	const { cardState, recordCheckChange } = await import("../chat/check-card.js");
-	const commit = async () => {
-		await recordCheckChange(message, { type: "featReaction", ref: rule.ref });
-		await spendRuleUses(actor, [rule]);
-	};
-	const finish = async () => {
-		await commit();
-		if (rule.attack === false) return postNote(actor, t("spycraft.featRules.usedAction", { name: actor.name, action: rule.text }));
-		return featFinalAttack(actor);
-	};
-	const reaction = REACTIONS.find((entry) => (entry.applies ?? ((r) => entry.fields.some((field) => Boolean(r[field]))))(rule));
-	if (!reaction) return finish();
-	return reaction.run(message, actor, rule, { state: cardState(message), commit, finish });
+	// One at a time on this client: a second press while the first is under way, before the card is drawn again without
+	// its button, starts nothing (Glint of Madness' one Threaten a drop, p205; F-095).
+	const key = `${message.id}/${rule.ref}`;
+	if (REACTING.has(key)) return null;
+	REACTING.add(key);
+	try {
+		const { cardState, recordCheckChange } = await import("../chat/check-card.js");
+		const current = cardState(game.messages.get(message.id) ?? message);
+		if ((current?.attack?.reactionsUsed ?? []).includes(rule.ref)) return null;
+		const commit = async () => {
+			await recordCheckChange(message, { type: "featReaction", ref: rule.ref });
+			await spendRuleUses(actor, [rule]);
+		};
+		const finish = async () => {
+			await commit();
+			if (rule.attack === false) return postNote(actor, t("spycraft.featRules.usedAction", { name: actor.name, action: rule.text }));
+			return featFinalAttack(actor);
+		};
+		const reaction = REACTIONS.find((entry) => (entry.applies ?? ((r) => entry.fields.some((field) => Boolean(r[field]))))(rule));
+		if (!reaction) return await finish();
+		return await reaction.run(message, actor, rule, { state: current, commit, finish });
+	} finally {
+		REACTING.delete(key);
+	}
 }
+
+/** The reactions under way on this client, by card id and rule ref (react). */
+const REACTING = new Set();

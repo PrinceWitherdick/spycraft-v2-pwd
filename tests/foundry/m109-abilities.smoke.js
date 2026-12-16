@@ -164,6 +164,8 @@ describe("m109 class abilities", () => {
 	it("Cool Customer halves the scene's stress, and from Level 8 keeps it standard (p70)", async () => {
 		const conArtist = await classAgent("Con Artist", 8);
 		const rule = await ruleOf(conArtist, "coolCustomer");
+		// Taken as the scene begins, which it asks (F-295).
+		answerDialog(() => "yes");
 		expect(await useFeatAction(conArtist, rule.ref)).toBe(true);
 		await waitFor(() => coolCustomerScene().mellow && coolCustomerScene().standard, { message: "a mellow, standard scene" });
 		await setSetting(SETTINGS.dramaticScene, true);
@@ -188,6 +190,9 @@ describe("m109 class abilities", () => {
 		const asked = request.flags[SYSTEM_ID].rollRequest;
 		expect([asked.kind, asked.save, asked.dc]).toEqual(["save", "will", 20]);
 		const faces = await waitFor(() => faceman.system.rules?.find((entry) => entry.newPersona?.from === "target"), { message: "the 1,000 Faces rule" });
+		// Only from a special character he's disguised himself as (F-265): none yet, then one mimicking the boss.
+		expect(await useFeatAction(faceman, faces.ref), "no disguise").toBe(false);
+		await faceman.setFlag(SYSTEM_ID, "disguise", { id: "smokeDisguise", kind: "disguise", as: { uuid: boss.uuid, name: boss.name }, result: 25, bonus: 10, picks: [], tier: "success", watches: {} });
 		expect(await useFeatAction(faceman, faces.ref)).toBe(true);
 		const persona = await waitFor(() => faceman.items.find((item) => item.flags?.[SYSTEM_ID]?.persona?.from === boss.uuid), { message: "the persona" });
 		expect(persona.flags[SYSTEM_ID].persona.focus).toBe("Banker");
@@ -210,6 +215,7 @@ describe("m109 class abilities", () => {
 		expect(messagesSince(count).some((message) => message.flags?.[SYSTEM_ID]?.rollRequest)).toBe(false);
 		const faces = await waitFor(() => faceman.system.rules?.find((entry) => entry.newPersona?.from === "target"), { message: "the 1,000 Faces rule" });
 		const before = game.messages.size;
+		await faceman.setFlag(SYSTEM_ID, "disguise", { id: "smokeDisguise", kind: "disguise", result: 25, bonus: 10, picks: [], tier: "success", watches: {} });
 		fillNext({ name: "Count Smoke", focus: "Banker", interest0: "Opera", interest1: "Chess" });
 		expect(await useFeatAction(faceman, faces.ref)).toBe(true);
 		const persona = await waitFor(() => faceman.items.find((item) => item.flags?.[SYSTEM_ID]?.persona?.untilMission && item.name.includes("Count Smoke")),
@@ -271,8 +277,13 @@ describe("m109 class abilities", () => {
 		});
 		await clickCard(now(contest), "[data-contest-action=resolve]");
 		await waitFor(() => contestOf(now(contest))?.over, { message: "the Taunt over" });
+		expect(npc.statuses.has("taunted"), "taunted by the won Taunt").toBe(true);
 		await clickCard(now(contest), "[data-contest-action=venomous]");
 		await waitFor(() => npc.getFlag(SYSTEM_ID, "crushed"), { message: "the target crushed" });
+		// In place of the Taunt's result: the taunted status goes, and the card no longer says they must attack (F-094).
+		await waitFor(() => !npc.statuses.has("taunted"), { message: "the Taunt's status gone" });
+		await waitFor(() => (contestOf(now(contest))?.lines ?? []).some((line) => line.includes("Venomous Dialogue")), { message: "the card's line replaced" });
+		expect(contestOf(now(contest)).lines.some((line) => line.includes("must attack")), "no must-attack line").toBe(false);
 		expect(attackBarOn(npc, agent)?.warning).toBe("spycraft.classAbilities.venomous.barred");
 		const before = game.messages.size;
 		await withDice(everyDie(10), () => rollAttack(agent, { weapon: null }));

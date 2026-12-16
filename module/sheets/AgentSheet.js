@@ -19,6 +19,7 @@ import { campaignRecordContext } from "./campaign-context.js";
 import { featHoldLabel, featStatus, featTreeLabel } from "./feat-labels.js";
 import { chosenLabel } from "./ability-pick-labels.js";
 import { featChosenLabel } from "./feat-pick-options.js";
+import { heldPowerOf } from "./item-facts.js";
 import { gearCheck, requestCheck } from "../actions/gear.js";
 import { callContact, directPerson } from "../actions/contacts.js";
 import { rollSubplot, setSubplotRaise, toggleSubplot } from "../actions/dossier.js";
@@ -1087,7 +1088,7 @@ export class AgentSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(Ha
 			}
 			case "armor": return parts(...armorInfo(system));
 			case "kit": return parts(kitSummary(system.grade));
-			case "mechanism": return parts(system.powerRating && `PR ${system.powerRating}`, this.#ownedName(system.housing));
+			case "mechanism": return parts(system.powerRating && `PR ${heldPowerOf(item) ?? system.powerRating}`, this.#ownedName(system.housing));
 			case "upgrade": return parts(`${t("spycraft.gearColumns.cost")} ${system.cost}`, ...(system.target === "armor" ? armorInfo(system) : []),
 				this.#ownedName(system.installedIn));
 			case "ammunition": return parts(system.damage, `${t("spycraft.gearColumns.stockpiles")} ${system.stockpiles}`,
@@ -1097,7 +1098,8 @@ export class AgentSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(Ha
 				const columns = system.equipped ?? system;
 				return parts(columns.size, columns.mph && `${columns.mph} MPH`, columns.defenseSave);
 			}
-			default: return parts(categoryLabel(system.category), system.powerRating && `PR ${system.powerRating}`, system.cap);
+			// The Power Rating as it counts now: a scene's Perfect Cover, a dossier's Permanent Record (F-231).
+			default: return parts(categoryLabel(system.category), system.powerRating && `PR ${heldPowerOf(item) ?? system.powerRating}`, system.cap);
 		}
 	}
 

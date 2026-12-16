@@ -1,7 +1,7 @@
 import { registerCardNotes } from "../chat/check-card.js";
 import { checkTitle, money, signed, t, warn } from "../i18n.js";
 import { caliberNumeral } from "../rules/wealth.js";
-import { DC_TABLES, costCutOf, readTable, tableDc, tablesFor } from "../rules/dc-tables.js";
+import { DC_TABLES, costCutOf, quickEnough, readTable, tableDc, tablesFor } from "../rules/dc-tables.js";
 import { chanceOfSuccess } from "../rules/core-tables.js";
 import { swimLoad } from "../rules/field-gear.js";
 import { registerCheckDialogPart, registerCheckSituation } from "./check.js";
@@ -176,6 +176,8 @@ function tableSituation(name) {
 			return refuse("spycraft.tables.useCheckWarn", { check: checkTitle(useSkill, useCheck) });
 		}
 		if (reading.missing.length) return refuse("spycraft.tables.missingWarn");
+		// Quick Change makes free only a check that would take 2d4 minutes or less (p36; F-264).
+		if (ruleEffects?.checkTimeFree && !quickEnough(reading)) return refuse("spycraft.tables.tooLongForFree");
 		if (reading.kit && gear?.name && !(gear.gear > 0)) return refuse("spycraft.tables.needsKit", { gear: gear.name });
 		// A table whose money must be on hand to make the check: a Canvass Area's, which the GC's Apply pays (p138; M140).
 		if (PAID_TABLES.includes(name) && reading.cost && !hasCash(actor, readPicks(name, saved.picks, ruleEffects?.tableRows, costCut).cost)) return false;

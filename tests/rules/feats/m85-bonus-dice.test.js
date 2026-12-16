@@ -158,6 +158,8 @@ describe("M85 Bait and Switch: a d4 for the scene from an opponent's success (p7
 		expect(baitEarned(state(), { success: false }, "con")).toBe(false);
 		expect(baitEarned(state({ target: { uuid: "other" } }), { success: true }, "con")).toBe(false);
 		expect(baitEarned(state({ actor: "con" }), { success: true }, "con")).toBe(false);
+		// Only an opponent's success: a teammate's gives nothing (p70; F-293).
+		expect(baitEarned(state(), { success: true }, "con", { allied: true })).toBe(false);
 		// An opposing Detect Lie names whom it's against without targeting them.
 		expect(baitEarned(state({ target: undefined, against: "con" }), { success: true }, "con")).toBe(true);
 	});

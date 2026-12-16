@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DC_TABLES, cardReading, readTable, tableDc, tablesFor } from "../../module/rules/dc-tables.js";
+import { DC_TABLES, cardReading, quickEnough, readTable, tableDc, tablesFor } from "../../module/rules/dc-tables.js";
 import { findCheck } from "../../module/rules/checks-table.js";
 
 const pick = (group, row, count) => ({ group, row, ...(count === undefined ? {} : { count }) });
@@ -174,5 +174,22 @@ describe("readTable", () => {
 		expect(reading.picks).toEqual(picks);
 		expect(readTable(table, picks)).toMatchObject({ dc: 50, dcShift: 0 });
 		expect(DC_TABLES.maneuver.key).toBe("maneuver");
+	});
+});
+
+describe("Quick Change's 2d4 minutes or less (p36, Table 2.29 p131; F-264)", () => {
+	const read = (picks) => readTable(DC_TABLES.disguise, picks);
+	it("keeps a moderate disguise and nothing more", () => {
+		expect(quickEnough(read([{ group: "disguise", row: "moderate" }]))).toBe(true);
+	});
+
+	it("refuses a major one, or one with any alteration", () => {
+		expect(quickEnough(read([{ group: "disguise", row: "major" }]))).toBe(false);
+		expect(quickEnough(read([{ group: "disguise", row: "moderate" }, { group: "alterations", row: "sex" }]))).toBe(false);
+		expect(read([{ group: "disguise", row: "major" }, { group: "alterations", row: "sex" }]).minutes).toBe(30);
+	});
+
+	it("keeps a check with no table time", () => {
+		expect(quickEnough(read([]))).toBe(true);
 	});
 });

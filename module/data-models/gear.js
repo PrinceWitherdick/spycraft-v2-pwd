@@ -34,7 +34,7 @@ import { ASSEMBLED_ERROR, FIELD_TEST_FLAG, testCut } from "../rules/workbench.js
 import { shoddyError, shoddyItem } from "../rules/events.js";
 import { parseBattery, pluggedRecharging, restedPower, selfRecharging } from "../rules/battery.js";
 import { computerPower, powerNumber, rangeFeet } from "../rules/electronics.js";
-import { GEAR_KIND_CHOICES, gearKindOf } from "../rules/gear-kinds.js";
+import { GEAR_KIND_CHOICES, gearKindOf, keptKind } from "../rules/gear-kinds.js";
 import { optimizedBoost, sabotageError, workingPower } from "../rules/repair.js";
 import { epochs, missionNow } from "../actions/feat-rules.js";
 import { BOOST_FLAG, activeBoost, boostedPower, ownedNumbers } from "../rules/gear-feats.js";
@@ -542,6 +542,21 @@ export class GearModel extends GearItemModel {
 			trainingRanks: new fields.ArrayField(new fields.SchemaField({ skill: textField(), ranks: countField({ max: 10 }) })),
 			trainingFeat: textField()
 		};
+	}
+
+	/**
+	 * A pick whose kind is read from its name keeps it when renamed (F-227): a cover identity given its own name is still
+	 * one (p288).
+	 * @override
+	 */
+	async _preUpdate(changes, options, user) {
+		const name = changes.name;
+		const kept = typeof name === "string" && keptKind({ stored: this._source.gearKind, changed: changes.system?.gearKind, from: this.parent?.name ?? "", to: name });
+		if (kept) {
+			changes.system ??= {};
+			changes.system.gearKind = kept;
+		}
+		return super._preUpdate(changes, options, user);
 	}
 
 	/** A computer at a Power Rating of 0 or less is broken until it's repaired (p278). */

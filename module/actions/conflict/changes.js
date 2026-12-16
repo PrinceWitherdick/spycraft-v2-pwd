@@ -29,11 +29,12 @@ import { SETTINGS, getSetting } from "../../settings.js";
 import { SYSTEM_ID } from "../../system-id.js";
 import { damageAttribute } from "../attribute-damage.js";
 import { chooseMany, chooseOption, previewCheck } from "../check.js";
-import { setDisposition, setDispositions } from "../disposition.js";
+import { setDisposition, setDispositions, softenedShifts } from "../disposition.js";
 import { addEffects, intelEffects, relocateIntel, revealIntel, turnedCharacter, writeIntelNote } from "../intel.js";
 import { membersOf } from "../membership.js";
 import { keepsSeduced, recordSeduced } from "../opponent-facts.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
+import { CARGO_COVER_FLAG } from "../guarding.js";
 import { charactersOf, hackParty, knowersOf, legacySystemKey, systemKey } from "./reading.js";
 import { sideName } from "./run.js";
 import { sourceFor } from "../../rules/books.js";
@@ -41,15 +42,18 @@ import { sourceFor } from "../../rules/books.js";
 // ---------- Changes to documents ----------
 
 /**
- * A side's cover identities (p236): gear named as one, with a Power Rating,
- * on any of its characters, and not yet blown.
+ * A side's cover identities (p236): gear that works as one, whatever its name (F-227), with a Power Rating, on any of
+ * its characters, and not yet blown. The rating is the one it has now, with what Perfect Cover adds for the scene (p76;
+ * F-229).
  * @param {object} side
  * @returns {{id: string, rating: number, owner: string}[]}
  */
 export function coverItemsOf(side) {
 	return charactersOf(side).flatMap((actor) => actor.items
-		.filter((item) => /cover identity/i.test(item.name) && !item.getFlag(SYSTEM_ID, "blown"))
-		.map((item) => ({ id: item.uuid, rating: Number.parseInt(item.system.powerRating, 10), owner: actor.uuid }))
+		// An item cargo's false shipping papers are the cargo's, not the Transporter's (p85; F-297).
+		.filter((item) => item.type === "gear" && item.system.pickKind === "coverIdentity" && !item.getFlag(SYSTEM_ID, "blown")
+			&& item.getFlag(SYSTEM_ID, CARGO_COVER_FLAG)?.guard !== actor.uuid)
+		.map((item) => ({ id: item.uuid, rating: item.system.powerValue, owner: actor.uuid }))
 		.filter((entry) => Number.isFinite(entry.rating)));
 }
 
@@ -59,6 +63,19 @@ export function coverItemsOf(side) {
  * @returns {{id: string, rating: number, owner: string}|null}
  */
 export const chosenCover = (side) => (side.using?.cover ? coverItemsOf(side).find((entry) => entry.id === side.using.cover) ?? null : null);
+
+/**
+ * The printed Power Rating a cover change leaves (p372, p379–381): the printed one moved by as much as the change moves
+ * the rating it read, which held Perfect Cover's boost (F-229). A change stored before it kept `from` sets `to` as before.
+ * @param {Item} item
+ * @param {{from?: number, to: number}} entry
+ * @returns {number}
+ */
+function printedCover(item, { from, to }) {
+	const printed = item.system.basePower;
+	if (!Number.isFinite(from) || !Number.isFinite(printed) || to <= 0) return Math.max(0, to);
+	return Math.max(0, Math.min(10, printed + to - from));
+}
 
 /**
  * A change waiting for the GM.
@@ -87,11 +104,11 @@ function coverChanges(side, { shred = 0, shredExtra = 0, fade = 0, blowAll = fal
 	for (const entry of shredded) {
 		const text = entry.blown ? t("spycraft.conflict.changes.coverBlown", { name: name(entry.id), from: entry.from })
 			: t("spycraft.conflict.changes.cover", { name: name(entry.id), from: entry.from, to: entry.to });
-		entries.push(change("cover", text, { item: entry.id, to: entry.to, blown: entry.blown }));
+		entries.push(change("cover", text, { item: entry.id, from: entry.from, to: entry.to, blown: entry.blown }));
 	}
 	if (fade) {
 		const { change: raised, create } = fadeIdentities(items, fade);
-		if (raised) entries.push(change("cover", t("spycraft.conflict.changes.cover", { name: name(raised.id), from: raised.from, to: raised.to }), { item: raised.id, to: raised.to, blown: false }));
+		if (raised) entries.push(change("cover", t("spycraft.conflict.changes.cover", { name: name(raised.id), from: raised.from, to: raised.to }), { item: raised.id, from: raised.from, to: raised.to, blown: false }));
 		const owner = actorOf(side.roller);
 		if (create && owner) entries.push(change("cover", t("spycraft.conflict.changes.coverNew", { name: owner.name, rating: create }), { owner: owner.uuid, to: create, blown: false }));
 	}
@@ -114,16 +131,20 @@ function dispositionChanges(conflict, { from, toward, steps = 0, limit = null, g
 	// A player character or villain has no disposition: they take a personal shift of one step toward each character of
 	// the other side instead, which ends with the scene (p460; M159).
 	const sign = personalShiftSign({ steps, grade });
-	const personal = sign ? movers.filter(takesPersonalShifts).flatMap((actor) => others.filter((other) => other !== actor).map((other) => change("personal",
+	// A worsening toward someone whose rules soften it shifts less, and from Level 8 lasts only the mission (No Hard
+	// Feelings, p69, p79; F-222): a seduction's Disappoint (p389).
+	const softened = (other, moved) => (grade ? { steps: moved, lasts } : softenedShifts([{ steps: moved, lasts }], other)[0]);
+	const personal = sign ? movers.filter(takesPersonalShifts).flatMap((actor) => others.filter((other) => other !== actor && softened(other, sign).steps).map((other) => change("personal",
 		t(sign > 0 ? "spycraft.conflict.changes.personalUp" : "spycraft.conflict.changes.personalDown", { name: actor.name, other: other.name }),
 		{ actor: actor.uuid, toward: other.uuid, steps: sign }))) : [];
 	return [...personal, ...npcs.flatMap((npc) => agents.flatMap((agent) => {
 		const current = npc.system.dispositionToward(agent.id);
-		const to = grade ?? limitedShift(current, steps, limit);
+		const shift = softened(agent, steps);
+		const to = grade ?? limitedShift(current, shift.steps, limit);
 		if (to === current) return [];
 		return [change("disposition", t("spycraft.conflict.changes.disposition", {
 			name: npc.name, agent: agent.name, from: t(`spycraft.disposition.grades.${current}`), to: t(`spycraft.disposition.grades.${to}`)
-		}), { npc: npc.uuid, agent: agent.id, to, force: Boolean(grade), lasts })];
+		}), { npc: npc.uuid, agent: agent.id, to, force: Boolean(grade), lasts: shift.lasts })];
 	}))];
 }
 
@@ -571,13 +592,14 @@ export async function applyChange(entry) {
 				if (!owner) return false;
 				await owner.createEmbeddedDocuments("Item", [{
 					name: t("spycraft.conflict.coverName"), type: "gear", img: "icons/tools/navigation/spyglass-telescope-brass.webp",
-					system: { category: "T", powerRating: String(entry.to), source: sourceFor(236) }
+					system: { category: "T", gearKind: "coverIdentity", powerRating: String(entry.to), source: sourceFor(236) }
 				}]);
 				return true;
 			}
 			const item = actorOf(entry.item);
 			if (!item) return false;
-			await item.update({ "system.powerRating": String(Math.max(0, entry.to)), ...(entry.blown ? { [`flags.${SYSTEM_ID}.blown`]: true } : {}) });
+			// The rating read was the one it had then, a scene's Perfect Cover with it (F-229): the printed one moves by as much.
+			await item.update({ "system.powerRating": String(printedCover(item, entry)), ...(entry.blown ? { [`flags.${SYSTEM_ID}.blown`]: true } : {}) });
 			return true;
 		}
 		case "disposition": {

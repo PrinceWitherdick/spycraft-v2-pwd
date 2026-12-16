@@ -9,6 +9,8 @@ import { registerCheckSituation } from "./check.js";
 import { missionCards } from "./check-fields.js";
 import { postResult, refuse, tierOf } from "./check-results.js";
 import { registerActionPart } from "./feat-rules.js";
+import { actorToken } from "./scene.js";
+import { perceivesToken } from "./senses.js";
 
 /**
  * M78: hiding things and finding them, the Foundry side (module/rules/hiding.js). A Tracking check aimed at a quarry:
@@ -72,7 +74,12 @@ async function trackingSituation(actor, { aimedAt, typedDc }) {
 			return typed;
 		};
 		situation.commit = async () => {
-			if (!tracelessBars({ dc, covert: covertFeats(aimedAt), follower })) return true;
+			// The quarry still present: its token shown on the scene being viewed, and seen or heard by the tracker as the map
+			// reads it. The check then goes ahead at the raised DC (p198; F-270). A hidden token is one that has gone.
+			const quarry = actorToken(aimedAt);
+			const present = Boolean(canvas?.scene && quarry?.parent === canvas.scene && !quarry.hidden
+				&& perceivesToken(actorToken(actor) ?? quarry, quarry));
+			if (!tracelessBars({ dc, covert: covertFeats(aimedAt), follower, present })) return true;
 			warn("spycraft.hiding.traceless", { name: aimedAt.name, dc: TRACELESS_DC });
 			return false;
 		};

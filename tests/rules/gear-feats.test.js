@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
 	BOOSTED_POWER_MAX, BOOST_FLAG, BOOST_PERIODS, REQUEST_POWERS, REQUEST_POWER_CATEGORIES, TEAM_DICE_MAX, WAR_CHEST_CASH,
-	activeBoost, autoSuccessPrice, boostedPower, cipherComputer, codePowerFor, codeRequestCaliber, deviceBoost, dossierCut,
+	activeBoost, heldPower, stackedBoost, autoSuccessPrice, boostedPower, cipherComputer, codePowerFor, codeRequestCaliber, deviceBoost, dossierCut,
 	housingMax, missionFeatures, ownGear, ownedNumbers, pickFeatures, possessionSave, requestFeatures, signalOf,
 	warChestCash
 } from "../../module/rules/gear-feats.js";
@@ -386,5 +386,28 @@ describe("boostedPower (p37–38, p76)", () => {
 		expect(boostedPower(6, undefined)).toBe(6);
 		expect(boostedPower(null, 3)).toBe(null);
 		expect(boostedPower(undefined, 3)).toBe(undefined);
+	});
+});
+
+describe("stackedBoost (Perfect Cover, p76; F-228)", () => {
+	const now = { scene: "s2", mission: "m1" };
+
+	it("adds a second die to the first's this scene", () => {
+		expect(stackedBoost({ boost: 7, per: "scene", until: "s2" }, 3, "scene", now)).toEqual({ boost: 10, per: "scene", until: "s2" });
+	});
+
+	it("starts afresh once the scene it was put on in is over, or with none", () => {
+		expect(stackedBoost({ boost: 7, per: "scene", until: "s1" }, 3, "scene", now)).toEqual({ boost: 3, per: "scene", until: "s2" });
+		expect(stackedBoost(null, 4, "scene", now)).toEqual({ boost: 4, per: "scene", until: "s2" });
+	});
+});
+
+describe("heldPower (F-231)", () => {
+	it("is the worked rating, and a dossier's 1 higher with Permanent Record at Level 7 (p76)", () => {
+		expect(heldPower({ value: 10 })).toBe(10);
+		expect(heldPower({ value: 3, dossier: true }, { dossierPower: 1 })).toBe(4);
+		expect(heldPower({ value: 3 }, { dossierPower: 1 })).toBe(3);
+		expect(heldPower({ value: 10, dossier: true }, { dossierPower: 1 })).toBe(10);
+		expect(heldPower({ value: null })).toBeNull();
 	});
 });

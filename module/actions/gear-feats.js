@@ -1,6 +1,6 @@
 import { money, t } from "../i18n.js";
 import { askOrRun } from "../queries.js";
-import { BOOST_FLAG, BOOST_PERIODS, activeBoost, missionFeatures, warChestCash } from "../rules/gear-feats.js";
+import { BOOSTED_POWER_MAX, BOOST_FLAG, BOOST_PERIODS, activeBoost, missionFeatures, stackedBoost, warChestCash } from "../rules/gear-feats.js";
 import { PERSONA_FLAG } from "../rules/identities.js";
 import { PERIOD_HOOK } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -37,9 +37,12 @@ function boostable(actor, kind) {
  * @returns {Promise<Item|false>}
  */
 async function prepareBoost(actor, rule) {
-	const { kind } = rule.boostItem;
-	const items = boostable(actor, kind);
-	if (!items.length) return refuse(`spycraft.gearFeats.none.${kind}`);
+	const { kind, die } = rule.boostItem;
+	const held = boostable(actor, kind);
+	if (!held.length) return refuse(`spycraft.gearFeats.none.${kind}`);
+	// A die's result adds to the rating, 10 at most: one already at 10 gains nothing from another die (p76; F-228).
+	const items = die ? held.filter((item) => !((item.system.powerValue ?? 0) >= BOOSTED_POWER_MAX)) : held;
+	if (!items.length) return refuse("spycraft.gearFeats.atMost", { most: BOOSTED_POWER_MAX });
 	return (await chooseItem({ title: rule.text, label: t(`spycraft.gearFeats.kinds.${kind}`), items, actor })) ?? false;
 }
 
@@ -60,8 +63,11 @@ async function runBoost(actor, rule, item) {
 		rolls.push(roll);
 		boost = Math.max(0, roll.total);
 	}
-	const until = epochs()[per];
-	await item.setFlag(SYSTEM_ID, BOOST_FLAG, { [rule.key]: { boost, per, until } });
+	const now = epochs();
+	// A die's result is added to what the rule's earlier dice put on this scene, never in place of it (p76; F-228).
+	const kept = item.getFlag(SYSTEM_ID, BOOST_FLAG)?.[rule.key];
+	const entry = die ? stackedBoost(kept, boost, per, now) : { boost, per, until: now[per] };
+	await item.setFlag(SYSTEM_ID, BOOST_FLAG, { [rule.key]: entry });
 	await postResult(actor, rule.name, [t(`spycraft.gearFeats.boosted.${per}`, {
 		item: item.name, boost, power: item.system.powerValue ?? 0
 	})], rolls);
@@ -90,14 +96,15 @@ const SHARE_QUERY = `${SYSTEM_ID}.shareCover`;
 const LINK_FLAG = "linkedCover";
 
 /**
- * The Power Rating of a cover identity's linked copies: 1 less than the original's.
+ * The Power Rating of a cover identity's linked copies: 1 less than the original's as it stands, Perfect Cover's boost
+ * with it (p76; F-232). A copy keeps the rating it was made at until the identity is shared again.
  * @param {Item} item
  * @returns {number}
  */
-const linkedPower = (item) => Math.max(0, (item.system.basePower ?? item.system.powerValue ?? 0) - 1);
+const linkedPower = (item) => Math.max(0, (item.system.powerValue ?? item.system.basePower ?? 0) - 1);
 
 /**
- * Give each teammate a cover identity linked to one of the character's, 1 Power Rating lower than its printed one
+ * Give each teammate a cover identity linked to one of the character's, 1 Power Rating lower than its own now
  * (Usual Suspects, p76). A teammate's earlier one linked to the same identity is replaced. Run by the GM, or by a user
  * who owns every actor involved.
  * @param {{item: string}} request

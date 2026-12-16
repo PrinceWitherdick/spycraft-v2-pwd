@@ -9,7 +9,7 @@
 
 import { succeeded } from "./check-card.js";
 import { TIME_UNITS } from "./time.js";
-import { DISPOSITION_ORDER, dispositionOrNeutral, releaseHolds } from "./disposition.js";
+import { DISPOSITION_ORDER, dispositionOrNeutral, missionAfter, releaseHolds } from "./disposition.js";
 import { tierStress } from "./medicine.js";
 
 export { releaseHolds } from "./disposition.js";
@@ -343,6 +343,13 @@ export const PACES = Object.freeze({
 	domination: { quick: "1 full action", slow: "1 minute" }
 });
 
+/** PACES' times as a check's time (module/rules/checks.js checkTime), so the card can count them (F-096). */
+export const PACE_TIMES = Object.freeze({
+	influence: { quick: { count: 1, unit: "minute" }, slow: { count: 10, unit: "minute" } },
+	performance: { quick: { count: 10, unit: "minute" }, slow: { count: 1, unit: "hour" } },
+	domination: { quick: { count: 1, unit: "full" }, slow: { count: 1, unit: "minute" } }
+});
+
 const shift = (steps, lasts, extra = {}) => ({ steps, lasts, ...extra });
 
 /**
@@ -509,8 +516,11 @@ export const endedHolds = (holds, kind, won) => holds.map((hold) => hold.check =
 export function releaseEndedHolds(current, kind, won) {
 	const holds = current.holds ?? [];
 	const ending = endedHolds(holds, kind, won);
+	const ended = holds.filter((_, at) => ending[at]);
+	// Domination's `after` lasting the mission only is undone as it ends (No Hard Feelings, p79; F-222).
+	const temporary = (Math.trunc(current.temporary ?? 0) || 0) + missionAfter(ended);
 	return {
-		entry: { ...current, grade: releaseHolds(current.grade, holds.filter((_, at) => ending[at])), holds: holds.filter((_, at) => !ending[at]) },
+		entry: { ...current, grade: releaseHolds(current.grade, ended), holds: holds.filter((_, at) => !ending[at]), ...(temporary ? { temporary } : {}) },
 		ended: ending.some(Boolean)
 	};
 }

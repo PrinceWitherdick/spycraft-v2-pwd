@@ -1773,6 +1773,7 @@ before it was written).
   the Taunt's card still says "Bodyguard must attack Hitman Ten with their next available action". Seen twice (two
   scenes). The once-a-scene limit and its return at End scene work.
 - Evidence: c/p10-style/09f-pat-venom.js, 09g-after-venom.js, 09k-endscene.js
+- Fixed on claude/nifty-hopper-asl2ut (a3e70d9): the crushing remark removes the taunted status this taunter gave, and its line takes the Taunt's "must attack" line's place on the card; smoke: m109-abilities, not yet run.
 
 ### F-095 · S3 · rules · Glint of Madness — the free Threaten repeats from one drop
 - Core and client: v14, Pat
@@ -1782,6 +1783,7 @@ before it was written).
 - Got: the first press starts a Threaten (won, 6 stress with the +Cha); the button stays live and a second press starts
   another Threaten contest from the same drop.
 - Evidence: c/p10-style/11h-drop3.js, 11i-pat-glint.js, 11j-pat-glint2.js
+- Fixed on claude/nifty-hopper-asl2ut (a3e70d9): partly: a reaction is taken once a press on a client (in-flight guard, checks the card's used list), and a player may mark one used on a card they didn't post (onChangeQuery); the cause of the live repro isn't confirmed; smoke: b12-people, not yet run.
 
 ### F-096 · S3 · rules · Hard Core and Charmer — the feat's time multiplies the disposition's
 - Core and client: v14, GC
@@ -1792,6 +1794,7 @@ before it was written).
   at a Hostile NPC it would be ×0.4, and Charmer at a Friendly one ×0.05 (half an action). The dialog also shows Hard
   Core's box unticked although the card applies it.
 - Evidence: c/p10-style/04d-charmer.js
+- Fixed on claude/nifty-hopper-asl2ut (faef196): the pace gives an Influence check its time (PACE_TIMES), and Charmer's and Hard Core's timeNoPriority leaves out the disposition's Priority; the dialog's unticked box is a question below; needs npm run pack; smoke: b12-people, not yet run.
 
 ### F-097 · S4 · rules · Simply Irresistible — opponents' error activation cost not lowered
 - Core and client: desk check
@@ -1800,6 +1803,7 @@ before it was written).
 - Got: the pack's rules carry the synergies, error range and time but no `errorCost` (module/rules/feat-rules.js has
   the key); only the description says it. It matters only when an error costs more than 1 die.
 - Evidence: packs/src/feats/simply-irresistible.json
+- Fixed on claude/nifty-hopper-asl2ut (a3e70d9): new effect errorCostCut (at least 1) on the three penalized checks; needs npm run pack; smoke: b12-people, not yet run.
 
 ### F-098 · S4 · text · Style feats — small wording slips
 - Got: Academic, Local and Media Contacts' descriptions read "a academic", "a exotic", "a entertainment"; a second
@@ -2650,6 +2654,7 @@ before it was written).
 - Got: every press goes through, spends another of the mission's uses and posts the same card, with no word that this scene already has one. The card always says "nearby": it neither asks nor says which of the book's two cases it is, nor that the GC places it. Afterwards the sheet shows only the uses left, not the safe houses held.
 - Evidence: .smoke/live/c/p10-tradecraft/30-field.js, 39-gossip.js
 - Suspect: module/actions/scenery-stash.js `runSafeHouse` keeps the scene in its flag but never reads it.
+- Fixed on claude/nifty-hopper-asl2ut (faef196): partly: a second safe house in one scene is refused before a use is spent; it asks where the agent is, and the card says which case and counts those held this mission; the sheet still shows only the uses left; smoke: b12-people, m126-long-tail, not yet run.
 
 ### F-170 · S4 · ux · Candidate — A tie is settled by itself, with no warning, and the feat always says "not chosen yet"
 - Core and client: v14, GC
@@ -3043,6 +3048,7 @@ before it was written).
 - Also seen (classesC): the Politico's Security Detail is Hostile beside him too.
 - Also seen (classesD): the Guide's Backup friend is Hostile too.
 - Also seen (classesF): the Faceman's Backup friend is Hostile too.
+- Fixed on claude/nifty-hopper-asl2ut (fb7f58a): makeCompanion stands an agent's helpers Friendly (a replacement vehicle keeps its own); smoke: m87-friends, not yet run.
 
 ### F-209 · S4 · ux · Subvert — A Strategy it bars gives no reason
 - Core and client: v14, player and GC
@@ -3174,6 +3180,7 @@ before it was written).
 - Suspect: module/rules/disposition.js `softenedShift` leaves a shift's `after` alone; module/actions/campaign-play.js `onShiftDisposition` never calls `softenedShifts`. By the code, module/actions/conflict/changes.js (a seduction's Disappoint, p389) doesn't either; not played
 - Also seen (classesC2): played again at Politico 3, 4 and 10, each Aloof for good, so the Level 8 half fails for Domination too; Shift disposition -2 stays Unfriendly (c/p11-classesC2/44-dispo.js).
 - Also seen (classesI): the Con Artist's No Hard Feelings too, and played for a seduction's Disappoint: Neutral to Aloof at Level 10, where nothing should change (c/p11-classesI/76-sed4.js, 77-sed4b.js).
+- Fixed on claude/nifty-hopper-asl2ut (faef196): softenedShift softens Domination's after too, from Level 8 for the mission only (missionAfter); the GC's Shift disposition and a seduction's Disappoint are softened; smoke: b12-people, not yet run.
 
 ### F-223 · S3 · ux · Gun-Fu — The free final attack is only a line on the card
 - Core and client: v14, player and GC
@@ -3216,6 +3223,7 @@ before it was written).
 - Got: 2. "You have no cover identity to strengthen." for both; the sheet's immunity and Use this cover buttons go too. 3. The actions work again, but the conflict finds no cover identity at all (covers none, every Strategy that needs one blocked).
 - Evidence: 07-ill-rename2.js, 16-infil.js (named), 11-hunt.js (the Prey's, the same)
 - Suspect: module/rules/covert-gear.js `covertKind` reads the name, and the packs' items have no `gearKind`; module/actions/conflict/changes.js `coverItemsOf` tests the item's name and never `pickKind`
+- Fixed on claude/nifty-hopper-asl2ut (cdad702): a renamed gear pick keeps the kind its old name gave (GearModel _preUpdate, keptKind), and conflicts find cover identities by kind; smoke: b12-people, not yet run.
 
 ### F-228 · S3 · rules · Perfect Cover — A second die replaces the first, and can lower the identity
 - Core and client: v14, player
@@ -3224,6 +3232,7 @@ before it was written).
 - Got: "Power Rating rises by 3 … (now 7, 10 at most)": the second die, paid for, takes it from 10 to 7. At 10 already it isn't refused either.
 - Evidence: 05-ill-rename.js (act), 06-ill-perfect.js (p1 to p3); again in a fresh sandbox, 9 to 6, 70-repro.js
 - Suspect: module/actions/gear-feats.js `runBoost` sets the flag's entry for the rule's key instead of adding to a live one
+- Fixed on claude/nifty-hopper-asl2ut (cdad702): a second Perfect Cover die adds to the scene's first (stackedBoost); an identity already at 10 is refused before a die is spent; smoke: b12-people, not yet run.
 
 ### F-229 · S3 · rules · Perfect Cover — A Dramatic Conflict reads the printed Power Rating
 - Core and client: v14, GC
@@ -3232,6 +3241,7 @@ before it was written).
 - Got: covers 4; the three are blocked, "Needs Cover identity Power Rating 5+" and "6+"
 - Evidence: 16-infil.js (boosted), 70-repro.js (inf)
 - Suspect: module/actions/conflict/changes.js `coverItemsOf` parses `system.powerRating`, not `powerValue`
+- Fixed on claude/nifty-hopper-asl2ut (cdad702): coverItemsOf reads the worked Power Rating (powerValue); a Shred or Fade moves the printed rating by as much; smoke: b12-people, not yet run.
 
 ### F-230 · S3 · rules · Plausible Deniability — Looking into his own cover identity errs no more than usual
 - Core and client: v14, GC
@@ -3240,6 +3250,7 @@ before it was written).
 - Got: error range 1. Only a roller who happens to have his token targeted gets the 4 more (1-3 becomes 1-7 for an untrained one), and nothing says to target him.
 - Evidence: 19-ill-unmask.js, 70-repro.js (task, taskAimed); the aimed checks: 17-ill-deny.js, 18-ill-know.js
 - Suspect: module/actions/covert-gear.js `lookInto` posts the task without its target
+- Fixed on claude/nifty-hopper-asl2ut (cdad702): Look into it aims each Challenge at the identity's owner (the task's subject, rollSkillCheck aimedAt), so Plausible Deniability counts untargeted; smoke: b12-people, not yet run.
 
 ### F-231 · S4 · ux · Perfect Cover, Permanent Record — The item shows its printed Power Rating while it is raised
 - Core and client: v14, player
@@ -3248,6 +3259,7 @@ before it was written).
 - Got: 1. "PR 4" and "Power Rating 4", beside "a Research Task of 10 Challenges at DC 60". 2. "Power Rating 3"; only Look into it and the conflict box add the 1.
 - Evidence: 06-ill-perfect.js, 09-ill-share3.js (dossier), shots/cover-sheet.png
 - Also seen (classesG): the Custom 'Ware laptop's sheet heads "Power Rating 5" while it counts as 10.
+- Fixed on claude/nifty-hopper-asl2ut (cdad702): the Gear tab's PR and the read sheet's "Power Rating, as yours now" show the boosted rating, and a dossier's Permanent Record +1 (heldPower); smoke: b12-people, not yet run.
 
 ### F-232 · S4 · rules · Usual Suspects — The team's identities leave out what Perfect Cover adds
 - Core and client: v14, player
@@ -3256,6 +3268,7 @@ before it was written).
 - Got: 3 each, with nothing to say why. The code's own comment means it so, but the page gives no such exception.
 - Evidence: 08-ill-share.js
 - Suspect: module/actions/gear-feats.js `linkedPower` reads `basePower`
+- Fixed on claude/nifty-hopper-asl2ut (cdad702): Usual Suspects' copies are 1 below the identity's current rating, Perfect Cover included; smoke: b12-people, not yet run.
 
 ### F-233 · S3 · rules · Circumstantial Evidence — The immunity is offered by a blown identity, and by one not in use
 - Core and client: v14, player and GC
@@ -3264,6 +3277,7 @@ before it was written).
 - Got: 1. Covered, treason at Power Rating 10, beside the line "Ill isn't using this cover identity now." 2. "Blown: it can't be used for anything." with Use the Immunity still under it, and "Ill is using this cover identity now."
 - Evidence: 09-ill-share3.js, 10-gc-look.js (blownSheet), 70-repro.js (blown: the button pressed, "Covered in advance")
 - Suspect: module/actions/resources.js `resourceKindOf` checks neither the blown flag nor the identity in use
+- Fixed on claude/nifty-hopper-asl2ut (cdad702): Circumstantial Evidence's immunity only for the identity in use and not blown; a blown one shows no in-use line; smoke: b12-people, not yet run.
 
 ### F-234 · S3 · ux · Turn panel — It opens over the question a fight's start asks the player who goes first
 - Core and client: v14, player, 1280 × 900
@@ -3470,6 +3484,7 @@ before it was written).
 - Got: the Bystanders are still Friendly after 17 minutes, until the scene ends (the +4 does stop on time). The Spy can't be added and makes the Morale check. "Other use" of Bluff and Resolve gets no +4; Deception and Concentration do. The card keeps saying "10 standard characters" after 4 more are swayed.
 - Evidence: .smoke/live/c/p11-classesF/07-rally.js, 08-rally2.js, 09-rally3.js, 10-rally4.js
 - Suspect: module/actions/gc-asked-abilities.js: `swayTargets` shifts with `lasts: "scene"` and drops `special`; `rallySituation` is registered for ANY_CHECK without `untyped` (Breakthrough's the same, F-246)
+- Fixed on claude/nifty-hopper-asl2ut (faef196): the grades go back as the Cha minutes run out (rallyEnds); targeted special characters join as willing; the +4 counts on an Other use; the card counts everyone swayed; smoke: b12-people, not yet run.
 
 ### F-259 · S3 · rules · Crusade — Never offered when the Advocate resists, and not for a skill By Any Means made a class skill
 - Core and client: v14, GC
@@ -3486,6 +3501,7 @@ before it was written).
 - Got: the event's box is on all but Search, and the Gear tab's Request check hasn't got it either
 - Evidence: .smoke/live/c/p11-classesF/11-cover.js, 21-req.js (its fields)
 - Suspect: module/actions/gc-asked-abilities.js `LEARNING_SKILLS` has no `search`
+- Fixed on claude/nifty-hopper-asl2ut (faef196): Search takes the Cover-Up box, and the Request dialog a cover-up choice adding to the DC; smoke: b12-people, layout, not yet run.
 
 ### F-261 · S3 · rules · Behind the Scenes — The city ability works from more than 500 miles away
 - Core and client: v14, GC
@@ -3494,6 +3510,7 @@ before it was written).
 - Got: granted with no dice and a use spent, "It arrives in 20 hours"
 - Evidence: .smoke/live/c/p11-classesF/22-req2.js (remote)
 - Suspect: module/actions/gear.js reads the terrain off the map only, not the dialog's `location` (Procure asks twice instead, F-211)
+- Fixed on claude/nifty-hopper-asl2ut (faef196): a city free Request is refused when Where the agent is isn't a city and the map doesn't say; smoke: b12-people, not yet run.
 
 ### F-262 · S4 · text · Behind the Scenes — Its row says DC 30 at most where it reaches 40
 - Core and client: v14, player
@@ -3519,6 +3536,7 @@ before it was written).
 - Got: "Takes a free action", the kit penalty gone and a use spent, on a card that ends "Time: 3d4 minutes +3d6 minutes"
 - Evidence: .smoke/live/c/p11-classesF/60-qc3.js, again in 79-more.js
 - Suspect: `checkTimeFree` in packs/src/classes/faceman.json has no time limit, and nothing compares the table's
+- Fixed on claude/nifty-hopper-asl2ut (924d369): Table 2.29 rows carry their most minutes; Quick Change ticked on picks past 2d4 minutes is refused before anything is spent (quickEnough); smoke: b12-people, m106-actions, not yet run.
 
 ### F-265 · S3 · rules · 1,000 Faces — A persona is made with no disguise on
 - Core and client: v14, player
@@ -3527,6 +3545,7 @@ before it was written).
 - Got: "Fay adds Cover identity: Spy as an extra persona", with no question and no word to the GC. Who a disguise is of is asked nowhere, the Disguise dialog included.
 - Evidence: .smoke/live/c/p11-classesF/51-fay2.js, again in a new mission in 79-more.js
 - Suspect: module/actions/identities.js `prepareTargetPersona` checks only that the target is special and new
+- Fixed on claude/nifty-hopper-asl2ut (924d369): a Faceman with 1,000 Faces says whom a disguise of himself mimics; a persona needs a disguise this mission, of that character, or the player's word told to the GC; smoke: b12-people, m109-abilities, m147-doppelganger, not yet run.
 
 ### F-266 · S4 · text · Bald-Faced Lie — The card says the NPC believes it, also where a Will save is due, and after it's made
 - Core and client: v14, player
@@ -3545,6 +3564,7 @@ before it was written).
 - Suspect: module/actions/lent-feats.js clears them when the mission's number changes, which New mission does
 - Also seen (classesH): Renaissance Man's feats too.
 - Also seen (classesJ): SWAT's temporary feats also go on after End mission (c/p11-classesJ/97-end.js).
+- Fixed on claude/nifty-hopper-asl2ut (fb7f58a): End Mission deletes lent feats held for the mission (endsWithMission), SWAT's and Renaissance Man's too; smoke: b12-people, not yet run.
 
 ### F-268 · S4 · ux · Cold Read — Refused for a character with no token, where the Faceman's other abilities take a name
 - Core and client: v14, player
@@ -3553,6 +3573,7 @@ before it was written).
 - Got: "Target the character you've just met first."
 - Evidence: .smoke/live/c/p11-classesF/52-fay3.js (cr0), 51-fay2.js (dsNone)
 - Suspect: module/actions/gc-asked-abilities.js registers no `untargeted` part for `questions`
+- Fixed on claude/nifty-hopper-asl2ut (a3e70d9): Cold Read with nothing targeted asks the stranger's name, and the GC answers and refuses for them; smoke: b12-people, not yet run.
 
 ### F-269 · S4 · ux · Abilities tab — An ability with a button has its name cut short by its list of levels
 - Core and client: v14, player
@@ -3573,6 +3594,7 @@ before it was written).
 - Got: refused at once
 - Evidence: .smoke/live/c/p10-covert/34-against.js
 - Suspect: module/rules/hiding.js `tracelessBars` takes no presence; module/actions/hiding.js could read it from the quarry's token
+- Fixed on claude/nifty-hopper-asl2ut (fb7f58a): tracelessBars takes `present`: the quarry's token shown, not hidden and perceived by the tracker; the check then goes ahead; smoke: m78-hiding, not yet run.
 
 ### F-271 · S3 · rules · Berserker Mastery — Its Intimidate checks are refused while raging
 - Core and client: v14, player
@@ -3780,6 +3802,7 @@ before it was written).
 - Got: "Cle took the bait", Cle's next Intimidate at Con has Bait and Switch −2, and the card offers Con a d4. A teammate can give one at will.
 - Evidence: .smoke/live/c/p11-classesI/55-bait-atk.js, 57-rep.js (ally, next)
 - Suspect: module/rules/bonus-dice.js `baitEarned` and module/actions/class-options.js ask only whom the check is aimed at, not the side
+- Fixed on claude/nifty-hopper-asl2ut (a3e70d9): baitEarned takes `allied`: a player agent or a same-side token gives no d4 or −2 (baitAllied); smoke: b12-people, not yet run.
 
 ### F-294 · S4 · ux · Bait and Switch, 100 Moves Ahead — The d4 waits on a card the player can't see, and a failed check doesn't say who decides what it tells
 - Core and client: v14, GC and player
@@ -3787,6 +3810,7 @@ before it was written).
 - Expected: he gains the d4, p70; on a failure he decides what is learned, p70, also when he doesn't know of the check
 - Got: the check is passive from Level 10, so its card is whispered to the GC, and with it the only "take a d4" button. The public note tells of the −2 and not of the die. The failed card has no word that the Con Artist decides: the ability's note is shown only on the Abilities tab.
 - Evidence: .smoke/live/c/p11-classesI/51-bait.js (fail10, ok10), 53-bait-pat.js, 54-bait-gc.js
+- Fixed on claude/nifty-hopper-asl2ut (a3e70d9): the active GC gives the d4 from a card the holder's player can't see, whispering them; a failed check at a 100 Moves Ahead holder says the player decides what it tells; smoke: b12-people, not yet run.
 
 ### F-295 · S4 · rules · Cool Customer — It can be used in the middle of a scene
 - Core and client: v14, GC and player
@@ -3794,6 +3818,7 @@ before it was written).
 - Expected: once a session at the beginning of a scene, p70; the button's words or a question would say so
 - Got: it's taken at once, in round 1, and the scene turns standard and mellow from there. Neither the button nor its card says when it may be used. Played twice.
 - Evidence: .smoke/live/c/p11-classesI/44-cool-pat.js, 57-rep.js (mid)
+- Fixed on claude/nifty-hopper-asl2ut (a3e70d9): the action rule's `sceneStart`: refused in a fight under way, asked otherwise; the button reads "Mellow a new scene"; needs npm run pack; smoke: b12-people, m109-abilities, not yet run.
 
 ### F-296 · S3 · bug · Protect the Package — Named by the player during a fight, the cargo's Initiative Count doesn't rise
 - Core and client: v14, player
@@ -3802,6 +3827,7 @@ before it was written).
 - Got: it stays 20. It rises only once a token of the fight moves or some count changes. Played twice; a cargo named before the fight rises rightly.
 - Evidence: .smoke/live/c/p11-classesI/84-ini-gc.js, 85-ini-pat.js, 86-ini-move.js; the right case 83-tra-ini.js
 - Suspect: module/actions/guarding.js `runCargo` asks `game.user.isActiveGM` on the client that pressed, and its updateActor hook only clears the index
+- Fixed on claude/nifty-hopper-asl2ut (cdad702): the active GC's client raises the cargo's count as the cargo flag lands (updateActor hook), whoever named it; smoke: b12-people, not yet run.
 
 ### F-297 · S3 · rules · Protect the Package — An item can't be named as cargo
 - Core and client: v14, player
@@ -3810,6 +3836,7 @@ before it was written).
 - Got: the list holds only the scene's character tokens, with no item and nowhere to type a name, so a Transporter carrying a briefcase has no cargo and no papers. The description says an item may be named. The Switcheroo does ask for a name ("What was the cargo?") when none is kept.
 - Evidence: .smoke/live/c/p11-classesI/81-tra-name.js (d), 115-item.js
 - Suspect: module/actions/guarding.js `prepareCargo`; module/actions/identities.js `syncCargoCovers` takes only an actor
+- Fixed on claude/nifty-hopper-asl2ut (cdad702): an item the Transporter carries (Medium or smaller) or one named may be the cargo; from Level 5 it gets false shipping papers, held by the Transporter; smoke: b12-people, not yet run.
 
 ### F-298 · S4 · rules · You Better Think Again — The free Stand Off doesn't lower the Initiative Count by 5
 - Core and client: v14, player and GC
@@ -3825,6 +3852,7 @@ before it was written).
 - Got: Cle loses it, and Bare holds a match of the old identity at once
 - Evidence: .smoke/live/c/p11-classesI/87-cover.js (L10, newCargo)
 - Suspect: module/actions/identities.js `syncCargoCovers` matches every identity held
+- Fixed on claude/nifty-hopper-asl2ut (cdad702): the cargo flag keeps the identities held as it's named; only those received after give a match (cargoCoverFrom); smoke: m86-identities, not yet run.
 
 ### F-300 · S3 · rules · The Getaway — A lost round doesn't spend its use
 - Core and client: v14, GC
@@ -3956,6 +3984,7 @@ before it was written).
 - Got: "Civ1 follow Cnt's instructions this round", with no Civ2, though the card named both and the flag is on both. A crowd with nobody in the tracker gets no note. The words are plural for one name.
 - Evidence: .smoke/live/c/p11-classesJ/11-crowd-gc.js, 12-crowd-pat.js, 13-crowd-post.js, r2-pat.js, r4-know.js
 - Suspect: module/actions/class-extras.js `crowdRoundStarts` walks only the combatants
+- Fixed on claude/nifty-hopper-asl2ut (a3e70d9): the round note also reads the instructions cards of the fight, naming those not in the tracker; "follows" for one name; smoke: b12-people, not yet run.
 
 ### F-315 · S4 · ux · First Strike — The round after, without any action, is only a note
 - Core and client: v14, player, default settings

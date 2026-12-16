@@ -138,6 +138,8 @@ describe("m126-long-tail", () => {
 		const agent = await makeActor("agent", { ...linked, system: { wealth: { lifestyle: 5 } } });
 		await giveFeats(agent, ["Safe House"]);
 		const rule = await ruleOf(agent, "house");
+		// Where the agent is (F-169).
+		fillNext({ choice: "city" });
 		expect(await useFeatAction(agent, rule.ref)).toBe(true);
 		const houses = await waitFor(() => agent.getFlag(SYSTEM_ID, "safeHouses")?.length && agent.getFlag(SYSTEM_ID, "safeHouses"), { message: "the safe house" });
 		expect(houses[0].lifestyle).toBe(3);

@@ -751,12 +751,16 @@ async function onChangeQuery({ messageId, change }, { user }) {
 	// A saboteur or a code's maker the user owns, activating the error with their own dice (M117).
 	const activator = change.type === "error" && change.activator && cardOutcome(state).canActivateError
 		? errorActivatorsOf(state, actor).find((entry) => entry.actor.uuid === change.from && entry.actor.testUserPermission(user, "OWNER")) : null;
-	if (!actions.includes(change.type) && !helping && !activator) return false;
+	const { actorRules } = await import("../actions/feat-rules.js");
+	// A reaction marked used by the player whose character on the card holds it, the attacker or the target: Glint of
+	// Madness' free Threaten from an attack someone else posted is spent once (p205; F-095).
+	const reacting = change.type === "featReaction" && [state.actor, state.attack?.target?.uuid].filter(Boolean).map((uuid) => fromUuidSync(uuid))
+		.some((holder) => holder?.testUserPermission(user, "OWNER") && actorRules(holder).some((rule) => rule.kind === "reaction" && rule.ref === change.ref));
+	if (!actions.includes(change.type) && !helping && !activator && !reacting) return false;
 	// Name whoever activated an error from the GM's side, not from what the player sent.
 	const by = activator?.actor ?? opponent;
 	// Dice off the activation are kept only up to what an agent's rules give (Jinx, p192; M126); the use was spent on
 	// their client.
-	const { actorRules } = await import("../actions/feat-rules.js");
 	const discount = by?.type === "agent" ? errorDiscount(change.discount, discountRules(actorRules(by)).map((rule) => rule.errorDiscount)) : 0;
 	const { discount: _discount, ...plain } = change;
 	return commitCheckChange(message, change.type === "error"

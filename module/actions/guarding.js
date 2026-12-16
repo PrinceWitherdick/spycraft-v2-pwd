@@ -2,8 +2,10 @@ import { postNote } from "../chat/cards.js";
 import { boost, cardState, commitCheckChange, registerCardControls, registerCardNotes } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
 import { cardOutcome, coverHitIgnoredOf } from "../rules/check-card.js";
-import { cargoNear, cargoRaise, flatFootedThisRound, takeHitDc, takeHitOffered, thinkAgainOffered } from "../rules/guarding.js";
+import { cargoNear, cargoRaise, cargoSized, flatFootedThisRound, takeHitDc, takeHitOffered, thinkAgainOffered } from "../rules/guarding.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { GEAR_TYPES } from "../config.js";
+import { itemSize } from "../rules/gear-codes.js";
 import { askAnswerer, askOrRun } from "../queries.js";
 import { rollerDice } from "./action-dice.js";
 import { registerAttackStep } from "./attack-steps.js";
@@ -30,8 +32,14 @@ import { touches } from "../foundry-compat.js";
  * Armor Mastery's Coup de Grace module/actions/attack/roll.js's and "Not the Face!" module/actions/attribute-damage.js's.
  */
 
-/** The Transporter's flag naming the cargo: {uuid, name}. */
+/**
+ * The Transporter's flag naming the cargo: {uuid, name, item?, before?}. An item cargo's uuid is its item's, or "" for
+ * one named only; `before` lists the Transporter's cover identities as it was named (module/actions/identities.js).
+ */
 export const CARGO_FLAG = "cargo";
+
+/** The cover identity flag of a cargo's matching copy, or an item cargo's false shipping papers: {from, guard} (p85). */
+export const CARGO_COVER_FLAG = "cargoCover";
 
 /** A combatant's flag: the combat round they last stopped being flat-footed in (Fleeting Shadow, p80). */
 const FLAT_FOOTED_FLAG = "flatFootedRound";
@@ -164,41 +172,54 @@ export function cargoDefenseRaise(actor) {
 		.map(({ guard }) => cargoRaise(own, guard.system.defense?.total, true)));
 }
 
+/** The cargo choice that asks for a name: an item the table has no item for (p85; F-297). */
+const NAMED_CARGO = "named";
+
 /**
  * Protect the Package's action names the cargo (p85): a character on the scene other than the Transporter, the one
- * targeted first. Refused when there's no one to name.
+ * targeted first; one of the Transporter's items of Medium size or smaller; or an item named by the player (F-297).
  * @param {Actor} actor
  * @param {object} rule
- * @returns {Promise<{uuid: string, name: string}|false>}
+ * @returns {Promise<{uuid: string, name: string, item?: boolean}|false>}
  */
 async function prepareCargo(actor, rule) {
 	const targeted = new Set([...(game.user.targets ?? [])].map((token) => token.document?.uuid));
 	const tokens = sceneCharacters((token) => Boolean(token.actor) && token.actor !== actor)
 		.sort((a, b) => Number(targeted.has(b.uuid)) - Number(targeted.has(a.uuid)));
-	if (!tokens.length) {
-		warn("spycraft.guarding.noCargo", { name: actor.name });
-		return false;
-	}
-	const { chooseOption } = await import("./check.js");
+	const items = actor.items.filter((item) => GEAR_TYPES.includes(item.type) && item.system.condition !== "destroyed"
+		&& cargoSized(itemSize(item)) && !item.getFlag(SYSTEM_ID, CARGO_COVER_FLAG));
+	const { askText, chooseOption } = await import("./check.js");
 	const picked = await chooseOption({
 		title: rule.text, label: t("spycraft.guarding.cargoPick"), hint: t("spycraft.guarding.cargoHint"),
-		options: tokens.map((token) => ({ value: token.uuid, label: token.name }))
+		options: [
+			...tokens.map((token) => ({ value: token.uuid, label: token.name })),
+			...items.map((item) => ({ value: item.uuid, label: t("spycraft.guarding.cargoItem", { name: item.name }) })),
+			{ value: NAMED_CARGO, label: t("spycraft.guarding.cargoNamedItem") }
+		]
 	});
+	if (!picked) return false;
+	if (picked === NAMED_CARGO) {
+		const name = String(await askText({ title: rule.text, label: t("spycraft.guarding.cargoWhich"), icon: "fa-solid fa-box" }) ?? "").trim();
+		return name ? { uuid: "", name, item: true } : false;
+	}
+	const item = items.find((entry) => entry.uuid === picked);
+	if (item) return { uuid: item.uuid, name: item.name, item: true };
 	const token = tokens.find((entry) => entry.uuid === picked);
 	return token ? { uuid: token.actor.uuid, name: token.name } : false;
 }
 
 /**
- * Name the cargo, in place of the last one (p85).
+ * Name the cargo, in place of the last one (p85). The Transporter's cover identities held now are kept with it: only
+ * those received after it was named give it a match (F-299).
  * @param {Actor} actor
  * @param {object} _rule
- * @param {{uuid: string, name: string}} cargo
+ * @param {{uuid: string, name: string, item?: boolean}} cargo
  */
 async function runCargo(actor, _rule, cargo) {
-	await actor.setFlag(SYSTEM_ID, CARGO_FLAG, cargo);
+	const before = actor.items.filter((item) => item.system?.pickKind === "coverIdentity").map((item) => item.uuid);
+	await actor.setFlag(SYSTEM_ID, CARGO_FLAG, { ...cargo, before });
 	await postNote(actor, t("spycraft.guarding.cargoNamed", { name: actor.name, cargo: cargo.name }));
-	const combat = combatantOf(actor)?.combat;
-	if (combat && game.user.isActiveGM) queueCargoCounts(combat);
+	// The active GC's client raises the counts as the flag lands (registerGuarding's updateActor hook), whoever named it.
 }
 
 /** Combats whose cargo counts are about to be raised, so a batch of count changes raises them once. */
@@ -492,6 +513,11 @@ export function registerGuarding() {
 		}
 	});
 	Hooks.on("deleteActiveEffect", (effect) => noteFlatFootedEnd(effect));
+	// A cargo named in a fight, on any client, has its count raised on the active GC's (p85; F-296).
+	Hooks.on("updateActor", (actor, changed) => {
+		if (!game.user.isActiveGM || !touches(changed, `flags.${SYSTEM_ID}.${CARGO_FLAG}`)) return;
+		for (const combat of game.combats) if (combat.getCombatantsByActor(actor).length) queueCargoCounts(combat);
+	});
 	// A count that changes may leave a cargo lower than its Transporter's (p85).
 	Hooks.on("updateCombatant", (combatant, changed) => {
 		if (game.user.isActiveGM && "initiative" in changed && combatant.combat) queueCargoCounts(combatant.combat);

@@ -1,5 +1,5 @@
 import { SCENE_END_ORDER, registerSceneEnd } from "./mission-steps.js";
-import { postNote } from "../chat/cards.js";
+import { postNote, whisperTo } from "../chat/cards.js";
 import { cardState, registerCardControls, registerDiceReserve } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
 import { askAnswerer } from "../queries.js";
@@ -11,7 +11,8 @@ import {
 import { cardOutcome } from "../rules/check-card.js";
 import { cardDice } from "../rules/own-gear.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { adjustAgentDice, canSpendAgentDice, choosePayment, diceHolder, ownsDice } from "./action-dice.js";
+import { adjustAgentDice, canSpendAgentDice, choosePayment, diceHolder, ownsDice, playerAgents } from "./action-dice.js";
+import { sameSide } from "../rules/combat.js";
 import { spycraftDialog } from "../dialogs.js";
 
 /**
@@ -360,6 +361,22 @@ export function opponentDie(state) {
 }
 
 /**
+ * Whether a check card's roller is on the Con Artist's side, so their success baits nobody (Bait and Switch, p70;
+ * F-293): two of the players' agents, or two tokens of one side on the scene.
+ * @param {object} state The check card's.
+ * @param {Actor} holder
+ * @returns {boolean}
+ */
+export function baitAllied(state, holder) {
+	const roller = fromUuidSync(state?.actor ?? "");
+	if (!roller || !holder || roller === holder) return false;
+	const team = playerAgents();
+	if (team.includes(roller) && team.includes(holder)) return true;
+	const side = (actor) => (actor.token ?? actor.getActiveTokens?.(false, true)[0])?.disposition ?? null;
+	return sameSide(side(roller), side(holder));
+}
+
+/**
  * The card's buttons for Bait and Switch's die and Fortune's Fool's trade, for whoever owns the holder.
  * @param {ChatMessage} message
  * @param {object} state
@@ -371,7 +388,7 @@ function claimControls(message, state) {
 	const aimed = state.target?.uuid ?? state.against;
 	const target = typeof aimed === "string" && aimed ? fromUuidSync(aimed) : null;
 	if (target?.type === "agent" && target.isOwner && target.system.featEffects?.baitAndSwitch && !claimsOf(target).bait.includes(message.id)
-		&& baitEarned(state, cardOutcome(state), target.uuid)) {
+		&& baitEarned(state, cardOutcome(state), target.uuid, { allied: baitAllied(state, target) })) {
 		controls.push({
 			action: "baitAndSwitch", icon: "fa-solid fa-masks-theater", label: t("spycraft.bonusDice.bait", { die: BAIT_DIE }),
 			run: () => claimBait(message, target)
@@ -394,12 +411,38 @@ function claimControls(message, state) {
  * @param {ChatMessage} message
  * @param {Actor} holder
  */
-async function claimBait(message, holder) {
+async function claimBait(message, holder, { whisper = false } = {}) {
 	const state = cardState(message);
-	if (claimsOf(holder).bait.includes(message.id) || !baitEarned(state, cardOutcome(state), holder.uuid)) return;
+	if (claimsOf(holder).bait.includes(message.id) || !baitEarned(state, cardOutcome(state), holder.uuid, { allied: baitAllied(state, holder) })) return;
 	const { gained, dice } = withGain(holder, storedDice(holder), { die: BAIT_DIE, count: 1, lasts: "scene", source: t("spycraft.bonusDice.baitSource") });
 	await claim(holder, "bait", message.id, dice);
-	await postNote(holder, t("spycraft.bonusDice.baitNote", { name: holder.name, count: gained.count, die: gained.die }));
+	// From a card the holder's player can't see, the note goes to them and the GC alone, so the check stays hidden.
+	await postNote(holder, t("spycraft.bonusDice.baitNote", { name: holder.name, count: gained.count, die: gained.die }),
+		whisper ? { whisper: whisperTo({ owners: holder }) } : {});
+}
+
+/**
+ * Whether a player who owns a character sees a card: it isn't blind, and isn't whispered past them.
+ * @param {ChatMessage} message
+ * @param {Actor} actor
+ * @returns {boolean}
+ */
+const seenByOwners = (message, actor) => !message.blind && (!message.whisper?.length
+	|| message.whisper.some((id) => { const user = game.users.get(id); return user && !user.isGM && actor.testUserPermission(user, "OWNER"); }));
+
+/**
+ * A card that earns Bait and Switch's die where the holder's player can't see it, such as a check 100 Moves Ahead made
+ * passive (p70; F-294): the active GC gives the die, as the book has it gained, and tells the player alone. Cards they
+ * see keep their button.
+ * @param {ChatMessage} message
+ */
+async function baitUnseen(message) {
+	if (!game.user.isActiveGM) return;
+	const state = cardState(message);
+	const aimed = state?.target?.uuid ?? state?.against;
+	const holder = typeof aimed === "string" && aimed ? fromUuidSync(aimed) : null;
+	if (holder?.type !== "agent" || !holder.hasPlayerOwner || !holder.system.featEffects?.baitAndSwitch || seenByOwners(message, holder)) return;
+	await claimBait(message, holder, { whisper: true });
 }
 
 /**
@@ -443,6 +486,7 @@ export function registerBonusDice() {
 	registerSceneEnd(({ actors }) => expireBonusDice(actors, "scene"), { order: SCENE_END_ORDER.bonusDice });
 	CONFIG.queries[QUERY] = answerPass;
 	registerCardControls(claimControls);
+	for (const hook of ["createChatMessage", "updateChatMessage"]) Hooks.on(hook, (message) => baitUnseen(message).catch((error) => console.error(error)));
 	registerDiceReserve("held", HELD_RESERVE);
 	Hooks.on("deleteCombat", (combat) => {
 		if (!game.user.isActiveGM) return;

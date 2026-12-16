@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FIELD_GEAR_KINDS } from "../../module/rules/field-gear.js";
-import { GEAR_KINDS, GEAR_KIND_CHOICES, gearKindOf, kindFromName } from "../../module/rules/gear-kinds.js";
+import { GEAR_KINDS, GEAR_KIND_CHOICES, gearKindOf, keptKind, kindFromName } from "../../module/rules/gear-kinds.js";
 
 describe("what a gear pick works as (p278–279, p283–290)", () => {
 	it("reads the kind from the name as the packs print it", () => {
@@ -65,5 +65,19 @@ describe("what a gear pick works as (p278–279, p283–290)", () => {
 	it("offers blank, none and every kind as choices", () => {
 		expect(GEAR_KIND_CHOICES).toEqual(["", "none", ...GEAR_KINDS]);
 		expect(new Set(GEAR_KINDS).size).toBe(GEAR_KINDS.length);
+	});
+});
+
+describe("a renamed pick keeps its kind (F-227, p288)", () => {
+	it("writes the old name's kind when the new name says another", () => {
+		expect(keptKind({ stored: "", changed: undefined, from: "Cover identity", to: "Dr. Anna Weiss" })).toBe("coverIdentity");
+		expect(keptKind({ stored: "", changed: "", from: "Computer, laptop", to: "My laptop" })).toBe("computer");
+	});
+
+	it("leaves an entered kind, a kind the change writes, a name that still says it, and a name that says nothing", () => {
+		expect(keptKind({ stored: "computer", from: "Computer, laptop", to: "Laptop" })).toBeNull();
+		expect(keptKind({ stored: "", changed: "none", from: "Cover identity", to: "Anna" })).toBeNull();
+		expect(keptKind({ stored: "", from: "Cover identity", to: "Cover identity (Anna)" })).toBeNull();
+		expect(keptKind({ stored: "", from: "Radio, tactical", to: "Radio" })).toBeNull();
 	});
 });

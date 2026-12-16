@@ -259,7 +259,13 @@ describe("m78 hiding things and finding them", () => {
 		await waitFor(() => foe.system.wounds.value < foe.system.wounds.max, { message: `the quarry hurt: ${JSON.stringify(foe.system.wounds)}` });
 		await addStatus(foe, "fatigued");
 
-		stage("a plain tracker at DC 15 + 5 Covert feats");
+		stage("a plain tracker at DC 15 + 5 Covert feats, the quarry still there (F-270)");
+		fillNext({ dc: "15" });
+		const present = await withDice(everyDie(15), () => rollSkillCheck(plain, "survival", { check: "tracking" }));
+		expect(Boolean(present), "rolled at the raised DC while the quarry is present").toBe(true);
+
+		stage("a plain tracker at DC 15 + 5 Covert feats, the quarry gone");
+		await tokenOf(quarry).document.update({ hidden: true });
 		fillNext({ dc: "15" });
 		let refused;
 		const shown = await warningsDuring(async () => {
@@ -275,6 +281,7 @@ describe("m78 hiding things and finding them", () => {
 		const condition = game.i18n.localize(CONFIG.statusEffects.find((effect) => effect.id === "fatigued")?.name ?? "fatigued");
 		expect(cardState(card).trailRead?.conditions?.includes(condition), JSON.stringify(cardState(card).trailRead)).toBe(true);
 		await waitFor(() => game.messages.get(card.id).content.includes(loc("spycraft.hiding.trailHurt", { name: foe.name })), { message: "the trail's line" });
+		await tokenOf(quarry)?.document.update({ hidden: false });
 		releaseTargets();
 	});
 

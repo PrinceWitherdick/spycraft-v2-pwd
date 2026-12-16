@@ -71,7 +71,10 @@ const ERROR_COST = 1;
  *   autoSucceed?: number, autoSucceedDc?: number, naturalFloor?: number, errorCost?: number}}
  */
 export function ruleCardNumbers(effects) {
-	const { autoSucceed, autoSucceedDc, naturalFloor, errorCost, synergyMax, anyError, boostCap, challengeBonus, moreAdvantages } = effects ?? {};
+	const { autoSucceed, autoSucceedDc, naturalFloor, errorCost, errorCostCut, synergyMax, anyError, boostCap, challengeBonus, moreAdvantages } = effects ?? {};
+	// Simply Irresistible: opponents pay 1 die less to activate the error, never below 1 (p207; F-097).
+	const cut = Math.max(0, Number(errorCostCut) || 0);
+	const cost = errorCost || cut ? Math.max(cut ? 1 : 0, ERROR_COST + (Number(errorCost) || 0) - cut) : null;
 	return {
 		...(challengeBonus > 0 ? { challengeBonus } : {}),
 		...(moreAdvantages > 0 ? { moreAdvantages } : {}),
@@ -81,6 +84,6 @@ export function ruleCardNumbers(effects) {
 		...(autoSucceed ? { autoSucceed: autoSucceed + SUCCEED_OVER } : {}),
 		...(autoSucceedDc ? { autoSucceedDc: autoSucceedDc + SUCCEED_OVER } : {}),
 		...(naturalFloor ? { naturalFloor } : {}),
-		...(errorCost ? { errorCost: Math.max(0, ERROR_COST + errorCost) } : {})
+		...(cost !== null ? { errorCost: cost } : {})
 	};
 }

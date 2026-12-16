@@ -57,6 +57,16 @@
 		<p class="hint">{{localize "spycraft.request.siteHint"}}</p>
 	</div>
 	{{/if}}
+	{{#if coverUpOptions}}
+	<div class="form-group">
+		<label for="spycraft-request-cover-up">{{localize "spycraft.askedAbilities.coverUp.box"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-request-cover-up" name="coverUp">
+				{{selectOptions coverUpOptions valueAttr="value" labelAttr="label"}}
+			</select>
+		</div>
+	</div>
+	{{/if}}
 	{{#if codeOptions}}
 	<div class="form-group">
 		<label for="spycraft-request-code">{{localize "spycraft.request.code"}}</label>

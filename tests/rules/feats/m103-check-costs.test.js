@@ -53,6 +53,14 @@ describe("M103 Simply Irresistible's time (p207)", () => {
 		expect(cutTime({ count: 3, unit: "full" }, 0.5)).toEqual({ count: 1, unit: "full" });
 		expect(cutTime({ count: 1, unit: "full" }, 0.5)).toEqual({ count: 1, unit: "full" });
 	});
+
+	it("costs opponents 1 die less to activate its errors on the penalized checks, at least 1 (F-097)", () => {
+		const rules = rulesOf(["simply-irresistible"]);
+		expect(effectsOf(rules, "check", { skill: "falsify", check: "disguise" }).errorCostCut).toBe(1);
+		expect(effectsOf(rules, "check", { skill: "blend", check: "stealth" }).errorCostCut).toBe(1);
+		expect(effectsOf(rules, "check", { skill: "blend", conflict: { type: "manhunt", role: "prey" } }).errorCostCut).toBe(1);
+		expect(effectsOf(rules, "check", { skill: "impress", check: "influence" }).errorCostCut).toBeUndefined();
+	});
 });
 
 describe("M103 the Remote tag (p103) and Media Personality (p33)", () => {

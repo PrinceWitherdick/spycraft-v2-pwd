@@ -10,7 +10,7 @@ import { lifestyleBenefits } from "../rules/wealth.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { createSquareRegion, flaggedSquares, pickPoint, tokenCenter } from "./area.js";
 import { epochs, registerActionPart } from "./feat-rules.js";
-import { chooseItem, registerCheckSituation } from "./check.js";
+import { chooseItem, chooseOption, registerCheckSituation } from "./check.js";
 import { postResult } from "./check-results.js";
 import { sightWalled } from "./map-reading.js";
 import { actorToken } from "./scene.js";
@@ -135,17 +135,41 @@ function stashControls(message, state) {
 const SAFE_HOUSE_FLAG = "safeHouses";
 
 /**
+ * Before a safe house is declared (p211; F-169): one a scene, as the scene begins, so a second this scene is refused
+ * before a use is spent; and where the agent is, which says where the house is.
+ * @param {Actor} actor
+ * @param {object} rule
+ * @returns {Promise<{city: boolean}|false>}
+ */
+async function prepareSafeHouse(actor, rule) {
+	const { mission, scene } = epochs();
+	if ((actor.getFlag(SYSTEM_ID, SAFE_HOUSE_FLAG) ?? []).some((entry) => entry.mission === mission && entry.scene === scene)) {
+		warn("spycraft.safeHouse.thisScene", { name: actor.name });
+		return false;
+	}
+	const where = await chooseOption({
+		title: rule.label || rule.text, label: t("spycraft.safeHouse.where"), hint: t("spycraft.safeHouse.whereHint"),
+		options: ["city", "elsewhere"].map((value) => ({ value, label: t(`spycraft.safeHouse.places.${value}`) }))
+	});
+	return where ? { city: where === "city" } : false;
+}
+
+/**
  * A safe house nearby as the scene begins (Safe House, p211): a home at the agent's Lifestyle − 2, within 10 miles in a
  * city of 10,000 or more, or in the nearest such city where the GC says. It's kept on the agent for the mission, and
  * every one is gone once the mission ends (End Mission's clearSafeHouses).
  * @param {Actor} actor
+ * @param {object} _rule
+ * @param {{city: boolean}} state
  */
-async function runSafeHouse(actor) {
+async function runSafeHouse(actor, _rule, { city = true } = {}) {
 	const lifestyle = Math.max(1, (Number(actor.system.wealth?.lifestyle?.value ?? actor.system.wealth?.lifestyle) || 1) - 2);
 	const { mission, scene } = epochs();
 	const kept = (actor.getFlag(SYSTEM_ID, SAFE_HOUSE_FLAG) ?? []).filter((entry) => entry.mission === mission);
-	await actor.setFlag(SYSTEM_ID, SAFE_HOUSE_FLAG, [...kept, { mission, scene, lifestyle }]);
-	await postNote(actor, t("spycraft.safeHouse.card", { name: actor.name, lifestyle, housing: lifestyleBenefits(lifestyle).housing }));
+	await actor.setFlag(SYSTEM_ID, SAFE_HOUSE_FLAG, [...kept, { mission, scene, lifestyle, city }]);
+	await postNote(actor, t(city ? "spycraft.safeHouse.card" : "spycraft.safeHouse.cardFar", {
+		name: actor.name, lifestyle, housing: lifestyleBenefits(lifestyle).housing, count: kept.length + 1
+	}));
 }
 
 /**
@@ -157,7 +181,7 @@ const clearSafeHouses = (actor) => (actor.getFlag(SYSTEM_ID, SAFE_HOUSE_FLAG)?.l
 
 /** Called during init. */
 export function registerSceneryStash() {
-	registerActionPart({ field: "safeHouse", posts: true, run: runSafeHouse });
+	registerActionPart({ field: "safeHouse", posts: true, prepare: prepareSafeHouse, run: runSafeHouse });
 	// Every safe house is gone once the mission ends (Safe House, p211; M126).
 	registerMissionEnd(async ({ agents }) => {
 		const updates = agents.flatMap((actor) => {

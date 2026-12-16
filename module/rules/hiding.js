@@ -97,15 +97,16 @@ export const TRACELESS_DC = 20;
 
 /**
  * Whether a tracker can't follow a Traceless quarry's trail (p198): the quarry's Covert feats raise the DC, and once
- * that reaches 20 or more only a tracker with Tracking Basics may follow.
+ * that reaches 20 or more only a tracker with Tracking Basics may follow, once the quarry is no longer present (F-270).
  * @param {object} input
  * @param {number|null} input.dc The Tracking check's DC before Traceless.
  * @param {number} input.covert The quarry's Covert feats.
  * @param {boolean} input.follower The tracker has Tracking Basics.
+ * @param {boolean} [input.present=false] The quarry is still there: the check goes ahead at the raised DC.
  * @returns {boolean}
  */
-export function tracelessBars({ dc, covert, follower }) {
-	if (follower || dc == null || !Number.isFinite(Number(dc))) return false;
+export function tracelessBars({ dc, covert, follower, present = false }) {
+	if (follower || present || dc == null || !Number.isFinite(Number(dc))) return false;
 	return Number(dc) + Math.max(0, Number(covert) || 0) >= TRACELESS_DC;
 }
 

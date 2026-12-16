@@ -4,7 +4,7 @@ import { t } from "../i18n.js";
 import { askOrRun } from "../queries.js";
 import { contactsAdded, ruleContactCount, ruleContactData } from "../rules/contacts.js";
 import { boostedFacts } from "../rules/feat-picks.js";
-import { lendPlan, lendableFeats, lentInForce, temporaryFeatChoices } from "../rules/lent-feats.js";
+import { endsWithMission, lendPlan, lendableFeats, lentInForce, temporaryFeatChoices } from "../rules/lent-feats.js";
 import { parsePrerequisites } from "../rules/prerequisites.js";
 import { PERIOD_HOOK } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -15,6 +15,7 @@ import { epochs, registerActionPart, runningCombats } from "./feat-rules.js";
 import { combatantOf } from "./initiative.js";
 import { actorToken, actorsInPlay } from "./scene.js";
 import { holdersOf, sideOf } from "./team-rules.js";
+import { MISSION_END_ORDER, registerMissionEnd } from "./mission-steps.js";
 
 /**
  * Building-area rules that act in the world (M44): feats lent to the team as
@@ -353,4 +354,11 @@ export function registerLentFeats() {
 		seen = `${session}:${mission}`;
 	});
 	Hooks.on(PERIOD_HOOK, onPeriodEnd);
+	// The mission's temporary feats go as it ends, not at the next mission's start (p31, p37; F-267).
+	registerMissionEnd(async () => {
+		await Promise.all(actorsInPlay({ allScenes: true }).map((actor) => {
+			const ending = actor.items.filter((item) => item.type === "feat" && endsWithMission(item.flags?.[SYSTEM_ID]?.lent)).map((item) => item.id);
+			return ending.length ? actor.deleteEmbeddedDocuments("Item", ending) : null;
+		}));
+	}, { order: MISSION_END_ORDER.lentFeats });
 }

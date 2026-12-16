@@ -7,6 +7,7 @@ import {
 	DECEPTION_DEFAULTS,
 	OPPOSED_BY,
 	PACES,
+	PACE_TIMES,
 	REQUEST,
 	REQUEST_DEFAULTS,
 	RETRY_ERROR,
@@ -413,6 +414,8 @@ function socialSituation(kind) {
 			dc: extra.dc ?? null,
 			modifier: extra.modifier ?? 0,
 			error: (extra.error ?? 0) + range,
+			// The pace's time, which the check's rules then cut: Charmer's and Hard Core's 1/10 (p204–205; F-096).
+			...(extra.pace && PACE_TIMES[kind]?.[extra.pace] ? { time: PACE_TIMES[kind][extra.pace] } : {}),
 			reason: reasons.join(" · "),
 			// The target's record counts this check's failures, so the roll adds no retry error of its own.
 			retryHandled: true,
@@ -576,7 +579,10 @@ function shiftEntry(current, kind, shifts, { won, adversarial = false }) {
 		limited ||= result.limited;
 		next = result.entry;
 		if (held && (result.moved || shift.after)) {
-			next.holds = [...next.holds, { check: kind, steps: result.moved, lasts: shift.lasts, endsOn: shift.endsOn ?? "", after: shift.after ?? 0 }];
+			next.holds = [...next.holds, {
+				check: kind, steps: result.moved, lasts: shift.lasts, endsOn: shift.endsOn ?? "", after: shift.after ?? 0,
+				...(shift.afterLasts ? { afterLasts: shift.afterLasts } : {})
+			}];
 		}
 	}
 	// Coercion's critical failure: the GC's dice drop it to Adversarial (p136).

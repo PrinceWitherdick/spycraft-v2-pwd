@@ -105,6 +105,10 @@ describe("ruleCardNumbers (p33, p74, p79, p191, p202-203, p208)", () => {
 	it("moves an error's 1 die cost, never below 0", () => {
 		expect(ruleCardNumbers({ errorCost: 1 })).toEqual({ errorCost: 2 });
 		expect(ruleCardNumbers({ errorCost: -1 })).toEqual({ errorCost: 0 });
+		// Simply Irresistible's 1 less, never below 1 (p207; F-097).
+		expect(ruleCardNumbers({ errorCostCut: 1 })).toEqual({ errorCost: 1 });
+		expect(ruleCardNumbers({ errorCost: 2, errorCostCut: 1 })).toEqual({ errorCost: 2 });
+		expect(ruleCardNumbers({ errorCost: -1, errorCostCut: 1 })).toEqual({ errorCost: 1 });
 		expect(ruleCardNumbers({ errorCost: -3 })).toEqual({ errorCost: 0 });
 	});
 

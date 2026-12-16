@@ -129,10 +129,24 @@
 								"friendly"
 							]
 						},
-						"text": "Influence on a Neutral, Intrigued or Friendly NPC: 1/10 the time"
+						"text": "Influence on a Neutral, Intrigued or Friendly NPC: a 1-minute check as a full action, a 10-minute one in 1 minute"
+					},
+					{
+						"id": "priority",
+						"kind": "effect",
+						"key": "timeNoPriority",
+						"value": true,
+						"when": {
+							"check": "impress.influence",
+							"disposition": [
+								"neutral",
+								"intrigued",
+								"friendly"
+							]
+						}
 					}
 				],
-				"rulesVersion": 3
+				"rulesVersion": 4
 			},
 			"effects": [],
 			"sort": 100,

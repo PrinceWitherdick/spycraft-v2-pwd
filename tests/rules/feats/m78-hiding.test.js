@@ -184,6 +184,8 @@ describe("M78 trails: Traceless, Tracking Basics and Zeroed (p198, p209)", () =>
 		expect(tracelessBars({ dc: 20, covert: 0, follower: false }), "20 or more").toBe(true);
 		expect(tracelessBars({ dc: 30, covert: 3, follower: true })).toBe(false);
 		expect(tracelessBars({ dc: null, covert: 9, follower: false }), "no DC yet").toBe(false);
+		// Only once the quarry is no longer present (p198; F-270).
+		expect(tracelessBars({ dc: 15, covert: 5, follower: false, present: true }), "still there").toBe(false);
 	});
 
 	it("Tracking Basics: whether the quarry was hurt, and its conditions (p209)", () => {

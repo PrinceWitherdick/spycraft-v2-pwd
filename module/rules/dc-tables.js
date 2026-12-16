@@ -14,7 +14,8 @@
  * - `per`: it counts once for each unit, which the picker asks for; `dcModMax` and `errorMax` cap the total.
  * - `impossible`: the check can't be made; `auto`: "success" or "failure" without a roll.
  * - `time`: a time, labelled `spycraft.dcTables.<table>.times.<row>`; `timeFactor`: what the base time is
- *   multiplied by.
+ *   multiplied by; `minutes`: the most minutes that time can come to, where an ability asks (Quick Change's 2d4
+ *   minutes or less, p36; F-264).
  * - `cost`: dollars; `costFactor`: what the base cost is multiplied by.
  * - `extraBaseCost`: each count spends the base cost again (a Canvass Area's extra money, p138).
  * - `minDc`: its DC modifier can't take the DC below this, nor lower one already below it.
@@ -45,6 +46,7 @@ import { SIZE_MODIFIERS } from "./combat.js";
  * @property {boolean} [impossible]
  * @property {"success"|"failure"} [auto]
  * @property {boolean} [time]
+ * @property {number} [minutes]
  * @property {number} [timeFactor]
  * @property {number} [cost]
  * @property {number} [costFactor]
@@ -549,19 +551,20 @@ export const DC_TABLES = named({
 				pick: "one",
 				required: true,
 				rows: [
-					{ key: "moderate", time: true },
-					{ key: "major", time: true, modifier: -4, error: 1 }
+					// The most each time comes to: 2d4 and 3d4 minutes, each alteration 2d6 more, a change of sex 3d6 (p131).
+					{ key: "moderate", time: true, minutes: 8 },
+					{ key: "major", time: true, minutes: 12, modifier: -4, error: 1 }
 				]
 			},
 			{
 				key: "alterations",
 				pick: "many",
 				rows: [
-					{ key: "height", time: true, modifier: -4, error: 1, kit: true },
-					{ key: "weight", time: true, modifier: -4, error: 1 },
-					{ key: "age", time: true, modifier: -4, error: 1, per: true, kit: true },
-					{ key: "skin", time: true, modifier: -4, error: 1, kit: true },
-					{ key: "sex", time: true, modifier: -6, error: 2 }
+					{ key: "height", time: true, minutes: 12, modifier: -4, error: 1, kit: true },
+					{ key: "weight", time: true, minutes: 12, modifier: -4, error: 1 },
+					{ key: "age", time: true, minutes: 12, modifier: -4, error: 1, per: true, kit: true },
+					{ key: "skin", time: true, minutes: 12, modifier: -4, error: 1, kit: true },
+					{ key: "sex", time: true, minutes: 18, modifier: -6, error: 2 }
 				]
 			},
 			{
@@ -973,6 +976,7 @@ for (const [name, table] of Object.entries(DC_TABLES)) {
  * @property {number|null} fullCost   Dollars before the roller's cut; the same as `cost` without one.
  * @property {string[]} times         Rows whose time it takes, added up.
  * @property {number} timeFactor      What the time is multiplied by.
+ * @property {number} minutes         The most the rows' times come to, in minutes, where they say (`minutes`).
  * @property {number|null} caliber    The highest Caliber allowed.
  * @property {string[]} missing        Required groups left unpicked.
  * @property {TablePick[]} picks      The picks that counted, as picked: a row read as another keeps its own.
@@ -1061,7 +1065,7 @@ export function readTable(table, picks, { circumstances = [], changes = [], cost
 	const reading = {
 		dc: null, dcMod: 0, floored: null, error: 0, modifier: 0, observer: { modifier: 0, error: 0 }, opposed: Boolean(table.opposed),
 		impossible: false, kit: false, auto: null, useCheck: null, cost: null, fullCost: null, times: [], timeFactor: 1, caliber: null,
-		missing: [], picks: [], notes: [], dcShift: 0
+		missing: [], picks: [], notes: [], dcShift: 0, minutes: 0
 	};
 	let costFactor = 1;
 	let extraCosts = 0;
@@ -1098,6 +1102,7 @@ export function readTable(table, picks, { circumstances = [], changes = [], cost
 			if (row.costFactor !== undefined) costFactor *= row.costFactor;
 			if (row.extraBaseCost) extraCosts += count;
 			if (row.time) reading.times.push(row.key);
+			if (row.minutes) reading.minutes += row.minutes * count;
 			if (row.timeFactor !== undefined) reading.timeFactor *= row.timeFactor;
 			if (row.caliber !== undefined) reading.caliber = row.caliber;
 			if (row.note) reading.notes.push(row.key);
@@ -1164,3 +1169,14 @@ export function tableDc(reading, typed) {
  */
 export const cardReading = (state, name) => (state?.dcTable?.name === name && DC_TABLES[name]
 	? readTable(DC_TABLES[name], state.dcTable.picks ?? [], { changes: state.dcTable.changes ?? [], costCut: state.dcTable.costCut ?? null }) : null);
+
+/** The most a check may ordinarily take for Quick Change to make it a free action: 2d4 minutes (p36). */
+export const QUICK_CHANGE_MINUTES = 8;
+
+/**
+ * Whether a table's picks keep a check within Quick Change's 2d4 minutes or less (p36; F-264): the most the picks'
+ * times come to, times their factor, is 8 minutes or less. Picks that set no such time keep it.
+ * @param {{minutes?: number, timeFactor?: number}} reading readTable's.
+ * @returns {boolean}
+ */
+export const quickEnough = (reading) => ((reading?.minutes ?? 0) * (reading?.timeFactor ?? 1)) <= QUICK_CHANGE_MINUTES;

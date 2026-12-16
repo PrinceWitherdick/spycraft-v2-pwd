@@ -535,12 +535,16 @@ async function rollNext(message) {
 		// What the parts add, such as Persistent's take 10 (p32).
 		...Object.assign({}, ...parts.map((part) => part.challenge?.(state, progress, actor) ?? {}))
 	};
+	// A task that examines a character aims each Challenge at them, so their rules against it count, targeted or not:
+	// Plausible Deniability's wider error range on research into the Illuminatus (p76; F-230).
+	const subject = state.subject?.uuid ? fromUuidSync(state.subject.uuid) : null;
+	const aimedAt = subject && subject !== actor ? { aimedAt: subject } : {};
 	if (state.anyCheck) {
 		const picked = await pickAnyCheck(state, results);
 		if (!picked) return null;
-		return rollSkillCheck(actor, picked.skill, { check: picked.check ?? "", attribute: picked.attribute, dc, complexTask });
+		return rollSkillCheck(actor, picked.skill, { check: picked.check ?? "", attribute: picked.attribute, dc, complexTask, ...aimedAt });
 	}
-	return rollSkillCheck(actor, state.skill, { check: state.check ?? "", attribute: state.attribute, dc, complexTask });
+	return rollSkillCheck(actor, state.skill, { check: state.check ?? "", attribute: state.attribute, dc, complexTask, ...aimedAt });
 }
 
 /**

@@ -53,3 +53,20 @@ export function gearKindOf(stored, name) {
 		pickKind: PICK_KINDS.includes(kind) ? kind : null
 	};
 }
+
+/**
+ * The kind to keep on a gear pick its owner renames (F-227): an item whose kind is read from its name, such as a cover
+ * identity given the identity's own name (p288), keeps what its old name said, so renaming it never changes what it
+ * works as. Nothing to keep when a kind is entered (now or by this change), or the new name says the same.
+ * @param {object} input
+ * @param {string} input.stored   The item's `gearKind` before the change.
+ * @param {string|undefined} input.changed The `gearKind` the change writes, if any.
+ * @param {string} input.from     The old name.
+ * @param {string} input.to       The new name.
+ * @returns {string|null} The kind to write into `gearKind`, or null to leave it.
+ */
+export function keptKind({ stored, changed, from, to }) {
+	if (stored || changed || from === to) return null;
+	const old = kindFromName(from);
+	return old && kindFromName(to) !== old ? old : null;
+}

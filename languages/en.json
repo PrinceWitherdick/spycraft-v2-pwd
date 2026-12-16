@@ -2966,6 +2966,7 @@
         "partitionDr": "seat shield DR",
         "accelerationBoost": "an acceleration boost to trigger",
         "errorCost": "+{value} action dice to activate an error",
+        "errorCostCut": "Opponents pay {value} action die less to activate an error (at least 1)",
         "threatCostCut": "{value} fewer action dice to activate a threat",
         "crossCheckTag": "the Cross-Check tag on checks you make or help with",
         "ambushRush": "a faster ambush, for more error range",
@@ -3194,6 +3195,7 @@
         "secretCrossCheck": "Secret checks carry the Cross-Check tag",
         "timeScale": "Takes ×{value} the time",
         "timeMin": "A cut time takes at least {value} seconds",
+        "timeNoPriority": "The target's disposition doesn't change the time",
         "timeRoundUp": "A cut time rounds up",
         "costScale": "Costs ×{value} the money",
         "costMin": "A cut cost is at least ${value}",
@@ -4337,7 +4339,9 @@
         "polish": "Clean and Polished",
         "polishLapsed": "Lapsed: it was away over 24 hours, until you clean it",
         "decipher": "Decipher DC, as yours",
-        "decipherValue": "{dc} (+{bonus} from your abilities)"
+        "decipherValue": "{dc} (+{bonus} from your abilities)",
+        "power": "Power Rating, as yours now",
+        "powerValue": "{power} (printed {printed})"
       },
       "criticalsTaken": "Critical hits",
       "criticalsTakenHint": "Critical hits aimed at this weapon since it was last repaired: the first costs it the ornamented quality and its Impress bonus (p304). A Mechanics/Repair check restores it.",
@@ -4765,6 +4769,7 @@
       "outsideTools": "{name}'s Tools don't reach that Caliber: {category} stops at Caliber {caliber}.",
       "siteCategory": "That Site doesn't handle {category} requests, so it doesn't help.",
       "aboveCaliber": "Caliber {caliber} is above the mission's. Only a free Request that ignores the mission's Caliber reaches it.",
+      "freeCity": "{name} works only in a city of 10,000 or more (p30), and the agent isn't in one: choose a city under Where the agent is, or make the Request without it.",
       "aboveCaliberCity": "Caliber {caliber} is above the mission's. {names} reaches it only in a city of 10,000 or more: choose that under Where the agent is.",
       "atOnce": "no time: it's available at once",
       "free": "Free Request",
@@ -9042,6 +9047,7 @@
       "coldRead": {
         "name": "Cold Read",
         "noTarget": "Target the character you've just met first.",
+        "untargetedHint": "No one is targeted. Name the character you've just met; the GC answers the questions, and may refuse one for them.",
         "line": "{name} cold-reads {target}: {questions} personal questions for the GC to answer (p36).",
         "refused": "{count} refused for an action die each; {left} left. A refused question can't be asked of them again this mission.",
         "refuse": "Refuse a question (1 die)"
@@ -9063,6 +9069,7 @@
         "line": "{name} rallies the room: {count} standard characters swayed 2 grades friendlier. For {minutes} minutes, they, {name} and the team are immune to Morale checks and take +4 synergy with {name}'s By Any Means skills (p33).",
         "speak": "Keep speaking (10 more targeted)",
         "noneMore": "Target standard characters at Neutral or better toward the speaker who aren't swayed yet.",
+        "willing": "{count} willing special characters join in: immune to Morale checks and +4 synergy, their dispositions unchanged.",
         "immune": "{name} is caught up in {by}'s cause and immune to Morale checks (True Believer, p33).",
         "synergy": "+4 synergy: {by}'s cause (True Believer, p33)."
       },
@@ -9093,7 +9100,15 @@
       "missed": "{name} misses {count} hidden here (result {result})."
     },
     "safeHouse": {
-      "card": "{name} has a safe house nearby, a home at Lifestyle {lifestyle} (housing {housing}). It's gone once the mission ends (Safe House, p211)."
+      "card": "{name} has a safe house within 10 miles, a home at Lifestyle {lifestyle} (housing {housing}). It's gone once the mission ends (Safe House, p211). Safe houses held this mission: {count}.",
+      "cardFar": "{name} has a safe house in the nearest city of 10,000 or more, where the GC places it: a home at Lifestyle {lifestyle} (housing {housing}). It's gone once the mission ends (Safe House, p211). Safe houses held this mission: {count}.",
+      "thisScene": "{name} has declared a safe house this scene already. One is declared as a scene begins (Safe House, p211).",
+      "where": "Where the agent is",
+      "whereHint": "Declared as the scene begins (p211).",
+      "places": {
+        "city": "In a city of 10,000 or more: within 10 miles",
+        "elsewhere": "Elsewhere: in the nearest such city, where the GC says"
+      }
     },
     "redHerrings": {
       "square": "Spoil a square",
@@ -9193,6 +9208,7 @@
       "personalLevel": "{level} step(s)",
       "personalShifted": "{name}'s standing toward {roller} is now {level} step(s) until the scene ends.",
       "onlyTowardAgents": "NPCs keep dispositions toward agents only.",
+      "softened": "No Hard Feelings softens the worsening toward {name}: {steps} grades, and from Level 8 only until the mission ends.",
       "triumphShift": "Triumph: move witnesses",
       "triumphAgentsOnly": "Only an agent's Triumph moves dispositions.",
       "selectWitnesses": "Select the tokens of the NPCs who saw the Triumph first.",
@@ -11953,6 +11969,7 @@
         "computer": "You have no computer to load.",
         "coverIdentity": "You have no cover identity to strengthen."
       },
+      "atMost": "Each of them is already at Power Rating {most}, the most it can reach.",
       "kinds": {
         "computer": "Computer",
         "coverIdentity": "Cover identity"
@@ -12015,6 +12032,9 @@
       "cargoName": "{name} (matching {owner}'s)",
       "cargoLine": "Matches a cover identity of {name}, who named this character their cargo. It goes when theirs is blown or they name a new cargo.",
       "cargoGiven": "{name} gets cover identities matching {items}.",
+      "cargoPapers": "False shipping papers for {cargo} (matching {name})",
+      "cargoPapersLine": "False shipping papers for this character's cargo, with the game effect of the cover identity they match. They go when that one is blown or a new cargo is named.",
+      "cargoPapersGiven": "{name} gets false shipping papers for {cargo}: {items}.",
       "cabinetTitle": "Shadow Cabinet: {name}",
       "cabinetWaiting": "Asking {name}'s player about Shadow Cabinet…",
       "cabinetAsk": {
@@ -13409,7 +13429,8 @@
       "impossibleWarn": "{check} can't be made in this situation (its table says impossible).",
       "useCheckWarn": "This situation calls for {check} instead.",
       "missingWarn": "Pick a row from each of the table's required groups, or clear the table and type a DC.",
-      "needsKit": "This can only be done with {gear}."
+      "needsKit": "This can only be done with {gear}.",
+      "tooLongForFree": "Quick Change makes only a check of 2d4 minutes or less a free action, and these picks take longer. Untick it to make the check in its usual time."
     },
     "detection": {
       "nothingFits": "Nothing can be stashed on {name}: no Size is small enough (p161).",
@@ -15624,6 +15645,10 @@
       "disguiseOf": "{name}'s disguise",
       "forgeryOf": "{name}'s forgery ({label})",
       "unnamed": "unnamed",
+      "mimicTitle": "Whom does the disguise mimic?",
+      "mimic": "Mimicking",
+      "mimicHint": "1,000 Faces may later take a persona from a special character you've disguised yourself as (p36).",
+      "mimicNone": "No one in particular",
       "disguiseReason": "Disguising {name}: no DC, the result is the DC to see through it",
       "forgeryTitle": "What's forged?",
       "forged": "The forged document, item or media",
@@ -16555,7 +16580,10 @@
       "chaResisted": "\"Not the Face!\" resists {amount} Charisma damage.",
       "noCargo": "{name} has no one on the scene to name as cargo.",
       "cargoPick": "Cargo",
-      "cargoHint": "Within 15 ft. of you, its Initiative Count and Reflex save rise to yours when lower, and from Level 9 its Defense too.",
+      "cargoHint": "Another character, an animal, or an item of Medium size or smaller. Within 15 ft. of you, a character's Initiative Count and Reflex save rise to yours when lower, and from Level 9 its Defense too.",
+      "cargoItem": "{name} (an item you carry)",
+      "cargoNamedItem": "Another item: name it",
+      "cargoWhich": "What is the cargo?",
       "cargoNamed": "{name} names {cargo} as their cargo.",
       "cargoCount": "Protect the Package: {name}'s Initiative Count rises to {count}.",
       "takeHitButton": "{name}: take the hit for {target}",
@@ -16983,6 +17011,9 @@
         "baited": "Bait and Switch: {opponent} took the bait, and takes −{penalty} on attacks and skill checks against {name} until the scene ends.",
         "someone": "their opponent"
       },
+      "movesAhead": {
+        "failed": "100 Moves Ahead: {name}'s player decides what this check reveals about them, if anything, true or not, even if they don't know of it (p70)."
+      },
       "statusQuo": {
         "npcsOnly": "{name} works only on NPCs: target them alone.",
         "none": "Target the witnesses first: 1 special NPC, or standard NPCs.",
@@ -17043,7 +17074,8 @@
         "clash": "Another Counter-Terrorist instructed some of the same NPCs this round as {name}. If the instructions contradict, every one is spent and none takes hold.",
         "cancel": "They contradict: cancel both",
         "cancelled": "Crowd Control: the contradictory instructions cancel out.",
-        "follow": "{names} follow {name}'s instructions this round: \"{order}\"."
+        "follow": "{names} follow {name}'s instructions this round: \"{order}\".",
+        "followOne": "{names} follows {name}'s instructions this round: \"{order}\"."
       },
       "deadToRights": {
         "button": "Dead to Rights (+{dice} to wounds)",
@@ -17099,6 +17131,10 @@
         "freed": "{name} was attacked, and may attack again.",
         "barred": "{name} is at a loss after {by}'s Venomous Dialogue, and makes no attacks until attacked or the scene ends (p207)."
       },
+      "sceneStart": {
+        "inFight": "{name} is taken as a scene begins, not in a fight under way (p70).",
+        "ask": "{name} is taken at the beginning of a scene. Is this scene just beginning?"
+      },
       "coolCustomer": {
         "noDramatic": "A Cool Customer made this a standard scene, and nothing can make it dramatic (p70)."
       },
@@ -17109,7 +17145,11 @@
         "title": "{name} as a persona",
         "made": "{name} adds {persona} as an extra persona until the mission ends: Profession ({focus}), Interests {interests}.",
         "untargetedHint": "No one is targeted. If the character has a token, close this and target it, and the system reads their focus and Interests. If not, give the persona their name, Profession focus and Interests here.",
-        "untargetedGc": "With no one targeted, the GC confirms that {name} is a special character. Only a special character can be a 1,000 Faces persona (p36)."
+        "untargetedGc": "With no one targeted, the GC confirms that {name} is a special character. Only a special character can be a 1,000 Faces persona (p36).",
+        "noDisguise": "{name} has made no disguise this mission. 1,000 Faces takes a persona only from a special character you've disguised yourself as with Falsify/Disguise (p36).",
+        "otherDisguise": "Your disguise this mission mimics {as}, not {name}. 1,000 Faces takes a persona only from the special character you've disguised yourself as (p36).",
+        "askDisguised": "1,000 Faces takes a persona only from a special character you've successfully disguised yourself as (p36). Your disguise doesn't say whom it mimics: was it {name}?",
+        "saidGc": "{name}'s disguise didn't record whom it mimicked: the player says it was {persona}. The GC may overrule it."
       },
       "doppelganger": {
         "notInPersona": "{name} isn't in a 1,000 Faces persona. Get into the persona you want to play first (p37).",

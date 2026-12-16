@@ -9,7 +9,7 @@ import { cardOutcome, changeCard, coverHitIgnoredOf } from "../../../module/rule
 import { OWN_PICKS, derivedModifiers, heldAbilities, optionPickKey, ownPickCount, rollModifiers, ruleEffects, sourceRules } from "../../../module/rules/feat-rules.js";
 import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import {
-	CARGO_REACH, FOIBLES, TAKE_HIT_REACH, cargoNear, cargoRaise, coupAllowed, coverHitIgnored, flatFootedThisRound, ignoredCoverOf, ignoringCoverSteps,
+	CARGO_REACH, FOIBLES, TAKE_HIT_REACH, cargoCoverFrom, cargoNear, cargoRaise, cargoSized, coupAllowed, coverHitIgnored, flatFootedThisRound, ignoredCoverOf, ignoringCoverSteps,
 	resistedAttributeDamage, takeHitDc, takeHitOffered, thinkAgainOffered, weaponDrAgainst
 } from "../../../module/rules/guarding.js";
 import { effectsOf, rulesOf } from "./feat-data.js";
@@ -284,5 +284,21 @@ describe("M80 \"Not the Face!\": Charisma damage resisted under Total Defense or
 	it("keeps its DR against melee and unarmed damage", () => {
 		expect(derivedModifiers(rules, { statuses: ["totalDefense"] }).drMelee).toBe(3);
 		expect(ruleEffects(rules, "actor", { statuses: [] }).effects.chaDamageDr).toBeUndefined();
+	});
+});
+
+describe("Protect the Package's cargo (p85; F-297, F-299)", () => {
+	it("may be an item of Medium size or smaller", () => {
+		expect(cargoSized("M")).toBe(true);
+		expect(cargoSized("T")).toBe(true);
+		expect(cargoSized("")).toBe(true);
+		expect(cargoSized("L")).toBe(false);
+	});
+
+	it("gains a match only of the cover identities received since it was named, and none of a blown one", () => {
+		const held = [{ uuid: "a", blown: false }, { uuid: "b", blown: false }, { uuid: "c", blown: true }];
+		expect(cargoCoverFrom(held, ["a"])).toEqual(["b"]);
+		expect(cargoCoverFrom(held, ["a", "b", "c"])).toEqual([]);
+		expect(cargoCoverFrom(held, undefined)).toEqual(["a", "b"]);
 	});
 });

@@ -6,6 +6,7 @@ import { boxRef, heldAbilities, rollModifiers, ruleEffects, sourceRules, splitRu
 import { matchWhen } from "../../../module/rules/feat-conditions.js";
 import { canTake, checkTime, teamRollers } from "../../../module/rules/checks.js";
 import { changeCard } from "../../../module/rules/check-card.js";
+import { PACE_TIMES } from "../../../module/rules/social.js";
 import { effectsOf, rulesOf, total } from "./feat-data.js";
 
 const DIR = fileURLToPath(new URL("../../../packs/src/classes/", import.meta.url));
@@ -123,6 +124,16 @@ describe("the checks feats (p191–211)", () => {
 		expect(effectsOf(rulesOf(["charmer"]), "check", { ...influence, disposition: "intrigued" }).timeScale).toBe(0.1);
 		expect(effectsOf(rulesOf(["charmer"]), "check", { ...influence, disposition: "hostile" }).timeScale).toBeUndefined();
 		expect(effectsOf(rulesOf(["hard-core"]), "check", { ...influence, disposition: "hostile" }).timeScale).toBe(0.1);
+	});
+
+	it("Charmer and Hard Core name the time, so the disposition's Priority doesn't multiply it too (p204–205; F-096)", () => {
+		const influence = { skill: "impress", check: "influence" };
+		expect(effectsOf(rulesOf(["hard-core"]), "check", { ...influence, disposition: "unfriendly" }).timeNoPriority).toBe(true);
+		expect(effectsOf(rulesOf(["charmer"]), "check", { ...influence, disposition: "friendly" }).timeNoPriority).toBe(true);
+		expect(effectsOf(rulesOf(["charmer"]), "check", { ...influence, disposition: "unfriendly" }).timeNoPriority).toBeUndefined();
+		// The pace's time, 1/10: a 1-minute check as a full action, a 10-minute one in 1 minute.
+		expect(checkTime(PACE_TIMES.influence.quick, { factor: 0.1 })).toMatchObject({ count: 1, unit: "full" });
+		expect(checkTime(PACE_TIMES.influence.slow, { factor: 0.1 })).toMatchObject({ count: 1, unit: "minute" });
 	});
 
 	it("False Start: taking 20 with the chosen feat's skills takes 15× the time", () => {

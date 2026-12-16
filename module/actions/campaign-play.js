@@ -23,7 +23,7 @@ import { adjustGcDice, playerAgents, refundRollerDice, spendGcDice, spendRollerD
 import { activeCampaign } from "./campaign.js";
 import { addStatus, removeStatuses } from "./conditions.js";
 import { formDialog } from "./check.js";
-import { changeDisposition, setDisposition } from "./disposition.js";
+import { changeDisposition, setDisposition, softenedShifts } from "./disposition.js";
 import { diedInDramaticScene } from "./dramatic.js";
 import { spycraftDialog } from "../dialogs.js";
 
@@ -183,15 +183,22 @@ async function onShiftDisposition(message, state) {
 	if (!form) return;
 	const steps = Math.trunc(Number(form.steps)) || 0;
 	if (!steps) return;
+	// A worsening toward someone whose rules soften it shifts less, and from Level 8 lasts only the mission (No Hard
+	// Feelings, p69, p79; F-222).
+	const [shift] = softenedShifts([{ steps, lasts: null }], roller);
+	if (shift.steps !== steps || shift.lasts) {
+		await postNote(target, t("spycraft.disposition.softened", { name: roller.name, steps: signed(shift.steps) }), { mode: "gm" });
+	}
+	if (!shift.steps) return;
 	if (takesPersonalShifts(target)) {
-		const level = await shiftPersonalDisposition(target, roller.id, steps);
+		const level = await shiftPersonalDisposition(target, roller.id, shift.steps);
 		if (level !== null) await postNote(target, t("spycraft.disposition.personalShifted", { name: target.name, roller: roller.name, level: signed(level) }), { mode: "gm" });
 		return;
 	}
 	if (target.type !== "npc" || roller.type !== "agent") return warn("spycraft.disposition.onlyTowardAgents");
 	await setDisposition(target, roller.id, shiftDisposition({
-		grade: target.system.dispositionToward(roller.id), steps
-	}).grade);
+		grade: target.system.dispositionToward(roller.id), steps: shift.steps
+	}).grade, { lasts: shift.lasts });
 }
 
 /**
