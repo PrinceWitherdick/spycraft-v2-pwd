@@ -2081,6 +2081,7 @@ before it was written).
   Carrier to 7,5.
 - Evidence: .smoke/live/c/p10-melee/19-react-pat.js, 21-setup-pat-far.js + 22-pat-far-cleave.js (Pat), 20-far-cleave-repro.js (GC)
 - Also seen (unarmedCombat): Shifting Stance's far-side move on the player's page posts "moves" and the token stays (c/p10-unarmed2/54). F-158 (Leap) is the same veto.
+- Fixed on claude/nifty-hopper-asl2ut (4514022): the occupancy veto skips a move the system makes (placeTokens' forced moves), so the far-side shift moves on a player's page; the shift posts and spends only once the token moved; smoke: b05-moves, not yet run.
 
 ### F-121 · S3 · bug · Spear Charge — the attack after the move keeps the distance from before it
 - Core and client: v14, GC
@@ -2092,6 +2093,7 @@ before it was written).
 - Evidence: .smoke/live/c/p10-melee/37-knife-spear-duel.js, 39-spear-again.js, 42-spear-ff.js
 - Also seen (unarmedCombat): the attack after a Leap keeps the distance from before it (c/p10-unarmed2/46, 48).
 - Also seen (unarmedCombat): Driving Punch and Shadow Walk attack at the distance from before the move (c/p10-unarmed3/16, 48).
+- Fixed on claude/nifty-hopper-asl2ut (4514022): distanceBetween reads a token's document (where it stands), not the placeable sliding there, and the trick waits on the move's animation; smoke: b05-moves, not yet run.
 
 ### F-122 · S3 · rules · Dueling Basics — the attack 5 ft. beyond Reach is treated as without the feat; its miss doesn't leave the attacker flat-footed
 - Core and client: v14, GC
@@ -2290,6 +2292,7 @@ before it was written).
   18-instincts-pat-twice.js · out/138312151-15-instincts-pat.json, 138386609-17-instincts-card.json,
   138400500-18-instincts-pat-twice.json
 - Suspect: module/actions/feat-rules.js `react` opens the final attack without setting the card's attacker as the target.
+- Fixed on claude/nifty-hopper-asl2ut (4514022): a target-side reaction's final attack targets the card's attacker before the dialog opens; the knife-as-Unarmed part is F-112's; smoke: b05-moves, not yet run.
 
 ### F-139 · S2 · bug · Combat Instincts, player — the card isn't marked used after a player's press
 - Core and client: v14, player (Pat)
@@ -2306,6 +2309,7 @@ before it was written).
   happens only when the buttons are drawn (module/actions/feat-rules.js `reactionControls`), not on press.
 - Also seen (unarmedCombat): after Pat's presses Weather the Storm ran 3 times on one card (2 a round allowed) and Shatter Weapon twice (1 a round); Open Stance's buttons stay too (c/p10-unarmed2/17, 18, 19, 35).
 - Also seen (unarmedCombat): Pat pressed Hand of God twice on one card, two damage cards (c/p10-unarmed3/43).
+- Fixed on claude/nifty-hopper-asl2ut (4514022): the press checks the rule's uses left and needs the card's mark (through the GC since a3e70d9) before anything runs; Hand of God and Strut's dice wait on the mark too; smoke: b05-moves, not yet run.
 
 ### F-140 · S3 · rules · Combat Expertise — taken outside the Initiative Count, and −10 for +6
 - Core and client: v14, player (Pat) and GC
@@ -2531,6 +2535,7 @@ before it was written).
   module/actions/style-moves.js `moveThenAttack` places the token as the player and doesn't look whether it moved. The same
   veto as F-120 (Sword Basics' far side; here Shifting Stance's too); Shadow Walk (Spirit Supremacy) uses the same move.
 - Also seen (unarmedCombat): Shadow Walk through an opponent's square is refused for a player and the Pummel goes off from 15 ft. away (c/p10-unarmed3/49).
+- Fixed on claude/nifty-hopper-asl2ut (4514022): Leap's and Shadow Walk's move is the system's, so the veto no longer stops it on a player's page; a move that didn't happen stops the attack; a player's own drag through an opponent gets its own words; smoke: b05-moves, not yet run.
 
 ### F-159 · S2 · rules · Mud in Your Eye — the +4 is never offered on the Feint it's for
 - Core and client: v14, player (Pat) and GC
@@ -2570,6 +2575,7 @@ before it was written).
 - Evidence: .smoke/live/c/p10-unarmed2/24-closed-pat.js ("noStance"), 31a-occ-set.js + 31b-occ-pat.js, 29-occupy-pat.js (refused)
 - Suspect: module/actions/map-reading.js `onPreMoveToken` drops every `harmless` token from `others` before the occupancy test,
   not only for passing through.
+- Fixed on claude/nifty-hopper-asl2ut (4514022): every occupant fills their square for the end of a move; only able ones bar the way through; smoke: b05-moves, not yet run.
 
 ### F-162 · S3 · bug · Brawling Basics, Initiative — the sheet's Initiative leaves out the +2 the roll adds
 - Core and client: v14, GC and player
@@ -2602,6 +2608,7 @@ before it was written).
   one. The card only repeats "throw them into an empty square up to 15 ft. away". Throw asks "Click the empty square beside the
   grapple that Bodyguard lands in." Twice.
 - Evidence: .smoke/live/c/p10-unarmed2/37-fling.js to 40-fling-pick.js, 42-throw.js
+- Fixed on claude/nifty-hopper-asl2ut (5052203): Fling's `throwFeet` 15 asks the GC for an empty square up to 15 ft. from the grapple (flingSquares), else the nearest; needs npm run pack; smoke: grapples, not yet run.
 
 ### F-165 · S4 · text · Atemi — "Someone's Vital Points Basics"
 - Core and client: v14, GC
@@ -3286,6 +3293,7 @@ before it was written).
 - Got: the Turn panel opens a moment later, in front and wider and taller on every side (200-1080 by 236-664, the dialog 258-1022 by 370-530), so nothing of the question shows. It times out, as a no, after 2 minutes. Nothing in the panel or a notice says one is waiting.
 - Evidence: 72-fight-again.js then 71-behind.js, shots/behind-full.png, hot-pass.png, harmless.png
 - Suspect: the panel's own opening on the first turn (M186) doesn't stay behind an open dialog
+- Fixed on claude/nifty-hopper-asl2ut (d5957bf): the panel opening on its own at a turn (and the GC's follower) brings the open dialogs back in front; smoke: b05-moves, not yet run.
 
 ### F-235 · S3 · text · Interpreter, Trust Me… — The team check's card names the wrong roller
 - Core and client: v14, GC and player
@@ -3363,6 +3371,7 @@ before it was written).
 - Got: one dead panel is left for every fight (14 after 14 fights). Pressing on it rolls the check or posts the note, but the new fight counts nothing: no half action spent, no Initiative change. So Seize the Moment, meant for a round's start, was still allowed after it. From the live panel all three are right.
 - Evidence: .smoke/live/c/p11-classesD/104-panels.js, 106-enddel.js, 100-acted4.js, 103-antic.js
 - Suspect: module/apps/FluidInitiativeApp.js closes panels on `deleteCombatant` only, and nothing listens for `deleteCombat`
+- Fixed on claude/nifty-hopper-asl2ut (d5957bf): deleteCombat already closes the panels (2238961, F-040); a panel whose fight is gone now refuses every press and closes, and runAction refuses a gone combatant; smoke: b05-moves, m153-turn, not yet run.
 
 ### F-244 · S3 · bug · Field of Expertise — The sheet leaves its bonus out, and so does the dialog when the key skill has focuses
 - Core and client: v14, player

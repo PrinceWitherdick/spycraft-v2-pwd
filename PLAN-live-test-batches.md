@@ -168,8 +168,39 @@ Questions:
 
 | Finding | Commit | Smoke batch(es) to run | Notes |
 |---|---|---|---|
+| F-120 | 4514022 | b05-moves | shared cause: onPreMoveToken vetoed placeTokens' forced moves on a player's client; it skips them now |
+| F-158 | 4514022 | b05-moves | same cause; moveThenAttack stops when the token didn't move; passedThrough words |
+| F-121 | 4514022 | b05-moves | distanceBetween reads the token's document; moveThenAttack/cleaveStep await movementAnimationPromise |
+| F-161 | 4514022 | b05-moves, m114-bodies | harmless occupants fill their square (end), only able ones bar passing |
+| F-138 | 4514022 | b05-moves, feats | a target-side reaction's final attack targets the card's attacker |
+| F-139 | 4514022 | b05-moves, feats | uses checked at the press; commit returns false when the card refuses; GC accepts the mark since a3e70d9 (B12) |
+| F-234 | d5957bf | b05-moves, m153-turn | auto-opened panel raises open DialogV2s after it |
+| F-243 | d5957bf | b05-moves, m153-turn | deleteCombat closes panels (F-040); a gone fight's panel refuses presses, runAction too |
+| F-164 | 5052203 | grapples | grapple trick field `throwFeet` (rule-problems), flingSquares; needs npm run pack |
+
+Run: `npm run pack` first (Wrestling Moves changed), then b05-moves (new: tests/foundry/b05-moves.smoke.js), grapples,
+feats, m114-bodies, m153-turn, queries.
 
 Questions:
+- **F-120, F-158**: every move the system makes (placeTokens: tricks' lead-ins, shifts, pushes, pulls, grapple moves)
+  now skips the occupancy check on a player's client, as it always did on the GC's. Each picks its square by its own
+  rules (leadInProblem, shiftSquares, blockedAround), so none should end in a taken square; a gap in one of those would
+  now show as two tokens on a square rather than a refusal.
+- **F-161**: with the book's "only 1 character … may occupy" read literally, a dead, unconscious or helpless body fills
+  its square too: a player can't end a move on a fallen opponent's token (the GC still can). Hidden characters (hidden
+  from the mover, or hidden by the GC) still don't count, so as not to give them away.
+- **F-121**: distanceBetween now measures every token from its document's position (also a TokenDocument passed in,
+  which used to read its top-left corner). Everything that measures through it reads where tokens stand, not where the
+  map has drawn them so far.
+- **F-138**: the strike back is aimed at the attacker; that it opened as Unarmed with a knife drawn is F-112's shape,
+  left to that finding.
+- **F-139**: a reaction whose card mark is refused (taken meanwhile) does nothing for the plain final attack, Hand of
+  God and Strut's dice; the reactions that mark the card after posting (free maneuvers, poison, healing) still rely on
+  the press check and the one-at-a-time guard.
+- **F-234**: the panel is drawn, then any open dialog is brought back in front; no notice says a question waits. A
+  dialog opened later is in front anyway.
+- **F-164**: the 15 ft. are measured from the grapple's square, the GC picks (as for Throw), and with no pick the
+  nearest empty square is taken. A wall between the grapple and the square rules it out.
 
 ### B6 · When and how often in a fight
 
