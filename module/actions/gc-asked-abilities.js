@@ -1,5 +1,6 @@
 import { appendControls, flagState, postCard, postNote, renderCard, whisperTo } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
+import { COVER_UP_SKILLS } from "../rules/class-abilities.js";
 import { wholeNumber } from "../rules/modifiers.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { askActiveGm } from "../queries.js";
@@ -38,9 +39,9 @@ const COVER_UP_FLAG = "coverUps";
 /** The grades True Believer improves a disposition by, and its reach a round (p33). */
 const RALLY = Object.freeze({ steps: 2, perRound: 10 });
 
-/** The checks Cover-Up's box is offered on: those that learn about an event (p32), Search's too (F-260). Request checks
- * take it in the Request dialog (module/actions/gear.js). */
-const LEARNING_SKILLS = Object.freeze(["investigation", "analysis", "search", "networking", "streetwise", "bureaucracy"]);
+/** The checks Cover-Up's box is offered on: the Analysis, Investigation and Search checks the book names (p32;
+ * F-260). Request checks take it in the Request dialog (module/actions/gear.js). */
+const LEARNING_SKILLS = COVER_UP_SKILLS;
 
 /* -------------------------------------------- */
 /*  Cold Read (p36)                              */

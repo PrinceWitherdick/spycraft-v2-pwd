@@ -194,3 +194,10 @@ registerCardChange({
 		return { ...state, kept: { result }, backedBy: String(change.by ?? "") };
 	}
 });
+
+/**
+ * The skill checks a Cover-Up makes harder (Advocate, p32): Analysis, Investigation and Search checks made to collect
+ * information about the event (and Request checks, which the Request dialog asks about). The book names no others,
+ * so Networking, Streetwise and Bureaucracy aren't among them (F-260, rules as written).
+ */
+export const COVER_UP_SKILLS = Object.freeze(["analysis", "investigation", "search"]);

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { cardOutcome, changeCard, errorDiscount } from "../../module/rules/check-card.js";
-import { backsIntoDue } from "../../module/rules/class-abilities.js";
+import { COVER_UP_SKILLS, backsIntoDue } from "../../module/rules/class-abilities.js";
 import { EXAMINE_CHECKS, RED_HERRING_DC, nearestSpoil } from "../../module/rules/red-herrings.js";
 import { STASH_FINDERS, stashesReached } from "../../module/rules/scenery-stash.js";
 import { homeRegionOf, homelandWarning } from "../../module/rules/talk.js";
@@ -142,5 +142,11 @@ describe("Safe House (p211)", () => {
 		const feat = JSON.parse(readFileSync(new URL("../../packs/src/feats/safe-house.json", import.meta.url), "utf8"));
 		const [rule] = feat.system.rules;
 		expect(rule).toMatchObject({ safeHouse: true, sceneStart: true, uses: { per: "mission", max: "@featCount.tradecraft" } });
+	});
+});
+
+describe("Cover-Up (p32)", () => {
+	it("makes the Analysis, Investigation and Search checks about the event harder, and no others (F-260, rules as written)", () => {
+		expect([...COVER_UP_SKILLS].sort()).toEqual(["analysis", "investigation", "search"]);
 	});
 });

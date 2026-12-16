@@ -322,13 +322,17 @@ describe("B12 identities, disguise and dealing with people", () => {
 		releaseTargets();
 	}, SLOW);
 
-	it("F-260: Cover-Up makes Search checks harder too (p32)", async () => {
+	it("F-260: Cover-Up makes Search checks harder too, and Networking ones not (p32)", async () => {
 		const advocate = await classAgent("Advocate", 20);
 		await advocate.setFlag(SYSTEM_ID, "coverUps", [{ event: "The kidnapping", dc: 20, session: epochs().session }]);
 		const searcher = await makeActor("agent", linked);
 		answerWith({ dc: "15", coverUp: "0" });
 		const card = await withDice([[10, 20]], () => rollSkillCheck(searcher, "search", { check: "perception" }));
 		expect(cardState(card).dc, "15 + 20").toBe(35);
+		// The book names Analysis, Investigation, Search and Request checks only: a Networking check isn't made harder.
+		answerWith({ dc: "15", coverUp: "0" });
+		const asked = await withDice([[10, 20]], () => rollSkillCheck(searcher, "networking", { check: "" }));
+		expect(cardState(asked).dc, "no Cover-Up on Networking (rules as written)").toBe(15);
 	}, SLOW);
 
 	it("F-261: Behind the Scenes is refused more than 500 miles from a city (p30, p32)", async () => {
