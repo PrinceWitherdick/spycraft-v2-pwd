@@ -13,7 +13,7 @@ import { cardOutcome } from "../../module/rules/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, giveItems, it, makeActor, waitFor } from "./harness.js";
 import {
-	SLOW, RIFLE, agentWithGear, clickCard, everyDie, fill, fillNext, giveFeats, loc, newMessage, releaseTargets, rollGcCheck, tokenOf,
+	SLOW, RIFLE, agentWithGear, clickCard, everyDie, fill, fillNext, giveFeats, loc, newMessage, refusedWith, releaseTargets, rollGcCheck, tokenOf,
 	tokensDrawn, viewScene, withDice
 } from "./helpers.js";
 
@@ -108,12 +108,14 @@ describe("m68-luck", () => {
 		// Their checks err on 1–3, and their threats cost a die more.
 		const card = await withDice(everyDie(20), () => rollQuickCheck(first, { skill: "notice", check: "awareness", attribute: "wis" }));
 		expect([stateOf(card).error, stateOf(card).threatCost]).toEqual([3, 2]);
-		// The rival's curse misses a character who bears one already.
+		// The rival's curse misses a character who bears one already, refused before its use is spent (F-136).
 		releaseTargets();
 		tokenOf(first).setTarget(true, { releaseOthers: true });
-		const before = game.messages.size;
-		expect(await curse(rival)).toBe(true);
-		await newMessage(before, (message) => message.content.includes(loc("spycraft.blackCat.spared", { name: rival.name, targets: first.name })), "the spared note");
+		let refused = null;
+		await refusedWith("spycraft.blackCat.spared", { name: rival.name, targets: first.name }, async () => {
+			refused = await curse(rival);
+		});
+		expect(refused).toBe(false);
 		const by = first.effects.find((effect) => effect.statuses.has("blackCat"))?.flags?.[SYSTEM_ID]?.by;
 		expect(by, "still the first curser's").toBe(agent.uuid);
 		releaseTargets();

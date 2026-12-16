@@ -22,7 +22,7 @@ import {
 	allowedActions, boostedCap, cardFluid, cardModifiers, cardOutcome, changeCard, errorDiceLeft, errorDiscount, isPlayerChange, threatCutsLeft,
 	typedDc
 } from "../rules/check-card.js";
-import { wholeNumber } from "../rules/modifiers.js";
+import { countedValue, synergyRanges, wholeNumber } from "../rules/modifiers.js";
 import { GC_DICE, dcBoostLimit } from "../rules/action-dice.js";
 import { formatRanges } from "../rules/checks.js";
 import { longCheckDays, wholeTime } from "../rules/check-time.js";
@@ -468,7 +468,7 @@ function veilDefense(html) {
  */
 function veiledLine(state, outcome) {
 	if (!state.attack || state.dc == null) return "";
-	const key = veiledOutcome({ success: outcome.success, margin: outcome.result - state.dc });
+	const key = veiledOutcome({ success: outcome.success, margin: outcome.result - state.dc, criticalFailure: Boolean(outcome.criticalFailure) });
 	return key ? t(`spycraft.bookends.veiled.${key}`) : "";
 }
 
@@ -489,12 +489,18 @@ export const modifierLabel = (modifier) => (modifier.skill
 function renderCheckCard(state) {
 	const outcome = cardOutcome(state);
 	const ranges = formatRanges(state);
-	const modifiers = cardModifiers(state).modifiers.map((modifier) => ({
-		label: modifierLabel(modifier),
-		value: signed(modifier.value),
-		type: modifier.type ? t(`spycraft.check.types.${modifier.type}`) : "",
-		applied: modifier.applied
-	}));
+	// A dropped one says so in words, and one held to its type's range shows what counts (p94, p98; F-123).
+	const typeRanges = synergyRanges(state.synergyMax);
+	const modifiers = cardModifiers(state).modifiers.map((modifier) => {
+		const counted = countedValue(modifier, typeRanges);
+		return {
+			label: modifierLabel(modifier),
+			value: modifier.applied && counted !== modifier.value
+				? t("spycraft.check.countedOf", { counted: signed(counted), value: signed(modifier.value) }) : signed(modifier.value),
+			type: modifier.type ? t(`spycraft.check.types.${modifier.type}`) : "",
+			applied: modifier.applied
+		};
+	});
 	return renderCard("check-card", {
 		title: titleOf(state),
 		attribute: state.attribute ? t(`spycraft.attributesAbbr.${state.attribute}`) : "",
@@ -889,16 +895,18 @@ export function seesToActivate(activator, roller) {
 }
 
 /**
- * Ask the GM for the check's DC.
+ * Ask the GM for the check's DC, or an attack's Defense (F-147).
  * @param {number|null} current
+ * @param {{attack?: boolean}} [options]
  * @returns {Promise<number|null|undefined>} Undefined if cancelled; null clears it.
  */
-async function askDc(current) {
+async function askDc(current, { attack = false } = {}) {
+	const title = t(attack ? "spycraft.attack.setDefense" : "spycraft.check.setDc");
 	const data = await spycraftDialog.input({
-		window: { title: t("spycraft.check.setDc") },
-		content: `<div class="form-group"><label>${t("spycraft.check.dc")}</label>`
+		window: { title },
+		content: `<div class="form-group"><label>${t(attack ? "spycraft.agent.defense" : "spycraft.check.dc")}</label>`
 			+ `<div class="form-fields"><input type="number" name="dc" value="${current ?? ""}" step="1" autofocus></div></div>`,
-		ok: { label: t("spycraft.check.setDc"), icon: "fa-solid fa-bullseye" },
+		ok: { label: title, icon: "fa-solid fa-bullseye" },
 		rejectClose: false
 	});
 	return data ? parseDc(data.dc) : undefined;
@@ -1038,7 +1046,7 @@ async function onAction(message, button) {
 		case "dc": {
 			// The GC types the DC before an organization's Image, which the card adds (Table 6.20).
 			// The campaign's shift goes on after, as in the roll dialog (p408–409), so the GC sees the DC as typed.
-			const dc = await askDc(typedDc(state));
+			const dc = await askDc(typedDc(state), { attack: Boolean(state.attack) });
 			if (dc !== undefined && !(await commitCheckChange(message, { type: "dc", dc }))) warn("spycraft.check.changeRefused");
 			return;
 		}

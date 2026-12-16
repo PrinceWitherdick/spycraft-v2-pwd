@@ -4321,6 +4321,27 @@ describe("layout", () => {
 	}, BUILDING);
 
 	// The session card the GC finds as the world opens: its words and its Start session button.
+	// What B14 adds (F-123): a check card's modifiers with one that doesn't count, marked so in words, and one held to its
+	// type's range, showing what counts.
+	it("a check card's modifiers, one not counted and one held to its range (F-123)", async () => {
+		const { rollSave } = await import("../../module/actions/save.js");
+		const agent = await makeActor("agent");
+		await agent.createEmbeddedDocuments("Item", [{ name: "Layout Knack", type: "feat", system: { rules: [
+			{ id: "small", kind: "modifier", roll: "save", type: "gear", value: 1 },
+			{ id: "large", kind: "modifier", roll: "save", type: "gear", value: 2 },
+			{ id: "over", kind: "modifier", roll: "save", type: "insight", value: 8 }
+		] } }]);
+		await waitFor(() => (agent.system.rules ?? []).filter((rule) => rule.kind === "modifier").length >= 3, { message: "the feat's rules" });
+		const message = await rollSave(agent, "will", { dc: 15, reason: "Layout" });
+		const card = await waitFor(() => document.querySelector(`#chat [data-message-id="${message.id}"] .spycraft-card__modifiers`)?.closest(".message-content"), { message: "the card" });
+		card.querySelector(".spycraft-card__details").open = true;
+		expect(card.querySelector(".spycraft-card__modifier--ignored")?.textContent).toContain(game.i18n.localize("spycraft.check.notCounted"));
+		const findings = auditLayout(card);
+		expect(findings, listed(findings)).toEqual([]);
+		expect(auditLayout(card, { all: true }).length, "the card's pieces measured").toBeGreaterThan(0);
+		await message.delete();
+	});
+
 	it("the session card's Start session button", async () => {
 		const { postSessionCard } = await import("../../module/chat/session-card.js");
 		const message = await postSessionCard();

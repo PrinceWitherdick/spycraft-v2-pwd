@@ -4,18 +4,26 @@
  */
 import { addStatus } from "../../module/actions/conditions.js";
 import { fluidList } from "../../module/actions/initiative.js";
+import { useFeatAction } from "../../module/actions/feat-rules.js";
 import { rollSave } from "../../module/actions/save.js";
 import { endScene } from "../../module/actions/scene.js";
-import { cardState } from "../../module/chat/check-card.js";
+import { cardState, commitCheckChange } from "../../module/chat/check-card.js";
 import { crashOccupantDamage } from "../../module/rules/vehicles.js";
-import { describe, expect, it, makeActor, waitFor } from "./harness.js";
-import { SLOW, cardElement, clickCard, fight, loc, newMessage, rendered, tokensDrawn, viewScene, withDice } from "./helpers.js";
+import { answerDialog, describe, expect, it, makeActor, waitFor } from "./harness.js";
+import {
+	PISTOL, SLOW, agentWithGear, attackFromSheet, cardElement, clickCard, fight, fill, freshAgent, giveFeats, linked, loc, newMessage, rendered,
+	setSetting, tokensDrawn, viewScene, withDice, withSetting
+} from "./helpers.js";
 
 /** A feat of hand-written rules, once the actor's rules show it. */
 async function ruleFeat(actor, rules, ready) {
 	await actor.createEmbeddedDocuments("Item", [{ name: "Smoke Knack", type: "feat", system: { rules } }]);
 	await waitFor(() => ready(actor), { message: "the feat's rules" });
 }
+
+/** An actor's rule with this key, once their rules hold it. */
+const ruleOf = (actor, key, kind = null) => waitFor(() => actor.system.rules?.find((rule) => rule.key === key && (!kind || rule.kind === kind)),
+	{ timeout: 20_000, message: `the ${key} rule` });
 
 /** A save with a consequence, failed on a natural 2, its card drawn. */
 async function failedSave(actor, key, consequence, reason = "Smoke") {
@@ -85,5 +93,59 @@ describe("B14 conditions", () => {
 		const count = game.messages.size;
 		await endScene();
 		await newMessage(count, (message) => message.content.includes(loc("spycraft.conditions.play.sceneEndsOne", { names: agent.name })), "the one name's note");
+	}, SLOW);
+});
+
+describe("B14 chance feats", () => {
+	it("F-132: Fortunate's note names the d6 Fortune Favors the Bold makes of its d4 (p191)", async () => {
+		const agent = await freshAgent(linked);
+		await giveFeats(agent, ["Fortunate", "Fortune Favors the Bold"]);
+		await setSetting("gcActionDice", 5);
+		const rule = await ruleOf(agent, "fortunate", "action");
+		const count = game.messages.size;
+		expect(await useFeatAction(agent, rule.ref)).toBe(true);
+		const note = await newMessage(count, (message) => message.content.includes(agent.name) && message.content.includes("(d"), "Fortunate's note");
+		expect(note.content).toContain(loc("spycraft.classDice.gainedOne", { names: agent.name, count: 1, die: 6, lasts: loc("spycraft.bonusDice.lasts.scene") }));
+		expect(note.content, "one action die").toContain("1 action die");
+	}, SLOW);
+});
+
+describe("B14 card modifiers", () => {
+	it("F-123: of two gear bonuses the smaller says it doesn't count, and an insight bonus over +6 shows the +6 that does (p94, p98)", async () => {
+		const agent = await makeActor("agent");
+		await ruleFeat(agent, [
+			{ id: "small", kind: "modifier", roll: "save", type: "gear", value: 1 },
+			{ id: "large", kind: "modifier", roll: "save", type: "gear", value: 2 },
+			{ id: "over", kind: "modifier", roll: "save", type: "insight", value: 8 }
+		], (actor) => (actor.system.rules ?? []).filter((rule) => rule.kind === "modifier").length >= 3);
+		const count = game.messages.size;
+		await withDice([[10, 20]], () => rollSave(agent, "will", { dc: 15, reason: "Smoke" }));
+		const card = await newMessage(count, (message) => cardState(message)?.save, "the save card");
+		await rendered(card);
+		const ignored = [...cardElement(card).querySelectorAll(".spycraft-card__modifier--ignored")];
+		expect(ignored.length, "the +1 alone").toBe(1);
+		expect(ignored[0].textContent).toContain(loc("spycraft.check.notCounted"));
+		expect(cardElement(card).textContent).toContain(loc("spycraft.check.countedOf", { counted: "+6", value: "+8" }));
+	});
+});
+
+describe("B14 attack cards", () => {
+	it("F-147, F-133: Set Defense asks for a Defense; a hit made a miss by its activated error says so to the player", async () => {
+		await withSetting("targetReadoutDefense", false, async () => {
+			const agent = await agentWithGear([PISTOL]);
+			const pistol = agent.items.find((item) => item.name === PISTOL);
+			const card = await withDice([[1, 20]], () => attackFromSheet(agent, pistol));
+			let title = "";
+			answerDialog((dialog, element) => {
+				title = dialog.title;
+				fill(element, { dc: 2 });
+			});
+			await clickCard(card, "[data-check-action=dc]");
+			await waitFor(() => cardState(game.messages.get(card.id))?.dc === 2, { message: "the Defense set" });
+			expect(title).toBe(loc("spycraft.attack.setDefense"));
+			expect(await commitCheckChange(game.messages.get(card.id), { type: "error", dice: 1 })).toBe(true);
+			await waitFor(() => game.messages.get(card.id).content.includes(loc("spycraft.bookends.veiled.critical")), { message: "the critical failure's miss" });
+			expect(game.messages.get(card.id).content).not.toContain(loc("spycraft.bookends.veiled.short"));
+		});
 	}, SLOW);
 });

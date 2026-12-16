@@ -78,10 +78,14 @@ export function wrapUpSummary({ round, combatants = [], hazards = [] }) {
  * @param {object} input
  * @param {boolean|null} input.success Null while it can't be told.
  * @param {number|null} input.margin The result less the Defense.
- * @returns {"beat"|"met"|"short"|null} A key under spycraft.bookends.veiled, or null for nothing to show.
+ * @param {boolean} [input.criticalFailure=false] An error activated as a critical failure (p98).
+ * @returns {"beat"|"met"|"short"|"critical"|"turned"|null} A key under spycraft.bookends.veiled, or null for nothing to
+ *   show. A miss whose result reached the Defense says why: a critical failure, or something that turned it into a miss
+ *   (Lucky Break, Peculiar Dodge; F-133).
  */
-export function veiledOutcome({ success, margin }) {
+export function veiledOutcome({ success, margin, criticalFailure = false }) {
 	if (success === null || success === undefined) return null;
-	if (!success) return "short";
+	if (!success && criticalFailure) return "critical";
+	if (!success) return Number(margin) >= 0 ? "turned" : "short";
 	return Number(margin) > 0 ? "beat" : "met";
 }

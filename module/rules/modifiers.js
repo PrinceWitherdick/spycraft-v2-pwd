@@ -124,6 +124,21 @@ export function stackModifiers(modifiers, { ranges = {} } = {}) {
 }
 
 /**
+ * What one of stackModifiers' modifiers adds to the total, for the card's breakdown (p94, p98; F-123): nothing when it
+ * doesn't count, and a named type's best bonus or worst penalty only up to its range. A discretionary one is shown as
+ * it is, since the GC's circumstances are folded together.
+ * @param {StackedModifier} modifier
+ * @param {{ranges?: Record<string, {min: number, max: number}>}} [options] As for stackModifiers.
+ * @returns {number}
+ */
+export function countedValue(modifier, { ranges = {} } = {}) {
+	if (!modifier?.applied) return 0;
+	const standard = MODIFIER_TYPES[modifier.type];
+	if (!standard || modifier.type === "discretionary") return modifier.value;
+	return clamp(modifier.value, ranges[modifier.type] ?? standard);
+}
+
+/**
  * A synergy bonus from ranks in another skill: +1 per 5 ranks, at most +5 (p94).
  * @param {number} ranks
  * @returns {number}

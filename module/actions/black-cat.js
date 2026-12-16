@@ -37,7 +37,23 @@ function curseTargets(actor, rule) {
 		warn("spycraft.blackCat.tooMany", { count: targets.length, most });
 		return false;
 	}
+	// Every target already bears another's curse: refused before the use is spent (F-136).
+	if (targets.every((target) => cursedByAnother(target, actor.uuid))) {
+		warn("spycraft.blackCat.spared", { name: shownName(actor), targets: targets.map((target) => shownName(target)).join(", ") });
+		return false;
+	}
 	return targets.map((target) => target.uuid);
+}
+
+/**
+ * Whether someone other than the curser has a Black Cat on a character.
+ * @param {Actor} target
+ * @param {string} by The curser's UUID.
+ * @returns {boolean}
+ */
+function cursedByAnother(target, by) {
+	const holder = statusEffectsOf(target, STATUS).find((effect) => effect.active)?.flags?.[SYSTEM_ID]?.by;
+	return Boolean(holder && holder !== by);
 }
 
 /**
@@ -54,8 +70,7 @@ async function onCurseQuery({ by, targets, threatCost }) {
 		const target = fromUuidSync(uuid);
 		if (!target || target === curser) continue;
 		const held = statusEffectsOf(target, STATUS).find((effect) => effect.active);
-		const holder = held?.flags?.[SYSTEM_ID]?.by;
-		if (held && holder && holder !== by) {
+		if (cursedByAnother(target, by)) {
 			spared.push(shownName(target));
 			continue;
 		}

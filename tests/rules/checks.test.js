@@ -23,7 +23,7 @@ import {
 	takeTimeMultiplier,
 	teamRollers
 } from "../../module/rules/checks.js";
-import { stackModifiers, synergyBonus, wholeNumber } from "../../module/rules/modifiers.js";
+import { countedValue, stackModifiers, synergyBonus, synergyRanges, wholeNumber } from "../../module/rules/modifiers.js";
 import { LANGUAGE_CAP } from "../../module/rules/check-tags.js";
 import { resultCap } from "../../module/rules/core-tables.js";
 
@@ -49,6 +49,20 @@ describe("stackModifiers (p94, p98)", () => {
 		expect(stackModifiers([{ type: "discretionary", value: -2 }, { type: "discretionary", value: -2 }]).total).toBe(-4);
 		expect(stackModifiers([{ type: "discretionary", value: -3 }, { type: "discretionary", value: -3 }]).total).toBe(-4);
 		expect(stackModifiers([{ type: "discretionary", value: 3 }, { type: "discretionary", value: -1 }]).total).toBe(2);
+	});
+
+	it("says what each modifier counts for on the card: nothing when it's dropped, its range's most when it's over (F-123)", () => {
+		const { modifiers } = stackModifiers([
+			{ type: "gear", value: 1 },
+			{ type: "gear", value: 2 },
+			{ type: "synergy", value: 6 },
+			{ value: 7 },
+			{ type: "discretionary", value: 3 },
+			{ type: "discretionary", value: 3 }
+		]);
+		expect(modifiers.map((modifier) => countedValue(modifier))).toEqual([0, 2, 5, 7, 3, 3]);
+		// A feat that raises synergy's most (Brain Trust) lets it all count.
+		expect(countedValue(modifiers[2], synergyRanges(6))).toBe(6);
 	});
 
 	it("holds named types to their ranges", () => {

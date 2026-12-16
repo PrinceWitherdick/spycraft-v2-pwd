@@ -518,7 +518,7 @@ describe("localization", () => {
 		...under("bookends.noteLevels", NOTE_LEVELS),
 		...["budgetDial", "movementDial", "offTurnMovesFree", "npcCantActDial", "flatFootedDial", "actionNotes", "roundHeadline"].flatMap((key) => under(`bookends.settings.${key}`, ["name", "hint"])),
 		...under("bookends.headline", ["round", "fell", "reeling"]),
-		...under("bookends.veiled", ["beat", "met", "short", "strafeHit", "strafeMiss"]),
+		...under("bookends.veiled", ["beat", "met", "short", "critical", "turned", "strafeHit", "strafeMiss"]),
 		// M155: conditions at a glance (module/rules/condition-tips.js, module/actions/condition-tips.js).
 		...under("conditionTips.lines", TIP_LINE_KEYS),
 		...under("conditionTips.ends", ["round", "scene", "fight"]),
