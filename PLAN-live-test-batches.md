@@ -268,8 +268,86 @@ Questions:
 
 | Finding | Commit | Smoke batch(es) to run | Notes |
 |---|---|---|---|
+| F-094 | a3e70d9 | m109-abilities | crushTaunted removes the taunter's `taunted`; followUpUsed swaps the card's line |
+| F-095 | a3e70d9 | b12-people | partly: in-flight guard in react(); onChangeQuery lets a reaction's holder mark it used |
+| F-096 | faef196 | b12-people | PACE_TIMES as the situation's `time`; new effect timeNoPriority; needs npm run pack |
+| F-097 | a3e70d9, 9434c2c | b12-people | new effect errorCostCut (at least 1); needs npm run pack |
+| F-169 | faef196 | b12-people, m126-long-tail | partly: once a scene, asks where; the sheet still shows only the uses left |
+| F-208 | fb7f58a | m87-friends | makeCompanion: Friendly beside an agent |
+| F-222 | faef196 | b12-people | softenedShift softens `after` (afterLasts mission at Level 8); Shift disposition and Disappoint softened |
+| F-227 | cdad702 | b12-people | keptKind on rename (GearModel _preUpdate); coverItemsOf by pickKind |
+| F-228 | cdad702 | b12-people | stackedBoost; refused at 10 |
+| F-229 | cdad702 | b12-people | coverItemsOf reads powerValue; cover changes move the printed rating by the delta |
+| F-230 | cdad702 | b12-people | task `subject` → rollSkillCheck `aimedAt` |
+| F-231 | cdad702 | b12-people | heldPowerOf on the Gear tab and the read sheet |
+| F-232 | cdad702 | b12-people | linkedPower reads powerValue |
+| F-233 | cdad702 | b12-people | resourceKindOf: in use and not blown |
+| F-258 | faef196 | b12-people | rallyEnds on the clock; `willing` specials; rallySituation `untyped` |
+| F-260 | faef196 | b12-people, layout | Search in LEARNING_SKILLS; cover-up select in request.hbs |
+| F-261 | faef196 | b12-people | freeCity refusal |
+| F-264 | 924d369 | b12-people, m106-actions | Table 2.29 `minutes`; quickEnough |
+| F-265 | 924d369 | b12-people, m109-abilities, m147-doppelganger | façade `as`; mimic select for 1,000 Faces holders |
+| F-267 | fb7f58a | b12-people | MISSION_END_ORDER.lentFeats |
+| F-268 | a3e70d9 | b12-people | `questions` untargeted part |
+| F-270 | fb7f58a | m78-hiding | tracelessBars `present` |
+| F-293 | a3e70d9 | b12-people | baitAllied |
+| F-294 | a3e70d9 | b12-people | baitUnseen (active GC); movesAheadNotes |
+| F-295 | a3e70d9 | b12-people, m109-abilities | rule field `sceneStart`; needs npm run pack |
+| F-296 | cdad702 | b12-people | updateActor hook on the cargo flag |
+| F-297 | cdad702 | b12-people | item or named cargo; false shipping papers |
+| F-299 | cdad702 | m86-identities | cargo flag `before` (cargoCoverFrom) |
+| F-314 | a3e70d9 | b12-people | instruction cards' targets read too; followOne |
+
+Run: `npm run pack` first (Charmer, Hard Core, Simply Irresistible, the Con Artist, and the Spy, Journalist NPCs'
+copies changed), then b12-people, m109-abilities, m86-identities, m87-friends, m78-hiding, m106-actions,
+m147-doppelganger, m126-long-tail, layout.
 
 Questions:
+
+- **New smoke batch** `b12-people` (tests/foundry/b12-people.smoke.js) holds a test per finding not covered by an
+  existing batch; existing tests changed with the fixes: m86-identities (a new cargo, F-299), m109-abilities (1,000
+  Faces needs a disguise, Cool Customer asks, Venomous Dialogue), m147-doppelganger (the persona's disguise), m78-hiding
+  (Traceless with the quarry present, then hidden), m126-long-tail (Safe House asks where), m87-friends (Faculty Friendly).
+- **F-095 (partly)**: by the code, an attack card the player posted marks the reaction used before the button can be
+  pressed again, so the live repro's cause isn't confirmed. Fixed: a second press while the first is under way starts
+  nothing, the card's used list is read before anything starts, and a player may now mark a reaction used on a card
+  someone else posted (the GC's change query refused that before). If it still repeats, a trace of the second press
+  would say why.
+- **F-096**: Influence, Performance and Domination now take their pace's time on the card (1 minute or 10, etc.), with
+  the disposition's Priority on top unless Charmer or Hard Core names the time; the feat's 1/10 of 1 minute shows as
+  1 full action. The dialog's box for these feats is still shown unticked when its check isn't chosen yet (the rule
+  applies at the roll whatever the box); that's the dialog's general handling of check-conditional rules, left as it is.
+- **F-169 (partly)**: "once a scene" is read as one declaration a scene, refused before a use is spent; the player says
+  whether the agent is in a city of 10,000 or more. The sheet showing the safe houses held is left (the card counts
+  them).
+- **F-222**: from Level 8, Domination's drop below where it started lasts until the mission ends (kept in the entry's
+  `temporary`). A seduction's Disappoint and the GC's Shift disposition are softened the same way; the GC's dialog
+  posts a GC note when it softens.
+- **F-228**: a Perfect Cover die is refused on an identity already at 10, since it would add nothing.
+- **F-229**: a Shred or Fade applied to a boosted identity moves its printed rating by as much as it moved the boosted
+  one, so the boost still lapses at the scene's end.
+- **F-230**: a Complex Task with a subject now aims every Challenge at them (Traceless's tasks too), so the subject's
+  `against` rules count whoever is targeted.
+- **F-232**: a teammate's copy keeps the rating it was made at; when the boost lapses the copy stays 1 below the boosted
+  rating until Usual Suspects is used again.
+- **F-233**: the immunity needs the identity marked in use (its sheet's "Use this cover").
+- **F-258**: targeted special characters are taken as willing (they join with no disposition change); the GC removes
+  one who isn't. The grades go back when the Cha minutes pass on the clock, or with the scene if sooner.
+- **F-260**: Networking, Streetwise and Bureaucracy keep the box as before; Search and the Request dialog gain it.
+- **F-264**: "2d4 minutes or less" is read as the most the picks' times can come to (8 minutes), so only a moderate
+  disguise with no alterations qualifies; a disguise with no table picks is left free.
+- **F-265**: the disguise records whom it mimics only when its wearer holds 1,000 Faces and picks a special character
+  on the scene; a disguise without one lets the player say yes, and the card tells the GC. "Successfully" is read as a
+  disguise applied (its card's Apply), as a disguise has no DC.
+- **F-270**: "no longer present" is read as the quarry's token not shown on the scene being viewed, hidden, or not seen
+  or heard by the tracker as the map reads it; a GC hides a token that has gone.
+- **F-294**: a check card the Con Artist's player can't see (blind or whispered past them) has its d4 given by the active
+  GC, with a note whispered to that player; a card they see keeps the button.
+- **F-295**: Cool Customer asks whether the scene is just beginning and is refused while the agent is in a started
+  combat.
+- **F-297**: an item cargo's false shipping papers are copies of the identity held by the Transporter; they aren't
+  counted as the Transporter's own cover identities in a conflict.
+- **F-299**: a cargo named before this fix (no list of identities kept with it) still matches all of them.
 
 ### B13 · Dramatic Conflicts, chases and vehicles
 
