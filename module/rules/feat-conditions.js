@@ -92,7 +92,7 @@ function weaponMatches(expected, weapon) {
  */
 const WEAPON_CONDITION_KEYS = Object.freeze([
 	"id", "kind", "category", "sub", "proficiency", "name", "hands", "possession", "polished", "assembled", "underTest", "size", "ranged", "melee",
-	"readied", "improvised", "autofire", "quality", "noQuality", "maxSize", "not", "any",
+	"readied", "improvised", "autofire", "quality", "noQuality", "maxSize", "not", "any", "vehicleMounted",
 	// Trained in the weapon's proficiency, as an attack reads it (a flamethrower's unlit spray, p315; M146).
 	"trained"
 ]);

@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { matchWhen } from "../../../module/rules/feat-conditions.js";
-import { abilitySource, heldAbilities, legacyOnce, sourceRules } from "../../../module/rules/feat-rules.js";
+import { abilitySource, heldAbilities, legacyOnce, sourceRules, weaponDescriptor } from "../../../module/rules/feat-rules.js";
 import { abilityLevels, legacyAbilities } from "../../../module/rules/classes.js";
 import { maneuverTricks } from "../../../module/rules/maneuvers.js";
 import { headButtFlash } from "../../../module/rules/grapple.js";
@@ -203,5 +203,22 @@ describe("Hand of God turns back only an adjacent attacker's attack (p189; F-177
 		const rule = rulesOf(["spirit-supremacy"]).find((entry) => entry.id === "handOfGodTurn");
 		expect(matchWhen(rule.when, { statuses: ["totalDefense"], target: { adjacent: true } })).toBe(true);
 		expect(matchWhen(rule.when, { statuses: ["totalDefense"], target: { adjacent: false } })).toBe(false);
+	});
+});
+
+describe("Drivers Only's options go with any vehicle-mounted weapon, a firmpoint's included (p53–54, p295; F-217)", () => {
+	const options = ["gunnery", "mostLethal", "vehicularInstinct"];
+	const rules = abilityRules("wheelman", "Drivers Only", { options, classLevel: 20 }).filter((entry) => options.includes(entry.id));
+	const m60 = (installedIn) => weaponDescriptor({ category: "gpmg", installedIn });
+	it("a vehicle weapon, and a machine gun installed on a vehicle", () => {
+		expect(rules).toHaveLength(3);
+		for (const rule of rules) {
+			expect(matchWhen(rule.when, { weapon: weaponDescriptor({ category: "vehicle" }), increments: 1 }), rule.id).toBe(true);
+			expect(matchWhen(rule.when, { weapon: m60("truck"), increments: 1 }), rule.id).toBe(true);
+		}
+	});
+
+	it("not one carried", () => {
+		for (const rule of rules) expect(matchWhen(rule.when, { weapon: m60(""), increments: 1 }), rule.id).toBe(false);
 	});
 });

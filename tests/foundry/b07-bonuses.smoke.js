@@ -6,6 +6,7 @@
 import { defenseFor, defenseRulesFor, rollAttack } from "../../module/actions/attack.js";
 import { addStatus } from "../../module/actions/conditions.js";
 import { rollRules, rollerContext } from "../../module/actions/feat-rules.js";
+import { weaponDescriptor } from "../../module/rules/feat-rules.js";
 import { startManeuver } from "../../module/actions/maneuvers.js";
 import { abilityKey } from "../../module/rules/classes.js";
 import { cardState } from "../../module/chat/check-card.js";
@@ -126,6 +127,21 @@ describe("B7 attack bonuses", () => {
 		const card = await newMessage(count, (message) => cardState(message)?.attack, "the final attack");
 		const modifiers = cardState(card).modifiers;
 		expect(modifiers.find((entry) => entry.name === "Serviceman")?.value, JSON.stringify(modifiers)).toBe(1 + Math.floor(agent.system.careerLevel / 5));
+	}, SLOW);
+});
+
+describe("B7 vehicle weapons", () => {
+	it("F-217: Vehicular Instinct's 1d4 goes with an M60 on a truck's firmpoint (p53–54, p295)", async () => {
+		const wheelman = await classAgent("Wheelman", 20, [["Drivers Only", "vehicularInstinct"], ["Drivers Only", "mostLethal"], ["Drivers Only", "gunnery"]]);
+		await waitFor(() => wheelman.system.rules?.some((rule) => rule.id === "vehicularInstinct"), { message: "Vehicular Instinct" });
+		const [truck] = await giveItems(wheelman, "vehicles", "Truck, light tactical");
+		const [m60] = await giveItems(wheelman, "weapons", "Saco M60, 7.62×51mm NATO");
+		const damageWith = (item) => rollRules(wheelman, "damage", { ...rollerContext(wheelman), weapon: weaponDescriptor(item.system, { name: item.name, id: item.id }), increments: 1 })
+			.modifiers.filter((modifier) => String(modifier.ref ?? "").endsWith("/vehicularInstinct")).length;
+		expect(damageWith(m60), "carried: none").toBe(0);
+		await m60.update({ "system.installedIn": truck.id });
+		await waitFor(() => wheelman.items.get(m60.id).system.installedIn === truck.id, { message: "installed" });
+		expect(damageWith(wheelman.items.get(m60.id)), "on the truck").toBe(1);
 	}, SLOW);
 });
 

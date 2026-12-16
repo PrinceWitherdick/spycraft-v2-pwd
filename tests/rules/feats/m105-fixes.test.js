@@ -18,7 +18,7 @@ function abilityRules(file, name, { options = [], classLevel = 10, numeral = 1, 
 
 describe("M105 Vehicular Instinct (Wheelman, p54)", () => {
 	const rule = () => abilityRules("wheelman", "Drivers Only", { options: ["vehicularInstinct"] }).find((entry) => entry.id === "vehicularInstinct");
-	const vehicle = { category: "vehicle" };
+	const vehicle = { category: "vehicle", vehicleMounted: true };
 
 	it("adds its 1d4 to a vehicle weapon's attack within 1 range increment, melee included", () => {
 		expect(rule().value).toBe("1d4");
@@ -27,6 +27,6 @@ describe("M105 Vehicular Instinct (Wheelman, p54)", () => {
 
 	it("gives a ranged attack beyond the first increment nothing", () => {
 		expect(matchWhen(rule().when, { weapon: vehicle, increments: 2 })).toBe(false);
-		expect(matchWhen(rule().when, { weapon: { category: "handgun" }, increments: 1 })).toBe(false);
+		expect(matchWhen(rule().when, { weapon: { category: "handgun", vehicleMounted: false }, increments: 1 })).toBe(false);
 	});
 });
