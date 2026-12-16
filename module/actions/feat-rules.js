@@ -27,6 +27,7 @@ import { actorToken, actorsInPlay, rederiveActors, targetedActor } from "./scene
 import { aboardVehicleRules, camouflagedWeaponRules } from "./vehicle-qualities.js";
 import { drivingOf } from "./vehicle-feats.js";
 import { ambushRules } from "./ambush.js";
+import { cargoNearOf } from "./guarding.js";
 import { teamworkRules } from "./teamwork.js";
 import { dramaticScene } from "./dramatic.js";
 import { isDropCard, isSecondHit } from "./hit-triggers.js";
@@ -491,7 +492,9 @@ export function rollerContext(actor, { rules = actorRules(actor) } = {}) {
 		dropped: droppedOf(actor),
 		// The round's movement so far, "none", "half" (Standard Moves) or "full" (a Run), unknown out of a fight (Mobile
 		// Defense, Mobile Offense, p177; F-141).
-		roundMove: roundMoveOf(actor)
+		roundMove: roundMoveOf(actor),
+		// A Transporter's cargo within 15 ft. on the map (You Better Think Again, p85; F-127).
+		cargoNear: cargoNearOf(actor)
 	};
 }
 

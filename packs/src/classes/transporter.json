@@ -222,7 +222,8 @@
 						"value": "ceil(@classLevel / 2)",
 						"when": {
 							"skill": "resolve",
-							"ask": true
+							"action": "standOff",
+							"cargoNear": true
 						},
 						"text": "A Stand Off with your cargo within 15 ft."
 					},
@@ -300,7 +301,7 @@
 				]
 			}
 		],
-		"rulesVersion": 11
+		"rulesVersion": 12
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

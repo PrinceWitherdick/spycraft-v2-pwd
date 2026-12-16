@@ -363,10 +363,9 @@
 						"value": 4,
 						"when": {
 							"action": [
-								"bullRush",
-								"trip"
-							],
-							"ask": true
+								"bullRushResist",
+								"tripResist"
+							]
 						},
 						"text": "Resisting a Bull Rush or Trip",
 						"option": "stillStanding"
@@ -508,7 +507,7 @@
 				]
 			}
 		],
-		"rulesVersion": 14
+		"rulesVersion": 15
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

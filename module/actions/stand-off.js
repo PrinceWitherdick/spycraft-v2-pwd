@@ -515,6 +515,8 @@ export function registerStandOffs() {
 			skill: STAND_OFF.skill,
 			attribute: STAND_OFF.attribute,
 			tags: [...STAND_OFF.tags],
+			// What rules bound to a Stand Off read (You Better Think Again, p85; F-127).
+			action: "standOff",
 			reason: t("spycraft.standOff.reason", { name: state.sides.find((entry) => entry.key !== side.key)?.name ?? "" })
 		}),
 		waiting: (state) => Boolean(state.waiting),

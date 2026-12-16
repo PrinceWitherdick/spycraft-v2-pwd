@@ -4,14 +4,61 @@
  * pages.
  */
 import { rollAttack } from "../../module/actions/attack.js";
+import { rollRules, rollerContext } from "../../module/actions/feat-rules.js";
+import { startManeuver } from "../../module/actions/maneuvers.js";
+import { abilityKey } from "../../module/rules/classes.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, giveItems, importFromPack, it, makeActor, waitFor } from "./harness.js";
 import {
-	PISTOL, agentWithGear, everyDie, fillNext, giveFeats, linked, loc, newMessage, rendered, tokenOf, tokensDrawn, viewScene, withDice
+	PISTOL, SLOW, agentWithGear, clickCard, everyDie, fillNext, giveFeats, linked, loc, newMessage, releaseTargets, rendered, tokenOf, tokensDrawn,
+	viewScene, withDice
 } from "./helpers.js";
 
 const { FRIENDLY, HOSTILE } = CONST.TOKEN_DISPOSITIONS;
+
+/**
+ * An agent with levels in one compendium class, and options picked for its abilities.
+ * @param {string} name
+ * @param {number} levels
+ * @param {[string, string][]} [picks] Ability names and option keys.
+ * @returns {Promise<Actor>}
+ */
+async function classAgent(name, levels, picks = []) {
+	const agent = await makeActor("agent", { ...linked, name: `Smoke ${name}` });
+	const [cls] = await giveItems(agent, "classes", name);
+	if (cls.system.prerequisites) await cls.update({ "system.prerequisites": "" });
+	if (picks.length) await cls.update({ "system.picks": picks.map(([ability, option]) => ({ ability: abilityKey(ability), option })) });
+	await agent.update({ "system.advancement": Array.from({ length: levels }, (_, index) => ({ class: cls.id, vitality: index ? 6 : 0, attribute: "" })) });
+	await waitFor(() => agent.system.careerLevel === levels, { message: `${name} ${levels}` });
+	return agent;
+}
+
+const contestOf = (message) => message?.flags?.[SYSTEM_ID]?.contest ?? null;
+
+/** The check card a contest's side rolled. */
+const sideCard = (contest, side) => game.messages.contents.findLast((message) => cardState(message)?.contest?.message === contest.id && cardState(message).contest.side === side);
+
+/** Roll a contest's side at a set natural. */
+async function rollSide(contest, side, face) {
+	await withDice(everyDie(face), async () => {
+		await clickCard(contest, `[data-contest-action=roll][data-side=${side}]`);
+		await waitFor(() => sideCard(contest, side), { message: `side ${side}'s check` });
+	});
+	return sideCard(contest, side);
+}
+
+/** An agent beside a special NPC, each with their token drawn. */
+async function besideSpecial(agent) {
+	releaseTargets();
+	const npc = await makeActor("npc", { system: { category: "special" } });
+	await viewScene([{ actor: agent, x: 5, y: 5, disposition: FRIENDLY }, { actor: npc, x: 6, y: 5, disposition: HOSTILE }]);
+	await tokensDrawn(agent, npc);
+	return tokenOf(npc).actor;
+}
+
+/** The feat modifiers a check card counted, by name. */
+const featLines = (card) => (cardState(card)?.modifiers ?? []).filter((modifier) => modifier.label === "feat").map((modifier) => `${modifier.name} ${modifier.value}`);
 
 /** An agent and a Thug on a viewed scene, the Thug targeted. */
 async function besideThug(agent, { gap = 1 } = {}) {
@@ -62,4 +109,49 @@ describe("B7 Defense", () => {
 		await waitFor(() => !agent.items.get(feat.id), { message: "the feat gone" });
 		expect(agent.system.defense.total, "the feat gave nothing in obvious armor").toBe(suited);
 	});
+});
+
+describe("B7 bonuses on a contest card's check", () => {
+	it("F-127: Equilibrium Mastery's dodge bonus counts on the check resisting a Trip, with no box to tick (p196)", async () => {
+		const agent = await makeActor("agent", { ...linked, system: { skills: { acrobatics: { bought: [4, 4] } } } });
+		await giveFeats(agent, ["Equilibrium Basics", "Equilibrium Mastery"]);
+		const rule = await waitFor(() => agent.system.rules?.find((entry) => entry.id === "trip" && entry.name === "Equilibrium Mastery"), { message: "the rule" });
+		const npc = await besideSpecial(agent);
+		const count = game.messages.size;
+		await startManeuver(npc, "trip", { free: true, against: { actor: agent, token: tokenOf(agent).document } });
+		const contest = await newMessage(count, (message) => contestOf(message)?.kind === "maneuver", "the Trip card");
+		const resisting = await rollSide(contest, "b", 10);
+		expect(featLines(resisting)).toContain(`Equilibrium Mastery ${rule.value}`);
+	}, SLOW);
+
+	it("F-159: Mud in Your Eye is picked as the Feint starts and adds +4 to its check (p187)", async () => {
+		const agent = await makeActor("agent", { ...linked, system: { skills: { sleightOfHand: { bought: [4] } } } });
+		await giveFeats(agent, ["Dirty Fighting Moves"]);
+		const npc = await besideSpecial(agent);
+		tokenOf(npc).setTarget(true, { releaseOthers: true });
+		answerDialog((_dialog, element) => {
+			const select = element.querySelector("[name=choice]");
+			select.value = "mudInYourEye";
+			select.dispatchEvent(new Event("change", { bubbles: true }));
+		});
+		const count = game.messages.size;
+		await startManeuver(agent, "feint", { free: true });
+		const contest = await newMessage(count, (message) => contestOf(message)?.kind === "maneuver", "the Feint card");
+		expect(contestOf(contest).trick?.key).toBe("mudInYourEye");
+		const feinting = await rollSide(contest, "a", 10);
+		expect(featLines(feinting)).toContain("Mud in Your Eye 4");
+	}, SLOW);
+
+	it("F-127: You Better Think Again counts on a Stand Off's Resolve check with the cargo near, and on no other (p85)", async () => {
+		const transporter = await classAgent("Transporter", 10);
+		const cargo = await makeActor("agent", { ...linked, name: "Smoke Cargo" });
+		await viewScene([{ actor: transporter, x: 5, y: 5 }, { actor: cargo, x: 7, y: 5 }]);
+		await tokensDrawn(transporter, cargo);
+		await transporter.setFlag(SYSTEM_ID, "cargo", { uuid: cargo.uuid, name: cargo.name, before: [] });
+		const bonus = (action) => rollRules(transporter, "skill", { ...rollerContext(transporter), skill: "resolve", attribute: "wis", action }).modifiers
+			.filter((modifier) => modifier.ref?.includes("standOff")).reduce((sum, modifier) => sum + modifier.value, 0);
+		expect(rollerContext(transporter).cargoNear, "10 ft. away").toBe(true);
+		expect(bonus("standOff"), "½ of Level 10").toBe(5);
+		expect(bonus(""), "an ordinary Resolve check").toBe(0);
+	}, SLOW);
 });

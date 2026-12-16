@@ -63,6 +63,20 @@ const THINK_AGAIN_TIMEOUT = 60_000;
 export const cargoOf = (guard) => guard?.getFlag?.(SYSTEM_ID, CARGO_FLAG) ?? null;
 
 /**
+ * Whether a Transporter's cargo stands within 15 ft. of them on the map (You Better Think Again, p85; F-127): false with
+ * no cargo named, unknown where the map can't tell (a cargo with no actor, or either off the scene viewed).
+ * @param {Actor|null|undefined} guard
+ * @returns {boolean|undefined}
+ */
+export function cargoNearOf(guard) {
+	const named = cargoOf(guard);
+	if (!named) return false;
+	const cargo = named.uuid ? fromUuidSync(named.uuid) : null;
+	const feet = cargo ? feetBetween(guard, cargo) : null;
+	return feet === null ? undefined : cargoNear(feet);
+}
+
+/**
  * Feet between two characters' tokens on the scene being viewed, or null when either has none there.
  * @param {Actor} a
  * @param {Actor} b

@@ -34,15 +34,16 @@
 			},
 			{
 				"id": "mudInYourEye",
-				"kind": "modifier",
-				"roll": "skill",
-				"value": 4,
-				"when": {
-					"action": "feint",
-					"ask": true
-				},
+				"kind": "trick",
+				"key": "mudInYourEye",
+				"text": "Mud in Your Eye",
+				"group": "unarmed",
+				"actions": [
+					"feint"
+				],
+				"oncePerOpponent": "combat",
 				"limit": true,
-				"text": "Mud in Your Eye (once per opponent a combat)"
+				"modifier": 4
 			},
 			{
 				"id": "rabbitPunch",
@@ -82,7 +83,7 @@
 				"text": "Rabbit Punch: nauseated for 1 round"
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

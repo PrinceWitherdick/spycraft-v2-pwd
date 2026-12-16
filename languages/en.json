@@ -2755,6 +2755,7 @@
         "sneak": "sneak attack",
         "armor": "armor",
         "obviousArmor": "obvious armor",
+        "cargoNear": "cargo within 15 ft.",
         "stance": "stance",
         "status": "while",
         "notStatus": "unless",
