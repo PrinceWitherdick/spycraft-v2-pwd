@@ -224,6 +224,27 @@ describe("B7 bonuses on a contest card's check", () => {
 	}, SLOW);
 });
 
+describe("B7 reactions", () => {
+	it("F-177: Hand of God isn't offered on a miss from 20 ft. away (p189)", async () => {
+		const agent = await agentWithGear([]);
+		await giveFeats(agent, ["Spirit Supremacy"]);
+		await addStatus(agent, "totalDefense");
+		const npc = await importFromPack("npcs", "Thug");
+		await viewScene([{ actor: agent, x: 5, y: 5, disposition: FRIENDLY }, { actor: npc, x: 9, y: 5, disposition: HOSTILE }]);
+		const [agentToken, npcToken] = await tokensDrawn(agent, npc);
+		agentToken.setTarget(true, { releaseOthers: true });
+		const [gun] = await giveItems(npcToken.actor, "weapons", PISTOL);
+		const count = game.messages.size;
+		fillNext({});
+		await withDice(everyDie(2), () => rollAttack(npcToken.actor, { weapon: gun.id }));
+		const card = await newMessage(count, (message) => cardState(message)?.attack, "the Thug's missed attack");
+		agentToken.setTarget(false);
+		const element = await rendered(card);
+		const buttons = [...element.querySelectorAll("[data-card-extra]")].map((button) => button.textContent).join(" ");
+		expect(buttons, "no Hand of God at 20 ft.").not.toContain("Hand of God");
+	}, SLOW);
+});
+
 describe("B7 damage", () => {
 	it("F-160: Head Butt follows unarmed damage to an opponent held with twice it as flash, once (p187)", async () => {
 		const agent = await makeActor("agent", { ...linked, name: "Smoke Butter" });

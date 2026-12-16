@@ -197,3 +197,11 @@ describe("Head Butt is flash on top of unarmed damage to an opponent held (p187;
 		expect(headButtFlash(card, { times: 2, holding: [] })).toBe(0);
 	});
 });
+
+describe("Hand of God turns back only an adjacent attacker's attack (p189; F-177)", () => {
+	it("isn't offered for a shot from farther away", () => {
+		const rule = rulesOf(["spirit-supremacy"]).find((entry) => entry.id === "handOfGodTurn");
+		expect(matchWhen(rule.when, { statuses: ["totalDefense"], target: { adjacent: true } })).toBe(true);
+		expect(matchWhen(rule.when, { statuses: ["totalDefense"], target: { adjacent: false } })).toBe(false);
+	});
+});
