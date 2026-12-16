@@ -1274,12 +1274,26 @@ async function react(message, actor, rule) {
 			return true;
 		};
 		const finish = async () => {
+			// Its weapon is known before anything is spent: the card's for the attacker's own (Snap Shot, Cleave, Remiss,
+			// p179–184), one the target picks for theirs (Combat Instincts, p174; F-112).
+			let weapon = null;
+			let aim = null;
+			if (rule.attack !== false) {
+				const { reactionAttack } = await import("../rules/strikes.js");
+				({ weapon, aim } = reactionAttack(rule, current?.attack?.weapon?.id ?? null, armedOf(actor).map((entry) => entry.id)));
+				if (weapon === undefined) weapon = await finalWeapon(actor, rule);
+				if (weapon === false) {
+					if (aim !== "attacker") warn("spycraft.strikes.noFinalWeapon", { name: actor.name, action: rule.text });
+					return null;
+				}
+			}
 			if (!(await commit())) return warn("spycraft.featRules.reactionTaken", { name: rule.name ?? rule.text });
 			if (rule.attack === false) return postNote(actor, t("spycraft.featRules.usedAction", { name: actor.name, action: rule.text }));
 			// The target's strike back goes at the attacker whose attack it answers, not at whoever this user targets
-			// (Combat Instincts, p174; F-138).
-			if ((rule.side ?? "attacker") === "target") aimAt(actorToken(fromUuidSync(current?.actor ?? "")));
-			return featFinalAttack(actor);
+			// (Combat Instincts, p174; F-138); Remiss's and Double Twirl's at the same opponent (p180).
+			if (aim === "attacker") aimAt(actorToken(fromUuidSync(current?.actor ?? "")));
+			if (aim === "target") aimAt(actorToken(fromUuidSync(current?.attack?.target?.uuid ?? "")));
+			return featFinalAttack(actor, { weapon });
 		};
 		const reaction = REACTIONS.find((entry) => reactionApplies(entry, rule));
 		if (!reaction) return await finish();

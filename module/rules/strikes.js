@@ -44,6 +44,25 @@ export function finalChoices(ready, kinds) {
 }
 
 /**
+ * The weapon and opponent of a reaction's plain final attack (F-112). The attacker's own reactions strike with the
+ * weapon the card's attack was made with: Cleave's and Snap Shot's "same weapon against another opponent" (p179, p184),
+ * Remiss's and Double Twirl's "same opponent with the same weapon" (p180), Brawling Supremacy's unarmed hit (p187). The
+ * target's (Combat Instincts, p174) strike back at the attacker with a weapon of their own, chosen as for an action's.
+ * @param {{side?: string, trigger?: string}} rule
+ * @param {string|null} cardWeapon The id of the weapon the card's attack was made with; null unarmed.
+ * @param {string[]} ready The ids of the weapons the reacting character holds ready.
+ * @returns {{weapon: string|null|undefined|false, aim: "attacker"|"target"|null}} The weapon's id, null unarmed,
+ *   undefined to be chosen (module/actions/feat-rules.js finalWeapon), false when the card's weapon is no longer
+ *   ready; and whom to aim at: the card's attacker, its target, or whoever the user targets.
+ */
+export function reactionAttack(rule, cardWeapon, ready) {
+	if ((rule?.side ?? "attacker") === "target") return { weapon: undefined, aim: "attacker" };
+	const aim = rule?.trigger === "miss" ? "target" : null;
+	if (!cardWeapon) return { weapon: null, aim };
+	return { weapon: (ready ?? []).includes(cardWeapon) ? cardWeapon : false, aim };
+}
+
+/**
  * Two-Weapon Basics (p178): armed with two different 1-handed weapons, the final attack is made with whichever was
  * attacked with fewer times this round; on a tie the player chooses.
  * @param {{id: string, hands: number, kind: string}[]} ready The weapons held ready.
