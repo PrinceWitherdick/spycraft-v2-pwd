@@ -505,25 +505,52 @@ Questions:
 - **F-173**: the rage's mark now lasts the scene rather than the fight, so End the rage works after the fight ends; the
   enraged status still ends by its rounds on the clock (B1) or with the scene's end. The wrap-up's "As the scene ends,
   Carrier calm down." (one name) is left to B14's words.
+  Answered 2026-12-16 (rules as written): the rage lasts its 2d4+2 rounds, ending sooner by a half action to calm down
+  (p185), and the enraged condition ends with the scene at the latest (p343): a mark lasting the scene and the status
+  ending by its rounds is the book's. The wrap-up's words are B14's: no change.
 - **F-272**: the book's rule was chosen over refusing the button: raging while enraged makes the agent frenzied for the
   new roll's rounds, and the rage is lengthened to at least as long, so frenzy never outlasts it; the use and the action
   are spent. The exhaustion still counts the rage from when it began.
+  Answered 2026-12-16 (rules as written): "if he is enraged a second time, he instead becomes frenzied" (p343); the
+  second rage is still a rage, so its use and its action are spent. The book doesn't say how long the frenzy runs, so
+  the new roll's rounds stand: no change.
 - **F-271**: only Intimidate is lifted out of the Language bar, and only by the new rageIntimidate effect (Berserker
   Mastery's); Stone Cold's and Martial Arts' armedIntimidate don't lift it, and a mute character still can't.
+  Answered 2026-12-16 (rules as written): the enraged bar on Language checks (p343) gives way only where Berserker
+  Mastery lets its holder make Intimidate checks in a rage (p186). Stone Cold only counts an Intimidate check as armed
+  (p207), with nothing about rages: no change.
 - **F-174**: the limb is asked on the GC's client when the save card's Apply is pressed (the Apply is the GC's), not of
   Carrier's player, though the book says the attacker picks. A standard NPC's broken limb is recorded on its injuries
   with its condition, with no wounds or stress changed. Should the player be asked instead?
+  Answered 2026-12-16 (rules as written): Snap! breaks "a limb of your choice" (p190), the attacker's. Its save now
+  carries `limbBy: "attacker"` and the GC's Apply asks the attacker's player which limb (60 s, left unknown with no
+  answer), while a Table of Ouch limb stays the GC's pick (p334) (9385b00; needs npm run pack). A standard NPC's broken
+  limb is an injury with no wounds of its own, as the book gives none: no change there.
 - **F-175**: the three tricks no longer appear among a won check's benefits (they'd waste it). Their buttons show on the
   Field tab and turn panel only while the character holds someone; with two held, the player picks. Back Breaker's free
   Coup de Grace and Sleeper Hold's run use the existing code, run on the GC's client.
+  Answered 2026-12-16 (rules as written): Sleeper Hold, Breathtaking Hold and Back Breaker are each "as a free action"
+  on an opponent held or pinned by you (p187, p190, p191), not a grapple check's benefit: buttons while holding, out of
+  the benefits, are the book's. Who runs the card is no rule: no change.
 - **F-179/F-286**: four more marks had the same "round" duration for a book "1 full round": Flashing Weapon, Hail of
   Fire, Two-Weapon Mastery (their −4) and Combat Expertise's trade (p174); all are fullRound now. A fullRound mark set
   outside a fight still lasts the scene, as before.
+  Answered 2026-12-16 (rules as written): "1 full round" lasts until the start of the character's Initiative Count next
+  round (p348), so fullRound is the book's. Outside a fight there's no count to reach, and the book doesn't say how long
+  it lasts there: no change.
 - **F-198**: acid with a made save and Evasion now does nothing at all and starts no lingering acid; the book says only
   that Evasion leaves no damage. Standard NPCs' blast saves (flatSave) don't read Evasion, as before.
+  Answered 2026-12-16 (rules as written): with Evasion a made save leaves no damage (p39), and acid hurts each round
+  from what it first dealt, halving as it goes (p335–336): no damage dealt means no acid lingering, as the code does.
+  Evasion's share applies to a standard NPC that holds it as the blast is applied: no change.
 - **F-200**: a save rolled with no dialog is taken as 10 only when 10 makes the DC (the choice a player would make); when
   it can't, it's rolled. A save with no known DC is rolled. A shaken character rolls.
+  Answered 2026-12-16 (rules as written): Evasion III lets the holder take 10 with any Reflex save (p39), a choice: a
+  save rolled with no dialog takes 10 where it makes the DC and rolls where it can't, as the player would choose. A
+  shaken character may not take 10 (p344): no change.
 - **F-236**: an NPC's thresholds come from its derived stressThreshold and subdualThreshold too (module/rules/npc.js).
+  Answered 2026-12-16 (rules as written): a save is due when stress or subdual damage exceeds the threshold (p341), the
+  raised one where a rule raises it (No Fear, p83); an NPC's thresholds are its own, worked out the same way: no change.
 
 ### B9 · Error ranges, retries and dice
 
