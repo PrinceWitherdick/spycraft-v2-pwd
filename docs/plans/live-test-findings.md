@@ -1628,6 +1628,7 @@ before it was written).
   24-pat-call-right.js, 25-gc-reveal-roll.js; shots/08-pat-picked.png
 - Suspect: `module/actions/conflict/actions-table.js` autoFacts/stepDue (no account of a side that holds a call move);
   `module/rules/conflict-table.js:8` AUTO_COUNT
+- Fixed on claude/nifty-hopper-asl2ut (5c1d20f): the auto-reveal waits while a side holds a call it hasn't made (sidesToCall, autoStep's `calling`), and runs once it's made or the GC reveals; the rail offers the call to its side and tells the GC who may still call. The check card still lumps the call's penalty into "Dramatic Conflict" (see PLAN-live-test-batches.md); smoke: m44-vehicles, not yet run.
 
 ### F-086 · S3 · bug · Check dialog — the DC and read-out disagree with the card when chase feats change a Maneuver check
 - Core and client: v14, GC (the same dialog on Pat's page)
@@ -1694,6 +1695,7 @@ before it was written).
 - Evidence: c/p10-chase/43-chase3-start.js, 44-longgone-card.js (shots/44-long-gone-card.png, 43-long-gone.png),
   45-pat-longgone.js, 46-chase3-play.js, 51-gc-apply-crash.js
 - Also seen (tradecraft): an unmet Strategy opened by Breaking Points or Hold Out can be picked, but its card still shows the unmet Lead in red with nothing naming the feat (s/p10-tradecraft/shots/35-conf.png).
+- Fixed on claude/nifty-hopper-asl2ut (4587f7b): a card Bail Out! opens says "Open through Bail Out!: the vehicle crashes at the end of the round" with no red ✗ or Needs line; one Breaking Points or Hold Out opens says so too (the Also seen); smoke: m76-drivers, layout, not yet run.
 
 ### F-089 · S3 · text · Crash save card — a raw localization key
 - Core and client: v14, player and GC
@@ -1717,6 +1719,7 @@ before it was written).
 - Evidence: c/p10-chase/55-pat-crew-dog.js, 57-pat-crew-dog-jet.js, 58-second-crit-leave.js, 61-pat-board-leave.js,
   62-gc-endscene.js
 - Suspect: `module/actions/class-dice.js:84` only labels the die "the vehicle's rolls only"
+- Fixed on claude/nifty-hopper-asl2ut (f4d89ca): Crew Dog's die carries its vehicle's uuid (pool span list or dice held apart), and the GC's client takes it from anyone no longer aboard as the vehicle's driver or occupants change, or it's deleted, with a chat note; smoke: m107-dice-gear, not yet run.
 
 ### F-091 · S2 · rules · Feats — Bloodstain Resistant's Defense bonus never applies
 - Core and client: v14, GC
@@ -1840,6 +1843,7 @@ before it was written).
 - Evidence: .smoke/live/c/p10-terrain/07-jungle-mountain-swamp.js (notice), 08-swamp-urban-aquatic.js (noticeNoTick / noticeTick),
   22-clean-repro.js (a fresh agent with only Swamp and Forest Training: 37 / 40)
 - Suspect: module/rules/checks.js, where featModifiers join the check: synergy-typed ones aren't dropped for a passive mode.
+- Fixed on claude/nifty-hopper-asl2ut (e4e0605): assembleCheck drops a feat's positive synergy modifier on a passive check (p94); smoke: m70-outdoors (in 51abd2f), not yet run.
 
 ### F-101 · S3 · rules · Aquatic Training — nothing of it works underwater outside aquatic terrain
 - Core and client: v14, GC
@@ -1850,6 +1854,7 @@ before it was written).
 - Got: no Aquatic Training line; the card adds "Urban Training (Insight) +2" instead (and "Conditions −2"). The pack's
   rules read only `terrain: "aquatic"` (packs/src/feats/aquatic-training.json: insight, surprise, ambush, navigate).
 - Evidence: .smoke/live/c/p10-terrain/08-swamp-urban-aquatic.js (underwaterOut)
+- Fixed on claude/nifty-hopper-asl2ut (51abd2f): a `terrainOrUnderwater` condition holds while underwater and otherwise reads the terrain; Aquatic Training's insight, surprise, ambush and navigation use it (needs npm run pack locally); smoke: m70-outdoors, not yet run.
 
 ### F-102 · S4 · text · Heat exposure card — Firefighter Training's slower doses are shown at the usual rate
 - Core and client: v14, GC
@@ -2999,6 +3004,7 @@ before it was written).
 - Also seen (classesB): after Change Strategies (The Game is Afoot, The Truth Will Set You Free) last round's card is greyed under "No requirements", and a second press posts the same card again; That's Impossible! with its uses gone reads "Needs No uses of the ability left" (c/p11-classesB/24-man-hands.js, 30-int-pat.js, 65-chase-r2.js).
 - Also seen (classesG): the Strategies Ghost in the Machine closes give no reason.
 - Also seen (classesI): the Strategy Shortest Way to the Heart bars gives no reason on its card.
+- Fixed on claude/nifty-hopper-asl2ut (4587f7b): a card a lock closes gives the lock's reason (held to last round's Strategy, or must differ from it), covering Subvert, Change Strategies, Ghost in the Machine and Shortest Way to the Heart; spent uses read "No uses of the ability left" without "Needs"; a second Change Strategies in a round is refused; smoke: m44-vehicles, layout, not yet run.
 
 ### F-210 · S4 · ux · Flawless Search — The dialog says 0% for a check that can't fail but on an error
 - Core and client: v14, GC
@@ -3245,6 +3251,7 @@ before it was written).
 - Got: open in the sedan, played, and the use spent. Blocked at Level 4, as it should be
 - Evidence: .smoke/live/c/p11-classesD/53-chase.js, 56-chase4.js
 - Suspect: module/rules/conflict-strategies.js gives the ability's term `onlyAs` for The Getaway but no condition on the vehicle for Insane Stunt
+- Fixed on claude/nifty-hopper-asl2ut (75768b2): the Strategy's ability term opens it to Insane Stunt only in the chase modes foot and personal (`onlyIn`, read from the side's mode), and the card names where; smoke: m108-sure, not yet run.
 
 ### F-239 · S4 · rules · Fall Guy — Collision and dealt falling damage is cut off the total, not off each die
 - Core and client: v14, GC
@@ -3577,6 +3584,7 @@ before it was written).
 - Got: in round 2 both have a threat range of 18–20 (round 1: only the first). The Initiative Count rises for the right one alone. By the code the stale teammate is also refused to another Hacker's Synchronized.
 - Evidence: .smoke/live/c/p11-classesG/34-gc-new.js, 35-pat-one.js (twice), 33-pat-T.js (the combat's flag)
 - Suspect: module/actions/teamwork.js `answerSync` writes `{round, backed}` with setFlag, which merges into last round's `backed` and gives the old entries the new round
+- Fixed on claude/nifty-hopper-asl2ut (6dcff05): answerSync replaces the combat's Synchronized flag whole (replacementUpdate) instead of merging into last round's backing; smoke: m94-teamwork, not yet run.
 
 ### F-280 · S3 · rules · Complex Substitution — A requested code doesn't get the +5
 - Core and client: v14, player
@@ -3752,6 +3760,7 @@ before it was written).
 - Got: rounds 1 and 3 spend nothing, so it's chosen four times in one session. It's barred only after the second win.
 - Evidence: .smoke/live/c/p11-classesI/111-get-round.js, 112-get2.js, 113-get3.js (uses)
 - Suspect: module/actions/conflict/actions-check.js `spendStrategyUse`, which runs for the winner. The "That's Impossible!" ability itself is spent on a win by p369; The Getaway has its own words
+- Fixed on claude/nifty-hopper-asl2ut (75768b2): Insane Stunt's and The Getaway's use is spent at the reveal that shows That's Impossible! (`spendOn: choice`), won or lost, and the round's card says so; a win spends nothing more and keeps The Getaway's extra Advantages; the ability That's Impossible! still spends on a win (p369); smoke: m108-sure, not yet run.
 
 ### F-301 · S3 · ux · Reliable, Retired — The lowest and highest attribute choices offer all six, a wrong one is accepted and named on the sheet though another attribute changed, and a tie is settled without a word
 - Core and client: v14, player

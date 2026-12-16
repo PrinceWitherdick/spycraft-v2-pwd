@@ -154,8 +154,34 @@ Questions:
 
 | Finding | Commit | Smoke batch(es) to run | Notes |
 |---|---|---|---|
+| F-279 | 6dcff05 | m94-teamwork | Synchronized's flag replaced whole each backing (replacementUpdate), not merged into last round's |
+| F-085 | 5c1d20f | m44-vehicles | auto-reveal waits while a side holds an unmade call (sidesToCall); rail offers the call, tells the GC who may call |
+| F-088 | 4587f7b | m76-drivers, layout | card opened by Bail Out! (or Breaking Points/Hold Out) says so and the crash, no red ✗ or Needs line |
+| F-209 | 4587f7b | m44-vehicles, layout | a lock's reason on the cards it closes; "No uses of the ability left" without "Needs"; second Change Strategies refused |
+| F-238 | 75768b2 | m108-sure | Insane Stunt opens That's Impossible! only on foot or in a personal vehicle (`onlyIn`, the side's chase mode) |
+| F-300 | 75768b2 | m108-sure | Insane Stunt's and The Getaway's use spent at the reveal (`spendOn: choice`); That's Impossible! still on a win |
+| F-090 | f4d89ca | m107-dice-gear | Crew Dog's die tied to the vehicle's uuid; lost when the holder's no longer aboard, or the vehicle is deleted |
+| F-100 | e4e0605 | m70-outdoors | a feat's synergy modifier dropped on a passive check (p94); smoke test in 51abd2f |
+| F-101 | 51abd2f | m70-outdoors | `terrainOrUnderwater` condition; Aquatic Training's four rules use it; needs npm run pack |
 
 Questions:
+- F-085: the reveal now waits for the GC's button until a side holding Driving Instincts calls, however long; a player
+  who doesn't want to call says so at the table and the GC reveals. The check card still lumps the call's penalty into
+  "Dramatic Conflict" (module/actions/check.js passes the conflict's modifier as one number); naming it there means
+  splitting the conflict's rows on the card, which touches the check assembly B3 works on, so it was left. Wanted?
+- F-088/F-209: an opened card's unmet requirement is drawn without its ✗ (as a plain line), with the note under it in
+  the warning colour. The lock reasons don't name the feat that set the lock (the lock isn't stored with its source);
+  the chat card still names it.
+- F-300: a use spent at the reveal isn't given back if the GC undoes the reveal (the Undo note says uses aren't taken
+  back), so revealing again spends a second one; the GC refunds it by hand. Same as a win's use today.
+- F-300: Insane Stunt's use is also treated as spent by choosing the Strategy (p83 words it the same as The Getaway's);
+  the ability That's Impossible! keeps p369's spend on a win.
+- F-238: a mount (chase mode "animal") doesn't count as a personal vehicle for Insane Stunt; a side whose mode can't be
+  told (none set) leaves the Strategy open.
+- F-090: only world actors are checked when someone leaves (agents are linked); the die also goes when the vehicle is
+  deleted. A die handed to a crewmate isn't tied to the vehicle.
+- F-101: the GC needs `npm run pack` for the pack change; worlds with an imported Aquatic Training keep the old rules
+  until the item is refreshed from the compendium.
 
 ### B14 · Words on cards, dialogs and sheets
 
