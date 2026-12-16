@@ -12,7 +12,7 @@ import { maneuverTricks } from "../../../module/rules/maneuvers.js";
 import { headButtFlash } from "../../../module/rules/grapple.js";
 import { allowedActions, cardOutcome } from "../../../module/rules/check-card.js";
 import { dodgeApart } from "../../../module/rules/modifiers.js";
-import { attackDefense, attributeDamage, burstsOnContact } from "../../../module/rules/combat.js";
+import { attackDefense, attributeDamage, burstsOnContact, coverDefense } from "../../../module/rules/combat.js";
 import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import { wornProtection } from "../../../module/rules/gear.js";
 import { reactionAttack } from "../../../module/rules/strikes.js";
@@ -259,5 +259,16 @@ describe("Bounce bars only a hurled weapon that bursts or explodes on contact (p
 		expect(burstsOnContact({ name: "Bomb, pipe (×4)", qualityCodes: ["BLS"] })).toBe(false);
 		expect(burstsOnContact({ name: "Molotov cocktail (×2)", qualityCodes: ["AP", "BLS"] })).toBe(true);
 		expect(burstsOnContact({ name: "Knife, throwing", qualityCodes: [] })).toBe(false);
+	});
+});
+
+describe("CQB Supremacy and Sharpshooter Basics each take 1/4 off cover (p183, p184; F-275)", () => {
+	it("leave 1/4 of 3/4 cover between them within CQB Range", () => {
+		const rules = rulesOf(["cqb-supremacy", "sharpshooter-basics"]);
+		const context = { band: "cqb", weapon: { ranged: true, kind: "handgun" }, feats: ["CQB Supremacy", "Sharpshooter Basics"] };
+		const step = effectsOf(rules, "attack", context).coverStep;
+		expect(step).toBe(2);
+		expect(coverDefense(3, { coverStep: step })).toBe(coverDefense(1));
+		expect(effectsOf(rules, "attack", { ...context, band: "long" }).coverStep, "beyond CQB Range, Sharpshooter's alone").toBe(1);
 	});
 });

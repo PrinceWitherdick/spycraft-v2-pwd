@@ -264,6 +264,18 @@ describe("B7 tricks", () => {
 	}, SLOW);
 });
 
+describe("B7 cover", () => {
+	it("F-275: CQB Supremacy and Sharpshooter Basics take 1/4 each off cover within CQB Range (p183, p184)", async () => {
+		const agent = await agentWithGear([PISTOL]);
+		await giveFeats(agent, ["CQB Supremacy", "Sharpshooter Basics"]);
+		await waitFor(() => agent.system.rules?.filter((rule) => rule.key === "coverStep").length === 2, { message: "both feats' rules" });
+		const steps = (band) => rollRules(agent, "attack", { ...rollerContext(agent), band, weapon: { kind: "handgun", ranged: true, melee: false } }, { scope: "attack" })
+			.effects.coverStep;
+		expect(steps("cqb")).toBe(2);
+		expect(steps("long")).toBe(1);
+	});
+});
+
 describe("B7 reactions", () => {
 	it("F-177: Hand of God isn't offered on a miss from 20 ft. away (p189)", async () => {
 		const agent = await agentWithGear([]);
