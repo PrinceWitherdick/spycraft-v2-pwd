@@ -131,6 +131,17 @@ describe("m93-workbench", () => {
 		expect(vest ? assemblyRefusal(vest, builder) : "none", "armor, with no Size printed").toBe(null);
 	}, SLOW);
 
+	it("Armor Use's free armor comes only in the Intel Phase, for the Soldier and the Counter-Terrorist (F-312, p51, p71)", async () => {
+		for (const name of ["Soldier", "Counter-Terrorist"]) {
+			const agent = await classAgent(name, 4);
+			const action = await waitFor(() => agent.system.rules?.find((rule) => rule.kind === "action" && rule.key === "armorUse"), { message: `${name}'s Free armor` });
+			expect(action.intelPhase, name).toBe(true);
+			await withIntel(false, async () => {
+				expect(await useFeatAction(agent, action.ref), `${name} in the field`).toBe(false);
+			});
+		}
+	}, SLOW);
+
 	it("Custom 'Ware loads only in the Intel Phase, and its computer runs security software of its Power Rating (p37–38)", async () => {
 		const agent = await classAgent("Hacker", 1);
 		await agent.update({ "system.actionDice.value": 3 });

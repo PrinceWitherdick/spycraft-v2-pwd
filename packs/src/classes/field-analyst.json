@@ -390,13 +390,16 @@
 			},
 			{
 				"name": "Sum Up",
-				"description": "<p>At Level 10, once per mission, you may spend 1 hour to hold an extra Intel Phase. During it you may swap any or all of the gear choices you've made this mission; this only replaces gear you already have and never adds more. Abilities that apply during the Intel Phase work in this one too, even if you already used them in the mission's normal Intel Phase. This Intel Phase also counts as the start of a new session, which resets many abilities and all action dice.</p>",
+				"description": "<p>Usable only while you're in a city. At Level 10, once per mission, you may spend 1 hour to hold an extra Intel Phase. During it you may swap any or all of the gear choices you've made this mission; this only replaces gear you already have and never adds more. Abilities that apply during the Intel Phase work in this one too, even if you already used them in the mission's normal Intel Phase. This Intel Phase also counts as the start of a new session, which resets many abilities and all action dice.</p>",
 				"rules": [
 					{
 						"id": "sumUp",
 						"kind": "action",
 						"key": "sumUp",
-						"text": "Hold an extra Intel Phase (1 hour): swap gear, and it starts a new session",
+						"text": "In a city: hold an extra Intel Phase (1 hour): swap gear, and it starts a new session",
+						"when": {
+							"terrain": "urban"
+						},
 						"label": "Extra Intel Phase",
 						"sumUp": true,
 						"time": "free",
@@ -408,7 +411,7 @@
 				]
 			}
 		],
-		"rulesVersion": 10
+		"rulesVersion": 11
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

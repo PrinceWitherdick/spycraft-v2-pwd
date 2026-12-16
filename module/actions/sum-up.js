@@ -1,6 +1,7 @@
 import { postNote } from "../chat/cards.js";
 import { t } from "../i18n.js";
 import { askOrRun } from "../queries.js";
+import { freshIntelPhaseUses } from "../rules/feat-uses.js";
 import { missionPicksHeld } from "../rules/intel-phase.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { activeAgents, startSession } from "./action-dice.js";
@@ -18,6 +19,9 @@ import { registerActionPart } from "./feat-rules.js";
  * The ledger also notes whose Sum Up it is and how many mission picks they held as it began (`sumUp`), which is what
  * holds the gear picker to exchanges (module/rules/intel-phase.js sumUpRoom). Ending the phase clears the note.
  */
+
+/** How long making the extra Intel Phase takes, in hours (p73). */
+const SUM_UP_HOURS = 1;
 
 /** The query an analyst's player reaches the GC by: the ledger and the session are the GC's to change. */
 export const SUM_UP_QUERY = `${SYSTEM_ID}.sumUp`;
@@ -45,9 +49,18 @@ export async function startSumUp({ actor: uuid }) {
 		ledger.intelPhase = true;
 		ledger.sumUp = { by: actor.id, held: missionPicksHeld(actor.items.map((item) => item.system.pick?.source ?? "")) };
 	});
-	// It's the beginning of a new session: all action dice, and whatever lasts a session (p73).
-	await startSession(activeAgents());
-	await postNote(actor, t("spycraft.sumUp.done", { name: actor.name }));
+	// The Intel Phase's abilities work again in it, even those used this mission (p73; F-317).
+	const agents = activeAgents();
+	for (const agent of new Set([...agents, actor])) {
+		const records = agent.system.featUses ?? [];
+		const fresh = freshIntelPhaseUses(records, agent.system.rules ?? []);
+		if (fresh.length !== records.length) await agent.update({ "system.featUses": fresh });
+	}
+	// It's the beginning of a new session: all action dice, and whatever lasts a session (p73). The hour passes first (F-156).
+	const { clockHoursLine } = await import("./own-gear.js");
+	const clock = await clockHoursLine(actor, SUM_UP_HOURS);
+	await startSession(agents);
+	await postNote(actor, `${t("spycraft.sumUp.done", { name: actor.name })} ${clock}`);
 	return true;
 }
 

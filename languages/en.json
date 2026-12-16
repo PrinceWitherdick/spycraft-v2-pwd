@@ -16695,7 +16695,9 @@
       "nothingToClean": "{name} carries no Possession that needs cleaning. Only one that was away from them more than 24 hours does.",
       "cleanTitle": "Clean and Polished: {name}",
       "cleanWhich": "Possession to clean",
-      "cleaned": "{name} spends {hours} hour cleaning and readjusting {item}. Clean and Polished counts for it again."
+      "cleaned": "{name} spends {hours} hour cleaning and readjusting {item}. Clean and Polished counts for it again.",
+      "clockMoved": "The game clock moves on {count} hour(s).",
+      "clockKept": "It takes {count} hour(s); in a fight, the GC counts them."
     },
     "workbench": {
       "nothingToTest": "{name} has no requested pick to put under test.",

@@ -1064,6 +1064,7 @@
 									"per": "mission",
 									"max": 1
 								},
+								"intelPhase": true,
 								"freePick": {
 									"pack": "armor",
 									"kind": "armor",
@@ -1382,7 +1383,7 @@
 						"crossClass": []
 					}
 				],
-				"rulesVersion": 11,
+				"rulesVersion": 12,
 				"picks": [
 					{
 						"ability": "fight on",

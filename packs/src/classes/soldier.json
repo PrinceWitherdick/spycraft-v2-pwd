@@ -395,6 +395,7 @@
 							"per": "mission",
 							"max": 1
 						},
+						"intelPhase": true,
 						"freePick": {
 							"pack": "armor",
 							"kind": "armor",
@@ -668,7 +669,7 @@
 				]
 			}
 		],
-		"rulesVersion": 11
+		"rulesVersion": 12
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

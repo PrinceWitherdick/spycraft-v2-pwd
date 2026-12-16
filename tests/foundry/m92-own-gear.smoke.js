@@ -192,11 +192,27 @@ describe("m92-own-gear", () => {
 
 		const action = agent.system.rules.find((rule) => rule.kind === "action" && rule.polish);
 		const count = game.messages.size;
+		const clock = game.time.worldTime;
 		expect(await useFeatAction(agent, action.ref)).toBe(true);
 		await newMessage(count, (message) => message.content.includes(pistol.name), "the cleaning note");
+		// The hour passes on the game clock (F-156).
+		await waitFor(() => game.time.worldTime === clock + 3600, { message: "the clock an hour on" });
 		expect(pistol.system.unpolished).toBe(false);
 		expect(await useFeatAction(agent, action.ref), "nothing left to clean").toBe(false);
 		expect(await errorCost()).toBe(polished);
+	}, SLOW);
+
+	it("Tool Shed's hour at home moves the game clock on (F-156, p199)", async () => {
+		const agent = await agentWithGear([]);
+		await giveFeats(agent, ["Home Sweet Home", "Tool Shed"]);
+		const action = await waitFor(() => agent.system.rules?.find((rule) => rule.kind === "action" && rule.key === "toolShed"), { message: "Tool Shed" });
+		expect(action.hours).toBe(1);
+		const clock = game.time.worldTime;
+		const before = agent.items.size;
+		fillNext({});
+		expect(await useFeatAction(agent, action.ref)).toBe(true);
+		await waitFor(() => agent.items.size === before + 1, { message: "the kit turned up" });
+		await waitFor(() => game.time.worldTime === clock + 3600, { message: "the clock an hour on" });
 	}, SLOW);
 
 	it("Mother Hen takes half the damage to a carried Possession on a Reflex save (p199)", async () => {

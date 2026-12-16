@@ -160,7 +160,11 @@ export async function takeFreePick(actor, entry, rule = null) {
 	}
 	const [item] = await actor.createEmbeddedDocuments("Item", [data]);
 	const words = { name: actor.name, item: item?.name, caliber: caliberNumeral(item?.system.caliber), source: rule?.name ?? "" };
-	if (item) await postNote(actor, t(rule && rule.source !== "origin" ? "spycraft.origins.pick.takenFrom" : "spycraft.origins.pick.taken", words));
+	// A pick that takes time moves the game clock on: Tool Shed's hour at home (p199; F-156).
+	const hours = Math.max(0, Number(rule?.hours) || 0);
+	const { clockHoursLine } = await import("./own-gear.js");
+	const clock = item && hours ? ` ${await clockHoursLine(actor, hours)}` : "";
+	if (item) await postNote(actor, `${t(rule && rule.source !== "origin" ? "spycraft.origins.pick.takenFrom" : "spycraft.origins.pick.taken", words)}${clock}`);
 	return item ?? null;
 }
 

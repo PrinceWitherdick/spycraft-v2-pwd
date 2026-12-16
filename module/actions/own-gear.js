@@ -217,7 +217,21 @@ async function prepareClean(actor) {
  */
 async function runClean(actor, _rule, { item }) {
 	await item.update({ "system.awaySince": null });
-	return postNote(actor, t("spycraft.ownGear.cleaned", { name: actor.name, item: item.name, hours: CLEAN_HOURS }));
+	// The hour passes on the game clock, as other abilities' stated time does (F-156).
+	const clock = await clockHoursLine(actor, CLEAN_HOURS);
+	return postNote(actor, `${t("spycraft.ownGear.cleaned", { name: actor.name, item: item.name, hours: CLEAN_HOURS })} ${clock}`);
+}
+
+/**
+ * Move the game clock on for an ability's hours (module/actions/class-dice.js advanceClockFor) and say so: Clean and
+ * Polished's and Tool Shed's hour (p199), Sum Up's (p73; F-156). In a fight the clock is the combat's, and the GC counts them.
+ * @param {Actor} actor
+ * @param {number} hours
+ * @returns {Promise<string>} The card's line.
+ */
+export async function clockHoursLine(actor, hours) {
+	const { advanceClockFor } = await import("./class-dice.js");
+	return t(await advanceClockFor(actor, hours * 3600) ? "spycraft.ownGear.clockMoved" : "spycraft.ownGear.clockKept", { count: hours });
 }
 
 /* -------------------------------------------- */
