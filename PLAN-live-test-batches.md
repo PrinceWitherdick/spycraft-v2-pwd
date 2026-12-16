@@ -249,8 +249,53 @@ Questions:
 
 | Finding | Commit | Smoke batch(es) to run | Notes |
 |---|---|---|---|
+| F-111 | 6bdc737 | b06-timing, m74-strikes | shared cause: one record (the combatant's `actions`) for every "when"; `countStart` (countActions, countStarts); needs npm run pack |
+| F-114 | 4514022, 6bdc737 | b06-timing, b05-moves | B5's press check; a card's reactions go with its round (`staleCard`) |
+| F-122 | bac211b | b06-timing, m74-strikes | reach box `likely`, ticked where the target is 5 ft. past Reach; needs npm run pack |
+| F-140 | 6bdc737 | b06-timing | `ownCount`; input max min(6, BDB); needs npm run pack |
+| F-142 | bac211b | m94-teamwork | band melee or CQB; needs npm run pack |
+| F-143 | 691ffe2 | b06-timing, m83-close-combat | the free Feint draws the weapon (maneuvers.js snakeDraw); a draw no longer asks; needs npm run pack |
+| F-221 | 6bdc737 | b06-timing | `ownCount`; needs npm run pack |
+| F-241 | 6bdc737 | b06-timing, m74-strikes, m153-turn | `extraHalves` on the budget; Tempo's gift (surgeFrom/surgeRound, surgeTurn, lapseSurgeGifts) |
+| F-242 | 6bdc737 | b06-timing, m156-bookends | the gate counts `cheaperTimes` |
+| F-282 | 6bdc737 | b06-timing, m65-hit-triggers | `opening`, `coveredTerrain`; Scout and the Jungle Commando premade; needs npm run pack |
+| F-311 | 6bdc737 | b06-timing, feats | combat flag `firstStandardRound`; firstRound() |
+| F-252 | 6bdc737 | b06-timing | reaction `next`; recordAttack's charge keeps `after`; needs npm run pack |
+| F-281 | 6bdc737 | b06-timing, m94-teamwork | `roundActed` (shared with First Strike) |
+| F-298 | 27f5630 | b06-timing, m80-guarding | addFluid standOff −5 on accepting |
+| F-315 | 6bdc737 | b06-timing, m109-abilities | combatant `idleRound`; actionBlock refuses |
+
+Run: `npm run pack` first (Follow-Up Shot, Hail of Fire, Darting Weapon, Flashing Weapon, Two-Hit Combo, Warrior's Grace,
+Two-Weapon Basics/Mastery, Combat Expertise, Dueling Basics, Horde Supremacy, Snake Strike; classes Brawler, Scout,
+Triggerman; NPCs Assassin, Swordsman; premade Jungle Commando), then b06-timing (new: tests/foundry/b06-timing.smoke.js),
+m74-strikes, m83-close-combat, m94-teamwork, m80-guarding, m109-abilities, m65-hit-triggers, m153-turn, m156-bookends,
+feats, b05-moves. Every action now passes the budget gate's cheaper-time check and the First Strike idle check, so
+combat and targeting are worth a run too.
 
 Questions:
+- **The shared cause**: "at the start of your count", "on your count", "at the start of a round", "your next half
+  action" and "immediately" now all read one record, the combatant's actions this round (module/rules/fight-timing.js).
+  A count's start is the actions it had as the turn began (set on the GC's client as the turn starts); a count whose
+  start isn't recorded yet is taken to be at its start. A count-start action taken moves the start on past its own
+  final attack, so Hail of Fire's second shot (or another count-start feat) may follow at once.
+- **F-114**: every reaction on an attack card made in a fight is now offered only in that card's round (Snap Shot's
+  "immediately"); a card made outside a fight keeps its buttons. Say if any reaction should outlast its round.
+- **F-140**: re-taking Combat Expertise on one's own count still replaces the first trade (the book doesn't say once a
+  count); off the count it's refused.
+- **F-143**: the weapon drawn is a stowed one not readied this combat as far as the combatant knows (`readied` holds only
+  weapons whose holster or sling changed the count); the player picks among them. With none, the Feint goes on and the
+  die is asked at the attack as before.
+- **F-241**: Tempo's teammate may take any non-attack action on the Tactician's count, once; unused, it lapses as the
+  Tactician's turn ends. A Surge pressed off the Tactician's own count gives a gift that can't be taken (and lasts the
+  round as an extra half action), since the book puts it on the Tactician's count.
+- **F-242**: only the gate is changed: the cheaper rule is still asked, and its die paid, as the action is taken. A
+  cheaper rule whose die can't be paid lets the action through the gate, which then charges its full time with the
+  over-budget warning.
+- **F-282**: "the start of the first round" is read as the surprise round's or the first standard round's start, before
+  anyone acts in it; the terrain is refused when the map names another, and asked when none is set.
+- **F-311**: a later Ambush's surprise round doubles the dice too (it's a surprise round); the round after it doesn't.
+- **F-315**: the idle round refuses every action through the shared gate, the GC's NPCs included (a Counter-Terrorist
+  NPC built from the class). Saves and reactions that aren't actions aren't refused.
 
 ### B7 · Attack, defense and damage bonuses
 

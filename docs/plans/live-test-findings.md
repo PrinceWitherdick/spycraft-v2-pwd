@@ -1983,6 +1983,7 @@ before it was written).
   134313412-50-pat-again.json
 - Also seen (unarmedCombat): Two-Hit Combo and Warrior's Grace gave Pat 5 final attacks on one count; the combo is still offered after the agent's ordinary attacks, though the choice is made at the start of the count, p190 (c/p10-unarmed3/58, 59, 61).
 - Also seen (classesA): the Intruder's Tricky button stays on the miss and posts a second Tire in the same round (uses 2 of 1).
+- Fixed on claude/nifty-hopper-asl2ut (6bdc737): `countStart` actions (Follow-Up Shot, Hail of Fire, Darting Weapon, Flashing Weapon, Two-Hit Combo, Warrior's Grace, Two-Weapon Basics and Mastery) come only at the count's start, before anything else in it, once a count; a second shot may follow the first; needs npm run pack; smoke: b06-timing, m74-strikes, not yet run.
 
 ### F-112 · S2 · rules · Feat final attacks — Snap Shot, Cleave, Remiss and Double Twirl attack unarmed, not with the weapon
 - Core and client: v14, player (Pat)
@@ -2020,6 +2021,7 @@ before it was written).
 - Evidence: c/p10-ranged/58-pat-snap-round.js, 59-pat-snap-stale.js · out/134517921-59-pat-snap-stale.json
 - Suspect: module/actions/feat-rules.js reactionControls checks uses when the card draws; react() doesn't.
 - Also seen (unarmedCombat): a miss card from an earlier round still let Hand of God turn damage after the round's use was spent (c/p10-unarmed3/45).
+- Fixed on claude/nifty-hopper-asl2ut (4514022, 6bdc737): B5's press checks uses; a card's reactions also go with its round (`staleCard`), so an older card's Snap Shot, Hand of God or Tricky isn't offered or taken; smoke: b06-timing, b05-moves, not yet run.
 
 ### F-115 · S4 · ux · Bullseye — trade-off offered where it can't apply
 - Core and client: v14, GC
@@ -2110,6 +2112,7 @@ before it was written).
 - Got: with and without the feat: the same warning "Bodyguard stands 5 ft. beyond your Reach", a miss, Carrier not
   flat-footed, no round use recorded (only cleave and the dodge pool are in featUses). Twice in a row the same.
 - Evidence: .smoke/live/c/p10-melee/53-reach-miss2.js
+- Fixed on claude/nifty-hopper-asl2ut (bac211b): the reach box (a rule with uses, always asked) starts ticked where the target stands 5 ft. past Reach (`likely`), so the use is spent and a miss leaves the attacker flat-footed; needs npm run pack; smoke: b06-timing, m74-strikes, not yet run.
 
 ### F-123 · S4 · ux · Trip card, gear bonuses — a gear bonus that doesn't count is listed as if it did
 - Core and client: v14, Pat
@@ -2331,6 +2334,7 @@ before it was written).
   Carrier's next count (right).
 - Evidence: c/p10-basic/06-expertise.js, 13-expertise-round.js, 53a-expertise-repro-set.js, 53b-expertise-repro-pat.js ·
   out/138026662-06-expertise.json, 138218725-13-expertise-round.json, 139574355-53b-expertise-repro-pat.json
+- Fixed on claude/nifty-hopper-asl2ut (6bdc737): `ownCount` on the trade; the penalty's most is min(6, BDB), the dodge bonus's limit; needs npm run pack; smoke: b06-timing, not yet run.
 
 ### F-141 · S3 · rules · Mobile Defense, Mobile Offense — pressed with no Standard Move
 - Core and client: v14, GC
@@ -2353,6 +2357,7 @@ before it was written).
   where CQB Basics' "within CQB Range" lists "melee" and "cqb".
 - Evidence: c/p10-basic/41-odds.js, 42-odds-times.js · out/139121772-41-odds.json, 139212801-42-odds-times.json
 - Suspect: packs/src/feats/horde-supremacy.json, rule `damage`, `when.band`.
+- Fixed on claude/nifty-hopper-asl2ut (bac211b): the damage rule's band is melee or CQB; needs npm run pack; smoke: m94-teamwork, not yet run.
 
 ### F-143 · S3 · rules · Snake Strike — the die needs its own draw, which comes last
 - Core and client: v14, player (Pat) and GC
@@ -2371,6 +2376,7 @@ before it was written).
   138887008-36-snake2-pat.json, 138916027-37-snake2-hit.json
 - Suspect: module/actions/opponent-facts.js `recordFeint` keeps the weapon only from `recordSnakeDraw`; the draw's cheaper
   time takes the free draw beside a move and Quick Draw before Snake Strike's ask.
+- Fixed on claude/nifty-hopper-asl2ut (691ffe2): Snake Strike's free Feint draws a stowed weapon not readied this combat as part of it (asked when several), at no cost, and keeps it for the die; a plain draw no longer asks Snake Strike; needs npm run pack; smoke: b06-timing, m83-close-combat, not yet run.
 
 ### F-144 · S4 · text · Cards — a raw formula, a hidden die, a wrong reason
 - Core and client: v14, GC
@@ -3192,6 +3198,7 @@ before it was written).
 - Evidence: .smoke/live/c/p11-classesC/34-trig2.js (notMine)
 - Suspect: the rule has no `ownCount: true`, which Two-Weapon Basics' action has. F-140 is the same gap in Combat Expertise
 - Also seen (classesC2): played a second time, the same: rolled on another agent's Initiative Count and the die spent (c/p11-classesC2/34-trig.js).
+- Fixed on claude/nifty-hopper-asl2ut (6bdc737): Trigger-Happy's action has `ownCount`, refused before its die is spent; needs npm run pack; smoke: b06-timing, not yet run.
 
 ### F-222 · S3 · rules · No Hard Feelings — Domination's aftermath and the GC's Shift disposition aren't softened
 - Core and client: v14, GC
@@ -3370,6 +3377,7 @@ before it was written).
 - Got: 2. Anticipate is refused, no actions left, and the use is gone. After Brace and Aim it works. 4. A teammate who hasn't acted gains nothing, though the card says he did. One who has acted gets it back, but on the Tactician's count every action is refused: "That's for Stu's own turn", with the dial off too.
 - Evidence: .smoke/live/c/p11-classesD/84-lost.js, 80-halves2.js, 74-tac-team.js, 86-gift.js, 87-final.js (offturn)
 - Suspect: module/actions/feat-rules.js (`extraHalf`) and module/actions/strikes.js `onSurgeQuery` lower `system.spent` by 1, never under 0; nothing raises the round's budget or lets the teammate past `ownTurn`
+- Fixed on claude/nifty-hopper-asl2ut (6bdc737): extra half actions raise the round's budget (`extraHalves`) rather than lowering what's spent; Tempo's gift lets the teammate take a non-attack action on the Tactician's count, and lapses with it; smoke: b06-timing, m74-strikes, not yet run.
 
 ### F-242 · S3 · rules · Wily, budget dial — With the dial at Enforce, Regroup and Joint Action are refused before Wily can make them free
 - Core and client: v14, player
@@ -3378,6 +3386,7 @@ before it was written).
 - Got: "Tac has no actions left for that this round." Pressed before anything else is spent, Wily is asked and works, and with the dial Off too.
 - Evidence: .smoke/live/c/p11-classesD/78-after.js, 79-halves.js, 81-joint.js
 - Suspect: module/actions/combat-actions.js `actionRefusal` reads the action's own time; the `actionTime` rules are only read later, in `actionTimeFor`. By the code, every feat that makes an action cheaper is refused the same way; not played
+- Fixed on claude/nifty-hopper-asl2ut (6bdc737): the budget's gate counts the `actionTime` rules that may apply (`cheaperTimes`), so Wily's free Regroup or Joint Action, and any feat making an action cheaper, isn't refused first; smoke: b06-timing, not yet run.
 
 ### F-243 · S3 · bug · Turn panel — It stays open after the fight ends, and still takes presses in the next fight
 - Core and client: v14, player
@@ -3461,6 +3470,7 @@ before it was written).
 - Expected: the half action right after the threat or critical hit (p68)
 - Got: the bonus die is given in both cases
 - Evidence: .smoke/live/c/p11-classesE/52-strut2.js, 54-late.js
+- Fixed on claude/nifty-hopper-asl2ut (6bdc737): Strut's reaction is `next`: offered and taken only while the attacker has taken no action since the card (its charge's `after`), in the card's round; needs npm run pack; smoke: b06-timing, not yet run.
 
 ### F-253 · S3 · rules · Juggernaut — Half the damage is always converted, without asking
 - Core and client: v14, GC
@@ -3717,6 +3727,7 @@ before it was written).
 - Expected: it's declared at the start of a round, p39
 - Got: it's taken; the teammate's count rises 5 after they acted.
 - Evidence: .smoke/live/c/p11-classesG/32-gc-mid.js, 31-pat-sync.js
+- Fixed on claude/nifty-hopper-asl2ut (6bdc737): Synchronized is refused once anyone in the fight has acted this round (`roundActed`); smoke: b06-timing, not yet run.
 
 ### F-282 · S3 · rules · Overrun — It can be declared in any round and in any terrain
 - Core and client: v14, player
@@ -3724,6 +3735,7 @@ before it was written).
 - Expected: only at the start of a fight's first round, in terrain one of his Terrain feats covers, p46
 - Got: it is taken both times, with no warning, and the drops after it offer final attacks. The limits are only in the button's words, though the system reads both the round and the terrain (Silent Rush and Forest Training do).
 - Evidence: .smoke/live/c/p11-classesG/88-gc-late.js, 89-pat-late.js (round 2, outside the forest), 93-pat-out.js (round 1, outside it)
+- Fixed on claude/nifty-hopper-asl2ut (6bdc737): Overrun's `opening` (the surprise or first standard round, before anyone acts) and `coveredTerrain` (refused on another terrain, asked where the map has none); needs npm run pack; smoke: b06-timing, not yet run.
 
 ### F-283 · S4 · rules · Serendipity — The Pointman can't turn the GC's 4 dice down and keep the use
 - Core and client: v14, player and GC
@@ -3871,6 +3883,7 @@ before it was written).
 - Expected: the ability makes the Stand Off free of its action die, p85; the action's other cost, 5 off the Initiative Count, p361, isn't waived
 - Got: Tra stays at 20, also in the rounds after. docs/rules/feats.md notes it as the system's reading (M80: no Reflex save, no Initiative); the page names only the die, and the cancelled attack
 - Evidence: .smoke/live/c/p11-classesI/92-ta-gc.js, 93-ta-pat.js, nextround.js
+- Fixed on claude/nifty-hopper-asl2ut (27f5630): accepting the Stand Off takes 5 off the Transporter's count; docs/rules/feats.md's note changed; smoke: b06-timing, not yet run.
 
 ### F-299 · S4 · rules · Protect the Package — A new cargo gets the matching cover identity of the old one
 - Core and client: v14, GC
@@ -3986,6 +3999,7 @@ before it was written).
 - Got: 2 dice in the surprise round, 1 in the round after it. With no surprise round, round 1 is right. Played twice.
 - Evidence: .smoke/live/c/p11-classesJ/20-sf-gc.js, 21-sf-pat.js, 41-sf-rep.js
 - Suspect: module/actions/feat-rules.js `firstRound` is `round <= 1`, and the surprise round is round 1
+- Fixed on claude/nifty-hopper-asl2ut (6bdc737): the fight records its first standard round as it starts (2 after a surprise round); `firstRound()` holds through it; smoke: b06-timing, not yet run.
 
 ### F-312 · S3 · rules · Armor Use — The free piece of armor can be taken in the field
 - Core and client: v14, player
@@ -4019,6 +4033,7 @@ before it was written).
 - Expected: he may not act in any way in that round, p72; at least a warning, as for a character whose condition allows no actions
 - Got: the attack rolls, with no word. The round's two half actions are marked as spent, which shows nowhere while the half-action budget is off (the default); only a chat note says he can't act.
 - Evidence: .smoke/live/c/p11-classesJ/36-strike-pat.js, 38-strike-r2.js, r2-pat.js, r3-pat.js
+- Fixed on claude/nifty-hopper-asl2ut (6bdc737): First Strike marks the next round idle on the combatant (`idleRound`); the shared gate refuses every action in it, whatever the dials; smoke: b06-timing, not yet run.
 
 ### F-316 · S4 · rules · Plan of Action — A Knowledge check's error still costs 1 die
 - Core and client: v14, player and GC
