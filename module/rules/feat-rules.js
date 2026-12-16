@@ -985,6 +985,9 @@ export const EFFECTS = Object.freeze({
 	// The character counts as armed for Intimidate checks, which a Coercion demand that needs a weapon asks (Stone Cold,
 	// Martial Arts, a Berserker Mastery rage; p186, p188, p207, Table 2.31).
 	armedIntimidate: { scope: "actor", merge: "any" },
+	// The character may make Intimidate checks while enraged, which the condition's bar on Language checks would rule out
+	// (a Berserker Mastery rage, p186; p343; F-271).
+	rageIntimidate: { scope: "actor", merge: "any" },
 	// Each opponent the character's attacks drop gives +1 with Intimidate for the combat, up to this (Stone Cold's +4, p207).
 	dropIntimidate: { scope: "actor", merge: "max" },
 	// The final attacks the character's Overrun gives the team, in all (the Scout's class level, p46).

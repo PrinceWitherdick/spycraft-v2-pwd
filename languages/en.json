@@ -2606,6 +2606,7 @@
     "endurance": {
       "aftermath": "{name}'s {ended} ended after {held} rounds: {status} for {rounds} rounds.",
       "notHeld": "{name} isn't {status}.",
+      "worsened": "{name} is {status} a second time and becomes {worse}.",
       "boostPick": "Which score rises by {value}?",
       "boosted": "{name}: {action}. {attribute} +{value} for {rounds} rounds.",
       "gutsScheduled": "{name} has Guts: under revolving door, they come back {rounds} rounds into this dramatic scene, for the usual price.",
@@ -3210,6 +3211,7 @@
         "missedInitiative": "an adjacent opponent who misses you changes their Initiative Count by {value}",
         "meleeInUnarmedStance": "melee weapon attacks keep an unarmed stance",
         "armedIntimidate": "you count as armed for Intimidate checks",
+        "rageIntimidate": "you may make Intimidate checks while enraged",
         "dropIntimidate": "+1 with Intimidate for each opponent you drop this combat, up to +{value}",
         "overrunAttacks": "while you overrun, your team's drops give up to {value} final attacks",
         "vengeance": "your next unarmed or handgun hit on an opponent who hit you may deal the same damage",

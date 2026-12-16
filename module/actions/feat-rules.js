@@ -7,8 +7,9 @@ import { registerCardControls } from "../chat/check-card.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { beingPlayed } from "../rules/conflict-play.js";
 import { matchWhen } from "../rules/feat-conditions.js";
+import { gainCondition } from "../rules/conditions.js";
 import { isBaited } from "../rules/class-options.js";
-import { addStatus, addStatusFor, gainConditionOn } from "./conditions.js";
+import { addStatus, addStatusFor, addStatuses, gainConditionOn, ownStatuses } from "./conditions.js";
 import { onHitLanded, registerSaveConsequence, targetKind } from "./damage.js";
 import { SYSTEM_ID, packId } from "../system-id.js";
 import { abilityKey } from "../rules/classes.js";
@@ -862,15 +863,35 @@ export async function useFeatAction(actor, ref) {
 		if (combatant?.combat?.started && combatant.isOwner) await combatant.update({ "system.spent": Math.max(0, combatant.system.spent - 1) });
 	}
 	// What follows the status when it ends, however it ends: a rage's exhaustion (p185; module/actions/endurance.js).
-	if (rule.status) {
-		await addStatusFor(actor, rule.status, rule.rounds, rule.after ? { after: rule.after } : null, { prompter: actor });
-	}
+	if (rule.status) await setRuleStatus(actor, rule);
 	// Parts that post cards of their own (a hint, a free pick) stand in for the "used" note, and go first.
 	const posts = ({ part }) => Boolean(part.posts);
 	const posting = parts.filter(posts);
 	if (!posting.length && !asFinal) await postNote(actor, t("spycraft.featRules.usedAction", { name: actor.name, action: rule.text }));
 	for (const { part, state } of [...posting, ...parts.filter((entry) => !posts(entry))]) await part.run(actor, rule, state);
 	return true;
+}
+
+/**
+ * Set an action's status for its rounds, with what follows it (a rage's exhaustion, p185). One held already that a second
+ * time turns worse brings the worse one for the new rounds: a character enraged a second time is frenzied (p343;
+ * F-272). The status held lasts at least as long, so the worse one never outlasts what it stands on, and what follows
+ * it still counts from when it began.
+ * @param {Actor} actor
+ * @param {object} rule
+ */
+async function setRuleStatus(actor, rule) {
+	const worse = gainCondition(ownStatuses(actor), rule.status).add.filter((id) => id !== rule.status);
+	const rounds = rule.rounds ? (await new Roll(String(rule.rounds)).evaluate()).total : 0;
+	const options = { ...(rounds ? { rounds } : {}), prompter: actor };
+	await addStatus(actor, rule.status, { ...options, flags: rule.after ? { after: rule.after } : null });
+	if (!worse.length) return;
+	const added = await addStatuses(actor, worse, options);
+	if (added.length) {
+		await postNote(actor, t("spycraft.endurance.worsened", {
+			name: actor.name, status: t(`spycraft.conditions.${rule.status}`), worse: added.map((id) => t(`spycraft.conditions.${id}`)).join(", ")
+		}));
+	}
 }
 
 /**

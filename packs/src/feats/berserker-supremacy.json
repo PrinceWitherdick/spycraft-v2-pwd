@@ -21,7 +21,7 @@
 				"status": "enraged",
 				"rounds": "4d4+4",
 				"mark": "berserk",
-				"duration": "combat",
+				"duration": "scene",
 				"uses": {
 					"per": "session",
 					"max": "@startingDice",
@@ -55,11 +55,12 @@
 				"time": "free",
 				"ends": "enraged",
 				"when": {
+					"status": "enraged",
 					"mark": "berserk"
 				}
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

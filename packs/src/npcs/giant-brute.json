@@ -135,7 +135,7 @@
 						"status": "enraged",
 						"rounds": "2d4+2",
 						"mark": "berserk",
-						"duration": "combat",
+						"duration": "scene",
 						"uses": {
 							"per": "session",
 							"max": "@startingDice",
@@ -185,6 +185,7 @@
 						"time": "half",
 						"ends": "enraged",
 						"when": {
+							"status": "enraged",
 							"mark": "berserk",
 							"withoutFeat": [
 								"Berserker Supremacy"
@@ -192,7 +193,7 @@
 						}
 					}
 				],
-				"rulesVersion": 5
+				"rulesVersion": 6
 			},
 			"effects": [],
 			"sort": 100,
@@ -228,7 +229,7 @@
 						"status": "enraged",
 						"rounds": "3d4+3",
 						"mark": "berserk",
-						"duration": "combat",
+						"duration": "scene",
 						"uses": {
 							"per": "session",
 							"max": "@startingDice",
@@ -275,9 +276,19 @@
 							"status": "enraged",
 							"mark": "berserk"
 						}
+					},
+					{
+						"id": "rageIntimidate",
+						"kind": "effect",
+						"key": "rageIntimidate",
+						"value": true,
+						"when": {
+							"status": "enraged",
+							"mark": "berserk"
+						}
 					}
 				],
-				"rulesVersion": 5
+				"rulesVersion": 6
 			},
 			"effects": [],
 			"sort": 200,
