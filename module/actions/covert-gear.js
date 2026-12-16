@@ -233,7 +233,9 @@ async function lookInto(item) {
 	return postTaskCard({
 		actor: form.investigator, skill: "investigation", check: "research", attribute: "int", dc: task.dc, challenges: task.challenges,
 		name: t("spycraft.covert.unmaskName", { name: owner?.name ?? "—" }), kind: "unmask",
-		data: { item: item.uuid, power: task.power, owner: owner?.name ?? "" }
+		data: { item: item.uuid, power: task.power, owner: owner?.name ?? "" },
+		// Research into the identity's owner, whose rules against it count on each Challenge (Plausible Deniability, p76; F-230).
+		subject: owner?.uuid ?? null
 	});
 }
 

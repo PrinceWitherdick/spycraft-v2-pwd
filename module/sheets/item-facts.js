@@ -1,6 +1,8 @@
 import { signed, t } from "../i18n.js";
 import { rangeFeet } from "../rules/electronics.js";
+import { sourcesKindOf } from "../rules/back-channels.js";
 import { ARMOR_SAVES } from "../rules/gear.js";
+import { heldPower } from "../rules/gear-feats.js";
 import { complexityOf } from "../rules/repair.js";
 import { featHoldLabel, featTreeLabel } from "./feat-labels.js";
 import { FITTED_FIELDS } from "./gear-columns.js";
@@ -88,6 +90,21 @@ export function ownedFacts(item, gear, { threatLevel = 1 } = {}) {
 }
 
 /**
+ * An owned item's Power Rating as its holder counts it now, where that isn't the printed one (F-231): raised by Perfect
+ * Cover or Custom 'Ware for the scene or mission (p37–38, p76), by a Request (p211), or a dossier's by Permanent Record
+ * (p76). Null when it reads as printed, or prints none.
+ * @param {Item} item
+ * @returns {number|null}
+ */
+export function heldPowerOf(item) {
+	const system = item?.system;
+	if (!item?.parent || !system || !Number.isFinite(system.basePower)) return null;
+	const dossier = sourcesKindOf({ name: item.name, gearKind: system.gearKind }) === "dossier";
+	const now = heldPower({ value: system.powerValue, dossier }, item.parent.system?.featEffects ?? {});
+	return now != null && now !== system.basePower ? now : null;
+}
+
+/**
  * What the item is as its owner uses it, where their feats change the printed numbers (F-146, F-280): its signal
  * (Electronic Warrior, Bug Basics, p199, p210), a security device's Power Rating and damage a die (Trap Master, p200),
  * its Damage save (Mother Hen, p199), a lapsed Clean and Polished (p199), and a code's Decipher DC (Complex
@@ -117,6 +134,8 @@ export function ownerNumberFacts(item, { threatLevel = 1 } = {}) {
 			facts.push(fact("spycraft.gear.ownedFacts.save", t("spycraft.gear.ownedFacts.saveValue", { save: signed(save), bonus: signed(owned.saveBonus) })));
 		}
 	}
+	const held = heldPowerOf(item);
+	if (held != null) facts.push(fact("spycraft.gear.ownedFacts.power", t("spycraft.gear.ownedFacts.powerValue", { power: held, printed: system.basePower })));
 	if (system.unpolished && system.pick?.source === "possession" && effects.polishedPossessions) {
 		facts.push(fact("spycraft.gear.ownedFacts.polish", t("spycraft.gear.ownedFacts.polishLapsed")));
 	}

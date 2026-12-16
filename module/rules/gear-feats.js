@@ -139,6 +139,22 @@ export function dossierCut(dossier, effects = {}) {
 	return power + (Number(effects.dossierPower) || 0) + (Number(effects.coverCut) || 0);
 }
 
+/**
+ * An item's Power Rating as its holder counts it now (F-231): the rating with its boosts and what it gained as it was
+ * requested (Perfect Cover, Custom 'Ware, p37–38, p76; module/data-models/gear.js), and for a dossier, Permanent
+ * Record's +1 at Level 7 (p76), 10 at most. Null for an item that prints none.
+ * @param {object} item
+ * @param {number|null} item.value   Its worked Power Rating (`powerValue`).
+ * @param {boolean} [item.dossier]   It's a dossier (module/rules/back-channels.js sourcesKindOf).
+ * @param {object} [effects] The holder's.
+ * @returns {number|null}
+ */
+export function heldPower({ value, dossier = false }, effects = {}) {
+	if (!Number.isFinite(value)) return null;
+	const raised = dossier ? Number(effects.dossierPower) || 0 : 0;
+	return raised ? Math.max(value, Math.min(BOOSTED_POWER_MAX, value + raised)) : value;
+}
+
 /* -------------------------------------------- */
 /*  What M41's Request, pick and mission code reads */
 /* -------------------------------------------- */
@@ -280,6 +296,21 @@ export function activeBoost(boosts, now) {
 		total += Math.max(0, Math.trunc(entry.boost) || 0);
 	}
 	return total;
+}
+
+/**
+ * The boost an ability's rule leaves on an item as it's used again (Perfect Cover, p76; F-228): each die's result is
+ * added to what the same rule put on it this period, so a second die never lowers the first's.
+ * @param {PowerBoost|null|undefined} entry What the rule put on the item before, if anything.
+ * @param {number} boost What this use adds.
+ * @param {"scene"|"mission"} per
+ * @param {Record<string, string>} now The current epochs.
+ * @returns {PowerBoost}
+ */
+export function stackedBoost(entry, boost, per, now) {
+	const added = Math.max(0, Math.trunc(boost) || 0);
+	const live = entry?.per === per ? activeBoost({ entry }, now) : 0;
+	return { boost: live + added, per, until: String(now?.[per] ?? "") };
 }
 
 /**

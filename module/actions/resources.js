@@ -5,6 +5,7 @@ import { SQUARE_FEET } from "../rules/areas.js";
 import { TIME_UNITS } from "../rules/time.js";
 import { parseNumber } from "../rules/gear-codes.js";
 import { missionFeatures } from "../rules/gear-feats.js";
+import { BLOWN_FLAG, IN_CHARACTER_FLAG } from "../rules/identities.js";
 import { wholeNumber } from "../rules/modifiers.js";
 import {
 	BAG_ERROR, BAG_ROLLS, SKILL_TRAINING, STRIKE_HOURS, bagWeapon, immediateStrike, pardonCovers, pardonRelease, strikePower, strikeWeapons,
@@ -308,14 +309,17 @@ function activateStrike(message, html) {
 
 /**
  * What an item serves as for its owner: a resource's own kind, or legal immunity of its Power Rating for a cover
- * identity whose owner has Circumstantial Evidence (p77; module/rules/gear-feats.js missionFeatures).
+ * identity whose owner has Circumstantial Evidence (p77; module/rules/gear-feats.js missionFeatures), while they're using
+ * it (the identity their IN_CHARACTER_FLAG names) and it isn't blown, since a blown one serves no purpose (p288; F-233).
  * @param {Item} item
  * @returns {string|null}
  */
 function resourceKindOf(item) {
 	const kind = item?.system.resourceKind;
 	if (kind) return kind;
-	const immune = item?.system.pickKind === "coverIdentity" && missionFeatures(item.parent?.system?.featEffects ?? {}).coverImmunity;
+	const owner = item?.parent;
+	const immune = item?.system.pickKind === "coverIdentity" && missionFeatures(owner?.system?.featEffects ?? {}).coverImmunity
+		&& owner?.getFlag?.(SYSTEM_ID, IN_CHARACTER_FLAG) === item.id && !item.getFlag(SYSTEM_ID, BLOWN_FLAG);
 	return immune ? "immunity" : null;
 }
 

@@ -141,9 +141,14 @@ describe("m86-identities", () => {
 		// Blown, the Transporter's takes the cargo's with it.
 		await first.setFlag(SYSTEM_ID, "blown", true);
 		await waitFor(() => copiesOn(cargo).length === 1 && copiesOn(cargo)[0].getFlag(SYSTEM_ID, "cargoCover").from === second.uuid, { message: "the blown one's match gone" });
-		// A new cargo: the old one loses theirs, the new one gets its own.
-		await transporter.setFlag(SYSTEM_ID, "cargo", { uuid: other.uuid, name: other.name });
-		await waitFor(() => !copiesOn(cargo).length && copiesOn(other).length === 1, { message: "the matches moved to the new cargo" });
+		// A new cargo, named as the action names one (with the identities held then): the old one loses theirs, and the new
+		// one gets a match only of the next identity received (F-299).
+		const held = transporter.items.filter((item) => item.system.pickKind === "coverIdentity").map((item) => item.uuid);
+		await transporter.setFlag(SYSTEM_ID, "cargo", { uuid: other.uuid, name: other.name, before: held });
+		await waitFor(() => !copiesOn(cargo).length, { message: "the old cargo's matches gone" });
+		expect(copiesOn(other).length, "no match of an identity held before").toBe(0);
+		const third = await own(transporter, coverIdentity(4));
+		await waitFor(() => copiesOn(other).length === 1 && copiesOn(other)[0].getFlag(SYSTEM_ID, "cargoCover").from === third.uuid, { message: "the new cargo's match" });
 	}, SLOW);
 
 	it("Shadow Cabinet lowers a teammate's exposure penalty once a session, never below 1 Reputation (p77)", async () => {

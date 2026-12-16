@@ -1705,7 +1705,7 @@ export const bonusAndRanks = ({ bonus, ranks }) => ({ bonus, ranks });
 /** rollSkillCheck's first step: the checks the skill offers this character, who it's aimed at, the rules that may apply and the dialog's parts. */
 async function checkOffers(state) {
 	const { skill, actor, commanded, group, conflict, request, preselect, preselectAttribute, standIn, fresh,
-		complexTask, presetItem, insteadOf, extraTags } = state;
+		complexTask, presetItem, insteadOf, extraTags, presetAimedAt } = state;
 	const config = SKILLS[skill];
 	const data = actor.system.skills[skill];
 	if (!config || !data) return { result: null };
@@ -1745,7 +1745,8 @@ async function checkOffers(state) {
 	const grade = disposed?.system.dispositionToward(actor.id);
 	// Any character targeted: black and white, shifts a player character or villain took instead (p408, p460). The
 	// roller targeting themself aims the check at no one else.
-	const aimedAt = request ? null : targetedActor();
+	// A Complex Task that examines a character aims its Challenges at them, whoever is targeted (F-230).
+	const aimedAt = request ? null : presetAimedAt ?? targetedActor();
 	const other = aimedAt && aimedAt !== actor ? aimedAt : null;
 	// A check asked for by name that's made as another before anything is asked: a construct's healing (p449; M115).
 	if (!standIn && preselected && preselect === preselected.key) {
@@ -2306,14 +2307,17 @@ async function postCheck(state) {
  * @param {Item|string|null} [options.item] The item it's made with, or its id, which the dialog's Made with starts on
  *   (module/actions/check-item.js).
  * @param {string[]|null} [options.tags] The tags an untyped check carries, when an ability gives it some (Status Quo, p69).
+ * @param {Actor|null} [options.aimedAt] Whom the check is aimed at, in place of the character targeted: a Complex
+ *   Task's subject (F-230).
  * @returns {Promise<ChatMessage|null>}
  */
 export async function rollSkillCheck(actor, skill, {
 	check: preselect, attribute: preselectAttribute, dc: presetDc = null, group, conflict, parts = [], commanded = false, request, complexTask,
-	cardExtra = null, insteadOf = null, standIn = null, fresh = false, item: presetItem = null, tags: presetTags = null, extraTags = null
+	cardExtra = null, insteadOf = null, standIn = null, fresh = false, item: presetItem = null, tags: presetTags = null, extraTags = null,
+	aimedAt: presetAimedAt = null
 } = {}) {
 	const state = { actor, skill, preselect, preselectAttribute, presetDc, group, conflict, parts, commanded, request,
-		complexTask, cardExtra, insteadOf, standIn, fresh, presetItem, presetTags, extraTags };
+		complexTask, cardExtra, insteadOf, standIn, fresh, presetItem, presetTags, extraTags, presetAimedAt };
 	// Each step reads what the steps before it worked out, and may end the check with its result.
 	for (const step of [checkOffers, askCheck, checkChosen, checkAssembled, postCheck]) {
 		const found = await step(state);

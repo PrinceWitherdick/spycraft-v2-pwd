@@ -4329,7 +4329,9 @@
         "polish": "Clean and Polished",
         "polishLapsed": "Lapsed: it was away over 24 hours, until you clean it",
         "decipher": "Decipher DC, as yours",
-        "decipherValue": "{dc} (+{bonus} from your abilities)"
+        "decipherValue": "{dc} (+{bonus} from your abilities)",
+        "power": "Power Rating, as yours now",
+        "powerValue": "{power} (printed {printed})"
       },
       "criticalsTaken": "Critical hits",
       "criticalsTakenHint": "Critical hits aimed at this weapon since it was last repaired: the first costs it the ornamented quality and its Impress bonus (p304). A Mechanics/Repair check restores it.",
@@ -11937,6 +11939,7 @@
         "computer": "You have no computer to load.",
         "coverIdentity": "You have no cover identity to strengthen."
       },
+      "atMost": "Each of them is already at Power Rating {most}, the most it can reach.",
       "kinds": {
         "computer": "Computer",
         "coverIdentity": "Cover identity"
@@ -11999,6 +12002,9 @@
       "cargoName": "{name} (matching {owner}'s)",
       "cargoLine": "Matches a cover identity of {name}, who named this character their cargo. It goes when theirs is blown or they name a new cargo.",
       "cargoGiven": "{name} gets cover identities matching {items}.",
+      "cargoPapers": "False shipping papers for {cargo} (matching {name})",
+      "cargoPapersLine": "False shipping papers for this character's cargo, with the game effect of the cover identity they match. They go when that one is blown or a new cargo is named.",
+      "cargoPapersGiven": "{name} gets false shipping papers for {cargo}: {items}.",
       "cabinetTitle": "Shadow Cabinet: {name}",
       "cabinetWaiting": "Asking {name}'s player about Shadow Cabinet…",
       "cabinetAsk": {
@@ -16538,7 +16544,10 @@
       "chaResisted": "\"Not the Face!\" resists {amount} Charisma damage.",
       "noCargo": "{name} has no one on the scene to name as cargo.",
       "cargoPick": "Cargo",
-      "cargoHint": "Within 15 ft. of you, its Initiative Count and Reflex save rise to yours when lower, and from Level 9 its Defense too.",
+      "cargoHint": "Another character, an animal, or an item of Medium size or smaller. Within 15 ft. of you, a character's Initiative Count and Reflex save rise to yours when lower, and from Level 9 its Defense too.",
+      "cargoItem": "{name} (an item you carry)",
+      "cargoNamedItem": "Another item: name it",
+      "cargoWhich": "What is the cargo?",
       "cargoNamed": "{name} names {cargo} as their cargo.",
       "cargoCount": "Protect the Package: {name}'s Initiative Count rises to {count}.",
       "takeHitButton": "{name}: take the hit for {target}",

@@ -14,6 +14,7 @@
  * - "Not the Face!" resists Charisma damage by the Charisma modifier under Total Defense or Fighting Defensively (p206).
  */
 import { registerCardChange } from "./card-changes.js";
+import { SIZE_ORDER } from "./gear-codes.js";
 import { sideCoverSteps } from "./team.js";
 
 /** How near the cargo must be for Protect the Package and You Better Think Again (p85), in feet. */
@@ -37,6 +38,26 @@ export const FOIBLES = Object.freeze({ dr: 1, dodge: 1 });
 export function cargoRaise(own, guard, near) {
 	if (!near || !Number.isFinite(Number(guard)) || !Number.isFinite(Number(own))) return 0;
 	return Math.max(0, Number(guard) - Number(own));
+}
+
+/**
+ * Whether an item may be named as cargo (p85): Medium or smaller. An item that prints no Size counts as small enough.
+ * @param {string} size Its Size letter (module/rules/gear-codes.js itemSize), "" for none.
+ * @returns {boolean}
+ */
+export const cargoSized = (size) => !size || !SIZE_ORDER.includes(size) || SIZE_ORDER.indexOf(size) <= SIZE_ORDER.indexOf("M");
+
+/**
+ * The Transporter's cover identities their cargo holds a match of from Level 5 (p85; F-299): those received since the
+ * cargo was named, not yet blown. A cargo named before the Transporter's identities were kept on it (no `before`) holds
+ * a match of each.
+ * @param {{uuid: string, blown: boolean}[]} held The Transporter's own cover identities.
+ * @param {string[]|undefined} before Those they held as the cargo was named.
+ * @returns {string[]} The uuids to match.
+ */
+export function cargoCoverFrom(held, before) {
+	const old = new Set(Array.isArray(before) ? before : []);
+	return held.filter((entry) => !entry.blown && !old.has(entry.uuid)).map((entry) => entry.uuid);
 }
 
 /**
