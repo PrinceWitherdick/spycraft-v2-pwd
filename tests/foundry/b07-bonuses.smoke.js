@@ -5,6 +5,7 @@
  */
 import { defenseFor, defenseRulesFor, rollAttack } from "../../module/actions/attack.js";
 import { addStatus } from "../../module/actions/conditions.js";
+import { applyDamage } from "../../module/actions/damage.js";
 import { rollRules, rollerContext } from "../../module/actions/feat-rules.js";
 import { weaponDescriptor } from "../../module/rules/feat-rules.js";
 import { startManeuver } from "../../module/actions/maneuvers.js";
@@ -14,7 +15,7 @@ import { postDamageCard } from "../../module/chat/damage-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, giveItems, importFromPack, it, makeActor, waitFor } from "./harness.js";
 import {
-	PISTOL, RIFLE, SLOW, agentWithGear, clickCard, everyDie, fillNext, giveFeats, linked, loc, newMessage, releaseTargets, rendered, tokenOf, tokensDrawn,
+	PISTOL, RIFLE, SLOW, agentWithGear, clickCard, everyDie, fill, fillNext, giveFeats, linked, loc, newMessage, releaseTargets, rendered, tokenOf, tokensDrawn,
 	viewScene, withDice
 } from "./helpers.js";
 
@@ -262,6 +263,20 @@ describe("B7 reactions", () => {
 });
 
 describe("B7 damage", () => {
+	it("F-253: Juggernaut asks how much of the lethal damage to turn to subdual (p68)", async () => {
+		const brawler = await classAgent("Brawler", 10);
+		await waitFor(() => brawler.system.featEffects?.lethalToSubdual, { message: "Juggernaut" });
+		await brawler.update({ "system.vitality.value": brawler.system.vitality.max, "system.subdual": 0 });
+		let asked = null;
+		answerDialog((dialog, element) => {
+			asked = dialog.title;
+			fill(element, { value: "2" });
+		});
+		await applyDamage(brawler, { amounts: [12], types: ["lethal"], reason: "Smoke" });
+		expect(asked, "the player was asked").toBe(loc("spycraft.damage.juggernautTitle", { name: brawler.name }));
+		await waitFor(() => brawler.system.subdual === 2, { message: `2 subdual, not ${brawler.system.subdual}` });
+	}, SLOW);
+
 	it("F-250: the threat's button goes once the attack's damage is rolled (p68, p331)", async () => {
 		const agent = await agentWithGear([PISTOL]);
 		await besideThug(agent, { gap: 2 });

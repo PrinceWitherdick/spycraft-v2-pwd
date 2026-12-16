@@ -1,7 +1,7 @@
 import { commitCheckChange, registerCardAction } from "../chat/check-card.js";
 import { postCard, renderCard } from "../chat/cards.js";
 import { localizeMessage, t, warn } from "../i18n.js";
-import { keyedQueue } from "../queries.js";
+import { askAnswerer, keyedQueue } from "../queries.js";
 import { hitSnapshot } from "../rules/apply-hits.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { UNDO_FLAG } from "./hit-undo.js";
@@ -355,6 +355,28 @@ async function chooseLimb(key) {
 	return LIMBS.includes(picked) ? picked : null;
 }
 
+/** The query asking a Juggernaut's player how much of a hit to turn to subdual (p68; F-253). */
+const JUGGERNAUT_QUERY = `${SYSTEM_ID}.juggernaut`;
+
+/** How long a hit waits for that answer, in ms, before it goes on with none turned. */
+const JUGGERNAUT_TIMEOUT = 60_000;
+
+/**
+ * On the player's client: how much of the hit Juggernaut turns to subdual, 0 to `most`, starting at all of it.
+ * @param {{uuid: string, most: number}} data
+ * @returns {Promise<number|null>}
+ */
+async function askJuggernaut({ uuid, most }) {
+	const actor = fromUuidSync(uuid);
+	const top = Math.max(0, Math.trunc(Number(most) || 0));
+	if (!actor || !top) return null;
+	const { askNumber } = await import("./check.js");
+	return askNumber({
+		title: t("spycraft.damage.juggernautTitle", { name: actor.name }), label: t("spycraft.damage.juggernautAsk", { most: top }),
+		value: top, min: 0, max: top, icon: "fa-solid fa-shield-halved"
+	});
+}
+
 /**
  * A hit's plan, worked out from the actor as it is and written, in the actor's hit queue (inHitQueue).
  * @param {Actor} actor
@@ -373,6 +395,10 @@ async function planAndWrite(actor, kind, cut, hit) {
 		if (asker) target.lifeline = asker;
 		// The GC picks the limb a broken or maimed limb is (Table 5.5, p334), asked as the injury is planned.
 		target.chooseLimb = chooseLimb;
+		// Juggernaut's share of the hit turned to subdual, asked of the character's player (p68; F-253).
+		if (target.lethalToSubdual) target.juggernaut = (most) => askAnswerer(actor, JUGGERNAUT_QUERY, askJuggernaut, { uuid: actor.uuid, most }, {
+			timeout: JUGGERNAUT_TIMEOUT, waiting: t("spycraft.damage.juggernautWaiting", { name: actor.name }), fallback: null
+		});
 	}
 	const plan = kind === "standard" ? await planStandardHit(target, cut, dice) : await planSpecialHit(target, cut, dice);
 	const before = { vitality: actor.system.vitality?.value ?? 0, wounds: actor.system.wounds?.value ?? 0 };
@@ -717,6 +743,7 @@ async function resolveSave(message, state) {
 
 /** Called during init. */
 export function registerDamage() {
+	CONFIG.queries[JUGGERNAUT_QUERY] = askJuggernaut;
 	registerCardAction("resolve", {
 		icon: "fa-solid fa-gavel",
 		label: (state) => t("spycraft.save.apply", { consequence: t(`spycraft.save.consequences.${state.save.consequence.type}`) }),

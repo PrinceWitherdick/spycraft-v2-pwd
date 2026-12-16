@@ -116,6 +116,8 @@ import { hitHazards, joinAgainst } from "./known-boxes.js";
  *   save (p408–409); the book's 25 and 50 otherwise.
  * @property {Record<string, number>} [exposure] Uninterrupted cold and heat so far (p336, p339).
  * @property {boolean} [lethalToSubdual=false] Half of each shot's damage past DR becomes subdual (Juggernaut, p68).
+ * @property {(most: number) => Promise<number|null>} [juggernaut] Asks how much of it to turn, up to `most` (F-253);
+ *   without it, all of it is turned.
  * @property {boolean} [consciousAtZero=false] 0 wounds doesn't knock the character out (Must Complete the Mission, p69).
  * @property {number|null} [rideOn=null] On Death Ride, the Constitution score whose negative kills (p194).
  * @property {number} [ouchDie=20]       The Table of Ouch's die: 1d10 with Guts (p176).
@@ -633,8 +635,10 @@ export async function planSpecialHit(target, hit, dice) {
 			}) : { toWounds: false, injury: null };
 			const wantsInjury = effect.injury === "extra" || (effect.injury === "choice" && hit.critical === "injury");
 			const toWounds = hit.toWounds || (effect.toWounds && !(effect.injury === "choice" && hit.critical === "injury"));
-			// Juggernaut turns up to half the damage past DR, rounded down, into subdual (p68).
-			const moved = target.lethalToSubdual ? Math.floor(reduction.amount / 2) : 0;
+			// Juggernaut turns up to half the damage past DR, rounded down, into subdual (p68): as much as the player
+			// chooses, asked where there's someone to ask (F-253), and all of it where there isn't.
+			const most = target.lethalToSubdual ? Math.floor(reduction.amount / 2) : 0;
+			const moved = most > 0 && target.juggernaut ? juggernautShare(await target.juggernaut(most), most) : most;
 			if (moved) {
 				state.subdual += moved;
 				added.subdual += moved;
@@ -941,4 +945,17 @@ export async function planStandardHit(target, hit, { roll }) {
 	plan.update = { sceneDamage, toughUsed, ...(target.construct ? { failedSaves: constructFailures } : {}) };
 	if (outcome) plan.add.push({ id: outcome });
 	return plan;
+}
+
+/**
+ * How much of a hit Juggernaut turns into subdual damage (p68; F-253): the player's choice, a whole number from 0 to
+ * half the damage past DR, rounded down; none when they didn't answer.
+ * @param {unknown} chosen The number they gave, or null.
+ * @param {number} most Half the damage past DR, rounded down.
+ * @returns {number}
+ */
+export function juggernautShare(chosen, most) {
+	const value = Math.trunc(Number(chosen));
+	if (chosen === null || chosen === undefined || !Number.isFinite(value)) return 0;
+	return Math.max(0, Math.min(most, value));
 }
