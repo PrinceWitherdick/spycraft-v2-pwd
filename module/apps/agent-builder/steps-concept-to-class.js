@@ -5,7 +5,7 @@ import { activeCampaign } from "../../actions/campaign.js";
 import { signed, t } from "../../i18n.js";
 import { ARCHETYPE_LEVELS } from "../../rules/archetypes.js";
 import { abilityKey, abilityTitles, givesAbility, tierRules } from "../../rules/classes.js";
-import { classPickInput, heldPickGroups, openAbilityPicks } from "../../rules/ability-picks.js";
+import { classPickInput, heldClassSkillsOf, heldPickGroups, openAbilityPicks } from "../../rules/ability-picks.js";
 import { localizedPickParts } from "../../sheets/ability-pick-labels.js";
 import { pointBuyCost } from "../../rules/core-tables.js";
 import { STARTING_LEVELS } from "../../rules/creation.js";
@@ -236,7 +236,8 @@ function abilityLine(app, item, cell) {
  * @param {object|undefined} held The class as the preview's agent holds it (previewClass).
  * @returns {object[]}
  */
-const heldClassPicks = (app, system, classLevel, held) => heldPickGroups(classPickInput(system, classLevel, app.preview.system.proficiencies ?? null),
+const heldClassPicks = (app, system, classLevel, held) => heldPickGroups(classPickInput(system, classLevel, app.preview.system.proficiencies ?? null,
+	heldClassSkillsOf(app.preview.system.skills)),
 	(held?.abilities ?? []).map((ability) => ability.key));
 
 /**

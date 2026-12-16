@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { heldAbilities } from "../../module/rules/feat-rules.js";
-import { abilityPickParts, chosenChoices, classPickInput, heldPickGroups, openAbilityPicks, picksAtLevel, picksFromForm } from "../../module/rules/ability-picks.js";
+import { abilityPickParts, chosenChoices, classPickInput, heldClassSkillsOf, heldPickGroups, openAbilityPicks, picksAtLevel, picksCrossClassSkills, picksFromForm } from "../../module/rules/ability-picks.js";
 import { abilityKey } from "../../module/rules/classes.js";
 
 const CLASSES = fileURLToPath(new URL("../../packs/src/classes/", import.meta.url));
@@ -226,5 +226,36 @@ describe("picksAtLevel: a class's picks once a level is undone (F-017)", () => {
 	it("keeps what the level below still has room for, and picks the class doesn't know", () => {
 		const picks = [{ ability: crash, option: "feat" }, { ability: "someoneElse", option: "x" }];
 		expect(picksAtLevel(wheelman(picks, 4), 3)).toEqual(picks);
+	});
+});
+
+describe("Versatility picks cross-class skills only (p41, p87; F-249, rules as written)", () => {
+	const versatility = (file, level, picks, held) => named(abilityPickParts(classPickInput({ ...classDoc(file), picks }, level, null, held)), "Versatility");
+	const offered = (group, slot = 0) => group.picks[slot].options.map((option) => option.value);
+
+	it("leaves out a skill the origin made a class skill (\"always a class skill\", p20–23), on an agent", () => {
+		expect(offered(versatility("pointman", 1, [], null))).toContain("athletics");
+		// A Pointman with Athletics a class skill from the origin: it isn't cross-class for them (p30).
+		const held = [...classDoc("pointman").classSkills, "athletics"];
+		expect(offered(versatility("pointman", 1, [], held))).not.toContain("athletics");
+		expect(offered(versatility("virtuoso", 2, [], [...classDoc("virtuoso").classSkills, "athletics"]))).not.toContain("athletics");
+	});
+
+	it("keeps a skill this Versatility picked, which is a class skill because of it", () => {
+		const key = abilityKey("Versatility");
+		const picks = [{ ability: key, option: "athletics" }];
+		const held = [...classDoc("pointman").classSkills, "athletics"];
+		const group = versatility("pointman", 1, picks, held);
+		expect(group.picks[0].selected).toBe("athletics");
+		expect(offered(group, 0)).toContain("athletics");
+		expect(offered(group, 1)).toContain("acrobatics");
+	});
+
+	it("reads an agent's class skills from its skills, and leaves By Any Means (any skill, p32) alone", () => {
+		expect(heldClassSkillsOf({ bluff: { classSkill: true }, drive: { classSkill: false } })).toEqual(["bluff"]);
+		expect(heldClassSkillsOf(undefined)).toBe(null);
+		const advocate = classDoc("advocate");
+		expect(picksCrossClassSkills(advocate.abilities.find((ability) => ability.name === "By Any Means"))).toBe(false);
+		expect(picksCrossClassSkills(classDoc("pointman").abilities.find((ability) => ability.name === "Versatility"))).toBe(true);
 	});
 });

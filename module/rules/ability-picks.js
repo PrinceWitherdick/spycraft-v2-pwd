@@ -56,11 +56,30 @@ export const proficiencyChoices = (keys) => keys.map((value) => ({ value, labelK
  * @param {{abilities?: object[], rows?: object[], table?: object[], picks?: object[], classSkills?: Iterable<string>}} cls
  * @param {number} classLevel
  * @param {Iterable<string>|null} [proficiencies] The proficiencies the holder has; null for any.
+ * @param {Iterable<string>|null} [heldClassSkills] The holder's class skills now; null off an agent.
  * @returns {Parameters<typeof abilityPickParts>[0]}
  */
-export const classPickInput = (cls, classLevel, proficiencies = null) => ({
-	abilities: cls.abilities ?? [], rows: cls.rows ?? cls.table ?? [], classLevel, picks: cls.picks ?? [], classSkills: cls.classSkills ?? [], proficiencies
+export const classPickInput = (cls, classLevel, proficiencies = null, heldClassSkills = null) => ({
+	abilities: cls.abilities ?? [], rows: cls.rows ?? cls.table ?? [], classLevel, picks: cls.picks ?? [], classSkills: cls.classSkills ?? [], proficiencies,
+	heldClassSkills
 });
+
+/**
+ * An agent's class skills now, from its derived skills (`system.skills`), for classPickInput; null off an agent.
+ * @param {Record<string, {classSkill?: boolean}>|undefined} skills
+ * @returns {string[]|null}
+ */
+export const heldClassSkillsOf = (skills) => (skills ? Object.entries(skills).filter(([, skill]) => skill?.classSkill).map(([key]) => key) : null);
+
+/**
+ * Whether an ability's options are cross-class skills to make class skills, and nothing more (Versatility, p41, p87):
+ * each option grants its skill as a class skill, and the ability has no rules of its own. By Any Means, which may pick
+ * any skill (p32), has its rules.
+ * @param {object} ability
+ * @returns {boolean}
+ */
+export const picksCrossClassSkills = (ability) => !(ability?.rules ?? []).length && (ability?.options ?? []).length > 0
+	&& ability.options.every((option) => (ability.grants ?? []).some((grant) => grant.type === "classSkill" && grant.option === option.key));
 
 /**
  * Every ability's choices at a class level, as the class sheet lists them, whether or not it asks for any.
@@ -71,10 +90,11 @@ export const classPickInput = (cls, classLevel, proficiencies = null) => ({
  * @param {{ability: string, option: string}[]} [input.picks] What's chosen (`system.picks`).
  * @param {Iterable<string>} [input.classSkills]
  * @param {Iterable<string>|null} [input.proficiencies] The proficiencies the holder has; null or empty for any.
+ * @param {Iterable<string>|null} [input.heldClassSkills] The holder's class skills; null off an agent.
  * @param {Set<string>|null} [input.only] Only these abilities, by key; the rest are left out unbuilt.
  * @returns {AbilityPicks[]}
  */
-export function abilityPickParts({ abilities, rows, classLevel, picks = [], classSkills = [], proficiencies = null, only = null }) {
+export function abilityPickParts({ abilities, rows, classLevel, picks = [], classSkills = [], proficiencies = null, heldClassSkills = null, only = null }) {
 	const levelsOf = new Map(abilityLevels(rows ?? []).map(({ key, levels }) => [key, levels]));
 	// Each ability's latest table entry so far, for the picks its parentheses allow.
 	const latestText = new Map(abilityLevels((rows ?? []).slice(0, classLevel)).map((entry) => [entry.key, entry.text]));
@@ -90,6 +110,15 @@ export function abilityPickParts({ abilities, rows, classLevel, picks = [], clas
 		const levels = levelsOf.get(key) ?? [];
 		const gainedTimes = levels.filter((level) => level <= classLevel).length;
 		const slots = optionSlots(ability, gainedTimes, latestText.get(key));
+		// Versatility picks cross-class skills (p41, p87): on an agent, a skill that's a class skill already from elsewhere
+		// (the origin's "always a class skill", p20–23, or another class's, p30) isn't one, unless it's this slot's pick.
+		// Those this ability gave aren't counted against it.
+		const crossClassOnly = (entry, taken, slot) => {
+			const options = optionsForSlot(entry, taken, slot);
+			if (!heldClassSkills || !picksCrossClassSkills(entry)) return options;
+			const elsewhere = new Set([...heldClassSkills].filter((skill) => !taken.includes(skill)));
+			return options.filter((option) => option.key === taken[slot] || !elsewhere.has(option.key));
+		};
 		// A cross-class pick with options of its own asks for them too (By Any Means' skill, Ph.D.'s, p42), once it's
 		// picked: Ph.D.'s count comes from its table entry, not how often it was taken.
 		const times = countPicks(chosen);
@@ -135,7 +164,7 @@ export function abilityPickParts({ abilities, rows, classLevel, picks = [], clas
 			key,
 			name: ability.name,
 			levels,
-			picks: Array.from({ length: slots }, (_, slot) => ({ slot, options: optionsForSlot(ability, chosen, slot).map(asChoice), selected: chosen[slot] ?? "" })),
+			picks: Array.from({ length: slots }, (_, slot) => ({ slot, options: crossClassOnly(ability, chosen, slot).map(asChoice), selected: chosen[slot] ?? "" })),
 			crossPicks,
 			optionPicks,
 			ownPicks

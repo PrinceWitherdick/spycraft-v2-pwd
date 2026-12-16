@@ -379,6 +379,24 @@ describe("B10 attributes, skills and picks", () => {
 		}
 	}, SLOW);
 
+	it("F-249: Versatility leaves out a skill the origin made a class skill, which isn't cross-class (p21, p30, p87)", async () => {
+		const agent = await agentWith({ name: "Virtuoso", levels: 6 });
+		await giveItems(agent, "talents", "Fit");
+		await waitFor(() => agent.system.skills.athletics.classSkill, { message: "Fit's Athletics a class skill" });
+		const cls = agent.items.find((item) => item.type === "class");
+		const sheet = await renderSheet(cls);
+		try {
+			const index = cls.system.abilities.findIndex((ability) => ability.name === "Versatility");
+			const select = sheet.element.querySelector(`select[name^='abilityPicks.${index}.']`);
+			expect(select, "Versatility's choice").toBeTruthy();
+			const offered = [...select.options].map((option) => option.value).filter(Boolean);
+			expect(offered, "no Athletics").not.toContain("athletics");
+			expect(offered, "Acrobatics still").toContain("acrobatics");
+		} finally {
+			await sheet.close();
+		}
+	}, SLOW);
+
 	it("F-290: a drain takes the drained levels' class ability choices (p342)", async () => {
 		const agent = await agentWith({ levels: 6, picks: [["Fight On", "feat"], ["Fight On", "feat"], ["Fight On", "feat"]] });
 		await waitFor(() => agent.system.allowances.feats.classes === 3, { message: "Fight On's 3 feats" });

@@ -39,7 +39,7 @@ import { EditModeMixin } from "./edit-mode.js";
 import { featTreeLabel } from "./feat-labels.js";
 import { featChoiceContext } from "./feat-pick-options.js";
 import { localizedPickParts } from "./ability-pick-labels.js";
-import { abilityPickParts, classPickInput, picksFromForm } from "../rules/ability-picks.js";
+import { abilityPickParts, classPickInput, heldClassSkillsOf, picksFromForm } from "../rules/ability-picks.js";
 import { chosenLabel, classFacts, contactFacts, featFacts, fittedTo, gearFacts, ownedFacts, subplotFacts } from "./item-facts.js";
 import { strategyCardContext, strategyTexts } from "../apps/strategy-card.js";
 import { FeatTreeApp } from "../apps/FeatTreeApp.js";
@@ -718,7 +718,8 @@ export class SpycraftItemSheet extends EditModeMixin(HandlebarsApplicationMixin(
 		// On an agent, an ability with options asks for one each time it was gained (module/rules/ability-picks.js).
 		const classLevel = this.item.parent?.system.classes?.find((entry) => entry.id === this.item.id)?.level ?? 0;
 		const careerLevel = this.item.parent?.system.careerLevel ?? 1;
-		const parts = localizedPickParts(abilityPickParts(classPickInput(system, classLevel, this.item.parent?.system.proficiencies ?? null)));
+		const parts = localizedPickParts(abilityPickParts(classPickInput(system, classLevel, this.item.parent?.system.proficiencies ?? null,
+			this.item.parent?.type === "agent" ? heldClassSkillsOf(this.item.parent.system.skills) : null)));
 		return Promise.all(system.abilities.map(async (ability, index) => {
 			const { key, levels, picks, crossPicks, optionPicks, ownPicks } = parts[index];
 			return {
