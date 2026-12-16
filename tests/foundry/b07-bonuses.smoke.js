@@ -12,7 +12,7 @@ import { cardState } from "../../module/chat/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, giveItems, importFromPack, it, makeActor, waitFor } from "./harness.js";
 import {
-	PISTOL, SLOW, agentWithGear, clickCard, everyDie, fillNext, giveFeats, linked, loc, newMessage, releaseTargets, rendered, tokenOf, tokensDrawn,
+	PISTOL, RIFLE, SLOW, agentWithGear, clickCard, everyDie, fillNext, giveFeats, linked, loc, newMessage, releaseTargets, rendered, tokenOf, tokensDrawn,
 	viewScene, withDice
 } from "./helpers.js";
 
@@ -110,6 +110,22 @@ describe("B7 Defense", () => {
 		await waitFor(() => !agent.items.get(feat.id), { message: "the feat gone" });
 		expect(agent.system.defense.total, "the feat gave nothing in obvious armor").toBe(suited);
 	});
+});
+
+describe("B7 attack bonuses", () => {
+	it("F-325: Serviceman's +1 counts on a final attack from Suppressive Fire (p27)", async () => {
+		const agent = await agentWithGear([RIFLE]);
+		await giveItems(agent, "specialties", "Serviceman");
+		await waitFor(() => agent.system.rules?.some((rule) => rule.when?.finalFrom === "suppressiveFire"), { message: "the Serviceman's rule" });
+		await besideThug(agent, { gap: 4 });
+		const rifle = agent.items.find((item) => item.name === RIFLE);
+		const count = game.messages.size;
+		fillNext({});
+		await withDice(everyDie(10), () => rollAttack(agent, { weapon: rifle.id, preset: { action: "finalAttack", finalFrom: "suppressiveFire", suppressed: true } }));
+		const card = await newMessage(count, (message) => cardState(message)?.attack, "the final attack");
+		const modifiers = cardState(card).modifiers;
+		expect(modifiers.find((entry) => entry.name === "Serviceman")?.value, JSON.stringify(modifiers)).toBe(1 + Math.floor(agent.system.careerLevel / 5));
+	}, SLOW);
 });
 
 describe("B7 armor", () => {

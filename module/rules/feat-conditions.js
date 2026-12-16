@@ -356,6 +356,9 @@ export const CONDITION_READERS = Object.freeze({
 	emptyBeside: (expected, context) => flag(expected, context.emptyBeside),
 	// The action rule a feat's final attack comes from, by key, "" for any other attack (Opportunist, p177).
 	finalRule: (expected, context) => (context.finalRule === undefined ? undefined : oneOf(expected, context.finalRule)),
+	// What a final attack answers (module/rules/combat.js FINAL_ATTACK), "" for any other attack: the final attacks of a
+	// Suppressive Fire are its only attack checks (Serviceman, p27, p363; F-325).
+	finalFrom: (expected, context) => (context.finalFrom === undefined ? undefined : oneOf(expected, context.finalFrom ?? "")),
 	// The target has suffered damage from the roller's melee weapons this combat (Unbeatable Stance, p182).
 	targetMeleeHurt: (expected, context) => flag(expected, context.target?.meleeHurt),
 	// The GC lets the system read the map's light (module/actions/map-reading.js), which a sight's note gives way to.

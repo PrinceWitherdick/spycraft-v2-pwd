@@ -458,7 +458,7 @@ async function attackOffers(state) {
 	const presetRule = preset?.finalRule ?? (preset?.finalFrom && preset.finalFrom !== "feat" ? "" : undefined);
 	const attackContext = {
 		...roller, weapon: weaponContext, aimed, braced: actor.statuses.has("braced"),
-		emptyBeside: besideFree, finalRule: presetRule, mapLight: readsMap("light"),
+		emptyBeside: besideFree, finalRule: presetRule, mapLight: readsMap("light"), finalFrom: preset?.finalFrom ?? "",
 		// Melee, CQB or beyond as the map stands (p329), as the roll reads the distance the dialog starts from (M209).
 		band: target && distance != null ? rangeBand(distance, { reach, cqb: cqbRangeOf(actor) }) : undefined,
 		target: target ? { ...targetContext(target.actor, actor, dialogRules, { weapon: weapon?.id ?? "" }), flanked: flanks, reachGap: gapAt(distance) } : undefined
@@ -889,6 +889,8 @@ async function attackRuled(state) {
 		// The Cheap Shot's weakness, as its hit will land it (Caustic's at Charisma, p20; F-305).
 		...(trick === "cheapShot" ? { weakness: CHEAP_SHOT_WEAKNESSES.includes(form.weakness) ? form.weakness : CHEAP_SHOT_WEAKNESSES[0] } : {}),
 		finalRule: finalRuleOf({ preset: preset?.finalRule, action, finalFrom }),
+		// What a final attack answers (FINAL_ATTACK), "" for any other attack: Serviceman's Suppressive Fire bonus (p27; F-325).
+		finalFrom: finalFrom ?? "",
 		feet, increments: ranged && feet > 0 ? rangePenalty(feet, early.increment, early.step).increments : 1, ammo: profile.kind,
 		weapon: { ...weaponContext, ranged, improvised: Boolean(form.improvised) },
 		target: target ? { ...attackContext.target, flanked, adjacent, reachGap: ranged ? undefined : gapAt(feet > 0 ? feet : distance) } : undefined

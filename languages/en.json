@@ -2757,6 +2757,7 @@
         "armor": "armor",
         "obviousArmor": "obvious armor",
         "cargoNear": "cargo within 15 ft.",
+        "finalFrom": "final attack from",
         "stance": "stance",
         "status": "while",
         "notStatus": "unless",

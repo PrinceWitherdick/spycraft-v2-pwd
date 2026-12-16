@@ -160,3 +160,19 @@ describe("a legacy ability from two classes comes once, at its added-up stage (p
 		expect(legacyOnce(soldier, legacyAbilities([classes[0]]))).toEqual(soldier);
 	});
 });
+
+describe("Serviceman's bonus counts on the final attacks of a Suppressive Fire (p27, p363; F-325)", () => {
+	const SPECIALTIES = fileURLToPath(new URL("../../../packs/src/specialties/", import.meta.url));
+	const rule = JSON.parse(readFileSync(`${SPECIALTIES}serviceman.json`, "utf8")).system.rules.find((entry) => entry.id === "suppressiveFire");
+	it("on a final attack from Suppressive Fire, and no other attack", () => {
+		expect(matchWhen(rule.when, { action: "finalAttack", finalFrom: "suppressiveFire" })).toBe(true);
+		expect(matchWhen(rule.when, { action: "finalAttack", finalFrom: "coverFire" })).toBe(false);
+		expect(matchWhen(rule.when, { action: "standardAttack", finalFrom: "" })).toBe(false);
+	});
+
+	it("+1, and 1 more at Career Levels 5, 10, 15 and 20", () => {
+		const value = (careerLevel) => sourceRules([{ ref: "origin:s", name: "Serviceman", source: "origin", grants: [], rules: [rule], options: [], pick: "", context: {} }],
+			{ careerLevel })[0].value;
+		expect([1, 4, 5, 20].map(value)).toEqual([1, 1, 2, 5]);
+	});
+});
