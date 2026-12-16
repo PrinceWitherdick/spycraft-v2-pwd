@@ -5074,6 +5074,7 @@
       "chooseBenefit": "{name}: grapple benefit {count} of {of}",
       "benefitHint": "Only the benefits open to the winner right now are listed.",
       "benefitWaiting": "Waiting for {name}'s player to choose a grapple benefit.",
+      "freeTrickNone": "{name} holds no one {trick} may be used on now.",
       "noWeapon": "{target} holds no 1-handed weapon to use.",
       "benefits": {
         "breakPin": "Break pin",

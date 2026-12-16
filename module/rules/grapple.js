@@ -397,6 +397,24 @@ export function withModifier(dice, modifier) {
  *   whom, in which combat round, and how many rounds in a row came before it (p187; M110; module/rules/holds.js).
  */
 
+/** The actor flag a character's grapple record is kept in (module/actions/grapple.js). */
+export const GRAPPLE_RECORD_FLAG = "grapple";
+
+/**
+ * The opponents a free-action grapple trick may be used on now (Sleeper Hold, Breathtaking Hold, Back Breaker; p187,
+ * p190, p191; F-175): those the character holds whose standing meets the trick's `needs`, with no grapple check won.
+ * @param {string|undefined} needs The trick's need (benefitNeedsMet's keys).
+ * @param {{uuid: string, held: boolean, pinned: boolean}[]} held The opponents the character holds, and how.
+ * @param {{held?: boolean, pinned?: boolean}} [self] The character's own standing.
+ * @returns {string[]} Their uuids.
+ */
+export function freeTrickOpponents(needs, held, self = {}) {
+	return (held ?? []).filter((opponent) => !needs || benefitNeedsMet({
+		selfHeld: Boolean(self.held), selfPinned: Boolean(self.pinned), opponentHeld: Boolean(opponent.held), opponentPinned: Boolean(opponent.pinned),
+		holding: true, allHeld: Boolean(opponent.held || opponent.pinned)
+	})[needs]).map((opponent) => opponent.uuid);
+}
+
 /** A character in no grapple. */
 export const NO_GRAPPLE = Object.freeze({ holding: [], heldBy: [], muting: null, garroting: [], jointLockedBy: [], sleeper: null });
 

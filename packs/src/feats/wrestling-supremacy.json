@@ -44,10 +44,20 @@
 				"needs": "opponentPinned",
 				"summary": "Back Breaker (a free action): a Coup de Grace against the opponent you're pinning.",
 				"coupPinned": true,
-				"time": "free"
+				"time": "free",
+				"free": true
+			},
+			{
+				"id": "backBreakerNow",
+				"kind": "action",
+				"key": "backBreakerNow",
+				"text": "Back Breaker: a Coup de Grace on the opponent you pin (a free action)",
+				"label": "Back Breaker",
+				"time": "free",
+				"grappleTrick": "backBreaker"
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

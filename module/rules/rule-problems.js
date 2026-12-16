@@ -61,7 +61,8 @@ const DERIVED_TARGETS = Object.freeze([
 ]);
 
 /** The fields a grapple trick may carry beyond statuses, damage, a save and Tighten the Noose (M110; module/actions/grapple.js). */
-const GRAPPLE_TRICK_FIELDS = Object.freeze(["coupPinned", "suffocate", "sleeper", "attributeDamage", "jointLock"]);
+// `free`: a free action of its own, made from its action's button, not a benefit (F-175).
+const GRAPPLE_TRICK_FIELDS = Object.freeze(["coupPinned", "suffocate", "sleeper", "attributeDamage", "jointLock", "free"]);
 
 /** How long a class ability's helpers stay (module/actions/companions.js). */
 const CALL_IN_LASTS = Object.freeze(["scene", "nextScene", "mission"]);
@@ -95,7 +96,7 @@ function grappleTrickProblems(rule) {
 	const problems = [];
 	const used = GRAPPLE_TRICK_FIELDS.filter((key) => rule[key] !== undefined);
 	if (used.length && rule.group !== "grapple") problems.push(`only a grapple trick has ${used.join(", ")}`);
-	problems.push(...trueOrAbsent(rule, ["coupPinned", "suffocate", "jointLock", "sleeper"]));
+	problems.push(...trueOrAbsent(rule, ["coupPinned", "suffocate", "jointLock", "sleeper", "free"]));
 	if ((rule.coupPinned || rule.suffocate) && rule.needs !== "opponentPinned") problems.push("a Coup de Grace or suffocation needs a pinned opponent");
 	const damage = rule.attributeDamage;
 	if (damage !== undefined && !(choosesAttributes(damage?.choose) && (damage.amount === undefined || (Number.isInteger(damage.amount) && damage.amount > 0)))) {
@@ -338,6 +339,10 @@ function moveProblems(rule) {
 	// A trick has no sheet button.
 	if (rule.kind !== "trick" && !rule.label && rule.text?.length > LABEL_LENGTH) problems.push(`a long ${rule.kind} needs a label`);
 	if (rule.label?.length > LABEL_LENGTH) problems.push("a label should be a few words");
+	// An action that uses a free-action grapple trick names the trick's key (module/actions/grapple.js; F-175).
+	if (rule.grappleTrick !== undefined && (rule.kind !== "action" || typeof rule.grappleTrick !== "string" || !rule.grappleTrick)) {
+		problems.push("grappleTrick is an action's trick key");
+	}
 	return problems;
 }
 

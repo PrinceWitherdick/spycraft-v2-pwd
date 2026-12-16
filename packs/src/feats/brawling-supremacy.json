@@ -46,10 +46,20 @@
 				"group": "grapple",
 				"needs": "opponentHeld",
 				"summary": "Sleeper Hold (a free action): the target makes a Fortitude save (DC 15, +1 per consecutive round) or sleeps for your Str modifier + 1d6 minutes.",
-				"sleeper": true
+				"sleeper": true,
+				"free": true
+			},
+			{
+				"id": "sleeperHoldNow",
+				"kind": "action",
+				"key": "sleeperHoldNow",
+				"text": "Sleeper Hold: the opponent you hold or pin saves or sleeps (a free action)",
+				"label": "Sleeper Hold",
+				"time": "free",
+				"grappleTrick": "sleeperHold"
 			}
 		],
-		"rulesVersion": 6
+		"rulesVersion": 7
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

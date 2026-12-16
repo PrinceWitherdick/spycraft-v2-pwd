@@ -9,6 +9,7 @@ import {
 	canGrapple,
 	contestWinner,
 	exitSquares,
+	freeTrickOpponents,
 	freeNeighbours,
 	grappleGroup,
 	grappleModifiers,
@@ -231,5 +232,15 @@ describe("grapple records", () => {
 		expect(inGrapple(freed.a)).toBe(false);
 		expect(inGrapple(freed.b)).toBe(false);
 		expect(freed.a.muting).toBe(null);
+	});
+});
+
+describe("free-action grapple tricks (p187, p190, p191; F-175)", () => {
+	const held = [{ uuid: "a", held: true, pinned: false }, { uuid: "b", held: false, pinned: true }];
+	it("are open against an opponent held now, by the trick's need", () => {
+		expect(freeTrickOpponents("opponentHeld", held)).toEqual(["a", "b"]);
+		expect(freeTrickOpponents("opponentPinned", held)).toEqual(["b"]);
+		expect(freeTrickOpponents("opponentPinned", [])).toEqual([]);
+		expect(freeTrickOpponents(undefined, held)).toEqual(["a", "b"]);
 	});
 });

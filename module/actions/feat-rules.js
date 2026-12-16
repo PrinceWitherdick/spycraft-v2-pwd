@@ -9,6 +9,7 @@ import { beingPlayed } from "../rules/conflict-play.js";
 import { matchWhen } from "../rules/feat-conditions.js";
 import { gainCondition } from "../rules/conditions.js";
 import { isBaited } from "../rules/class-options.js";
+import { GRAPPLE_RECORD_FLAG, grappleRecord } from "../rules/grapple.js";
 import { addStatus, addStatusFor, addStatuses, gainConditionOn, ownStatuses } from "./conditions.js";
 import { onHitLanded, registerSaveConsequence, targetKind } from "./damage.js";
 import { SYSTEM_ID, packId } from "../system-id.js";
@@ -669,8 +670,10 @@ export function ruleButtons(actor, rules) {
 		...rules.filter((rule) => rule.kind === "stance").map((rule) => ({
 			action: "featStance", ref: rule.ref, ...words(rule), icon: "fa-solid fa-person-rays", active: actor.system.stance === rule.ref
 		})),
-		// One that ends a status shows only while it's held (calming a rage, ending a Mental Leap; M73).
-		...rules.filter((rule) => rule.kind === "action" && (!rule.ends || actor.statuses?.has(rule.ends))).map((rule) => Object.defineProperty({
+		// One that ends a status shows only while it's held (calming a rage, ending a Mental Leap; M73), and a free-action
+		// grapple trick only while the character holds someone (Sleeper Hold, p187; F-175).
+		...rules.filter((rule) => rule.kind === "action" && (!rule.ends || actor.statuses?.has(rule.ends)) && (!rule.grappleTrick || holdsSomeone(actor)))
+			.map((rule) => Object.defineProperty({
 			action: "featAction", ref: rule.ref, ...words(rule), icon: "fa-solid fa-bolt",
 			// The period's uses, while one spent this round alone holds it back (Contempt's once a round, p176; M74).
 			uses: rule.uses ? `${periodLeft(rule)}/${rule.uses.max}` : "", disabled: rule.uses ? left(rule) <= 0 : false,
@@ -688,6 +691,13 @@ export function ruleButtons(actor, rules) {
 		}))
 	];
 }
+
+/**
+ * Whether a character holds anyone in a grapple, by their grapple record (module/actions/grapple.js).
+ * @param {Actor} actor
+ * @returns {boolean}
+ */
+const holdsSomeone = (actor) => grappleRecord(actor?.getFlag?.(SYSTEM_ID, GRAPPLE_RECORD_FLAG)).holding.length > 0;
 
 /**
  * Drop back to the normal stance.

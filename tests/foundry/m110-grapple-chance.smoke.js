@@ -7,6 +7,7 @@
  */
 import { rollAttack } from "../../module/actions/attack.js";
 import { startGrapple } from "../../module/actions/grapple.js";
+import { ruleButtons, useFeatAction } from "../../module/actions/feat-rules.js";
 import { gcDice } from "../../module/actions/action-dice.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
@@ -88,6 +89,18 @@ async function holdThug({ agent, target, thug }, { pin = false } = {}) {
 	await waitFor(() => thug.statuses.has("pinned"), { message: "the Thug pinned" });
 }
 
+/**
+ * Use a free-action grapple trick from its button (Sleeper Hold, Breathtaking Hold, Back Breaker; F-175): no grapple
+ * check, and no benefit spent.
+ * @param {Actor} agent
+ * @param {string} key The trick's key.
+ */
+async function useFreeTrick(agent, key) {
+	const rule = await waitFor(() => agent.system.rules?.find((entry) => entry.kind === "action" && entry.grappleTrick === key), { message: `the ${key} action` });
+	expect(ruleButtons(agent, agent.system.rules).some((button) => button.ref === rule.ref), "its button while holding").toBe(true);
+	expect(await useFeatAction(agent, rule.ref)).toBe(true);
+}
+
 const grappleOf = (actor) => actor.getFlag(SYSTEM_ID, "grapple") ?? {};
 const hazardsOf = (actor) => actor.getFlag(SYSTEM_ID, "hazards") ?? {};
 const isAttack = (message) => cardState(message)?.attack;
@@ -140,10 +153,10 @@ describe("M110 grapple tricks and chance feats", () => {
 		expect(offered?.includes("coupDeGrace") ?? false, "no Coup de Grace from the plain dialog").toBe(false);
 	}, SLOW);
 
-	it("Breathtaking Hold suffocates the opponent pinned until the pin ends, though still held (p190)", async () => {
+	it("Breathtaking Hold suffocates the opponent pinned until the pin ends, though still held, as a free action (p190; F-175)", async () => {
 		const sides = await agentAndThug(["Submission Basics", "Submission Moves", "Submission Supremacy"]);
 		await holdThug(sides, { pin: true });
-		await winHold(sides.agent, sides.target, "Breathtaking Hold");
+		await useFreeTrick(sides.agent, "breathtakingHold");
 		const { thug, agent } = sides;
 		await waitFor(() => thug.statuses.has("holdingBreath") && hazardsOf(thug).breath?.noose === agent.uuid && hazardsOf(thug).breath?.pin, {
 			message: `the suffocation (${JSON.stringify(hazardsOf(thug).breath)})`
@@ -154,21 +167,30 @@ describe("M110 grapple tricks and chance feats", () => {
 		expect(hazardsOf(thug).breath?.pin ?? null).toBe(null);
 	}, SLOW);
 
-	it("Back Breaker opens the Coup de Grace too (p191)", async () => {
+	it("Back Breaker opens the Coup de Grace too, as a free action with no grapple check (p191; F-175)", async () => {
 		const sides = await agentAndThug(["Wrestling Basics", "Wrestling Moves", "Wrestling Supremacy"]);
+		const rule = await waitFor(() => sides.agent.system.rules?.find((entry) => entry.kind === "action" && entry.grappleTrick === "backBreaker"), { message: "the action" });
+		expect(ruleButtons(sides.agent, sides.agent.system.rules).some((button) => button.ref === rule.ref), "no button while holding no one").toBe(false);
 		await holdThug(sides, { pin: true });
 		const count = game.messages.size;
-		chooseLabelled("Back Breaker");
 		answerDialog(() => undefined);
-		await winHold(sides.agent, sides.target, null);
+		await useFreeTrick(sides.agent, "backBreaker");
 		await newMessage(count, (message) => cardState(message)?.attack?.action === "coupDeGrace", "the Coup de Grace card");
 	}, SLOW);
 
-	it("Sleeper Hold forces a Fortitude save at DC 15 and keeps the run in the holder's record (p187)", async () => {
+	it("Sleeper Hold forces a Fortitude save at DC 15 and keeps the run in the holder's record, as a free action (p187; F-175)", async () => {
 		const sides = await agentAndThug(["Brawling Basics", "Brawling Moves", "Brawling Supremacy"]);
 		await holdThug(sides);
+		// Not a benefit to spend: the next won check doesn't offer it.
+		let offered = null;
+		answerDialog((_dialog, element) => {
+			offered = [...element.querySelectorAll("[name=choice] option")].map((option) => option.textContent.trim());
+			return null;
+		});
+		await winHold(sides.agent, sides.target, null);
+		expect(offered?.some((label) => label.startsWith("Sleeper Hold")) ?? false, "not among the benefits").toBe(false);
 		const count = game.messages.size;
-		await winHold(sides.agent, sides.target, "Sleeper Hold");
+		await useFreeTrick(sides.agent, "sleeperHold");
 		const save = await newMessage(count, (message) => cardState(message)?.save, "the Fortitude save");
 		expect(cardState(save).dc).toBe(15);
 		expect(cardState(save).save.key ?? cardState(save).save.save ?? "fortitude").toBe("fortitude");
