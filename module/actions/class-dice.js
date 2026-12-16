@@ -72,7 +72,12 @@ function prepareBonusDice(actor, rule) {
 	// Teammates in the fight on the holder's side who can see or hear them (p84; module/actions/senses.js).
 	const teammates = spec.team && combat ? teammatesInSight(combatant).filter((member) => member.actor.type === "agent").map((member) => member.actor.uuid) : [];
 	// bonusDiceRefusal has already refused a spec that gives no dice.
-	return { gains: bonusDiceGains(spec, { holder: actor.uuid, teammates }), gc: Math.max(0, Math.trunc(Number(spec.gc)) || 0), flip: spec.flip && combat ? { combat: combat.id, round: combat.round } : null };
+	return {
+		gains: bonusDiceGains(spec, { holder: actor.uuid, teammates }), gc: Math.max(0, Math.trunc(Number(spec.gc)) || 0),
+		flip: spec.flip && combat ? { combat: combat.id, round: combat.round } : null,
+		// Crew Dog's die is tied to the vehicle, and lost on leaving it (p193; F-090).
+		vehicle: aboard?.vehicle.uuid ?? ""
+	};
 }
 
 /**
@@ -90,9 +95,9 @@ const diceSource = (rule) => (rule.bonusDice?.crew ? t("spycraft.classDice.vehic
  * @param {object} rule
  * @param {{gains: object[], gc: number, flip: object|null}} state
  */
-async function runBonusDice(actor, rule, { gains, gc, flip }) {
+async function runBonusDice(actor, rule, { gains, gc, flip, vehicle = "" }) {
 	const local = game.user.isGM || (!gc && !flip && gains.every((gain) => fromUuidSync(gain.id)?.isOwner));
-	const done = await askOrRun(DICE_QUERY, answerDice, { holder: actor.uuid, gains, gc, flip, source: diceSource(rule) }, { local });
+	const done = await askOrRun(DICE_QUERY, answerDice, { holder: actor.uuid, gains, gc, flip, source: diceSource(rule), vehicle }, { local });
 	if (!done) return;
 	const { die, count, lasts } = gains[0];
 	const lines = [t("spycraft.classDice.gained", { names: done.names.join(", ") || actor.name, count, die, lasts: t(`spycraft.bonusDice.lasts.${lasts}`) })];
@@ -106,18 +111,18 @@ async function runBonusDice(actor, rule, { gains, gc, flip }) {
  * The GC's side: each recipient gains the dice, the GC their own (Fortunate's, p191), and the round flips (p84). Only
  * for a holder the asking user owns.
  * @param {{holder: string, gains: {id: string, die: number, count: number, lasts: string}[], gc: number,
- *   flip: {combat: string, round: number}|null, source: string}} data
+ *   flip: {combat: string, round: number}|null, source: string, vehicle?: string}} data `vehicle` ties the dice to it.
  * @param {{user: User}} context
  * @returns {Promise<{names: string[], flipped: boolean|null}|null>}
  */
-async function answerDice({ holder, gains, gc, flip, source }, { user }) {
+async function answerDice({ holder, gains, gc, flip, source, vehicle = "" }, { user }) {
 	const actor = await fromUuid(holder ?? "");
 	if (!actor?.testUserPermission(user, "OWNER")) return null;
 	const names = [];
 	for (const gain of gains ?? []) {
 		const recipient = await fromUuid(gain.id);
 		if (recipient?.type !== "agent") continue;
-		const gained = await gainDice(recipient, { die: gain.die, count: gain.count, lasts: gain.lasts, source: String(source ?? "") });
+		const gained = await gainDice(recipient, { die: gain.die, count: gain.count, lasts: gain.lasts, source: String(source ?? ""), vehicle: String(vehicle ?? "") });
 		if (gained) names.push(recipient.name);
 	}
 	if (gc > 0 && game.user.isGM) {

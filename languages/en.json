@@ -403,7 +403,8 @@
       "notEnough": "{name} doesn't hold {count} of those dice.",
       "lost": {
         "combat": "The fight is over, and its bonus action dice are gone: {names}.",
-        "scene": "The scene is over, and its bonus action dice are gone: {names}."
+        "scene": "The scene is over, and its bonus action dice are gone: {names}.",
+        "vehicle": "Off {vehicle}, and the bonus action dice tied to it are gone: {names}."
       },
       "lostOne": "{name} ({count})",
       "passTitle": "Pass a die ({source})",

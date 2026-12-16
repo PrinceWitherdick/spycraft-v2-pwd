@@ -11,13 +11,15 @@ import { rollSkillCheck } from "../../module/actions/check.js";
 import { dramaticScene } from "../../module/actions/dramatic.js";
 import { useFeatAction, usesLeftFor } from "../../module/actions/feat-rules.js";
 import { cashOf } from "../../module/actions/cash.js";
+import { leaveVehicle } from "../../module/actions/vehicles.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { postTaskCard, taskState } from "../../module/chat/task-card.js";
 import { abilityKey } from "../../module/rules/classes.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, giveItems, it, makeActor, waitFor } from "./harness.js";
 import {
-	SLOW, clickCard, everyDie, fight, fill, fillNext, giveFeats, linked, makePlayer, releaseTargets, setSetting, setting, tokenOf, viewScene, withDice
+	SLOW, cardWith, clickCard, everyDie, fight, fill, fillNext, giveFeats, linked, loc, makePlayer, releaseTargets, setSetting, setting, tokenOf, viewScene,
+	withDice
 } from "./helpers.js";
 
 const { FRIENDLY } = CONST.TOKEN_DISPOSITIONS;
@@ -73,6 +75,27 @@ describe("m107 dice gear", () => {
 		expect(await useFeatAction(schemer, fortunate.ref)).toBe(true);
 		await waitFor(() => gainedFrom(schemer, fortunate.name) === 1, { message: "Fortunate's die" });
 		await waitFor(() => setting("gcActionDice") === 4, { message: "the GC's die" });
+	}, SLOW);
+
+	it("F-090: Crew Dog's die is lost on leaving the vehicle, not only at the scene's end (p193)", async () => {
+		const agent = await makeActor("agent", { ...linked, name: "Smoke crew dog" });
+		await agent.createEmbeddedDocuments("Item", [{
+			name: "Smoke Crew Dog", type: "feat",
+			system: { rules: [{ id: "die", kind: "action", key: "smokeCrewDog", text: "An extra die", label: "Extra die", time: "free", bonusDice: { die: 6, count: 1, lasts: "scene", crew: 3 } }] }
+		}]);
+		const rule = await ruleOf(agent, "smokeCrewDog", "action");
+		const plane = await makeActor("vehicle", {
+			name: "Smoke airliner",
+			system: { vehicleType: "serviceAir", size: "G", occupancy: "3+100", mph: "300/500", accelerationTurning: "2/1", defenseSave: "6/+10", rangeFuel: "50/J", driver: agent.uuid }
+		});
+		expect(await useFeatAction(agent, rule.ref)).toBe(true);
+		await waitFor(() => gainedFrom(agent, rule.name) === 1, { message: "Crew Dog's die" });
+		const tied = [...agent.system.actionDice.extra, ...agent.system.actionDice.fleeting].find((entry) => entry.source?.startsWith(rule.name));
+		expect(tied?.vehicle, "the die tied to the airliner").toBe(plane.uuid);
+		const count = game.messages.size;
+		await leaveVehicle(plane, agent);
+		await waitFor(() => gainedFrom(agent, rule.name) === 0, { message: "the die gone on leaving" });
+		await cardWith(loc("spycraft.bonusDice.lostOne", { name: agent.name, count: 1 }), count);
 	}, SLOW);
 
 	it("Seize the Moment gives the Tactician and a teammate 2 d6 and flips the round's scene kind (p84)", async () => {

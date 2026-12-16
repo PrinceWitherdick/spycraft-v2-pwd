@@ -145,7 +145,9 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 				fleeting: new fields.ArrayField(new fields.SchemaField({
 					count: countField(),
 					lasts: new fields.StringField({ required: true, initial: "scene", choices: ["combat", "scene"] }),
-					source: textField()
+					source: textField(),
+					// The vehicle they're tied to, by uuid: they're lost on leaving it (Crew Dog, p193; F-090).
+					vehicle: textField()
 				})),
 				extra: new fields.ArrayField(new fields.SchemaField({
 					id: textField(),
@@ -154,7 +156,9 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 					lasts: new fields.StringField({ required: true, initial: "session", choices: ["combat", "scene", "session"] }),
 					source: textField(),
 					// The favored item they're for, by name, if they may be spent only on its rolls (Favored Gear, p199; M92).
-					item: textField()
+					item: textField(),
+					// The vehicle they're tied to, by uuid: they're lost on leaving it (Crew Dog, p193; F-090).
+					vehicle: textField()
 				}))
 			}),
 			// Vitality and wound maximums are derived, so the damage taken is stored and

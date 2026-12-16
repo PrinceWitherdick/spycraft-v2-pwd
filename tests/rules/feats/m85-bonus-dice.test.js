@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
 	BAIT_DIE, FORTUNE_MAX, addExtra, addFleeting, baitEarned, diceIn, expireExtra, expireFleeting, fitFleeting, foolMayTrade, fortuneDice, gainedDice,
-	fleetingTaken, mayPassStartDie, poolDie, refundFleeting, spendFleeting, steppedDie, takeExtra
+	fleetingTaken, leftVehicleDice, mayPassStartDie, poolDie, refundFleeting, spendFleeting, steppedDie, takeExtra
 } from "../../../module/rules/bonus-dice.js";
 import { abilityLevels, legacyAbilities } from "../../../module/rules/classes.js";
 import { heldAbilities, ruleEffects, sourceRules } from "../../../module/rules/feat-rules.js";
@@ -197,5 +197,32 @@ describe("M85 Improved Fortune: dice of the Pointman's size (p43)", () => {
 		expect(fortuneDice([{ count: 2, die: 8 }, { count: 2, die: 8 }, { count: 2, die: 8 }])).toEqual([{ die: 8, count: FORTUNE_MAX }]);
 		expect(fortuneDice(null)).toEqual([]);
 		expect(fortuneDice([{ die: 8 }, { count: 0, die: 6 }])).toEqual([]);
+	});
+});
+
+describe("Crew Dog's die is lost on leaving its vehicle (p193; F-090)", () => {
+	const car = "Actor.car";
+	it("keeps dice tied to a vehicle in entries of their own", () => {
+		const fleeting = addFleeting(addFleeting([], { count: 1, lasts: "scene", source: "Crew Dog" }), { count: 1, lasts: "scene", source: "Crew Dog", vehicle: car });
+		expect(fleeting).toEqual([{ count: 1, lasts: "scene", source: "Crew Dog" }, { count: 1, lasts: "scene", source: "Crew Dog", vehicle: car }]);
+		const extra = addExtra(addExtra([], { id: "a", die: 6, count: 1, lasts: "scene", source: "Crew Dog", vehicle: car }), { id: "b", die: 6, count: 1, lasts: "scene", source: "Crew Dog", vehicle: car });
+		expect(extra).toEqual([{ id: "a", die: 6, count: 2, lasts: "scene", source: "Crew Dog", vehicle: car }]);
+	});
+
+	it("takes them from the pool and from the dice held apart, and leaves the rest", () => {
+		const dice = {
+			value: 4,
+			fleeting: [{ count: 1, lasts: "scene", source: "Crew Dog", vehicle: car }, { count: 1, lasts: "combat", source: "Hot-Blooded" }],
+			extra: [{ id: "a", die: 6, count: 1, lasts: "scene", source: "Crew Dog", vehicle: car }, { id: "b", die: 4, count: 1, lasts: "scene", source: "Bait" }]
+		};
+		expect(leftVehicleDice(dice, car)).toEqual({
+			value: 3,
+			fleeting: [{ count: 1, lasts: "combat", source: "Hot-Blooded" }],
+			extra: [{ id: "b", die: 4, count: 1, lasts: "scene", source: "Bait" }],
+			lost: 2
+		});
+		expect(leftVehicleDice(dice, "Actor.other").lost, "another vehicle's leaving takes nothing").toBe(0);
+		// A pool die already spent isn't taken twice.
+		expect(leftVehicleDice({ ...dice, value: 0 }, car)).toMatchObject({ value: 0, lost: 1 });
 	});
 });

@@ -5,7 +5,8 @@ import { t, warn } from "../i18n.js";
 import { askAnswerer } from "../queries.js";
 import { GC_DICE } from "../rules/action-dice.js";
 import {
-	BAIT_DIE, addExtra, addFleeting, baitEarned, diceIn, expireExtra, expireFleeting, foolMayTrade, gainedDice, mayPassStartDie, spendFleeting, takeExtra
+	BAIT_DIE, addExtra, addFleeting, baitEarned, diceIn, expireExtra, expireFleeting, foolMayTrade, gainedDice, leftVehicleDice, mayPassStartDie, spendFleeting,
+	takeExtra
 } from "../rules/bonus-dice.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { cardDice } from "../rules/own-gear.js";
@@ -89,7 +90,8 @@ function addToPool(actor, count, { lasts, source }) {
  * apart (module/rules/bonus-dice.js gainedDice). A die a rule makes takes all the gainer's steps; one handed over from
  * someone else's dice is sized already, so only Fortune Favors the Bold steps it, as it does every die gained (p191).
  * @param {Actor} actor
- * @param {{die: number, count: number, lasts?: string, source?: string, handed?: boolean}} gain
+ * @param {{die: number, count: number, lasts?: string, source?: string, handed?: boolean, vehicle?: string}} gain `vehicle`
+ *   ties the dice to a vehicle, lost on leaving it (Crew Dog, p193).
  * @returns {Promise<{die: number, count: number, pool: boolean}|null>}
  */
 export async function gainDice(actor, gain) {
@@ -106,14 +108,14 @@ export async function gainDice(actor, gain) {
  * @param {{die: number, count: number, lasts?: string, source?: string, handed?: boolean}} gain As for gainDice.
  * @returns {{gained: {die: number, count: number, pool: boolean}, dice: {value: number, fleeting: object[], extra: object[]}}}
  */
-function withGain(actor, dice, { die, count, lasts = "session", source = "", handed = false }) {
+function withGain(actor, dice, { die, count, lasts = "session", source = "", handed = false, vehicle = "" }) {
 	const own = actor.system.actionDice;
 	const gained = gainedDice({ die, count, pool: { die: own.die, steps: handed ? own.bold : own.steps, bold: own.bold } });
 	return {
 		gained,
 		dice: gained.pool
-			? { ...dice, value: dice.value + gained.count, fleeting: addFleeting(dice.fleeting, { count: gained.count, lasts, source }) }
-			: { ...dice, extra: addExtra(dice.extra, { id: foundry.utils.randomID(), die: gained.die, count: gained.count, lasts, source }) }
+			? { ...dice, value: dice.value + gained.count, fleeting: addFleeting(dice.fleeting, { count: gained.count, lasts, source, vehicle }) }
+			: { ...dice, extra: addExtra(dice.extra, { id: foundry.utils.randomID(), die: gained.die, count: gained.count, lasts, source, vehicle }) }
 	};
 }
 
@@ -209,6 +211,33 @@ export async function expireBonusDice(actors, ending) {
 	}
 	await Promise.all(updates);
 	if (losers.length) await postNote(null, t(`spycraft.bonusDice.lost.${ending}`, { names: losers.join(", ") }));
+}
+
+/**
+ * Take the dice tied to a vehicle from each agent no longer aboard it, and say who lost some (Crew Dog's die, p193;
+ * F-090). GM only.
+ * @param {Actor} vehicle
+ * @param {boolean} [gone=false] The vehicle is deleted: everyone has left it.
+ */
+export async function leaveVehicleDice(vehicle, gone = false) {
+	if (!game.user.isActiveGM || !vehicle?.uuid) return;
+	const aboard = gone ? [] : [vehicle.system.driver, ...(vehicle.system.occupants ?? [])].filter(Boolean);
+	const losers = [];
+	const updates = [];
+	for (const actor of game.actors.filter((entry) => entry.type === "agent" && !aboard.includes(entry.uuid))) {
+		const stored = storedDice(actor);
+		const tied = (entry) => entry.vehicle === vehicle.uuid;
+		if (!stored.fleeting.some(tied) && !stored.extra.some(tied)) continue;
+		const left = leftVehicleDice(stored, vehicle.uuid);
+		updates.push(actor.update({
+			"system.actionDice.value": left.value,
+			"system.actionDice.fleeting": left.fleeting,
+			"system.actionDice.extra": left.extra
+		}));
+		if (left.lost > 0) losers.push(t("spycraft.bonusDice.lostOne", { name: actor.name, count: left.lost }));
+	}
+	await Promise.all(updates);
+	if (losers.length) await postNote(null, t("spycraft.bonusDice.lost.vehicle", { names: losers.join(", "), vehicle: vehicle.name }));
 }
 
 /* -------------------------------------------- */
@@ -419,5 +448,13 @@ export function registerBonusDice() {
 		if (!game.user.isActiveGM) return;
 		const actors = combat.combatants.map((combatant) => combatant.actor).filter(Boolean);
 		expireBonusDice(actors, "combat").catch((error) => console.error(error));
+	});
+	// Dice tied to a vehicle go when their holder leaves it, or it's gone (Crew Dog, p193; F-090).
+	Hooks.on("updateActor", (actor, changed) => {
+		if (actor.type !== "vehicle" || !["driver", "occupants"].some((key) => key in (changed?.system ?? {}))) return;
+		leaveVehicleDice(actor).catch((error) => console.error(error));
+	});
+	Hooks.on("deleteActor", (actor) => {
+		if (actor.type === "vehicle") leaveVehicleDice(actor, true).catch((error) => console.error(error));
 	});
 }

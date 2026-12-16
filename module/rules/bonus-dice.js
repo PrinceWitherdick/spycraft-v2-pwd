@@ -66,17 +66,18 @@ const goesAt = (ending) => (entry) => lastsIndex(entry.lasts) <= lastsIndex(endi
 export const diceIn = (entries) => (entries ?? []).reduce((sum, entry) => sum + Math.max(0, Number(entry?.count) || 0), 0);
 
 /**
- * The pool's fleeting dice with more added: an entry for the same span and source grows.
- * @param {{count: number, lasts: string, source: string}[]} fleeting
- * @param {{count: number, lasts: string, source: string}} gain
- * @returns {{count: number, lasts: string, source: string}[]}
+ * The pool's fleeting dice with more added: an entry for the same span, source and vehicle grows.
+ * @param {{count: number, lasts: string, source: string, vehicle?: string}[]} fleeting
+ * @param {{count: number, lasts: string, source: string, vehicle?: string}} gain `vehicle` ties the dice to one vehicle,
+ *   which they're lost on leaving (Crew Dog, p193; leftVehicleDice).
+ * @returns {{count: number, lasts: string, source: string, vehicle?: string}[]}
  */
-export function addFleeting(fleeting, { count, lasts, source = "" }) {
+export function addFleeting(fleeting, { count, lasts, source = "", vehicle = "" }) {
 	const list = (fleeting ?? []).map((entry) => ({ ...entry }));
 	if (!(count > 0) || lasts === "session") return list;
-	const same = list.find((entry) => entry.lasts === lasts && entry.source === source);
+	const same = list.find((entry) => entry.lasts === lasts && entry.source === source && (entry.vehicle ?? "") === vehicle);
 	if (same) same.count += count;
-	else list.push({ count, lasts, source });
+	else list.push({ count, lasts, source, ...(vehicle ? { vehicle } : {}) });
 	return list;
 }
 
@@ -191,7 +192,7 @@ export function expireFleeting(fleeting, pool, ending) {
 }
 
 /**
- * Dice held apart with more added: an entry for the same die, span and source grows.
+ * Dice held apart with more added: an entry for the same die, span, source, item and vehicle grows.
  * @param {{id: string, die: number, count: number, lasts: string, source: string, item?: string}[]} extra
  * @param {{id: string, die: number, count: number, lasts: string, source: string, item?: string}} gain `id` names a new
  *   entry; `item` ties the dice to the rolls made with one favored item (Favored Gear, p199; M92).
@@ -201,10 +202,33 @@ export function addExtra(extra, gain) {
 	const list = (extra ?? []).map((entry) => ({ ...entry }));
 	if (!(gain?.count > 0)) return list;
 	const item = gain.item ?? "";
-	const same = list.find((entry) => entry.die === gain.die && entry.lasts === gain.lasts && entry.source === gain.source && (entry.item ?? "") === item);
+	// Dice tied to a vehicle, lost on leaving it (Crew Dog, p193; leftVehicleDice).
+	const vehicle = gain.vehicle ?? "";
+	const same = list.find((entry) => entry.die === gain.die && entry.lasts === gain.lasts && entry.source === gain.source && (entry.item ?? "") === item
+		&& (entry.vehicle ?? "") === vehicle);
 	if (same) same.count += gain.count;
-	else list.push({ id: gain.id, die: gain.die, count: gain.count, lasts: gain.lasts ?? "session", source: gain.source ?? "", ...(item ? { item } : {}) });
+	else list.push({ id: gain.id, die: gain.die, count: gain.count, lasts: gain.lasts ?? "session", source: gain.source ?? "", ...(item ? { item } : {}), ...(vehicle ? { vehicle } : {}) });
 	return list;
+}
+
+/**
+ * An agent's dice once they've left a vehicle: those tied to it are lost, in the pool and held apart (Crew Dog's die,
+ * p193; F-090).
+ * @param {{value: number, fleeting: object[], extra: object[]}} dice
+ * @param {string} vehicle The vehicle's uuid.
+ * @returns {{value: number, fleeting: object[], extra: object[], lost: number}}
+ */
+export function leftVehicleDice({ value, fleeting, extra }, vehicle) {
+	const tied = (entry) => Boolean(vehicle) && entry.vehicle === vehicle;
+	const held = fitFleeting(fleeting, value);
+	const pool = diceIn(held.filter(tied));
+	const apart = diceIn((extra ?? []).filter(tied));
+	return {
+		value: Math.max(0, (Number(value) || 0) - pool),
+		fleeting: held.filter((entry) => !tied(entry)),
+		extra: (extra ?? []).filter((entry) => !tied(entry)).map((entry) => ({ ...entry })),
+		lost: pool + apart
+	};
 }
 
 /**
