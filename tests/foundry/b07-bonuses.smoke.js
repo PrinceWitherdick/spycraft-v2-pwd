@@ -16,7 +16,8 @@ import { dealDamage, postDamageCard } from "../../module/chat/damage-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, giveItems, importFromPack, it, makeActor, waitFor } from "./harness.js";
 import {
-	PISTOL, RIFLE, SLOW, agentWithGear, clickCard, everyDie, fill, fillNext, giveFeats, linked, loc, newMessage, releaseTargets, rendered, tokenOf, tokensDrawn,
+	PISTOL, RIFLE, SLOW, agentWithGear, clickCard, everyDie, fill, fillNext, giveFeats, linked, loc, newMessage, refusedWith, releaseTargets, rendered, tokenOf,
+	tokensDrawn,
 	viewScene, withDice
 } from "./helpers.js";
 
@@ -288,6 +289,23 @@ describe("B7 actions", () => {
 		const left = usesLeftFor(soldier)(rule);
 		expect(await useFeatAction(soldier, rule.ref), "refused at a special character").toBe(false);
 		expect(usesLeftFor(soldier)(rule), "nothing spent").toBe(left);
+	}, SLOW);
+});
+
+describe("B7 secret weapon", () => {
+	it("F-257: before Level 5 the cyclone goes only with the weapon Favored Gear names, and a rifle named is warned of (p80)", async () => {
+		const raptor = await classAgent("Raptor", 4);
+		const [knife, sword] = await giveItems(raptor, "weapons", ["Knife, survival (dagger)", "Sword, short"]);
+		await raptor.updateEmbeddedDocuments("Item", [{ _id: sword.id, "system.ready": "drawn" }, { _id: knife.id, "system.ready": "stowed" }]);
+		const [favored] = await giveFeats(raptor, ["Favored Gear"]);
+		await favored.update({ "system.pick": knife.name });
+		await viewScene([{ actor: raptor, x: 5, y: 5 }]);
+		await tokensDrawn(raptor);
+		const cyclone = await waitFor(() => raptor.system.rules?.find((rule) => rule.kind === "action" && rule.key === "cyclone"), { message: "Cyclone" });
+		await refusedWith("spycraft.sweeps.cycloneNoWeapon", { name: raptor.name }, () => useFeatAction(raptor, cyclone.ref));
+		const [rifle] = await giveItems(raptor, "weapons", RIFLE);
+		await favored.update({ "system.pick": rifle.name });
+		await waitFor(() => raptor.system.warnings.some((entry) => entry.key === "spycraft.warnings.secretWeaponKind"), { message: "the rifle warned of" });
 	}, SLOW);
 });
 

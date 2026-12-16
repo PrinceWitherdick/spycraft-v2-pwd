@@ -12,6 +12,7 @@ import { maneuverTricks } from "../../../module/rules/maneuvers.js";
 import { headButtFlash } from "../../../module/rules/grapple.js";
 import { cutHit } from "../../../module/rules/hits.js";
 import { cutRolled } from "../../../module/rules/falling.js";
+import { secretWeaponNames, secretWeaponWarnings } from "../../../module/rules/gear-feats.js";
 import { allowedActions, cardOutcome } from "../../../module/rules/check-card.js";
 import { dodgeApart } from "../../../module/rules/modifiers.js";
 import { attackDefense, attributeDamage, burstsOnContact, coverDefense } from "../../../module/rules/combat.js";
@@ -297,5 +298,25 @@ describe("Fall Guy cuts each die of dealt damage it knows the dice of (p83; F-23
 		expect(cutHit({ amounts: [17], types: ["falling"], dice: 5, rolled: [[1, 6, 2, 5, 3]] }, cuts).amounts).toEqual([10]);
 		expect(cutHit({ amounts: [17], types: ["collision"], dice: 5 }, cuts).amounts).toEqual([7]);
 		expect(cutHit({ amounts: [17], types: ["lethal"], dice: 5, rolled: [[1, 6, 2, 5, 3]] }, cuts).amounts).toEqual([17]);
+	});
+});
+
+describe("Secret Weapon names its weapon from Level 1, with Favored Gear (p80; F-257)", () => {
+	const favored = (pick) => ({ name: "Favored Gear", pick });
+	it("a cyclone goes with the weapon Favored Gear picks before Signature Gear comes", () => {
+		expect(secretWeaponNames([favored("Survival knife")])).toEqual(["survival knife"]);
+		expect(secretWeaponNames([favored("Survival knife"), { name: "Signature Gear", pick: "Survival knife" }])).toEqual(["survival knife"]);
+		expect(secretWeaponNames([favored("@pick")])).toEqual([]);
+	});
+
+	it("with several Favored Gear and no Signature Gear, any of their picks", () => {
+		expect(secretWeaponNames([favored("Survival knife"), favored("Sedan")])).toEqual(["survival knife", "sedan"]);
+	});
+
+	it("warns of a Level 1 pick that isn't a melee or hurled weapon", () => {
+		const weapons = [{ name: "M16A2", kind: "firearm" }, { name: "Survival knife", kind: "melee" }];
+		expect(secretWeaponWarnings([favored("M16A2")], weapons).map((entry) => entry.key)).toEqual(["spycraft.warnings.secretWeaponKind"]);
+		expect(secretWeaponWarnings([favored("Survival knife")], weapons)).toEqual([]);
+		expect(secretWeaponWarnings([favored("M16A2"), favored("Survival knife")], weapons), "which is the secret weapon can't be told").toEqual([]);
 	});
 });
