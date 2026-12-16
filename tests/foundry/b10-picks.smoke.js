@@ -354,4 +354,45 @@ describe("B10 attributes, skills and picks", () => {
 		await talented.update({ "system.choice": "actor" });
 		await waitFor(() => agent.system.skills.bluff.resultCap === 65, { message: "the cap at 65" });
 	}, SLOW);
+
+	it("F-205, F-249: Ph.D. offers only the class's skills, Versatility only cross-class ones (p44, p87)", async () => {
+		const agent = await agentWith({ name: "Virtuoso", levels: 6 });
+		const cls = agent.items.find((item) => item.type === "class");
+		const sheet = await renderSheet(cls);
+		try {
+			const offered = (name) => {
+				const index = cls.system.abilities.findIndex((ability) => ability.name === name);
+				const select = sheet.element.querySelector(`select[name^='abilityPicks.${index}.']`);
+				expect(select, `${name}'s choice`).toBeTruthy();
+				return [...select.options].map((option) => option.value).filter(Boolean);
+			};
+			const own = new Set(cls.system.classSkills);
+			expect(offered("Ph.D.").every((key) => own.has(key)), "Ph.D.: class skills only").toBe(true);
+			expect(offered("Versatility").some((key) => own.has(key)), "Versatility: no class skill").toBe(false);
+		} finally {
+			await sheet.close();
+		}
+	}, SLOW);
+
+	it("F-290: a drain takes the drained levels' class ability choices (p342)", async () => {
+		const agent = await agentWith({ levels: 6, picks: [["Fight On", "feat"], ["Fight On", "feat"], ["Fight On", "feat"]] });
+		await waitFor(() => agent.system.allowances.feats.classes === 3, { message: "Fight On's 3 feats" });
+		await agent.update({ "system.drained": 2 });
+		await waitFor(() => agent.system.careerLevel === 4, { message: "drained to Level 4" });
+		expect(agent.system.allowances.feats.classes, "Level 4's 2 Fight On choices").toBe(2);
+		// The record keeps the third for the recovery.
+		expect(agent.items.find((item) => item.type === "class").system.picks.length).toBe(3);
+	}, SLOW);
+
+	it("F-180: Master's Art takes the attribute chosen for Martial Arts (p189)", async () => {
+		const agent = await agentWith({ levels: 15, attributes: { dex: 16 } });
+		const [martial] = await giveFeats(agent, ["Martial Arts"]);
+		await martial.update({ "system.choice": "dex" });
+		const [masters] = await giveFeats(agent, ["Master's Art"]);
+		expect(agent.items.get(masters.id).system.choice, "the option taken on adding it").toBe("dex");
+		await agent.items.get(masters.id).update({ "system.choice": "" });
+		await waitFor(() => !agent.system.warnings.some((entry) => entry.key === "spycraft.warnings.featChoice"), { message: "no choice asked" });
+		expect(agent.system.featChecks[masters.id].met, "Martial Arts (same) met").toBe(true);
+	}, SLOW);
 });
+

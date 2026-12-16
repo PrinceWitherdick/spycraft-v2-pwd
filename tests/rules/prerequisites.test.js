@@ -5,7 +5,8 @@ import {
 	featMatches,
 	featsReferenced,
 	parsePrerequisites,
-	referencedFeats
+	referencedFeats,
+	sameOption
 } from "../../module/rules/prerequisites.js";
 
 describe("parsePrerequisites (p66, p173)", () => {
@@ -179,3 +180,19 @@ describe("featChain (p173)", () => {
 		expect(featChain("Advanced Skill Mastery")).toBeNull();
 	});
 });
+
+describe("sameOption (Master's Art, p189; F-180)", () => {
+	const masters = { requirements: parsePrerequisites("Career Level 15, Martial Arts (same), 2 Unarmed Combat feats"), choice: "" };
+
+	it("takes the option of the one feat its (same) prerequisite names", () => {
+		expect(sameOption(masters, [{ name: "Martial Arts", choice: "dex" }])).toBe("dex");
+		expect(sameOption({ ...masters, choice: "wis" }, [{ name: "Martial Arts", choice: "dex" }]), "its own choice stands").toBe("wis");
+	});
+
+	it("takes none with two such feats, or one with no option chosen", () => {
+		const two = [{ name: "Advanced Skill Mastery", choice: "actor" }, { name: "Advanced Skill Mastery", choice: "observer" }];
+		expect(sameOption({ requirements: parsePrerequisites("Advanced Skill Mastery (same)"), choice: "" }, two)).toBe("");
+		expect(sameOption(masters, [{ name: "Martial Arts", choice: "" }])).toBe("");
+	});
+});
+

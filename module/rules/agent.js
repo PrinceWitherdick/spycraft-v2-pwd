@@ -39,7 +39,7 @@ import { sizeModifier } from "./combat.js";
 import { SIZE_ORDER } from "./gear-codes.js";
 import { conditionModifiers, losesDexForRanks, vulnerableOnlyFlatFooted, withClimbingFeats } from "./conditions.js";
 import { agingModifiers, checkPointBuy, originFeatChoices } from "./creation.js";
-import { classPickInput, heldPickGroups, openAbilityPicks } from "./ability-picks.js";
+import { classPickInput, heldPickGroups, openAbilityPicks, picksAtLevel } from "./ability-picks.js";
 import { drainedLevels, forfeitFeats } from "./drain.js";
 import { permanentLoss } from "./attribute-damage.js";
 import { combatProfile, defenseParts, initiativeParts, injurySpeed, saveParts, skillBonuses, temporaryAttributes } from "./character.js";
@@ -647,7 +647,9 @@ function deriveOnce(input, lapsed) {
 	// Feats and the class abilities held bring grants and rules (module/rules/feat-rules.js), but not those that
 	// have lapsed, a temporary feat already held, or a copy past what may be held.
 	const idle = new Set([...lapsed.feats, ...duplicates, ...repeats.keys()]);
-	const classSources = new Map(classes.map((cls) => [cls.id, withoutCaliberShifts(classAbilitySources(input, cls, legacy, native, folded), profile)]));
+	// A drained class's own level as recorded, whose choices the drain holds (F-290).
+	const recordedLevels = drained ? classLevels(recorded) : byClass;
+	const classSources = new Map(classes.map((cls) => [cls.id, withoutCaliberShifts(classAbilitySources(input, cls, legacy, native, folded, recordedLevels.get(cls.id) ?? cls.level), profile)]));
 	warnings.push(...crossClassWarnings(classes, input, native));
 	// Glib Explanation and Statesman extend a Basic Skill feat, and its Skill Mastery feats, to another skill (p68, p78).
 	const covers = featCovers(classes.filter(({ id }) => !lapsed.classes.has(id)).flatMap(({ id }) => classSources.get(id)));
@@ -1322,14 +1324,17 @@ function ruleSources(input, idle, proficiencies = input.proficiencies ?? []) {
  * @param {Set<string>} [folded] Cross-class picks counted in a legacy ability held already (heldAbilities).
  * @returns {import("./feat-rules.js").RuleSource[]}
  */
-function classAbilitySources(input, { id, name, level, abilities }, legacy, native = new Set(), folded = new Set()) {
+function classAbilitySources(input, { id, name, level, abilities }, legacy, native = new Set(), folded = new Set(), recordedLevel = level) {
 	const source = input.classes[id];
+	// A drain takes the drained levels' choices with them (p342; F-290): the picks kept to what the level held has room
+	// for, the earliest first, as an undone level's are (picksAtLevel). The record keeps them for the recovery.
+	const picks = recordedLevel > level ? picksAtLevel(classPickInput(source, recordedLevel), level) : source.picks ?? [];
 	// `abilities` leaves out a core ability the class doesn't give (p30; deriveAgent's classes).
 	return heldAbilities({
 		classes: [{ id, name, level, table: source.table ?? [], abilities }],
 		sources: { [id]: source.abilities ?? [] },
 		legacy,
-		picks: { [id]: source.picks ?? [] },
+		picks: { [id]: picks },
 		native,
 		folded
 	});

@@ -246,6 +246,22 @@ export function checkPrerequisites(requirements, facts) {
 }
 
 /**
+ * The option a feat takes from the one its "(same)" prerequisite names, when it has none of its own and the agent
+ * holds exactly one such feat with an option: Master's Art uses the attribute chosen for Martial Arts, so it asks
+ * nothing more (p189; F-180).
+ * @param {{requirements?: object[], choice?: string}} feat
+ * @param {{name: string, choice?: string}[]} held The agent's feats, this one among them or not.
+ * @returns {string} The option, or "" when there's none to follow.
+ */
+export function sameOption(feat, held) {
+	if (feat?.choice) return feat.choice;
+	const term = (feat?.requirements ?? []).find((entry) => entry.type === "feat" && entry.same);
+	if (!term) return "";
+	const matches = (held ?? []).filter((other) => other !== feat && other.choice && featMatches(`${term.name} ${ANY}`, other.name));
+	return matches.length === 1 ? matches[0].choice : "";
+}
+
+/**
  * The feat names a prerequisite list refers to, including inside "or" terms.
  * @param {object[]} terms
  * @returns {string[]}

@@ -1,7 +1,7 @@
 import { CLASS_TIERS, FEAT_HOLDS, FEAT_TREES, GRANT_TYPES, ORIGIN_CATEGORIES, SKILLS, VITALITY_DICE } from "../config.js";
 import { CLASS_TABLE_NUMBERS, abilityKey, blankClassRow, maxClassLevel } from "../rules/classes.js";
 import { linkGrantChoices, upgradeOriginGrants } from "../rules/grants.js";
-import { featChain, parsePrerequisites } from "../rules/prerequisites.js";
+import { featChain, parsePrerequisites, sameOption } from "../rules/prerequisites.js";
 import { countField, htmlField, rulesField, signedField, textField } from "./fields.js";
 
 const fields = foundry.data.fields;
@@ -291,7 +291,14 @@ export class FeatModel extends DescribedModel {
 		if (actor?.type !== "agent" || this.choice) return;
 		const name = String(this.parent.name ?? "").toLowerCase();
 		const named = (actor.system.allowances?.feats?.options ?? []).find((entry) => entry.name.toLowerCase() === name);
-		if (named && this.options.some((option) => option.key === named.option)) this.parent.updateSource({ "system.choice": named.option, "system.waived": true });
+		if (named && this.options.some((option) => option.key === named.option)) {
+			this.parent.updateSource({ "system.choice": named.option, "system.waived": true });
+			return;
+		}
+		// One whose "(same)" prerequisite's feat chose already takes that option (Master's Art, p189; F-180).
+		const held = actor.items.filter((item) => item.type === "feat").map((item) => ({ name: item.name, choice: item.system.choice }));
+		const same = sameOption({ requirements: parsePrerequisites(this.prerequisites), choice: "" }, held);
+		if (same && this.options.some((option) => option.key === same)) this.parent.updateSource({ "system.choice": same });
 	}
 
 	/** Whether the feat's option or pick is still to be made; until then it does only what needs neither. */

@@ -522,12 +522,6 @@
 					},
 					{
 						"type": "classSkill",
-						"key": "analysis",
-						"option": "analysis",
-						"everyClass": true
-					},
-					{
-						"type": "classSkill",
 						"key": "athletics",
 						"option": "athletics",
 						"everyClass": true
@@ -542,24 +536,6 @@
 						"type": "classSkill",
 						"key": "bluff",
 						"option": "bluff",
-						"everyClass": true
-					},
-					{
-						"type": "classSkill",
-						"key": "bureaucracy",
-						"option": "bureaucracy",
-						"everyClass": true
-					},
-					{
-						"type": "classSkill",
-						"key": "computers",
-						"option": "computers",
-						"everyClass": true
-					},
-					{
-						"type": "classSkill",
-						"key": "cultures",
-						"option": "cultures",
 						"everyClass": true
 					},
 					{
@@ -582,20 +558,8 @@
 					},
 					{
 						"type": "classSkill",
-						"key": "impress",
-						"option": "impress",
-						"everyClass": true
-					},
-					{
-						"type": "classSkill",
 						"key": "intimidate",
 						"option": "intimidate",
-						"everyClass": true
-					},
-					{
-						"type": "classSkill",
-						"key": "investigation",
-						"option": "investigation",
 						"everyClass": true
 					},
 					{
@@ -612,44 +576,8 @@
 					},
 					{
 						"type": "classSkill",
-						"key": "medicine",
-						"option": "medicine",
-						"everyClass": true
-					},
-					{
-						"type": "classSkill",
 						"key": "networking",
 						"option": "networking",
-						"everyClass": true
-					},
-					{
-						"type": "classSkill",
-						"key": "notice",
-						"option": "notice",
-						"everyClass": true
-					},
-					{
-						"type": "classSkill",
-						"key": "profession",
-						"option": "profession",
-						"everyClass": true
-					},
-					{
-						"type": "classSkill",
-						"key": "resolve",
-						"option": "resolve",
-						"everyClass": true
-					},
-					{
-						"type": "classSkill",
-						"key": "science",
-						"option": "science",
-						"everyClass": true
-					},
-					{
-						"type": "classSkill",
-						"key": "search",
-						"option": "search",
 						"everyClass": true
 					},
 					{
@@ -702,10 +630,6 @@
 						"label": "Acrobatics"
 					},
 					{
-						"key": "analysis",
-						"label": "Analysis"
-					},
-					{
 						"key": "athletics",
 						"label": "Athletics"
 					},
@@ -716,18 +640,6 @@
 					{
 						"key": "bluff",
 						"label": "Bluff"
-					},
-					{
-						"key": "bureaucracy",
-						"label": "Bureaucracy"
-					},
-					{
-						"key": "computers",
-						"label": "Computers"
-					},
-					{
-						"key": "cultures",
-						"label": "Cultures"
 					},
 					{
 						"key": "drive",
@@ -742,16 +654,8 @@
 						"label": "Falsify"
 					},
 					{
-						"key": "impress",
-						"label": "Impress"
-					},
-					{
 						"key": "intimidate",
 						"label": "Intimidate"
-					},
-					{
-						"key": "investigation",
-						"label": "Investigation"
 					},
 					{
 						"key": "manipulate",
@@ -762,32 +666,8 @@
 						"label": "Mechanics"
 					},
 					{
-						"key": "medicine",
-						"label": "Medicine"
-					},
-					{
 						"key": "networking",
 						"label": "Networking"
-					},
-					{
-						"key": "notice",
-						"label": "Notice"
-					},
-					{
-						"key": "profession",
-						"label": "Profession"
-					},
-					{
-						"key": "resolve",
-						"label": "Resolve"
-					},
-					{
-						"key": "science",
-						"label": "Science"
-					},
-					{
-						"key": "search",
-						"label": "Search"
 					},
 					{
 						"key": "security",
@@ -868,33 +748,9 @@
 				"grants": [
 					{
 						"type": "maxRank",
-						"key": "acrobatics",
-						"value": 5,
-						"option": "acrobatics"
-					},
-					{
-						"type": "maxRank",
 						"key": "analysis",
 						"value": 5,
 						"option": "analysis"
-					},
-					{
-						"type": "maxRank",
-						"key": "athletics",
-						"value": 5,
-						"option": "athletics"
-					},
-					{
-						"type": "maxRank",
-						"key": "blend",
-						"value": 5,
-						"option": "blend"
-					},
-					{
-						"type": "maxRank",
-						"key": "bluff",
-						"value": 5,
-						"option": "bluff"
 					},
 					{
 						"type": "maxRank",
@@ -916,33 +772,9 @@
 					},
 					{
 						"type": "maxRank",
-						"key": "drive",
-						"value": 5,
-						"option": "drive"
-					},
-					{
-						"type": "maxRank",
-						"key": "electronics",
-						"value": 5,
-						"option": "electronics"
-					},
-					{
-						"type": "maxRank",
-						"key": "falsify",
-						"value": 5,
-						"option": "falsify"
-					},
-					{
-						"type": "maxRank",
 						"key": "impress",
 						"value": 5,
 						"option": "impress"
-					},
-					{
-						"type": "maxRank",
-						"key": "intimidate",
-						"value": 5,
-						"option": "intimidate"
 					},
 					{
 						"type": "maxRank",
@@ -952,27 +784,9 @@
 					},
 					{
 						"type": "maxRank",
-						"key": "manipulate",
-						"value": 5,
-						"option": "manipulate"
-					},
-					{
-						"type": "maxRank",
-						"key": "mechanics",
-						"value": 5,
-						"option": "mechanics"
-					},
-					{
-						"type": "maxRank",
 						"key": "medicine",
 						"value": 5,
 						"option": "medicine"
-					},
-					{
-						"type": "maxRank",
-						"key": "networking",
-						"value": 5,
-						"option": "networking"
 					},
 					{
 						"type": "maxRank",
@@ -1003,48 +817,6 @@
 						"key": "search",
 						"value": 5,
 						"option": "search"
-					},
-					{
-						"type": "maxRank",
-						"key": "security",
-						"value": 5,
-						"option": "security"
-					},
-					{
-						"type": "maxRank",
-						"key": "senseMotive",
-						"value": 5,
-						"option": "senseMotive"
-					},
-					{
-						"type": "maxRank",
-						"key": "sleightOfHand",
-						"value": 5,
-						"option": "sleightOfHand"
-					},
-					{
-						"type": "maxRank",
-						"key": "sneak",
-						"value": 5,
-						"option": "sneak"
-					},
-					{
-						"type": "maxRank",
-						"key": "streetwise",
-						"value": 5,
-						"option": "streetwise"
-					},
-					{
-						"type": "maxRank",
-						"key": "survival",
-						"value": 5,
-						"option": "survival"
-					},
-					{
-						"type": "maxRank",
-						"key": "tactics",
-						"value": 5,
-						"option": "tactics"
 					}
 				],
 				"rules": [
@@ -1063,24 +835,8 @@
 				],
 				"options": [
 					{
-						"key": "acrobatics",
-						"label": "Acrobatics"
-					},
-					{
 						"key": "analysis",
 						"label": "Analysis"
-					},
-					{
-						"key": "athletics",
-						"label": "Athletics"
-					},
-					{
-						"key": "blend",
-						"label": "Blend"
-					},
-					{
-						"key": "bluff",
-						"label": "Bluff"
 					},
 					{
 						"key": "bureaucracy",
@@ -1095,44 +851,16 @@
 						"label": "Cultures"
 					},
 					{
-						"key": "drive",
-						"label": "Drive"
-					},
-					{
-						"key": "electronics",
-						"label": "Electronics"
-					},
-					{
-						"key": "falsify",
-						"label": "Falsify"
-					},
-					{
 						"key": "impress",
 						"label": "Impress"
-					},
-					{
-						"key": "intimidate",
-						"label": "Intimidate"
 					},
 					{
 						"key": "investigation",
 						"label": "Investigation"
 					},
 					{
-						"key": "manipulate",
-						"label": "Manipulate"
-					},
-					{
-						"key": "mechanics",
-						"label": "Mechanics"
-					},
-					{
 						"key": "medicine",
 						"label": "Medicine"
-					},
-					{
-						"key": "networking",
-						"label": "Networking"
 					},
 					{
 						"key": "notice",
@@ -1153,34 +881,6 @@
 					{
 						"key": "search",
 						"label": "Search"
-					},
-					{
-						"key": "security",
-						"label": "Security"
-					},
-					{
-						"key": "senseMotive",
-						"label": "Sense Motive"
-					},
-					{
-						"key": "sleightOfHand",
-						"label": "Sleight of Hand"
-					},
-					{
-						"key": "sneak",
-						"label": "Sneak"
-					},
-					{
-						"key": "streetwise",
-						"label": "Streetwise"
-					},
-					{
-						"key": "survival",
-						"label": "Survival"
-					},
-					{
-						"key": "tactics",
-						"label": "Tactics"
 					}
 				],
 				"slots": "distinct"
@@ -1220,7 +920,7 @@
 				]
 			}
 		],
-		"rulesVersion": 10
+		"rulesVersion": 11
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",
