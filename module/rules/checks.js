@@ -312,6 +312,8 @@ export const TAKE_REFUSALS = Object.freeze(["check", "error", "concentration", "
  * @property {number} [errorIncrease=0]   Widens the error range, as the all thumbs quality does (p448).
  * @property {number} [extraSynergy=0]     Synergy from elsewhere, such as helpers or a directed check.
  * @property {number} [synergyMax]        A synergy maximum a feat raises past +5 (Always Get Your Man, p208).
+ * @property {number} [synergyBoost]      What the roller's rules add to the check's own synergy in a cooperative or
+ *   directed check (Student, p27).
  * @property {number} [unnamed=0]
  * @property {number} [insightUp=0]      What Unfair Advantage adds to each insight bonus among the feat modifiers (p203).
  * @property {number} [conflict=0]        A Dramatic Conflict's Strategy and situation modifiers, which are unnamed (p365).
@@ -360,7 +362,9 @@ export function assembleCheck({ skill, attributeMod, check = {}, ranksBySkill = 
 	// The one-die Hail Mary only does something on an untrained check.
 	const buyUntrained = Boolean(hailMary.untrained) && focus.untrained;
 
-	const synergy = mode === "passive" || !choices.synergy ? 0 : synergyBonus(ranksBySkill[choices.synergy] ?? 0);
+	// Student's rise to each synergy bonus gained in a cooperative or directed check, his own skill's too (p27; F-332).
+	const ownSynergy = mode === "passive" || !choices.synergy ? 0 : synergyBonus(ranksBySkill[choices.synergy] ?? 0);
+	const synergy = ownSynergy > 0 ? ownSynergy + Math.max(0, choices.synergyBoost ?? 0) : ownSynergy;
 	// Omni-competent halves the check's penalties (p410).
 	const halve = (modifier) => (PENALTY_LABELS.includes(modifier.label)
 		? { ...modifier, value: campaignPenalty(modifier.value, campaign) }

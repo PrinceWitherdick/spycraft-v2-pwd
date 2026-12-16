@@ -59,7 +59,8 @@
 					"cheapShot"
 				],
 				"when": {
-					"trick": "cheapShot"
+					"trick": "cheapShot",
+					"weakness": "cha"
 				},
 				"text": "Verbal Cheap Shot at Charisma: no −4 and no wider error range",
 				"uses": {
@@ -68,7 +69,7 @@
 				}
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": null,

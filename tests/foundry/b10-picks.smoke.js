@@ -2,14 +2,19 @@
  * B10 of the live test's fixes: attributes, skills and picks on an agent (docs/plans/live-test-findings.md). Each test
  * names the finding it would have caught.
  */
-import { rollKnowledgeCheck } from "../../module/actions/check.js";
+import { rollAttack } from "../../module/actions/attack.js";
+import { rollKnowledgeCheck, rollSkillCheck } from "../../module/actions/check.js";
+import { cardState } from "../../module/chat/check-card.js";
 import { windowId } from "../../module/apps/AgentBuilder.js";
 import { FeatTreeApp } from "../../module/apps/FeatTreeApp.js";
 import { TAKEN_AT_FLAG } from "../../module/rules/partners.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { abilityKey } from "../../module/rules/classes.js";
-import { describe, expect, flagOf, giveItems, it, makeActor, renderSheet, waitFor } from "./harness.js";
-import { BUILDING, boughtAttributes, builderWindow, change, click, fillNext, giveFeats, redraw, SLOW, warningKeys, withDice } from "./helpers.js";
+import { answerDialog, describe, expect, flagOf, giveItems, it, makeActor, renderSheet, waitFor } from "./harness.js";
+import {
+	BUILDING, boughtAttributes, builderWindow, change, click, everyDie, fill, fillNext, giveFeats, newMessage, redraw, SLOW, tokenOf, tokensDrawn,
+	viewScene, warningKeys, withDice
+} from "./helpers.js";
 
 /**
  * An agent with bought scores, levels in one compendium class, and options picked for its abilities.
@@ -393,6 +398,77 @@ describe("B10 attributes, skills and picks", () => {
 		await agent.items.get(masters.id).update({ "system.choice": "" });
 		await waitFor(() => !agent.system.warnings.some((entry) => entry.key === "spycraft.warnings.featChoice"), { message: "no choice asked" });
 		expect(agent.system.featChecks[masters.id].met, "Martial Arts (same) met").toBe(true);
+	}, SLOW);
+
+	it("F-304: a Notice, Search or Tactics check may be made to decide surprise, and takes the surprise bonus (p20, p170)", async () => {
+		const agent = await agentWith();
+		await giveItems(agent, "talents", ["Vigilant"]);
+		await waitFor(() => agent.system.surprise > 0, { message: "the surprise bonus" });
+		for (const [skill, check] of [["notice", "awareness"], ["search", "perception"], ["tactics", "ambush"]]) {
+			fillNext({ surprise: true });
+			const card = await withDice(everyDie(10), () => rollSkillCheck(agent, skill, { check }));
+			expect(cardState(card).modifiers.find((entry) => entry.label === "surprise")?.value, `${skill}: the surprise bonus`).toBe(agent.system.surprise);
+		}
+	}, SLOW);
+
+	it("F-329: Seductive's +4 is for checks made to shift disposition, Slander's too, not Persuasion (p452)", async () => {
+		const agent = await agentWith({ attributes: { cha: 14 } });
+		const [specialty] = await giveItems(agent, "specialties", "Test Subject");
+		await specialty.update({ "system.picks": [{ option: "seductive", pick: "" }, { option: "fleet", pick: "" }] });
+		const bonus = async (skill, check) => {
+			fillNext({});
+			return cardState(await withDice(everyDie(10), () => rollSkillCheck(agent, skill, { check }))).bonus;
+		};
+		const influence = await bonus("impress", "influence");
+		const persuasion = await bonus("impress", "persuasion");
+		expect(influence - persuasion, "+4 on Influence alone").toBe(4);
+		const slander = await bonus("manipulate", "slander");
+		const harassment = await bonus("manipulate", "harassment");
+		expect(slander - harassment, "+4 on Slander").toBe(4);
+	}, SLOW);
+
+	it("F-305: Caustic frees only a Cheap Shot at Charisma (p20)", async () => {
+		const agent = await agentWith();
+		await giveItems(agent, "talents", "Caustic");
+		const npc = await makeActor("npc", { system: { category: "special" } });
+		await viewScene([{ actor: agent, x: 5, y: 5 }, { actor: npc, x: 6, y: 5 }]);
+		await tokensDrawn(agent, npc);
+		tokenOf(npc).setTarget(true, { releaseOthers: true });
+		const cheapShot = async (weakness) => {
+			const count = game.messages.size;
+			answerDialog((_dialog, element) => {
+				fill(element, { trick: "cheapShot", weakness });
+				const box = [...element.querySelectorAll("input[type=checkbox][name^='featRules']")].find((input) => input.closest("label")?.textContent.includes("Caustic"));
+				if (box) box.checked = true;
+			});
+			await withDice(everyDie(20), () => rollAttack(agent));
+			return cardState(await newMessage(count, (message) => cardState(message)?.attack?.trick === "cheapShot", "the Cheap Shot card"));
+		};
+		const strength = await cheapShot("str");
+		const charisma = await cheapShot("cha");
+		expect(strength.error - charisma.error, "the wider error range at Strength alone").toBe(1);
+		expect(charisma.bonus - strength.bonus, "the −4 at Strength alone").toBe(4);
+	}, SLOW);
+
+	it("F-332: Student raises his own synergy in a cooperative check, within +5 (p27, p98)", async () => {
+		const agent = await agentWith({ levels: 20 });
+		await giveItems(agent, "specialties", "Student");
+		await agent.update({ "system.skills.falsify.bought": [4, 1, ...Array(18).fill(0)], "system.skills.analysis.bought": [4] });
+		await waitFor(() => agent.system.featEffects?.synergyBoost === 4, { message: "Student's +4" });
+		const synergy = async (group) => {
+			fillNext({ synergy: "falsify" });
+			const card = await withDice(everyDie(10), () => rollSkillCheck(agent, "analysis", { check: "authenticate", ...(group ? { group } : {}) }));
+			return cardState(card).modifiers.find((entry) => entry.label === "synergy")?.value ?? 0;
+		};
+		expect(await synergy(null), "alone, Falsify's own +1").toBe(1);
+		expect(await synergy({ message: "", role: "helper" }), "helping, 4 more").toBe(5);
+	}, SLOW);
+
+	it("F-126: Polearm Basics' +1 Defense is a gear bonus (p181)", async () => {
+		const agent = await agentWith();
+		await giveFeats(agent, ["Polearm Basics"]);
+		const rule = agent.system.rules.find((entry) => entry.ref.endsWith("/defense") && entry.name === "Polearm Basics");
+		expect(rule?.type).toBe("gear");
 	}, SLOW);
 });
 

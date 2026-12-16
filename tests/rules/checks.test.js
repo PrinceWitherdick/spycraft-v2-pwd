@@ -231,6 +231,16 @@ describe("assembleCheck", () => {
 		expect(check).toMatchObject({ cap: 30, threat: 20, error: 1, boostable: true, hailMaryCost: 0 });
 	});
 
+	it("raises the check's own synergy by Student's rise in a group check, never past +5 (p27, p98; F-332)", () => {
+		// Sneak 10 gives +2; Student at Level 20 adds 4, held to +5.
+		const check = assembleCheck({ skill, attributeMod: 3, ranksBySkill: { sneak: 10 }, choices: { synergy: "sneak", synergyBoost: 4 } });
+		expect(check.bonus).toBe(6 + 3 + 2 + 1 + 5);
+		const low = assembleCheck({ skill, attributeMod: 3, ranksBySkill: { sneak: 10 }, choices: { synergy: "sneak", synergyBoost: 1 } });
+		expect(low.bonus).toBe(6 + 3 + 2 + 1 + 3);
+		// No synergy, nothing to raise.
+		expect(assembleCheck({ skill, attributeMod: 3, choices: { synergyBoost: 4 } }).bonus).toBe(6 + 3 + 2 + 1);
+	});
+
 	it("gives passive checks no synergy and no boosts (p91)", () => {
 		const check = assembleCheck({ skill, attributeMod: 0, ranksBySkill: { sneak: 10 }, choices: { mode: "passive", synergy: "sneak", extraSynergy: 2 } });
 		expect(check.bonus).toBe(9);

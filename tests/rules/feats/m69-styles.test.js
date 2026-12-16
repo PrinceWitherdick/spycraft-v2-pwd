@@ -2,6 +2,7 @@
  * M69: style moves, third pass. Each feat's rules are read from the packs and held to its page.
  */
 import { describe, expect, it } from "vitest";
+import { derivedModifiers } from "../../../module/rules/feat-rules.js";
 import { effectsOf, rulesOf } from "./feat-data.js";
 
 const rule = (rules, id) => rules.find((entry) => entry.id === id);
@@ -68,6 +69,17 @@ describe("stances (p181, p186–187, p189–191)", () => {
 			kind: "reaction", trigger: "approach", when: { stance: "strikingStance", armed: { kind: "melee" } }, uses: { per: "round", max: 1 }
 		});
 		expect(notes(rulesOf(["polearm-basics"]))).toEqual([]);
+	});
+
+	it("Polearm Basics' +1 to Defense is a gear bonus, which doesn't stack with another (p181; F-126)", () => {
+		const rules = rulesOf(["polearm-basics"]);
+		expect(rule(rules, "defense")).toMatchObject({ roll: "derived", target: "defense", value: 1, type: "gear" });
+		const other = { kind: "modifier", roll: "derived", target: "defense", value: 2, type: "gear", ref: "x" };
+		const plain = { kind: "modifier", roll: "derived", target: "defense", value: 1, ref: "y" };
+		const context = { armed: [{ kind: "melee", sub: "PA" }] };
+		expect(derivedModifiers([...rules, other], context).defense).toBe(2);
+		expect(derivedModifiers([...rules, plain], context).defense).toBe(2);
+		expect(derivedModifiers(rules, context).defense).toBe(1);
 	});
 });
 

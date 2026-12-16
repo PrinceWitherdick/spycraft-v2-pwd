@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { deriveAgent } from "../../module/rules/agent.js";
 import { assembleAttack } from "../../module/rules/combat.js";
@@ -204,6 +205,15 @@ describe("Caustic's verbal Cheap Shot (p20, p357)", () => {
 		expect(usual.error - free.error).toBe(1);
 		const other = assembleAttack({ ...base, options: { effects: { freeTricks: ["burst", "twoShotBurst"] } } });
 		expect(other, "another trick freed leaves Cheap Shot's costs").toMatchObject({ bonus: usual.bonus, error: usual.error });
+	});
+
+	it("frees only a Cheap Shot at Charisma (p20; F-305)", () => {
+		const doc = JSON.parse(readFileSync(new URL("../../packs/src/talents/caustic.json", import.meta.url), "utf8"));
+		const rule = doc.system.rules.find((entry) => entry.key === "freeTricks");
+		expect(matchWhen(rule.when, { trick: "cheapShot", weakness: "cha" })).toBe(true);
+		expect(matchWhen(rule.when, { trick: "cheapShot", weakness: "str" })).toBe(false);
+		// In the dialog, before the weakness is picked, it's offered.
+		expect(matchWhen(rule.when, { trick: "cheapShot" })).toBeUndefined();
 	});
 
 	it("frees Autofire Mastery's Burst of its wider error range (p182)", () => {

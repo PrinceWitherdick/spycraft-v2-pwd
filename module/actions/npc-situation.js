@@ -107,7 +107,7 @@ function mountOf(agent) {
 export function checkQualityEffects(actor, row, { conflict = null } = {}) {
 	if (actor?.type === "npc") {
 		return npcCheckEffects({
-			traits: actor.system.traits, check: row?.key ?? null, tags: row?.tags ?? [], situation: npcSituation(actor, { conflict })
+			traits: actor.system.traits, check: row?.key ?? null, situation: npcSituation(actor, { conflict })
 		});
 	}
 	if (actor?.type === "agent" && row?.key === "maneuverAnimal") {

@@ -46,6 +46,15 @@ export const MISSION_SHIFT_LIMIT = 2;
 export const automaticShiftAllowed = (last, mission) => !Number(last) || Number(last) !== Number(mission);
 
 /**
+ * The checks made to shift a disposition (p134–147): Impress/Influence and Performance, Intimidate/Domination,
+ * Manipulate/Slander and Networking/Endorsement, as `skill.check` keys. Seductive's +4 is for these (p452; F-329); the
+ * Disposition tag marks the checks a disposition changes, which is more.
+ */
+export const SHIFT_CHECKS = Object.freeze([
+	"impress.influence", "impress.performance", "intimidate.domination", "manipulate.slander", "networking.endorsement"
+]);
+
+/**
  * Checks whose result and error range the target's disposition changes
  * ("Intimacy", p459), and those whose result and threat or error range it
  * changes ("Fondness"), as `skill.check` keys of Table 2.9.

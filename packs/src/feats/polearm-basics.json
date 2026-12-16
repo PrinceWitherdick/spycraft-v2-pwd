@@ -17,6 +17,7 @@
 				"roll": "derived",
 				"target": "defense",
 				"value": 1,
+				"type": "gear",
 				"when": {
 					"armed": "PA"
 				}
@@ -75,7 +76,7 @@
 				"text": "Fend: move 5 ft."
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

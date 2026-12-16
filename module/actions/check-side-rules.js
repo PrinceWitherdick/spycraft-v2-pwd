@@ -11,8 +11,11 @@ import { inDisguise } from "./falsify.js";
  * (p325). Each is a dialog part (the box, and its modifier for Table 7.1's odds) and a situation that reads the box.
  */
 
-/** The skills whose team checks decide the surprise round (p325). */
-export const SURPRISE_SKILLS = Object.freeze(["blend", "sneak"]);
+/**
+ * The skills whose checks may be made to decide surprise: the team checks of Blend and Sneak (p325), an Ambush with
+ * Tactics (p170), and the Notice or Search check that opposes one (p170, p209; F-304).
+ */
+export const SURPRISE_SKILLS = Object.freeze(["blend", "sneak", "tactics", "notice", "search"]);
 
 /**
  * The Profession bonus in place of a check's own (p148): the best Profession bonus less the check's own with its
@@ -54,11 +57,12 @@ const POSE_BOX = {
 	}
 };
 
-/** The roll dialog's surprise box on Blend and Sneak checks, with the character's bonus and paranoid's +4 named (p325, p410). */
+/** The roll dialog's surprise box on the checks that may decide surprise, with the character's bonus and paranoid's +4 named (p325, p410). */
 const SURPRISE_BOX = {
 	applies: ({ skill }) => SURPRISE_SKILLS.includes(skill),
 	section: "dialogs/surprise-check.hbs",
-	context: ({ actor }) => ({ bonus: surpriseBonus(actor), paranoid: Boolean(activeCampaign().paranoid.surprise) }),
+	// Paranoid's +4 is for the hiding side's Blend and Sneak checks alone (PARANOID_SURPRISE_CHECKS).
+	context: ({ actor, skill }) => ({ bonus: surpriseBonus(actor), paranoid: ["blend", "sneak"].includes(skill) && Boolean(activeCampaign().paranoid.surprise) }),
 	// Paranoid's +4 is a campaign modifier the roll adds (checkCampaignModifiers), which the odds don't read.
 	render: (_root, { actor, field }) => ({ label: "surprise", modifier: () => (field("surprise")?.checked ? surpriseBonus(actor) : 0) })
 };

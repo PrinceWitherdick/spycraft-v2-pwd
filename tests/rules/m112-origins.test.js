@@ -219,7 +219,11 @@ describe("Test Subject's NPC qualities (p27, p448–453)", () => {
 		expect(effect(steady, "morale")).toEqual([4]);
 		for (const check of ["resistImpress", "resistIntimidate", "resistManipulate"]) expect(effect(steady, check)).toEqual([4]);
 		const seductive = rules([{ option: "seductive" }, { option: "fleet" }]).filter((rule) => rule.ref.includes(":seductive/"));
-		expect(seductive.map((rule) => rule.when)).toEqual([{ tags: "DSP", conflict: false }, { conflict: "seduction" }]);
+		// Checks made to shift disposition, not every check a disposition changes (p452; F-329).
+		expect(seductive.map((rule) => rule.when)).toEqual([
+			{ check: ["impress.influence", "impress.performance", "intimidate.domination", "manipulate.slander", "networking.endorsement"], conflict: false },
+			{ conflict: "seduction" }
+		]);
 	});
 
 	// M138: the four that were notes are played (p27, p448–451).

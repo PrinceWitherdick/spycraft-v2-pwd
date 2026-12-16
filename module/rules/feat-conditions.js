@@ -150,6 +150,8 @@ export const CONDITION_READERS = Object.freeze({
 	// The attack: its action, trick and weapon, and the range band (cqb, melee, …).
 	action: (expected, context) => oneOf(expected, context.action),
 	trick: (expected, context) => oneOf(expected, context.trick),
+	// A Cheap Shot's weakness, an attribute or "speed", once the attack is made (Caustic's at Charisma, p20; F-305).
+	weakness: (expected, context) => oneOf(expected, context.weakness),
 	weapon: (expected, context) => weaponMatches(expected, context.weapon),
 	// The item a skill check is made with, as the check dialog's Made with picks it (module/actions/check-item.js), read
 	// as a weapon is: whether it's a Possession still polished, under test or assembled. Its name is the item's whole name

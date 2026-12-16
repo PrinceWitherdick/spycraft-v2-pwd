@@ -78,6 +78,9 @@ const untypedAttributes = (skill, extra) => [...new Set([...SKILLS[skill].attrib
 /** Focus choice for a focus skill check made without the right focus. */
 const NO_FOCUS = "";
 
+/** The group roles that gain synergy during a cooperative or directed check, which Student raises (p27, p93–94). */
+const GROUP_SYNERGY_ROLES = Object.freeze(["leader", "helper", "tutor", "watcher"]);
+
 /**
  * @typedef {object} CheckSituation
  * @property {number|null} [dc]   The DC the patient, restraint or load sets, used when none was typed.
@@ -2059,6 +2062,9 @@ async function checkAssembled(state) {
 		hasFocus: Boolean(form.focus),
 		forte: Boolean(form.forte),
 		synergy,
+		// Student's rise to a synergy bonus gained during a cooperative or directed check, leading, helping, tutoring or
+		// watching (p27; F-332).
+		synergyBoost: GROUP_SYNERGY_ROLES.includes(group?.role) ? Number(actor.system.featEffects?.synergyBoost) || 0 : 0,
 		// The GC's discretionary modifier, from a request, within the type's range (p94). The dialog asks for no named
 		// modifier of its own (M187): the game counts gear, morale and synergy, and what the player types is unnamed.
 		discretionary: requestDiscretionary(request),

@@ -2227,10 +2227,22 @@ export function derivedModifiers(rules, context) {
  */
 function derivedBy(rules, context, apart, combine) {
 	const totals = {};
+	// A typed bonus doesn't stack with another of its type to the same number: the best counts (Polearm Basics' gear
+	// bonus to Defense, p181; F-126).
+	const typed = {};
 	for (const rule of rules ?? []) {
 		if (rule.kind !== "modifier" || rule.roll !== "derived" || rule.uses || Boolean(rule.apart) !== apart) continue;
 		if (matchWhen(rule.when, context) !== true) continue;
-		totals[rule.target] = combine(totals[rule.target] ?? 0, Number(rule.value) || 0);
+		const value = Number(rule.value) || 0;
+		if (rule.type && value > 0) {
+			const best = (typed[rule.target] ??= {});
+			best[rule.type] = Math.max(best[rule.type] ?? 0, value);
+			continue;
+		}
+		totals[rule.target] = combine(totals[rule.target] ?? 0, value);
+	}
+	for (const [target, best] of Object.entries(typed)) {
+		for (const value of Object.values(best)) totals[target] = combine(totals[target] ?? 0, value);
 	}
 	return totals;
 }
