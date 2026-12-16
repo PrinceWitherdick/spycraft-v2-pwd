@@ -443,6 +443,8 @@ export function ruleProblems(rule, { options = [] } = {}) {
 			// An opponent coming near is read from the map, not an attack card: the holder's final attack (Striking Stance, p181).
 			if (rule.trigger === "approach" && (rule.attack === false || rule.side)) problems.push("an approach reaction is the holder's final attack");
 			if (rule.cleave !== undefined && (rule.cleave !== true || rule.attack === false)) problems.push("cleave marks a reaction's final attack");
+			// Not after a miss that suffers an error (Remiss, Double Twirl, p180; F-119).
+			if (rule.notError !== undefined && (rule.notError !== true || rule.trigger !== "miss")) problems.push("notError marks a miss reaction");
 			break;
 	}
 	if (typeof rule.value === "string" && !/^[\d\s@a-zA-Z.+\-*/(),{}]+$/.test(rule.value)) problems.push(`odd formula ${rule.value}`);

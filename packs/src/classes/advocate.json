@@ -1403,20 +1403,7 @@
 						"box": "crusade",
 						"when": {
 							"opposed": true,
-							"skill": [
-								"bluff",
-								"bureaucracy",
-								"cultures",
-								"impress",
-								"intimidate",
-								"manipulate",
-								"medicine",
-								"networking",
-								"notice",
-								"profession",
-								"resolve",
-								"science"
-							],
+							"classSkillOf": "advocate",
 							"ask": true
 						},
 						"text": "Crusade: set your opposed result to 1 more than your opponent's (no error or threat)",
@@ -1453,7 +1440,7 @@
 				]
 			}
 		],
-		"rulesVersion": 10
+		"rulesVersion": 11
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

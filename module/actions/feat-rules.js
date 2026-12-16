@@ -177,6 +177,14 @@ export function usesLeftFor(actor, { period = false, ...options } = {}) {
 }
 
 /**
+ * A rule's words without its name before them, as a box shows them after the name.
+ * @param {string} text
+ * @param {string} name
+ * @returns {string}
+ */
+const withoutName = (text, name) => (name && String(text ?? "").startsWith(`${name}: `) ? String(text).slice(name.length + 2) : text ?? "");
+
+/**
  * The boxes a roll dialog shows for the rules it can't decide alone.
  * @param {Actor} actor
  * @param {{ref: string, name: string, text: string, value?: unknown, rule: object}[]} offered
@@ -188,7 +196,8 @@ export function ruleToggles(actor, offered, options = {}) {
 		index,
 		ref: entry.ref,
 		name: entry.name,
-		text: entry.text !== entry.name ? entry.text : "",
+		// A rule's words that start with its own name don't say it twice ("One Hand on the Wheel: One Hand on the Wheel: …", F-087).
+		text: entry.text === entry.name ? "" : withoutName(entry.text, entry.name),
 		value: typeof entry.value === "number" && entry.value ? signed(entry.value) : (typeof entry.value === "string" ? entry.value : ""),
 		left: entry.rule.uses ? t("spycraft.featRules.usesLeft", { left: left(entry.rule), max: entry.rule.uses.max, per: t(`spycraft.featRules.per.${entry.rule.uses.per}`) }) : "",
 		// Ticked to start with (likelyWhen, M89).
@@ -432,6 +441,21 @@ export function armedOf(actor, rules = actor ? actorRules(actor) : []) {
 export const isImprovised = (item) => Boolean(item.flags?.[SYSTEM_ID]?.improvised);
 
 /**
+ * An agent's class skills by class, as their latest level in each class has them (module/rules/agent.js levels): the
+ * class's own and those its abilities add. None for a character without levels.
+ * @param {Actor} actor
+ * @returns {Record<string, string[]>}
+ */
+function classSkillsOf(actor) {
+	const byClass = {};
+	for (const row of actor?.system?.levels ?? []) {
+		const name = actor.items?.get(row.classId)?.name;
+		if (name && Array.isArray(row.classSkills)) byClass[name.toLowerCase()] = row.classSkills;
+	}
+	return byClass;
+}
+
+/**
  * What every roll's rules may read about the roller and the moment.
  * @param {Actor} actor
  * @param {object} [options]
@@ -453,6 +477,9 @@ export function rollerContext(actor, { rules = actorRules(actor) } = {}) {
 		combat: Boolean(game.combat?.started),
 		// The round a Tactician made their critical moment counts the other way (Seize the Moment, p84; M107).
 		dramatic: dramaticScene(),
+		// Each class's class skills for the character at their latest level in it, by the class's name in lower case, which a
+		// rule's `classSkillOf` reads (Crusade's Advocate class skills, By Any Means' among them, p32–33; F-259).
+		classSkills: classSkillsOf(actor),
 		// The character's fields of expertise, which a rule's `field` condition reads with the check's skill and focus
 		// (Field of Expertise, p86; M98). None for a character without one.
 		fields: [...(actor?.system?.featEffects?.expertField ?? [])],
@@ -461,8 +488,22 @@ export function rollerContext(actor, { rules = actorRules(actor) } = {}) {
 		// The guns they fired this round, which an integral suppressor's `against` rule reads (p303; M119).
 		fired: shotsThisRound(actor),
 		// An opponent they dropped this round, not yet spent on Stare Down's free Threaten (p68; M151): unknown out of a fight.
-		dropped: droppedOf(actor)
+		dropped: droppedOf(actor),
+		// The round's movement so far, "none", "half" (Standard Moves) or "full" (a Run), unknown out of a fight (Mobile
+		// Defense, Mobile Offense, p177; F-141).
+		roundMove: roundMoveOf(actor)
 	};
+}
+
+/**
+ * The movement a character's combatant has taken this round (module/rules/areas.js moveKind), unknown outside a
+ * started fight.
+ * @param {Actor|null|undefined} actor
+ * @returns {string|undefined}
+ */
+function roundMoveOf(actor) {
+	const combatant = actor ? combatantOf(actor) : null;
+	return combatant?.combat?.started ? combatant.system.moveKind ?? "none" : undefined;
 }
 
 /**
@@ -878,7 +919,15 @@ export async function useFeatAction(actor, ref) {
 	const posts = ({ part }) => Boolean(part.posts);
 	const posting = parts.filter(posts);
 	if (!posting.length && !asFinal) await postNote(actor, t("spycraft.featRules.usedAction", { name: actor.name, action: rule.text }));
-	for (const { part, state } of [...posting, ...parts.filter((entry) => !posts(entry))]) await part.run(actor, rule, state);
+	for (const { part, state } of [...posting, ...parts.filter((entry) => !posts(entry))]) {
+		const result = await part.run(actor, rule, state);
+		// A part whose dialog was closed with nothing made gives everything back (Nimble's Acrobatics check, p79; F-254).
+		if (part.undoneOnClose && !result) {
+			await refundRuleUses(actor, spent);
+			await refundPaid();
+			return false;
+		}
+	}
 	return true;
 }
 
@@ -971,6 +1020,8 @@ export async function finalWeapon(actor, rule) {
  * @property {(actor: Actor, rule: object, state: unknown) => Promise<unknown>} run Once the action is taken.
  * @property {boolean} [posts] It posts a card of its own, in place of the "used" note.
  * @property {boolean} [spendsUse] It spends the rule's use itself, so useFeatAction doesn't.
+ * @property {boolean} [undoneOnClose] Its `run` opens a dialog, and nothing it gives back (closed) gives back the use and
+ *   what was paid (Nimble's Acrobatics check, p79; F-254). Only a posting part with no status or mark to undo.
  * @property {UntargetedPart} [untargeted] What it does with nothing targeted, when it acts on the targeted character.
  */
 
@@ -1136,6 +1187,9 @@ function reactionControls(message, state) {
 				target: { adjacent: state.attack.target?.adjacent }
 			};
 			if (matchWhen(rule.when, context) === false) continue;
+			// One whose registered part says it can't change the card any more shows no button (Peculiar Dodge after a
+			// threat, Misfortune on a standard character, p192; F-130).
+			if (REACTIONS.find((entry) => reactionApplies(entry, rule))?.available?.(message, actor, rule) === false) continue;
 			controls.push({
 				action: `reaction-${controls.length}`,
 				icon: "fa-solid fa-reply",
@@ -1158,6 +1212,8 @@ function reactionControls(message, state) {
  * @typedef {object} Reaction
  * @property {string[]} fields The rule fields that bring it in.
  * @property {(rule: object) => boolean} [applies] Whether the rule has it; by default, whether any of its fields is set.
+ * @property {(message: ChatMessage, actor: Actor, rule: object) => boolean} [available] Whether it can still change the
+ *   card; false hides its button (F-130). Without one, it's offered whenever its trigger is.
  * @property {(message: ChatMessage, actor: Actor, rule: object, context: ReactionContext) => Promise<unknown>} run
  *   Takes the reaction. It spends nothing when the reaction can't go ahead.
  */
@@ -1171,6 +1227,14 @@ function reactionControls(message, state) {
 
 /** @type {Reaction[]} */
 const REACTIONS = [];
+
+/**
+ * Whether a registered reaction takes a rule: its `applies`, or by default whether any of its fields is set.
+ * @param {Reaction} entry
+ * @param {object} rule
+ * @returns {boolean}
+ */
+const reactionApplies = (entry, rule) => (entry.applies ?? ((r) => entry.fields.some((field) => Boolean(r[field]))))(rule);
 
 /**
  * Add what a reaction rule's fields do (Reaction). Called during init.
@@ -1207,7 +1271,7 @@ async function react(message, actor, rule) {
 			if (rule.attack === false) return postNote(actor, t("spycraft.featRules.usedAction", { name: actor.name, action: rule.text }));
 			return featFinalAttack(actor);
 		};
-		const reaction = REACTIONS.find((entry) => (entry.applies ?? ((r) => entry.fields.some((field) => Boolean(r[field]))))(rule));
+		const reaction = REACTIONS.find((entry) => reactionApplies(entry, rule));
 		if (!reaction) return await finish();
 		return await reaction.run(message, actor, rule, { state: current, commit, finish });
 	} finally {

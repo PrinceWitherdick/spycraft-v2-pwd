@@ -163,6 +163,18 @@ function missedInitiativeOf(target, adjacent) {
 const targetOpen = (actor) => ["flatFooted", "helpless", "vulnerable"].some((status) => hasCondition(actor, status));
 
 /**
+ * The action and trick pairs a field goes with, as `data-show-attack` lists them, of those the dialog may choose: ""
+ * when it goes with every one, so it's always shown.
+ * @param {{action: string, trick: string}[]} choices
+ * @param {(choice: {action: string, trick: string}) => boolean} fits
+ * @returns {string}
+ */
+function shownWith(choices, fits) {
+	const pairs = choices.filter(fits);
+	return pairs.length === choices.length ? "" : pairs.map(({ action, trick }) => `${action}:${trick}`).join(" ") || "none:none";
+}
+
+/**
  * Show only the attack dialog's fields the chosen action and trick use, and
  * hide a section left with none. Hidden fields are disabled too, so they're
  * neither submitted nor validated. A trick only goes with a Standard Attack.
@@ -173,6 +185,13 @@ function toggleAttackFields(root) {
 	const action = root.querySelector("[name=action]")?.value;
 	// A feat's trick may go with an action besides a Standard Attack, such as a Kick (module/rules/feat-rules.js).
 	const trickSelect = root.querySelector("[name=trick]");
+	// Only the tricks that go with the action (F-148): one picked that doesn't falls back to none, as the roll would.
+	for (const option of trickSelect?.options ?? []) {
+		const fits = !option.dataset.actions || option.dataset.actions.split(" ").includes(action);
+		option.hidden = !fits;
+		option.disabled = !fits;
+		if (!fits && option.selected) trickSelect.value = "none";
+	}
 	const trickActions = trickSelect?.closest("[data-show-action]")?.dataset.showAction.split(" ") ?? ["standardAttack"];
 	const trick = trickActions.includes(action) ? trickSelect?.value : "none";
 	// Firing into or out of melee only matters to a melee weapon once it's thrown (p303, p330).
@@ -375,7 +394,11 @@ async function attackOffers(state) {
 	const coupTricks = fixedAction ? [] : availableTricks(dialogRules, { kind, action: "coupDeGrace" }).filter((rule) => rule.coupSprawled);
 	// Feats' and class abilities' tricks for this weapon's group, with the actions each goes with (p178), and only those
 	// the target suits (One Finger's flat-footed opponent, p190).
-	const featTricks = fixedAction ? [] : availableTricks(dialogRules, { kind, action: null }).filter((rule) => trickFitsTarget(rule, target?.actor ?? null));
+	// Each with the weapon it needs and the target it suits as the trick's own circumstances say (Chop!'s axe, Fatal
+	// Attack's vulnerable target, p178, p66; F-107, F-117).
+	const trickContext = { weapon: weaponContext, target: target ? targetContext(target.actor, actor, dialogRules) : undefined };
+	const featTricks = fixedAction ? [] : availableTricks(dialogRules, { kind, action: null, context: trickContext })
+		.filter((rule) => trickFitsTarget(rule, target?.actor ?? null));
 	// A weapon made for grapples, whatever its hands (a garrote, p305; M90).
 	const grappleWith = Boolean(earlyEffects("grapple").grappleWith);
 	// A weapon that grapples only by a trick made with the Grapple action, any melee weapon's Clobber (p178; M90), starts
@@ -465,9 +488,15 @@ async function attackOffers(state) {
 		}));
 	// Tradeoffs the player may take on this attack: a penalty for damage (All-Out Attack, Bullseye).
 	// No Quarter gives up sneak attack dice, as many as the character has (p197).
-	const sneakHeld = (actor.system.sneakAttack ?? 0) + (standardEffects.sneakDice ?? 0);
+	// Only dice the attack would deal: the feats' on a flanked or defenceless target, as the dialog's sneak field counts
+	// them (p341), and an ambush's on anyone (F-115).
+	const sneakHeld = (target && (flanks || targetOpen(target.actor)) ? actor.system.sneakAttack ?? 0 : 0) + (standardEffects.sneakDice ?? 0);
 	const tradeoffs = dialogRules.filter((rule) => rule.kind === "tradeoff" && matchWhen(rule.when, attackContext) !== false && (rule.trade !== "sneak" || sneakHeld > 0))
-		.map((rule, index) => ({ index, ref: rule.ref, name: rule.name, text: rule.text, max: rule.trade === "sneak" ? Math.min(rule.max, sneakHeld) : rule.max, rule }));
+		.map((rule, index) => ({
+			index, ref: rule.ref, name: rule.name, text: rule.text, max: rule.trade === "sneak" ? Math.min(rule.max, sneakHeld) : rule.max, rule,
+			// Shown only with the actions and tricks it may go with (Bullseye's 1-shot Standard Attack, p182; F-115).
+			show: shownWith(later, (choice) => matchWhen(rule.when, { ...attackContext, ...choice }) !== false)
+		}));
 
 	// Adjusted fire's morale on this target so far (p302).
 	const adjustedMorale = indirectCapable ? adjustFireBonus(adjustmentsOn(actor, target?.actor), actor.system.attributes?.wis?.mod ?? 0) : 0;
@@ -538,9 +567,13 @@ async function askAttack(state) {
 			> attributeDamage({ strength: actor.system.attributes.str.value, dexMod: actor.system.attributes.dex.mod }),
 		convertible: kind === "unarmed" || kind === "melee" || kind === "hurled",
 		actionOptions: actions.map((action) => ({ value: action, label: t(`spycraft.attack.actions.${action}`) })),
+		// Each with the actions it goes with, so the dialog lists only those of the action chosen (toggleAttackFields;
+		// F-148): the book's with a Standard Attack (p356), a feat's with its own. A trick that moves first is made from its
+		// own button, which checks the move (Driving Punch, Spear Charge, p181, p187; F-178), unless that opened the dialog.
 		trickOptions: [
-			...tricks.map((trick) => ({ value: trick, label: t(`spycraft.attack.tricks.${trick}`) })),
-			...featTricks.map((rule) => ({ value: rule.key, label: `${rule.text} (${rule.name})` }))
+			...tricks.map((trick) => ({ value: trick, label: t(`spycraft.attack.tricks.${trick}`), actions: trick === "none" ? "" : "standardAttack" })),
+			...featTricks.filter((rule) => trickActionsOf(rule).some((action) => actions.includes(action)) && (!rule.moveFirst || preset?.trick === rule.key))
+				.map((rule) => ({ value: rule.key, label: `${rule.text} (${rule.name})`, actions: trickActionsOf(rule).join(" ") }))
 		],
 		trickActions,
 		bounce: tricks.includes("bounce"),

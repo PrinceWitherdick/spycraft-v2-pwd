@@ -54,7 +54,8 @@ const pickable = (token) => token?.parent?.grid?.type === CONST.GRID_TYPES.SQUAR
  */
 async function trickWeapon(actor, rule) {
 	if ((rule.group ?? "unarmed") === "unarmed") return null;
-	const picked = await finalWeapon(actor, { text: rule.text, when: { armed: { kind: "melee" } } });
+	// The weapon the trick names, if it names one (Spear Charge's spear, p182; F-117).
+	const picked = await finalWeapon(actor, { text: rule.text, when: { armed: rule.when?.weapon ? { kind: "melee", ...rule.when.weapon } : { kind: "melee" } } });
 	if (picked === null) warn("spycraft.styleMoves.noMeleeWeapon", { name: actor.name, trick: rule.text });
 	return picked || false;
 }

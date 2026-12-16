@@ -24,9 +24,12 @@ import { OWN_PICKS, optionPickKey, ownPickCount } from "./feat-rules.js";
  * @property {number[]} levels     The class levels whose table entries name it.
  * @property {PickSlot[]} picks    Its option slots.
  * @property {{label: string, crossIndex: number, picks: PickSlot[]}[]} crossPicks
- * @property {{label: string, optionKey: string, picks: PickSlot[]}[]} optionPicks
+ * @property {{label: string, optionKey: string, pickKey: string, picks: PickSlot[]}[]} optionPicks
  * @property {PickSlot[]} ownPicks
  */
+
+/** What joins a cross-class pick's key to its option's in the form's name for that option's own picks (F-199). */
+export const CROSS_OPTION = "~";
 
 /** An option as a choice for a select: its key, labelled as written. */
 export const asChoice = (option) => ({ value: option.key, label: option.label || option.key });
@@ -96,15 +99,21 @@ export function abilityPickParts({ abilities, rows, classLevel, picks = [], clas
 			const own = optionsOf(entry.key);
 			return [{ label: entry.label, crossIndex, picks: Array.from({ length: count }, (_, slot) => ({ slot, options: optionsForSlot(entry, own, slot).map(asChoice), selected: own[slot] ?? "" })) }];
 		});
-		// A chosen option's own picks (Hard-Wired's 3 Hacker class skills, p39).
-		const optionPicks = (ability.options ?? []).filter((option) => option.picks?.count > 0 && chosen.includes(option.key)).map((option) => {
-			const own = optionsOf(optionPickKey(key, option.key));
+		// A chosen option's own picks (Hard-Wired's 3 Hacker class skills, p39), and those of an option chosen for a
+		// cross-class pick (Skill Mastery's skill, p42, p44; F-199), kept under the picked ability's key and named in the form
+		// by it and the option (CROSS_OPTION).
+		const optionPick = (option, pickKey, optionKey, label) => {
+			const own = optionsOf(pickKey);
 			const choices = skillChoices(option.picks.kind, classSkills);
-			return {
-				label: option.label || option.key, optionKey: option.key,
-				picks: Array.from({ length: option.picks.count }, (_, slot) => ({ slot, options: choices, selected: own[slot] ?? "" }))
-			};
-		});
+			return { label, optionKey, pickKey, picks: Array.from({ length: option.picks.count }, (_, slot) => ({ slot, options: choices, selected: own[slot] ?? "" })) };
+		};
+		const withPicks = (options, chosenOptions) => (options ?? []).filter((option) => option.picks?.count > 0 && chosenOptions.includes(option.key));
+		const optionPicks = [
+			...withPicks(ability.options, chosen).map((option) => optionPick(option, optionPickKey(key, option.key), option.key, option.label || option.key)),
+			...(ability.crossClass ?? []).filter((entry) => times[entry.key]).flatMap((entry) => withPicks(entry.options, optionsOf(entry.key))
+				.map((option) => optionPick(option, optionPickKey(entry.key, option.key), `${entry.key}${CROSS_OPTION}${option.key}`,
+					`${entry.label}: ${option.label || option.key}`)))
+		];
 		// The ability's own picks beside its options (Weapon Specialist's proficiencies, p51; M80): proficiencies the
 		// character holds (F-289), or any on a class of its own. One picked already stays listed, so the sheet shows it,
 		// though the agent's warnings say it isn't held. Only once the ability is gained, as its options are, since the
@@ -216,7 +225,10 @@ export function picksFromForm(stored, { abilityPicks, crossPicks, optionPicks, o
 	for (const [index, byOption] of Object.entries(optionPicks ?? {})) {
 		const ability = abilityKey(stored[Number(index)]?.name ?? "");
 		for (const [option, slots] of Object.entries(byOption ?? {})) {
-			picks.push(...[...new Set(Object.values(slots ?? {}).filter(Boolean))].map((skill) => ({ ability: optionPickKey(ability, option), option: skill })));
+			// A cross-class pick's option's, under that pick's key (F-199).
+			const [crossKey, crossOption] = option.split(CROSS_OPTION);
+			const key = crossOption ? optionPickKey(crossKey, crossOption) : optionPickKey(ability, option);
+			picks.push(...[...new Set(Object.values(slots ?? {}).filter(Boolean))].map((skill) => ({ ability: key, option: skill })));
 		}
 	}
 	// The ability's own picks, under its key and OWN_PICKS (Weapon Specialist's proficiencies, p51; M80).
@@ -245,7 +257,7 @@ function pickRoom(input) {
 	for (const part of abilityPickParts(input)) {
 		add(part.key, part.picks.length);
 		for (const cross of part.crossPicks) add(crossKeys.get(part.key)?.[cross.crossIndex] ?? "", cross.picks.length);
-		for (const option of part.optionPicks) add(optionPickKey(part.key, option.optionKey), option.picks.length);
+		for (const option of part.optionPicks) add(option.pickKey, option.picks.length);
 		add(optionPickKey(part.key, OWN_PICKS), part.ownPicks.length);
 	}
 	return room;

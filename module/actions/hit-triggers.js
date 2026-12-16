@@ -159,8 +159,9 @@ export async function onDropQuery({ messageId, target: targetUuid }) {
 	const card = state.source && game.messages.get(state.source);
 	// The attack card that dropped them, whose `drop` reactions now show (Glint of Madness' free Threaten, p205; M138).
 	if (card?.flags?.[SYSTEM_ID]?.check?.attack && !isDropCard(card)) await card.setFlag(SYSTEM_ID, DROPPED_FLAG, true);
-	const dropReaction = actorRules(attacker).find((rule) => rule.kind === "reaction" && rule.trigger === "drop");
-	if (dropReaction) lines.push(t("spycraft.hitTriggers.dropReaction", { name: names.attacker, rule: dropReaction.name }));
+	// Every one the drop sets off, Cleave's and Snap Shot's among them (p179, p184; F-113, F-118).
+	const dropReactions = [...new Set(actorRules(attacker).filter((rule) => rule.kind === "reaction" && rule.trigger === "drop").map((rule) => rule.name))];
+	if (dropReactions.length) lines.push(t("spycraft.hitTriggers.dropReaction", { name: names.attacker, rule: dropReactions.join(", ") }));
 	// Stare Down: a free Threaten this round, taken without asking once the drop is noted (p68; M151).
 	const [freeThreaten] = timeOverrides(actorRules(attacker), "threaten", ACTIONS.threaten?.time ?? "half");
 	if (freeThreaten) lines.push(t("spycraft.hitTriggers.freeThreaten", { name: names.attacker, rule: freeThreaten.name }));

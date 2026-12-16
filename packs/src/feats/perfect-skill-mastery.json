@@ -385,7 +385,8 @@
 						"bluff",
 						"impress"
 					]
-				}
+				},
+				"text": "Actor: a Knowledge check about Bluff or Impress"
 			},
 			{
 				"id": "advisorKnowledge",
@@ -399,7 +400,8 @@
 						"resolve",
 						"profession"
 					]
-				}
+				},
+				"text": "Advisor: a Knowledge check about Resolve or Profession"
 			},
 			{
 				"id": "burglarKnowledge",
@@ -413,7 +415,8 @@
 						"acrobatics",
 						"sneak"
 					]
-				}
+				},
+				"text": "Burglar: a Knowledge check about Acrobatics or Sneak"
 			},
 			{
 				"id": "diplomatKnowledge",
@@ -427,7 +430,8 @@
 						"networking",
 						"senseMotive"
 					]
-				}
+				},
+				"text": "Diplomat: a Knowledge check about Networking or Sense Motive"
 			},
 			{
 				"id": "examinerKnowledge",
@@ -441,7 +445,8 @@
 						"analysis",
 						"medicine"
 					]
-				}
+				},
+				"text": "Examiner: a Knowledge check about Analysis or Medicine"
 			},
 			{
 				"id": "fenceKnowledge",
@@ -455,7 +460,8 @@
 						"sleightOfHand",
 						"streetwise"
 					]
-				}
+				},
+				"text": "Fence: a Knowledge check about Sleight of Hand or Streetwise"
 			},
 			{
 				"id": "hustlerKnowledge",
@@ -469,7 +475,8 @@
 						"falsify",
 						"manipulate"
 					]
-				}
+				},
+				"text": "Hustler: a Knowledge check about Falsify or Manipulate"
 			},
 			{
 				"id": "observerKnowledge",
@@ -483,7 +490,8 @@
 						"notice",
 						"search"
 					]
-				}
+				},
+				"text": "Observer: a Knowledge check about Notice or Search"
 			},
 			{
 				"id": "officerKnowledge",
@@ -497,7 +505,8 @@
 						"intimidate",
 						"tactics"
 					]
-				}
+				},
+				"text": "Officer: a Knowledge check about Intimidate or Tactics"
 			},
 			{
 				"id": "private-eyeKnowledge",
@@ -511,7 +520,8 @@
 						"investigation",
 						"security"
 					]
-				}
+				},
+				"text": "Private Eye: a Knowledge check about Investigation or Security"
 			},
 			{
 				"id": "scholarKnowledge",
@@ -525,7 +535,8 @@
 						"bureaucracy",
 						"science"
 					]
-				}
+				},
+				"text": "Scholar: a Knowledge check about Bureaucracy or Science"
 			},
 			{
 				"id": "speed-demonKnowledge",
@@ -539,7 +550,8 @@
 						"mechanics",
 						"drive"
 					]
-				}
+				},
+				"text": "Speed Demon: a Knowledge check about Mechanics or Drive"
 			},
 			{
 				"id": "survivalistKnowledge",
@@ -553,7 +565,8 @@
 						"athletics",
 						"survival"
 					]
-				}
+				},
+				"text": "Survivalist: a Knowledge check about Athletics or Survival"
 			},
 			{
 				"id": "techieKnowledge",
@@ -567,7 +580,8 @@
 						"computers",
 						"electronics"
 					]
-				}
+				},
+				"text": "Techie: a Knowledge check about Computers or Electronics"
 			},
 			{
 				"id": "world-travelerKnowledge",
@@ -581,7 +595,8 @@
 						"blend",
 						"cultures"
 					]
-				}
+				},
+				"text": "World Traveler: a Knowledge check about Blend or Cultures"
 			},
 			{
 				"id": "actorReroll",
@@ -963,7 +978,7 @@
 		],
 		"repeatable": true,
 		"repeatsDiffer": true,
-		"rulesVersion": 6
+		"rulesVersion": 7
 	},
 	"effects": [],
 	"folder": "a9ef08e5877292ba",

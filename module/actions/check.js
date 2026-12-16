@@ -37,6 +37,7 @@ import { stanceBarsCheck } from "../rules/style-moves.js";
 import { recordingCap } from "../rules/surveillance.js";
 import { assistRules, withoutBarredAssist } from "./check-assist.js";
 import { checkItemChoices, checkItemContext, checkItemOptions } from "./check-item.js";
+import { showOfferedBoxes } from "./rule-boxes.js";
 import { favorWaives, honorablePenalized } from "../rules/standing.js";
 import { freeCheckTime, halfCheckTime, oneTimeCut, ruleTimes } from "../rules/check-time.js";
 import { appliedNames, boxRef, ruleEffects } from "../rules/feat-rules.js";
@@ -958,10 +959,12 @@ function ruleFields(root) {
  * @param {boolean} [shown.building=false] The roll sizes its own Project Investment.
  * @param {object|null} [shown.group] The group check it belongs to, which may make it a Cross-Check.
  * @param {string[]} [shown.untypedTags] The tags an untyped check carries.
+ * @param {{index: number, ref: string}[]} [shown.boxes] The dialog's rule boxes (ruleToggles), shown while the chosen check
+ *   asks them (module/actions/rule-boxes.js).
  * @returns {(event: Event, dialog: foundry.applications.api.DialogV2) => void}
  */
 function wireCheckDialog(actor, skill, parts, extraTags, { roller, request = null, rulesFor = null, ...preview }, {
-	bribeable = false, building = false, group = null, untypedTags = []
+	bribeable = false, building = false, group = null, untypedTags = [], boxes = []
 } = {}) {
 	return (event, dialog) => {
 		const root = dialog.element.querySelector(".spycraft-check-dialog");
@@ -1010,6 +1013,9 @@ function wireCheckDialog(actor, skill, parts, extraTags, { roller, request = nul
 		if (shown) wireModifierGuide(root, dialog);
 		update = () => {
 			for (const part of wired) part.refresh?.();
+			// Only the boxes the chosen check still asks (F-087, F-214): one bound to another check, or that applies by itself
+			// on this one, is hidden and unticked before the read-out counts the ticks.
+			if (rulesFor) showOfferedBoxes(root, boxes, rulesOf().offered);
 			if (shown) {
 				// Shown and hidden before the read-out and the fold's count, so a control just hidden and reset isn't counted.
 				options.refresh();
@@ -1644,11 +1650,13 @@ function againstVillain(assembled, aimedAt, actor) {
  *   where the check's own table counts it (Table 2.43's 30 ft. at a time).
  * @param {Actor|null} [input.opponent] A contest's other side, whom the rules read as the target (M111).
  * @param {boolean} [input.opposed=false] An opposed check outside a contest, such as a social check's opposition (M111).
+ * @param {number|null} [input.otherResult] An opposed check's other side's result, rolled already (a social check's
+ *   opposition): Crusade and Master Thief may set this one's result 1 over it (p33, p40; F-259).
  * @returns {Promise<ChatMessage|null>} Null when it isn't rolled.
  */
 export async function rollQuickCheck(actor, {
 	skill, check = null, attribute, tags = [], modifiers = [], dc = null, reason = "", extra = {}, action = "", errorIncrease = 0,
-	aimedAt = null, senseRange = true, opponent = null, opposed = false
+	aimedAt = null, senseRange = true, opponent = null, opposed = false, otherResult = null
 }) {
 	if (!actor.system.skills?.[skill]) return refuseRoll("spycraft.contest.noSkill", { name: actor.name });
 	const row = check ? findCheck(skill, check) : null;
@@ -1668,8 +1676,10 @@ export async function rollQuickCheck(actor, {
 	// An earlier critical success's result, kept without a roll (p148–170; M116).
 	const kept = situation?.kept ?? null;
 	// Crusade and Master Thief set a contest's result to the other side's + 1 (p33, p40; M108). A contest's check has no
-	// dialog, so it's asked here, and the use spent once it's rolled.
-	const declaring = extra?.contest ? await askDeclare(featRules) : null;
+	// dialog, so it's asked here, and the use spent once it's rolled. So does an opposing check whose other side is rolled
+	// already (a social check's opposition, F-259): its result is set from that one's, which stands as the card's DC.
+	const declaring = extra?.contest || (opposed && otherResult != null) ? await askDeclare(featRules) : null;
+	if (declaring && !extra?.contest && otherResult != null) dc = otherResult;
 	const assembled = defaultCheck(actor, skill, row, attribute, {
 		tags, action, featRules, aimedAt, senseRange, capBonus: situation?.cap ?? 0, modifiers: situationModifiers(situation)
 	});
@@ -1880,6 +1890,9 @@ async function checkOffers(state) {
 		// A tutor's directed check, the member making a team check (Instructor, p25).
 		groupRole: group?.role ?? "",
 		retry: failed ? undefined : false,
+		// No combat action: a Threaten, Trip or Feint is rolled by its own button (module/actions/maneuvers.js), so a rule for
+		// one isn't asked here (CQB Basics' Threaten, Provoke's Taunt, F-087).
+		action: "",
 		// Whether it's opposed, as a group's or a conflict's part says; asked otherwise (Mark of a Professional, p202).
 		opposed: role ? Boolean(role.opposed) : undefined,
 		// A targeted NPC's disposition toward the roller (Charmer, Hard Core, p204–205); asked with none targeted.
@@ -1999,7 +2012,7 @@ async function askCheck(state) {
 			// The rules as the roll reads the dialog's choices (chosenRules), so the read-out counts the boxes ticked, the
 			// focus and item picked and the conflict's context as the card does (F-099).
 			rulesFor: (values) => chosenRules(state, values).featRules
-		}, { bribeable: swappable, building: !complexTask?.investment, group: group ?? null, untypedTags: [conflict?.tags, complexTask?.tags, presetTags].find((tags) => tags?.length) ?? [] })
+		}, { bribeable: swappable, building: !complexTask?.investment, group: group ?? null, untypedTags: [conflict?.tags, complexTask?.tags, presetTags].find((tags) => tags?.length) ?? [], boxes: featToggles })
 	});
 	if (!form || requestClosed(request)) return { result: null };
 	return { form };
@@ -2239,8 +2252,13 @@ async function checkAssembled(state) {
 	if (capRefused(assembled, situation?.capMax)) return { result: null };
 	// Long Con sets the result to the DC + 1, so it needs the DC, unless it's a conflict round's opposed check, which
 	// the other side's result settles (p70).
+	// Refused in the name of the rule ticked, saying what the result is set from (Master Thief and Crusade, an opposed
+	// check's other result, p33, p40; F-203).
 	if (featRules.effects.declareResult && dc == null && !(conflict && !conflict.prompt) && !cardExtra?.contest) {
-		return { result: refuseRoll("spycraft.sureSuccess.longConNeedsDc") };
+		const declaring = featRules.applied.find((rule) => rule.key === "declareResult");
+		// An option's rule names it before its words ("Master Thief: …"), its source being the ability it's picked under.
+		const named = String(declaring?.text ?? "").split(":")[0].trim() || declaring?.name || "";
+		return { result: refuseRoll(declaring?.when?.opposed === true ? "spycraft.sureSuccess.declareNeedsDc" : "spycraft.sureSuccess.longConNeedsDc", { name: named }) };
 	}
 	// The DC as the card holds it (composeDc), as the card puts one the GC sets later together: a build's Size, what's
 	// added, then cakewalk and comedy of errors move every DC, and bulletproof and gritty Medicine's too (p408–409), and
@@ -2330,7 +2348,7 @@ async function postCheck(state) {
 			// Persistent's take 10 on a Challenge doesn't double the time either (p32).
 			...ruleTimes(persistentTake ? { ...featRules.effects, take10NoDouble: true } : featRules.effects,
 				{ take10Time: fromCampaign.take10Time, factor: crossCheck ? CROSS_CHECK_TIME : 1 })
-		}), Boolean(featRules.effects.checkTimeHalf)), Boolean(featRules.effects.checkTimeFree)),
+		}), Boolean(featRules.effects.checkTimeHalf)), Boolean(featRules.effects.checkTimeFree) || Boolean(state.free)),
 		...(attempts.failures ? {
 			retry: {
 				count: attempts.failures, error: retry.errorIncrease, approval: retry.needsApproval, payAgain: retry.payAgain,
@@ -2423,15 +2441,17 @@ async function postCheck(state) {
  * @param {string[]|null} [options.tags] The tags an untyped check carries, when an ability gives it some (Status Quo, p69).
  * @param {Actor|null} [options.aimedAt] Whom the check is aimed at, in place of the character targeted: a Complex
  *   Task's subject (F-230).
+ * @param {boolean} [options.free=false] Made as a free action, which its card says (Nimble's Acrobatics check, p79; F-254).
  * @returns {Promise<ChatMessage|null>}
  */
 export async function rollSkillCheck(actor, skill, {
 	check: preselect, attribute: preselectAttribute, dc: presetDc = null, group, conflict, parts = [], commanded = false, request, complexTask,
 	cardExtra = null, insteadOf = null, standIn = null, fresh = false, item: presetItem = null, tags: presetTags = null, extraTags = null,
-	aimedAt: presetAimedAt = null
+	aimedAt: presetAimedAt = null,
+	free = false
 } = {}) {
 	const state = { actor, skill, preselect, preselectAttribute, presetDc, group, conflict, parts, commanded, request,
-		complexTask, cardExtra, insteadOf, standIn, fresh, presetItem, presetTags, extraTags, presetAimedAt };
+		complexTask, cardExtra, insteadOf, standIn, fresh, presetItem, presetTags, extraTags, presetAimedAt, free };
 	// Each step reads what the steps before it worked out, and may end the check with its result.
 	for (const step of [checkOffers, askCheck, checkChosen, checkAssembled, postCheck]) {
 		const found = await step(state);
@@ -2535,12 +2555,18 @@ export async function rollKnowledgeCheck(actor, { request, fixed = null } = {}) 
 			const root = dialog.element.querySelector(".spycraft-check-dialog--quick");
 			if (!root) return;
 			const kept = new Map();
+			const madeAt = (values) => {
+				const key = JSON.stringify(values);
+				if (!kept.has(key)) kept.set(key, madeWith(values, { quiet: true }));
+				return kept.get(key);
+			};
 			wireQuickDialog(root, dialog, {
 				readout: () => {
+					// Only the boxes the synergy chosen still asks: a skill feat's bonus for its own skills counts by itself once
+					// one of them lends synergy (F-187; module/actions/rule-boxes.js).
+					showOfferedBoxes(root, featToggles, madeAt(formValues(root)).featRules.offered);
 					const values = formValues(root);
-					const key = JSON.stringify(values);
-					if (!kept.has(key)) kept.set(key, madeWith(values, { quiet: true }).assembled);
-					const assembled = kept.get(key);
+					const { assembled } = madeAt(values);
 					return { take: Number(values.take) || 0, bonus: assembled.bonus, modifiers: assembled.modifiers, dc: parseDc(values.dc) };
 				}
 			});

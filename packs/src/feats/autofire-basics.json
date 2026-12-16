@@ -16,7 +16,12 @@
 				"kind": "trick",
 				"key": "twoShotBurst",
 				"text": "Two-Shot Burst",
-				"group": "ranged"
+				"group": "ranged",
+				"when": {
+					"weapon": {
+						"kind": "firearm"
+					}
+				}
 			},
 			{
 				"id": "coverFire",
@@ -35,7 +40,7 @@
 				"text": "Cover Fire as a half action"
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

@@ -1502,7 +1502,12 @@
 						"key": "betweenTheRibs",
 						"text": "Between the Ribs",
 						"group": "melee",
-						"time": "full"
+						"time": "full",
+						"when": {
+							"weapon": {
+								"sub": "KN"
+							}
+						}
 					},
 					{
 						"id": "betweenTheRibsSneak",
@@ -1517,7 +1522,7 @@
 						}
 					}
 				],
-				"rulesVersion": 3,
+				"rulesVersion": 4,
 				"held": "permanent",
 				"choiceTree": "",
 				"grants": [],

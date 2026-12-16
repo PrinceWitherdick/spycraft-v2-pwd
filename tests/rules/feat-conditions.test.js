@@ -348,3 +348,18 @@ describe("matchWhen", () => {
 		expect(matchWhen({ phaseOfMoon: "full", skill: "bluff" }, { skill: "notice" })).toBe(false);
 	});
 });
+
+describe("classSkillOf: a class skill of a class the character has (Crusade, p32–33; F-259)", () => {
+	const classSkills = { advocate: ["bluff", "sneak"] };
+	it("reads the class's skills, its abilities' among them", () => {
+		expect(read("classSkillOf", "advocate", { skill: "sneak", classSkills })).toBe(true);
+		expect(read("classSkillOf", "Advocate", { skill: "bluff", classSkills })).toBe(true);
+		expect(read("classSkillOf", "advocate", { skill: "athletics", classSkills })).toBe(false);
+	});
+
+	it("is unknown without the skill or levels in the class", () => {
+		expect(read("classSkillOf", "advocate", { classSkills })).toBeUndefined();
+		expect(read("classSkillOf", "advocate", { skill: "bluff", classSkills: {} })).toBeUndefined();
+		expect(read("classSkillOf", "advocate", { skill: "bluff" })).toBeUndefined();
+	});
+});

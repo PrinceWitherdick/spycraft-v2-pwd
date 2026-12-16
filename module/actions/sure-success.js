@@ -10,7 +10,8 @@ import { refundRollerDice, rollRollerDice, spendRollerDice } from "./action-dice
 import { cutChallenges, notebookOpen } from "../rules/complex-tasks.js";
 import { appliedNames, boxRef, ruleEffects, threatCutOffers } from "../rules/feat-rules.js";
 import { wholeNumber } from "../rules/modifiers.js";
-import { persistentLeft, persistentOpen } from "../rules/sure-success.js";
+import { cardOutcome } from "../rules/check-card.js";
+import { convincingDue, persistentLeft, persistentOpen } from "../rules/sure-success.js";
 
 /**
  * M79: sure successes and Complex Tasks, the Foundry side of module/rules/sure-success.js. A check card's lines for
@@ -116,6 +117,25 @@ function convincingHolder(state) {
 }
 
 /**
+ * The agents a GC may force a hidden card's re-roll for with Convincing (p36; F-263): a passive or secret check, such as
+ * a Notice check that might see through a disguise, goes to the GC alone, so its holder never sees a button. On such a
+ * successful card the GC has one for each agent other than the roller holding a `convincing` rule with a use left, to
+ * press when that agent's player says so.
+ * @param {ChatMessage} message
+ * @param {object} state
+ * @returns {{actor: Actor, rule: object}[]}
+ */
+function hiddenConvincingHolders(message, state) {
+	if (!game.user.isGM || !(message.blind || message.whisper?.length)) return [];
+	if (!convincingDue(state, cardOutcome(state))) return [];
+	return game.actors.filter((actor) => actor.type === "agent" && actor.uuid !== state.actor && actor.hasPlayerOwner)
+		.flatMap((actor) => {
+			const rule = ruleWithUse(actor, "convincing");
+			return rule ? [{ actor, rule }] : [];
+		});
+}
+
+/**
  * Convincing (p36): 1 action die and the use spent, the check is rolled again. Whether it would see through the
  * holder's disguise or cover is the player's to judge, so they confirm it.
  * @param {ChatMessage} message
@@ -125,8 +145,14 @@ function convincingHolder(state) {
  */
 async function convince(message, actor, rule) {
 	const state = cardState(message);
-	if (!cardAllows(message, state, "forceReroll")) return false;
-	if (!(await confirm(rule.name, t("spycraft.sureSuccess.convincing.ask", { name: rule.name, roller: fromUuidSync(state.actor)?.name ?? "" })))) return false;
+	// The GC presses it on a card only they see, for the holder (hiddenConvincingHolders).
+	const hidden = hiddenConvincingHolders(message, state).some((entry) => entry.actor === actor);
+	if (!hidden && !cardAllows(message, state, "forceReroll")) return false;
+	// Asked by the option's own name, not the ability it's picked under ("Use Masks?", F-263).
+	const name = t("spycraft.sureSuccess.convincing.button");
+	const roller = fromUuidSync(state.actor)?.name ?? "";
+	if (!(await confirm(name, hidden ? t("spycraft.sureSuccess.convincing.askFor", { holder: actor.name, roller })
+		: t("spycraft.sureSuccess.convincing.ask", { name, roller })))) return false;
 	const dice = await spendRollerDice(actor, 1);
 	if (dice === false) return false;
 	const roll = await new Roll("1d20").evaluate();
@@ -325,6 +351,15 @@ export function registerSureSuccess() {
 	// checks when recording it (the change's `allowed`, module/rules/sure-success.js), and they play an agent holding it.
 	// A control provider rather than a card action, since the button needs the holder, who isn't the roller.
 	registerCardControls((message, state) => {
+		// A card only the GC sees: a button for each holder, the GC's to press when the player asks (F-263).
+		const hidden = hiddenConvincingHolders(message, state);
+		if (hidden.length) {
+			return hidden.map((holder, index) => ({
+				action: `convincing-${index}`, icon: "fa-solid fa-masks-theater",
+				label: t("spycraft.sureSuccess.convincing.buttonFor", { name: holder.actor.name }),
+				run: () => convince(message, holder.actor, holder.rule)
+			}));
+		}
 		if (!cardAllows(message, state, "forceReroll")) return [];
 		const holder = convincingHolder(state);
 		if (!holder) return [];

@@ -174,7 +174,12 @@ describe("M108 Crusade and Master Thief: an opposed result set to the other's + 
 		expect(crusade.key).toBe("declareResult");
 		expect(matchWhen(crusade.when, { skill: "bluff", opposed: true })).toBe(undefined);
 		expect(matchWhen(crusade.when, { skill: "bluff", opposed: false })).toBe(false);
-		expect(matchWhen(crusade.when, { skill: "sneak", opposed: true })).toBe(false);
+		// Any Advocate class skill for the character, those By Any Means adds among them (p32–33; F-259).
+		const advocate = { advocate: ["bluff", "resolve", "sneak"] };
+		expect(matchWhen(crusade.when, { skill: "bluff", opposed: true, classSkills: advocate })).toBe(undefined);
+		expect(matchWhen(crusade.when, { skill: "sneak", opposed: true, classSkills: advocate })).toBe(undefined);
+		expect(matchWhen(crusade.when, { skill: "athletics", opposed: true, classSkills: advocate })).toBe(false);
+		expect(matchWhen(crusade.when, { skill: "bluff", opposed: false, classSkills: advocate })).toBe(false);
 		const thief = writtenRules("intruder", "Criminal Mind").rules.find((rule) => rule.id === "masterThief");
 		expect(thief.option).toBe("masterThief");
 		expect(matchWhen(thief.when, { skill: "sneak", opposed: true, ranks: 4 })).toBe(undefined);

@@ -58,7 +58,13 @@
 				"key": "hack",
 				"text": "Hack!",
 				"group": "melee",
-				"time": "full"
+				"time": "full",
+				"when": {
+					"weapon": {
+						"sub": "SW",
+						"hands": 2
+					}
+				}
 			},
 			{
 				"id": "hackAttack",
@@ -101,7 +107,7 @@
 				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

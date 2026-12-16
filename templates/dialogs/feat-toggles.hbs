@@ -9,7 +9,7 @@
 	{{#each featToggles}}
 	<label class="spycraft-feat-toggles__entry">
 		<input type="checkbox" name="{{#if ../toggleField}}{{../toggleField}}{{else}}featRules{{/if}}.{{index}}" {{checked likely}}>
-		<strong>{{name}}</strong>{{#if text}}: {{text}}{{/if}}{{#if value}} <span class="spycraft-muted">({{value}})</span>{{/if}}
+		<span class="spycraft-feat-toggles__words"><strong>{{name}}</strong>{{#if text}}: {{text}}{{/if}}{{#if value}} <span class="spycraft-muted">({{value}})</span>{{/if}}</span>
 		{{#if left}}<span class="spycraft-tag">{{left}}</span>{{/if}}
 	</label>
 	{{/each}}

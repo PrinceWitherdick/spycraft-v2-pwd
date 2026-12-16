@@ -14,8 +14,8 @@
 			{
 				"id": "snap",
 				"kind": "reaction",
-				"trigger": "hit",
-				"text": "Snap shot at another opponent, if this knocked out or killed the target",
+				"trigger": "drop",
+				"text": "Snap shot at another opponent",
 				"when": {
 					"weapon": {
 						"ranged": true
@@ -27,7 +27,7 @@
 				}
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

@@ -51,6 +51,11 @@
 				"moveFirst": {
 					"speed": true,
 					"toward": 10
+				},
+				"when": {
+					"weapon": {
+						"sub": "SP"
+					}
 				}
 			},
 			{
@@ -91,7 +96,7 @@
 				}
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

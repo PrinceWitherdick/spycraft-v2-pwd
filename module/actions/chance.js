@@ -35,6 +35,21 @@ const discardFrom = (target) => misfortuneDiscard({
 });
 
 /**
+ * Whether a Chance feat's reaction can still change an attack card, as chanceReaction checks when it's pressed.
+ * @param {object|null} state The card's.
+ * @param {object} rule
+ * @returns {boolean}
+ */
+function chanceAvailable(state, rule) {
+	if (!state) return false;
+	const outcome = cardOutcome(state);
+	if (rule.forceMiss) return state.attack ? forceMissDue(state, outcome) : forceFailDue(state, outcome, rule.by ?? 1);
+	if (rule.dodgeRoll) return forceMissDue(state, outcome, { beforeThreat: true });
+	if (rule.discard) return forgoCriticalDue(state, outcome) && Boolean(discardFrom(fromUuidSync(state.attack?.target?.uuid ?? "")));
+	return true;
+}
+
+/**
  * Answer an attack card with a Chance feat's reaction (module/actions/feat-rules.js react).
  * @param {ChatMessage} message
  * @param {Actor} actor The reactor.
@@ -188,5 +203,10 @@ export function registerChance() {
 	registerCardControls(skillLuckControls);
 	// The hit misses, a die's odd roll makes it miss, or the target discards a die (Lucky Break, Peculiar Dodge,
 	// Misfortune, p192). Each records itself on the card and spends its use once it goes ahead.
-	registerReaction({ fields: ["forceMiss", "dodgeRoll", "discard"], run: (message, actor, rule) => chanceReaction(message, actor, rule) });
+	// Its button only while it can still change the card (F-130): Peculiar Dodge before a threat is activated, Misfortune
+	// against a player or special character, both while the card still allows them.
+	registerReaction({
+		fields: ["forceMiss", "dodgeRoll", "discard"], run: (message, actor, rule) => chanceReaction(message, actor, rule),
+		available: (message, _actor, rule) => chanceAvailable(cardState(message), rule)
+	});
 }

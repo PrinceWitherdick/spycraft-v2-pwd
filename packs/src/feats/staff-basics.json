@@ -43,7 +43,12 @@
 				"kind": "trick",
 				"key": "threadTheNeedle",
 				"text": "Thread the Needle",
-				"group": "melee"
+				"group": "melee",
+				"when": {
+					"weapon": {
+						"sub": "ST"
+					}
+				}
 			},
 			{
 				"id": "threadTheNeedleHeld",
@@ -58,7 +63,7 @@
 				"text": "Thread the Needle: held until they escape, you let go, or you move more than 5 ft. away"
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

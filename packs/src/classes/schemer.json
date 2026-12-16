@@ -1876,11 +1876,10 @@
 								"roll": "skill",
 								"field": "error",
 								"value": -2,
-								"box": "skillMastery",
 								"when": {
-									"ask": true
+									"skill": "@optionPicks"
 								},
-								"text": "Your Skill Mastery skill (error range 2 lower, at least 1)",
+								"text": "Skill Mastery (error range 2 lower, at least 1; taking 10 takes no longer)",
 								"option": "skillMastery"
 							},
 							{
@@ -1888,11 +1887,10 @@
 								"kind": "effect",
 								"key": "take10NoDouble",
 								"value": true,
-								"box": "skillMastery",
 								"when": {
-									"ask": true
+									"skill": "@optionPicks"
 								},
-								"text": "Your Skill Mastery skill (error range 2 lower, at least 1)",
+								"text": "Skill Mastery (error range 2 lower, at least 1; taking 10 takes no longer)",
 								"option": "skillMastery"
 							}
 						],
@@ -1927,7 +1925,11 @@
 							},
 							{
 								"key": "skillMastery",
-								"label": "Skill Mastery"
+								"label": "Skill Mastery",
+								"picks": {
+									"count": 1,
+									"kind": "classSkill"
+								}
 							}
 						],
 						"slots": "distinct"
@@ -3212,7 +3214,7 @@
 				]
 			}
 		],
-		"rulesVersion": 27
+		"rulesVersion": 28
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

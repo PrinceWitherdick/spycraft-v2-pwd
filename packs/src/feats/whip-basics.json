@@ -74,7 +74,12 @@
 				"kind": "trick",
 				"key": "entwine",
 				"text": "Entwine",
-				"group": "melee"
+				"group": "melee",
+				"when": {
+					"weapon": {
+						"sub": "WP"
+					}
+				}
 			},
 			{
 				"id": "entwineHeld",
@@ -89,7 +94,7 @@
 				"text": "Entwine: held until they escape, you let go, or you move more than 10 ft. away; each round's end you may move them to an empty square next to them"
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

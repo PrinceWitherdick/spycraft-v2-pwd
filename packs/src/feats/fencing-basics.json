@@ -75,13 +75,20 @@
 				"kind": "trick",
 				"key": "remiss",
 				"text": "Remiss",
-				"group": "melee"
+				"group": "melee",
+				"when": {
+					"weapon": {
+						"sub": "SW",
+						"hands": 1,
+						"quality": "FIN"
+					}
+				}
 			},
 			{
 				"id": "remissAgain",
 				"kind": "reaction",
 				"trigger": "miss",
-				"text": "Remiss: a final attack on the same opponent (not after an error)",
+				"text": "Remiss: a final attack on the same opponent",
 				"when": {
 					"trick": "remiss",
 					"weapon": {
@@ -89,10 +96,11 @@
 						"hands": 1,
 						"quality": "FIN"
 					}
-				}
+				},
+				"notError": true
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

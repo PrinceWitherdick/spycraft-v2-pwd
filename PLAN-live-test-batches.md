@@ -161,8 +161,51 @@ Questions:
 
 | Finding | Commit | Smoke batch(es) to run | Notes |
 |---|---|---|---|
+| F-087 | 16f2c0a | b04-offers, layout | shared cause: boxes drawn before the check is chosen; module/actions/rule-boxes.js shows only those chosenRules still asks |
+| F-214 | 16f2c0a | b04-offers, layout | same filter; box name and words wrap as one run (feat-toggles.hbs, combat-rounds.css) |
+| F-187 | 16f2c0a | b04-offers | masteries' Knowledge rules name their skills; Knowledge dialog filtered by synergy; needs npm run pack |
+| F-199 | 16f2c0a | b04-offers | Skill Mastery picks 1 class skill (`@optionPicks`), cross-class too; needs npm run pack, npm run premades |
+| F-203 | 16f2c0a, b56a2ef | b04-offers | refusal names the option (declareNeedsDc) |
+| F-259 | 16f2c0a | b04-offers | condition `classSkillOf`; opposing social roll asks Crusade/Master Thief (otherResult); needs npm run pack |
+| F-263 | 16f2c0a | b04-offers | GC's "Convincing (name)" on a hidden card; question names Convincing |
+| F-107 | 48c9c9f | b04-offers | trick `when.weapon.kind: firearm`; needs npm run pack |
+| F-117 | 48c9c9f | b04-offers | each Melee trick's `when.weapon`; availableTricks reads it; needs npm run pack |
+| F-148 | 48c9c9f | b04-offers | Trick options carry their actions; toggleAttackFields hides the rest |
+| F-178 | 48c9c9f | b04-offers | moveFirst tricks only from their own button |
+| F-115 | 48c9c9f | b04-offers | tradeoff field's data-show-attack; No Quarter only with sneak dice to deal |
+| F-113 | 48c9c9f | b04-offers | trigger `drop`; needs npm run pack |
+| F-118 | 48c9c9f | b04-offers | trigger `drop`; NPC copies synced; needs npm run pack |
+| F-119 | 48c9c9f | b04-offers | reaction `notError` |
+| F-130 | 48c9c9f | b04-offers | Reaction.available (module/actions/chance.js) |
+| F-141 | 48c9c9f | b04-offers | condition `roundMove`; needs npm run pack |
+| F-254 | 48c9c9f | b04-offers | action part undoneOnClose; rollSkillCheck `free`; Jump line's full stop |
+
+Run: `npm run pack` first (feats: the three skill masteries, Axe/Club/Great Sword/Hammer/Knife/Polearm/Spear/Staff/Sword/Whip/
+Fencing/Flail/Autofire Basics, Snap Shot, Cleave Basics/Mastery, Mobile Defense/Offense; classes: Advocate, Cleaner, Faceman,
+Hacker, Intruder, Scientist, Scout, Sleuth, Snoop, Wheelman, Pointman, Schemer; NPCs Assassin, Mercenary, Special Forces
+Trooper, Swordsman; premade Jungle Commando), then b04-offers (new: tests/foundry/b04-offers.smoke.js) and layout. Every
+check, Knowledge and attack dialog changed, so b03-totals, m184/m185's dialog batches, feats, m69-styles, m110-grapple-chance,
+m138-feats, combat and targeting are worth a run too. `npm run premades` brings the premades' class copies (Skill Mastery,
+Crusade, Fatal Attack) up to date.
 
 Questions:
+- **The shared cause** (F-087, F-214 and their Also seens): the check dialog's boxes were worked out before the check was
+  chosen, so every rule bound to a check, skill or attribute was asked on all of them, and stayed unticked where it already
+  counted. The dialog now hides, and unticks, a box the chosen check doesn't ask (it can't apply, or applies by itself) and
+  gives it back as it was left when the check comes back. The roll never counted a hidden box, so only what's shown
+  changed. Mark of a Professional's half time stays a box: whether a check is opposed isn't known from the dialog.
+- **F-199**: an agent who already took Skill Mastery has no skill picked until the class sheet or builder asks, and gets
+  nothing from it till then (the agent's warnings list the open pick). A Pointman's or Schemer's cross-class Skill Mastery
+  picks from their own class skills, as the option's picks read the holding class; the book says the other class's.
+- **F-259**: the opposing roll asks Crusade on the client of whoever presses "Roll X's …", usually the GC, not the
+  Advocate's player. A Pointman holding Crusade cross-class has no Advocate levels, so the box is asked on any opposed check.
+- **F-263**: the GC presses Convincing for the agent on a hidden card, when the player asks; it spends that agent's die and
+  use. The holder can't see a passive check, so the alternative was telling them it happened (and that it succeeded).
+- **F-107**: Two-Shot Burst needs a firearm; the book's "Single-Shot or Burst modes" isn't checked against the weapon's modes.
+- **F-178**: Leap, Roll and Shadow Walk also leave the Trick select (their move is the trick); say if those should stay with
+  the move left to the table.
+- **F-130**: Open Stance's Grapple and Trip beyond Reach, and The Notebook's button with no uses (Also seen), weren't changed.
+- **F-141**: out of a fight the round's move isn't known, so both feats are the player's call there, as before.
 
 ### B5 · Moves and reactions on a player's page
 

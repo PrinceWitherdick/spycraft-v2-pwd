@@ -93,6 +93,13 @@ the row wraps to two, so none is ever clipped; a row's last buttons fill it. */
 	flex-wrap: wrap;
 }
 
+/* The name and its words wrap as one run of text beside the tick, so a long box never breaks after its name and starts
+its next line with the colon (F-214). */
+.spycraft .spycraft-feat-toggles__words {
+	flex: 1 1 0;
+	min-width: 0;
+}
+
 /* The lock-on tick has no words, so no baseline of its own: on the baseline its foot would stand on the words' and it
 would ride high. It sits on the first line's middle instead. */
 .spycraft .spycraft-feat-toggles__entry > input[type="checkbox"] {

@@ -64,22 +64,28 @@
 				"kind": "trick",
 				"key": "doubleTwirl",
 				"text": "Double Twirl",
-				"group": "melee"
+				"group": "melee",
+				"when": {
+					"weapon": {
+						"sub": "FL"
+					}
+				}
 			},
 			{
 				"id": "doubleTwirlAgain",
 				"kind": "reaction",
 				"trigger": "miss",
-				"text": "Double Twirl: a final attack on the same opponent (not after an error)",
+				"text": "Double Twirl: a final attack on the same opponent",
 				"when": {
 					"trick": "doubleTwirl",
 					"weapon": {
 						"sub": "FL"
 					}
-				}
+				},
+				"notError": true
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

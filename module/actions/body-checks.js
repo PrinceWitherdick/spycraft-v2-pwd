@@ -470,7 +470,8 @@ function bodyNotes(state, outcome) {
 				jump: t(`spycraft.jump.kinds.${jump}`), feet: distance.feet, height: JUMPS[jump].maxHeight, max: distance.max
 			}) : null;
 		}).filter(Boolean);
-		return [t("spycraft.jump.line", { distances: distances.join(" · ") })];
+		// The line's own full stop ends it, so a last distance ending "ft." doesn't take a second (F-254).
+		return [t("spycraft.jump.line", { distances: distances.join(" · ").replace(/\.$/, "") })];
 	}
 	if (state.climb && outcome.success) {
 		// A rappel only goes down, at up to the full Speed (Table 2.19's rappel row, p115).
