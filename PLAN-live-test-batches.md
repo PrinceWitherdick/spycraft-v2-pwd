@@ -11,8 +11,8 @@ branch and runs the Foundry checks on his machine.
 
 ## Status (2026-12-16)
 
-All 14 batches are built and merged into `claude/nifty-hopper-asl2ut`. Of the 252 findings, 241 are fixed, 10 are
-partly fixed (F-003, F-095, F-125, F-153, F-155, F-156, F-169, F-182, F-266, F-280; each entry says what's left), and
+All 14 batches are built and merged into `claude/nifty-hopper-asl2ut`. Of the 252 findings, 243 are fixed, 8 are
+partly fixed (F-003, F-095, F-125, F-155, F-156, F-169, F-182, F-266; each entry says what's left), and
 F-008 still waits for the warning's stack trace on Foundry. `npm test`, `npm run lint`, `npm run build` and
 `npm run cross-class -- --check` pass on the merged branch. No smoke test has run: every batch's table below names its
 batches, and 11 new smoke files (`tests/foundry/b02-use` … `b14-words`) hold one test per finding.
@@ -24,7 +24,8 @@ On Alex's machine, in this order:
    run is the honest check rather than `--changed`.
 3. On Foundry 13: `boot`, `m155-conditions`, `org` and `queries` (B1).
 4. `npm run premades` (B4, B7, B10 changed the classes and gear the premades copy), then the `premades` batch.
-5. The Questions under each batch: the choices made where the book is silent.
+5. The Questions under each batch were answered on 2026-12-16: Alex wants the clock to move in fights, and the rest go by
+   the rules as written. Each has an "Answered" line saying what the book says and what changed.
 
 ## Order
 
@@ -82,6 +83,7 @@ Questions:
   Everything on the clock runs through a fight as the book's time passing (air, batteries, contagions' onsets, hazards
   by time, buried characters' air). Nothing found counts the same time twice, but a smoke test that runs a fight and
   then checks something clock-based may need its numbers looked at. Is moving the clock in fights what you want?
+  Answered 2026-12-16 (Alex): yes, the clock moves in fights; no change.
 - F-004: the replacements were picked from public lists of core's icons (one checked on 13.351), not from either
   install; the boot batch's image check confirms them on both cores. Some are near rather than exact (a wheel for a
   car, a wing for a plane, a sailing ship for a boat, goggles for a gas mask). Swap any you'd rather not have in
@@ -343,6 +345,11 @@ Questions:
   record reads them as the book does: no change.
 - **F-114**: every reaction on an attack card made in a fight is now offered only in that card's round (Snap Shot's
   "immediately"); a card made outside a fight keeps its buttons. Say if any reaction should outlast its round.
+  Answered 2026-12-16 (rules as written): none does. Every reaction in the book answers the attack at once
+  ("immediately": Snap Shot p184, Cleave p179, Combat Instincts p174, Remiss and Double Twirl p180, Thrust Kick p188,
+  Open Stance p191; "when he misses you": Hand of God p189; "before any threat is activated": Peculiar Dodge p192),
+  so a card's reactions now end with the turn it was made in (staleCard's `turnOf`). Strut's "your next half action"
+  (p68) may now fall in the next round, until the agent acts in it. 4d1cd5b; smoke: b06-timing.
 - **F-140**: re-taking Combat Expertise on one's own count still replaces the first trade (the book doesn't say once a
   count); off the count it's refused.
   Answered 2026-12-16 (rules as written): a trade during your Initiative Count as a free action, for 1 full round, up to

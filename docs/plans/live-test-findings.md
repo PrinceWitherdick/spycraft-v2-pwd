@@ -137,7 +137,7 @@ By severity, then number. "Fixed, not re-tested" is the pull request of 2026-12-
 | F-142 | S3 | rules | Horde Supremacy | No +2 at Melee Range | fixed, not re-tested |
 | F-143 | S3 | rules | Snake Strike | The die needs its own draw, which comes last | fixed, not re-tested |
 | F-148 | S3 | rules | Attack dialog, Unarmed Combat tricks | Every trick offered for every action, a wrong pick rolled as no trick | fixed, not re-tested |
-| F-153 | S3 | rules | Favored, Signature, Trademark Gear | The pick is a name, so a second item of the same name gets the bonuses and spends the favored die | partly fixed, not re-tested |
+| F-153 | S3 | rules | Favored, Signature, Trademark Gear | The pick is a name, so a second item of the same name gets the bonuses and spends the favored die | fixed, not re-tested |
 | F-160 | S3 | rules | Head Butt | In place of the unarmed damage, not on top of it | fixed, not re-tested |
 | F-161 | S3 | rules | Movement, occupied squares | A player can end a move in a flat-footed character's square | fixed, not re-tested |
 | F-162 | S3 | bug | Brawling Basics, Initiative | The sheet's Initiative leaves out the +2 the roll adds | fixed, not re-tested |
@@ -198,7 +198,7 @@ By severity, then number. "Fixed, not re-tested" is the pull request of 2026-12-
 | F-273 | S3 | rules | Martial Arts, Kick | Only one of the Kick's two Strength modifiers is replaced | fixed, not re-tested |
 | F-274 | S3 | rules | Bounce, Grenade Basics | Grenades are never offered the Bounce trick | fixed, not re-tested |
 | F-275 | S3 | rules | CQB Supremacy, Sharpshooter Basics | Together they take 1/4 off cover, not 1/2 | fixed, not re-tested |
-| F-280 | S3 | rules | Complex Substitution | A requested code doesn't get the +5 | partly fixed, not re-tested |
+| F-280 | S3 | rules | Complex Substitution | A requested code doesn't get the +5 | fixed, not re-tested |
 | F-282 | S3 | rules | Overrun | It can be declared in any round and in any terrain | fixed, not re-tested |
 | F-287 | S3 | rules | Mow Down | The extra final attack is allowed against a special character | fixed, not re-tested |
 | F-288 | S3 | rules | Big Stick | The pick a Caliber higher can be any weapon, not only one of the chosen proficiencies | fixed, not re-tested |
@@ -403,7 +403,7 @@ Status 2026-12-13 (closed): every phase is done, with 332 findings: 3 S1, 46 S2,
 came into develop at 17:40 that day; 80 findings are fixed there and 252 are open: 1 S1, 36 S2, 120 S3 and 95 S4.
 
 Status 2026-12-16: the 14 fix batches are built on `claude/nifty-hopper-asl2ut` (`PLAN-live-test-batches.md`, which holds each
-batch's smoke batches and questions). Of the 252: 241 fixed and 10 partly fixed, none re-tested on Foundry yet; F-008 waits for
+batch's smoke batches and questions). Of the 252: 243 fixed and 8 partly fixed, none re-tested on Foundry yet; F-008 waits for
 a stack trace on Alex's machine.
 
 Which code was tested: everything up to F-320 on `04462d7a` or earlier, before those fixes (the last repeats for F-310…F-320 on
@@ -2036,6 +2036,7 @@ before it was written).
 - Suspect: module/actions/feat-rules.js reactionControls checks uses when the card draws; react() doesn't.
 - Also seen (unarmedCombat): a miss card from an earlier round still let Hand of God turn damage after the round's use was spent (c/p10-unarmed3/45).
 - Fixed on claude/nifty-hopper-asl2ut (4514022, 6bdc737): B5's press checks uses; a card's reactions also go with its round (`staleCard`), so an older card's Snap Shot, Hand of God or Tricky isn't offered or taken; smoke: b06-timing, b05-moves, not yet run.
+- Tightened on claude/nifty-hopper-asl2ut (4d1cd5b), rules as written: every reaction in the book answers at once, so a card's reactions end with the turn it was made in; Strut's next half action may fall in the next round; smoke: b06-timing, not yet run.
 
 ### F-115 · S4 · ux · Bullseye — trade-off offered where it can't apply
 - Core and client: v14, GC
