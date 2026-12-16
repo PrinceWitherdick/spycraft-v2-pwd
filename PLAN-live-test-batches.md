@@ -219,10 +219,24 @@ Questions:
 - **F-263**: the GC presses Convincing for the agent on a hidden card, when the player asks; it spends that agent's die and
   use. The holder can't see a passive check, so the alternative was telling them it happened (and that it succeeded).
 - **F-107**: Two-Shot Burst needs a firearm; the book's "Single-Shot or Burst modes" isn't checked against the weapon's modes.
+  Answered 2026-12-16 (rules as written): Autofire Basics' trick is for a weapon fired in Single-Shot or Burst mode
+  (p182), which a firearm alone doesn't make sure of. A weapon's descriptor now carries its fire modes and the weapon
+  condition `mode` reads them, so a Full Auto only weapon (a Gatling) gets no Two-Shot Burst; the feat and the
+  Mercenary's and Special Forces Trooper's copies changed (4e7fcba; needs npm run pack).
 - **F-178**: Leap, Roll and Shadow Walk also leave the Trick select (their move is the trick); say if those should stay with
   the move left to the table.
+  Answered 2026-12-16 (rules as written): the book labels all five "(Trick)". Driving Punch and Spear Charge must move
+  at least 10 ft. toward the target (p187, p181), while Roll, Leap and Shadow Walk only "may" move (p189–190), so
+  they're tricks to pick with no move made. Roll, Leap and Shadow Walk are back in the Trick select; Driving Punch and
+  Spear Charge still come only from their buttons (trickWithoutMove, 4e7fcba).
 - **F-130**: Open Stance's Grapple and Trip beyond Reach, and The Notebook's button with no uses (Also seen), weren't changed.
+  Answered 2026-12-16 (rules as written): Open Stance answers only a miss by an opponent within the holder's Reach
+  (p191), and its press already refuses one beyond it; The Notebook is once a session (p35), and with no use left it
+  does nothing. Both keep to the book; whether a button that can't apply is drawn is display, not a rule: no change.
 - **F-141**: out of a fight the round's move isn't known, so both feats are the player's call there, as before.
+  Answered 2026-12-16 (rules as written): Mobile Defense trades Initiative Count for a dodge bonus each Standard Move or
+  Run, and Mobile Offense's final attack comes once a round with a Standard Move (p177): both are a fight's. The book
+  says nothing of them outside one: no change.
 
 ### B5 · Moves and reactions on a player's page
 
@@ -246,12 +260,20 @@ Questions:
   now skips the occupancy check on a player's client, as it always did on the GC's. Each picks its square by its own
   rules (leadInProblem, shiftSquares, blockedAround), so none should end in a taken square; a gap in one of those would
   now show as two tokens on a square rather than a refusal.
+  Answered 2026-12-16 (rules as written): the book says where each move may end and what it may pass (p328, p182,
+  p189–190), not whose client makes it, and each move the system makes picks its square by those rules: no change.
 - **F-161**: with the book's "only 1 character … may occupy" read literally, a dead, unconscious or helpless body fills
   its square too: a player can't end a move on a fallen opponent's token (the GC still can). Hidden characters (hidden
   from the mover, or hidden by the GC) still don't count, so as not to give them away.
+  Answered 2026-12-16 (rules as written): only 1 character of Medium or greater Size a square, and a bound, flat-footed,
+  helpless, hidden, invisible, stunned, unconscious or dead occupant may only be passed through (p328): the code
+  matches. The book doesn't say how a mover finds out about a hidden character in the square they move to (p344), so
+  those still don't count: no change.
 - **F-121**: distanceBetween now measures every token from its document's position (also a TokenDocument passed in,
   which used to read its top-left corner). Everything that measures through it reads where tokens stand, not where the
   map has drawn them so far.
+  Answered 2026-12-16 (rules as written): no rule decides it; distances are counted between the squares characters stand
+  in (p328), as distanceBetween now reads them: no change.
 - **F-138**: the strike back is aimed at the attacker; that it opened as Unarmed with a knife drawn is F-112's shape,
   left to that finding.
 - **F-139**: a reaction whose card mark is refused (taken meanwhile) does nothing for the plain final attack, Hand of
@@ -261,6 +283,9 @@ Questions:
   dialog opened later is in front anyway.
 - **F-164**: the 15 ft. are measured from the grapple's square, the GC picks (as for Throw), and with no pick the
   nearest empty square is taken. A wall between the grapple and the square rules it out.
+  Answered 2026-12-16 (rules as written): the holder throws the held character into an unoccupied square up to 15 ft.
+  away (p191), as Throw does into an adjacent one (p360). The grapple's square is where both stand, so the 15 ft. count
+  from it; the book doesn't say who works the map, and the GC places the token where the holder says: no change.
 
 ### B6 · When and how often in a fight
 
@@ -295,24 +320,54 @@ Questions:
   A count's start is the actions it had as the turn began (set on the GC's client as the turn starts); a count whose
   start isn't recorded yet is taken to be at its start. A count-start action taken moves the start on past its own
   final attack, so Hail of Fire's second shot (or another count-start feat) may follow at once.
+  Answered 2026-12-16 (rules as written): Follow-Up Shot, Two-Hit Combo and the like come "at the start of your
+  Initiative Count" (p183, p190), and Hail of Fire's second final attack comes with Follow-Up Shot's (p184): the one
+  record reads them as the book does: no change.
 - **F-114**: every reaction on an attack card made in a fight is now offered only in that card's round (Snap Shot's
   "immediately"); a card made outside a fight keeps its buttons. Say if any reaction should outlast its round.
 - **F-140**: re-taking Combat Expertise on one's own count still replaces the first trade (the book doesn't say once a
   count); off the count it's refused.
+  Answered 2026-12-16 (rules as written): a trade during your Initiative Count as a free action, for 1 full round, up to
+  +6 (p174). The book neither limits it to once a count nor says two trades add up, so a second replaces the first: no
+  change.
 - **F-143**: the weapon drawn is a stowed one not readied this combat as far as the combatant knows (`readied` holds only
   weapons whose holster or sling changed the count); the player picks among them. With none, the Feint goes on and the
   die is asked at the attack as before.
+  Answered 2026-12-16 (rules as written): the draw is of a weapon "not yet used" this combat (p177), not one not
+  readied. The combatant now keeps the weapons it attacked with this combat (`usedWeapons`), and the draw offers any
+  stowed weapon not among them, one drawn and put away unused included (snakeDrawable, 7a84a09). With none, the Feint
+  goes on as before.
 - **F-241**: Tempo's teammate may take any non-attack action on the Tactician's count, once; unused, it lapses as the
   Tactician's turn ends. A Surge pressed off the Tactician's own count gives a gift that can't be taken (and lasts the
   round as an extra half action), since the book puts it on the Tactician's count.
+  Answered 2026-12-16 (rules as written): the teammate's half action is taken during the Tactician's count, right after
+  his own extra one (p83), and a character takes free actions during his own count (p325). Surge of Speed, a free action
+  (p177), is now refused off one's own count (`ownCount` on the feat, Tempo's copy and the Team Leader premade's;
+  7a84a09; needs npm run pack), so no gift that can't be taken is given. The gift lapsing as the count ends matches the
+  book.
 - **F-242**: only the gate is changed: the cheaper rule is still asked, and its die paid, as the action is taken. A
   cheaper rule whose die can't be paid lets the action through the gate, which then charges its full time with the
   over-budget warning.
+  Answered 2026-12-16 (rules as written): Wily makes the Joint Action or Regroup free for 1 action die (p83). The gate
+  now counts a cheaper time only when its dice can be paid (affordable: no die left, shaken IV or Undermine rule it
+  out), so at enforce an action with no room and no payable die is refused first (7a84a09). The die is still asked and
+  paid as the action is taken.
 - **F-282**: "the start of the first round" is read as the surprise round's or the first standard round's start, before
   anyone acts in it; the terrain is refused when the map names another, and asked when none is set.
+  Answered 2026-12-16 (rules as written): Overrun is declared "only at the start of the first round of combat;
+  thereafter, the option is no longer available" (p46). It was allowed at both an opening surprise round's start and the
+  first standard round's, and at a later Ambush's surprise round; now only in the fight's first round (the surprise
+  round, if there was one), before anyone acts (overrunMoment, 7a84a09). The terrain is the book's (p46): asked where
+  the map sets none, as before.
 - **F-311**: a later Ambush's surprise round doubles the dice too (it's a surprise round); the round after it doesn't.
+  Answered 2026-12-16 (rules as written): Shoot First doubles the dice "during the surprise round or first standard
+  round of any combat" (p71), and a fight's Ambush makes "1 additional surprise round" (p170). That is a surprise round,
+  and the book doesn't except it: no change.
 - **F-315**: the idle round refuses every action through the shared gate, the GC's NPCs included (a Counter-Terrorist
   NPC built from the class). Saves and reactions that aren't actions aren't refused.
+  Answered 2026-12-16 (rules as written): "You may not act in any way during the round after" (p72): the gate refuses
+  every action, attacks made as reactions included (rollAttack asks it). A save isn't something the character does, and
+  the book is silent on a feat's reroll that isn't an action: no change.
 
 ### B7 · Attack, defense and damage bonuses
 
