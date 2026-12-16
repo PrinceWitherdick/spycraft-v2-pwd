@@ -1204,8 +1204,11 @@ export function criticalMissOptions(kind, dice, error, cost = 1, strayCost = 0, 
 	const reach = Math.max(0, dice + 1 - cost);
 	const price = (row) => row.dice + (STRAY_MISSES.includes(row.key) ? Math.max(0, strayCost) : 0);
 	const allowed = rows.filter((row) => price(row) <= reach && error >= row.min);
-	const top = Math.max(0, ...allowed.map((row) => row.dice));
-	return allowed.filter((row) => row.dice === top);
+	// The rows at the highest price reached, Safe Attack's raised prices included: 4 dice buy the hit beside the
+	// target it makes cost 2 more (p71; F-313). The table's last row is "4 or more", so its rows stay once reached.
+	const top = Math.max(0, ...allowed.map(price));
+	const last = Math.max(0, ...rows.map((row) => row.dice));
+	return allowed.filter((row) => price(row) === top || (row.dice === last && top >= last));
 }
 
 /**

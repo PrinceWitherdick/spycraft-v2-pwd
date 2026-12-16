@@ -16,7 +16,7 @@ import { dealDamage, postDamageCard } from "../../module/chat/damage-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, giveItems, importFromPack, it, makeActor, waitFor } from "./harness.js";
 import {
-	PISTOL, RIFLE, SLOW, agentWithGear, clickCard, everyDie, fill, fillNext, giveFeats, linked, loc, newMessage, refusedWith, releaseTargets, rendered, tokenOf,
+	PISTOL, RIFLE, SLOW, agentWithGear, attackFromSheet, cardElement, clickCard, setDc, setSetting, everyDie, fill, fillNext, giveFeats, linked, loc, newMessage, refusedWith, releaseTargets, rendered, tokenOf,
 	tokensDrawn,
 	viewScene, withDice
 } from "./helpers.js";
@@ -306,6 +306,27 @@ describe("B7 secret weapon", () => {
 		const [rifle] = await giveItems(raptor, "weapons", RIFLE);
 		await favored.update({ "system.pick": rifle.name });
 		await waitFor(() => raptor.system.warnings.some((entry) => entry.key === "spycraft.warnings.secretWeaponKind"), { message: "the rifle warned of" });
+	}, SLOW);
+});
+
+describe("B7 critical misses", () => {
+	it("F-313: with Safe Attack, 4 dice on a firearm's error buy the hit beside the target (p71, p332)", async () => {
+		const agent = await classAgent("Counter-Terrorist", 3);
+		await giveItems(agent, "weapons", PISTOL);
+		await waitFor(() => agent.system.rules?.some((rule) => rule.key === "strayCost"), { message: "Safe Attack" });
+		const pistol = agent.items.find((item) => item.name === PISTOL);
+		await pistol.update({ "system.ready": "drawn" });
+		await besideThug(agent, { gap: 2 });
+		await setSetting("gcActionDice", 6);
+		const card = await withDice([[1, 20]], () => attackFromSheet(agent, pistol, {}));
+		await setDc(card, 30);
+		const error = cardState(game.messages.get(card.id)).error;
+		fillNext({ value: 4 });
+		await clickCard(card, "[data-check-action=error]");
+		await waitFor(() => cardState(game.messages.get(card.id))?.errorDice === 4, { message: "4 dice on the error" });
+		const buttons = [...cardElement(game.messages.get(card.id)).querySelectorAll("[data-card-extra^=criticalMiss]")].map((button) => button.dataset.cardExtra);
+		if (error >= 2) expect(buttons, `error range 1–${error}`).toContain("criticalMiss.hitsAdjacent");
+		else expect(buttons, "a 1-only error range reaches no stray row").not.toContain("criticalMiss.hitsAdjacent");
 	}, SLOW);
 });
 

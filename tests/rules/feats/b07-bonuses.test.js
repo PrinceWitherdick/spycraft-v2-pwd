@@ -15,7 +15,7 @@ import { cutRolled } from "../../../module/rules/falling.js";
 import { secretWeaponNames, secretWeaponWarnings } from "../../../module/rules/gear-feats.js";
 import { allowedActions, cardOutcome } from "../../../module/rules/check-card.js";
 import { dodgeApart } from "../../../module/rules/modifiers.js";
-import { attackDefense, attributeDamage, burstsOnContact, coverDefense } from "../../../module/rules/combat.js";
+import { attackDefense, attributeDamage, burstsOnContact, coverDefense, criticalMissOptions } from "../../../module/rules/combat.js";
 import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import { wornProtection } from "../../../module/rules/gear.js";
 import { reactionAttack } from "../../../module/rules/strikes.js";
@@ -318,5 +318,21 @@ describe("Secret Weapon names its weapon from Level 1, with Favored Gear (p80; F
 		expect(secretWeaponWarnings([favored("M16A2")], weapons).map((entry) => entry.key)).toEqual(["spycraft.warnings.secretWeaponKind"]);
 		expect(secretWeaponWarnings([favored("Survival knife")], weapons)).toEqual([]);
 		expect(secretWeaponWarnings([favored("M16A2"), favored("Survival knife")], weapons), "which is the secret weapon can't be told").toEqual([]);
+	});
+});
+
+describe("Safe Attack's dearer stray rows can be bought (p71, p332; F-313)", () => {
+	const keys = (dice) => criticalMissOptions("firearm", dice, 4, 1, 2).map((row) => row.key);
+	it("an error range of 1–4: the hit beside the target for 4 dice, the hit within 30 ft. for 6", () => {
+		expect(keys(1)).toEqual(["dud"]);
+		expect(keys(2)).toEqual(["jam"]);
+		expect(keys(3)).toEqual(["broken"]);
+		expect(keys(4)).toEqual(["hitsAdjacent", "chamberExplosion"]);
+		expect(keys(6)).toEqual(["hitsNearby", "chamberExplosion"]);
+	});
+
+	it("without it, the table's own prices", () => {
+		expect(criticalMissOptions("firearm", 2, 4).map((row) => row.key)).toEqual(["jam", "hitsAdjacent"]);
+		expect(criticalMissOptions("firearm", 4, 4).map((row) => row.key)).toEqual(["hitsNearby", "chamberExplosion"]);
 	});
 });
