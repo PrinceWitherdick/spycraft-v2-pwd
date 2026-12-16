@@ -84,8 +84,45 @@ Questions:
 
 | Finding | Commit | Smoke batch(es) to run | Notes |
 |---|---|---|---|
+| F-086 | 99de0e8 | b03-totals | table DC filled as the feats read the rows; read-out reads chosenRules (conflict context, boxes) |
+| F-099 | 99de0e8, 38dbec2 | b03-totals | skill (chosenRules), Knowledge (knowledgeCheck), save (ticked into saveBonus), attack (ticked into the estimate) |
+| F-106 | 38dbec2 | b03-totals | targetAttackModifiers, read by roll and estimate |
+| F-109 | 38dbec2 | b03-totals | club stand-in estimated; no shots on a clubbing card |
+| F-110 | 38dbec2 | b03-totals | withImprecise (module/rules/gear-rules.js), read by roll and estimate |
+| F-129 | 99de0e8 | b03-totals | freed gear takes no penalty; Hands-On part reads dropTags |
+| F-162 | 99de0e8 | b03-totals | sheet Initiative = initiativeBonus |
+| F-190 | 99de0e8 | b03-totals | refresh bumps the read-out's memo; words fixed |
+| F-191 | 99de0e8 | b03-totals | sheetSkillTotals (ranks in the rules' context) |
+| F-193 | 99de0e8 | b03-totals | sheet Knowledge = knowledgeCheck |
+| F-206 | 99de0e8 | b03-totals | sheetSkillTotals |
+| F-244 | 99de0e8 | b03-totals | dialog reads the focus picked; sheet reads the first focus (focusedCheck) |
+| F-246 | 99de0e8 | b03-totals | key bonus with the key focus; untyped and Knowledge checks; lecture DC with the related focus |
+| F-181 | 205b73b | layout | `__odds--note` wraps |
+| F-210 | 99de0e8 | b03-totals | checkChance counts autoSucceed (module/rules/check-readout.js) |
+| F-085 | 99de0e8 | b03-totals | B13's leftover: the called Strategy's penalty on its own card line |
+
+Run: b03-totals (new, tests/foundry/b03-totals.smoke.js), layout. The read-out changes touch every roll dialog, so
+m184/m185's dialog batches, check-tags, tables, rolls, combat and conflict are worth a run too.
 
 Questions:
+
+- **The sheet's skill totals** are now an untyped check with the skill, as the dialog previews it (previewCheck with
+  the rules that certainly apply), worked out on each render (sheetSkillTotals). A rule for one check alone isn't on
+  the sheet. A focus skill's row is read with the agent's first focus, the one the dialog starts on: a Virtuoso whose
+  key focus isn't their first sees the field's bonus only in the dialog. Say if the sheet should show the key focus.
+  The NPC sheets keep their stored totals.
+- **The sheet's Initiative and Knowledge** read the roll's own functions, so a readied Breakthrough shows on the
+  Knowledge total until it's spent, and a status-dependent bonus (Vehicle Familiarity at the wheel) shows only while it
+  holds.
+- **F-086's DC field** now holds the table's DC as the roller's feats read it, and a DC typed over it stands as typed
+  (before, the feats' shift was added to a typed DC). The Advocate's, Faceman's and Con Artist's "Also seen" entries
+  (Crusade, the rally, Quick Change, Cover-Up, Bait and Switch's Defense, Red Herrings) weren't traced one by one: those
+  that are boxes or conflict context are fixed by the shared rules; any that are situations not marked `preview` still
+  count only at the roll.
+- **F-210**: One in a Million's attack odds (classesH) aren't changed; the attack's hitChance doesn't read sure results.
+- **F-246**: Breakthrough on a Knowledge check spends the readied use as it's rolled, as on a skill check. True Believer
+  (classesF) still lacks `untyped` and was left (another batch's ability).
+- **F-181**: the note wraps onto a second line in the read-out; the layout batch's M185 test now also checks it's not cut.
 
 ### B4 · Boxes, tricks and reactions offered where they can't apply
 

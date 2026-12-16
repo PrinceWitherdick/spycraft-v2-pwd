@@ -1631,6 +1631,7 @@ before it was written).
 - Suspect: `module/actions/conflict/actions-table.js` autoFacts/stepDue (no account of a side that holds a call move);
   `module/rules/conflict-table.js:8` AUTO_COUNT
 - Fixed on claude/nifty-hopper-asl2ut (5c1d20f): the auto-reveal waits while a side holds a call it hasn't made (sidesToCall, autoStep's `calling`), and runs once it's made or the GC reveals; the rail offers the call to its side and tells the GC who may still call. The check card still lumps the call's penalty into "Dramatic Conflict" (see PLAN-live-test-batches.md); smoke: m44-vehicles, not yet run.
+- Fixed on claude/nifty-hopper-asl2ut (99de0e8): the called Strategy's penalty goes to the check apart from the round's other modifiers (rolls.js calledOf) and the card names it on its own line ("Strategy called (Driving Instincts)"); smoke: b03-totals, not yet run.
 
 ### F-086 · S3 · bug · Check dialog — the DC and read-out disagree with the card when chase feats change a Maneuver check
 - Core and client: v14, GC (the same dialog on Pat's page)
@@ -1650,6 +1651,7 @@ before it was written).
 - Also seen (classesH): the read-outs leave out a ticked Nest and One in a Million.
 - Also seen (classesI): the attack read-out shows Defense 24 where the card has 26 with Bait and Switch, and Red Herrings' +15 isn't in the odds.
 - Also seen (specialties): the read-out of a team or directed check leaves out Instructor's bonus (+9 and 75% shown, +15 rolled; c/p11-specialties/72-group3-gc.js).
+- Fixed on claude/nifty-hopper-asl2ut (99de0e8): the table fills the DC field with its DC as the roller's feats read the rows (Get Radical!, Lane Dancer), and that DC stands at the roll (checkDcFrom), so the field, the read-out's bonus and the card agree; the read-out's rules are the roll's (chosenRules: boxes ticked, the conflict's context), so One Hand on the Wheel's dropped Hands-On and Professional Driver's ticked box count too, and the Also seen boxes (Nest, One in a Million, Instructor's group role) with them; Crusade, the rally, Quick Change, Cover-Up and Red Herrings weren't traced one by one; smoke: b03-totals, not yet run.
 
 ### F-087 · S4 · ux · Check dialog — boxes that do nothing, and doubled feat names
 - Core and client: v14, GC and player
@@ -1832,6 +1834,7 @@ before it was written).
 - Also seen (classesG): a ticked order never changes the read-out.
 - Also seen (talents): ticking "Caustic: Verbal Cheap Shot" leaves the read-out at −4; the card drops it (c/p11-talents/42-cheap2.js).
 - Also seen (classesJ): Hostile Negotiator's box leaves the check's read-out at the old bonus (c/p11-classesJ/30-hn-pat.js).
+- Fixed on claude/nifty-hopper-asl2ut (99de0e8): the skill check's read-out reads its rules as the roll does (chosenRules: the boxes ticked, the focus and Made with item picked, a retry), the Knowledge read-out and roll share knowledgeCheck (synergy, boxes, Interests), and the save read-out passes its ticked boxes to saveBonus (Aquatic Training's cover rise included); the attack read-out reads its ticked boxes too (38dbec2); smoke: b03-totals, not yet run.
 
 ### F-100 · S3 · rules · Swamp Training — its hearing synergy is added to a passive Notice check
 - Core and client: v14, GC
@@ -1917,6 +1920,7 @@ before it was written).
 - Evidence: c/p10-ranged/05-teammark.js, 06-coverfire.js · out/132469300-05-teammark.json, 132513956-06-coverfire.json
 - Suspect: module/actions/attack/roll.js:967 adds teamMarkModifiers; module/actions/attack-estimate.js (the read-out)
   doesn't.
+- Fixed on claude/nifty-hopper-asl2ut (38dbec2): the estimate adds targetAttackModifiers (the next attack's bonus and a teammate's Autofire Mastery mark), the one function the roll reads; smoke: b03-totals, not yet run.
 
 ### F-107 · S3 · rules · Autofire Basics — Two-Shot Burst offered for hurled weapons and grenades
 - Core and client: v14, GC
@@ -1946,6 +1950,7 @@ before it was written).
   rolls 12 + 24 = 36 (Base attack +20, Str +4), damage 1d8 + 1 + 4 subdual, and says "1 shots" (the shotgun keeps its 4
   shells). Reproduced.
 - Evidence: c/p10-ranged/39-club.js, 40-club2.js, 62-checks.js · out/133911505-40-club2.json, 134631132-62-checks.json
+- Fixed on claude/nifty-hopper-asl2ut (38dbec2): the dialog's read-out estimates the club stand-in as a heavy club (melee, Str), and a clubbing card fires no shots; the dialog's rows are the melee ones already (kind from the club's category); smoke: b03-totals, not yet run.
 
 ### F-110 · S3 · bug · Flamethrower Basics — read-out keeps imprecise's melee penalties
 - Core and client: v14, GC
@@ -1957,6 +1962,7 @@ before it was written).
 - Evidence: c/p10-ranged/42-flame-guided-mortar.js, 62-checks.js · out/134038630-42-flame-guided-mortar.json
 - Suspect: module/actions/attack-estimate.js:177 applies IMPRECISE_EFFECTS without the `ignoreImprecise` check
   module/actions/attack/roll.js:889 makes.
+- Fixed on claude/nifty-hopper-asl2ut (38dbec2): the estimate and the roll both lay imprecise's effects through withImprecise, which Flamethrower Basics' ignoreImprecise skips; smoke: b03-totals, not yet run.
 
 ### F-111 · S2 · rules · Follow-Up Shot, Hail of Fire — repeatable on one count
 - Core and client: v14, player (Pat)
@@ -2170,6 +2176,7 @@ before it was written).
 - Evidence: .smoke/live/c/p10-covert/07-spider-hands.js, 46-spider-repro.js
 - Suspect: module/actions/check.js gearChoices: the dropped gear clears `row.gear`, but an explicit choice "0" still gets
   the no-gear penalty from checkGearEffect; the read-out's preview takes the HDO situation without the rules' dropTags.
+- Fixed on claude/nifty-hopper-asl2ut (99de0e8): a check freed of its gear (dropGear) takes no penalty or failure whatever the kit choice, and the dialog's Hands-On part reads the tags the rules leave (dropTags); smoke: b03-totals, not yet run.
 
 ### F-130 · S3 · ux · Peculiar Dodge, Misfortune — reaction buttons stay on cards they can't change
 - Core and client: v14, player (Pat owns Carrier)
@@ -2567,6 +2574,7 @@ before it was written).
 - Suspect: packs/src/feats/brawling-basics.json: `roll: "initiative"` is read only by the roll; Martial Arts uses
   `roll: "derived", target: "initiative"`, which the sheet counts.
 - Also seen (classesB): the sheet's Initiative leaves out Vehicle Familiarity's +5, which the roll adds.
+- Fixed on claude/nifty-hopper-asl2ut (99de0e8): the agent sheet's Initiative is the roll's own initiativeBonus, so Brawling Basics' +2 and Vehicle Familiarity's +5 show; smoke: b03-totals, not yet run.
 
 ### F-163 · S4 · ux · Shatter Weapon — the Smash starts on scenery, the attacker's weapon last in the list
 - Core and client: v14, player (Pat)
@@ -2770,6 +2778,7 @@ before it was written).
   words need 554). The half that's lost is the one that says the numbers will change.
 - Evidence: .smoke/live/c/p10-unarmed3/65-readout.js; shots/hurricane-dialog.png, deathgrip.png, readout-kick.png
 - Suspect: `.spycraft-check-dialog__odds` is `white-space: nowrap` in `.spycraft-check-dialog__readout` (overflow hidden).
+- Fixed on claude/nifty-hopper-asl2ut (205b73b): a note in place of the odds wraps onto a second line (`__odds--note`); smoke: layout, not yet run.
 
 ### F-182 · S4 · text · Black Palm — "poisons" after the save shrugged it off
 - Core and client: v14, GC
@@ -2861,6 +2870,7 @@ before it was written).
 - Got: "1d20 + 4 · Ranks +4", still 4 after 5 seconds and after the DC is typed ("50% against DC 15"); the card rolls "10 +5 = 15 … Ranks +5". A dialog opened afresh says +5. Acrobatics 0 ranks to 1: the read-out stays at +1, synergy only. The notice then says "Acrobatics is now 1 ranks.", and the warning for points left over lacks a space ("I Can Swim:Career Level(s) 1").
 - Evidence: .smoke/live/c/p10-advancedSkill/30-uma-bank.js, 31-bank-readout.js · .smoke/live/s/p10-advancedSkill/shots/31-bank.png
 - Suspect: module/actions/skill-bank.js calls the dialog's `refresh`, which reads a bonus worked out when the dialog opened.
+- Fixed on claude/nifty-hopper-asl2ut (99de0e8): a dialog part's refresh works the read-out out afresh (the memo's epoch), so a rank bought shows at once; the notice reads "spends banked skill points on a rank of X (N in all)" and the warning has its space; smoke: b03-totals, not yet run.
 
 ### F-191 · S3 · bug · Well-Rounded, Field tab — The sheet's Cap stays at 15 for skills with 0 ranks; the card uses 20
 - Core and client: v14, player
@@ -2869,6 +2879,7 @@ before it was written).
 - Got: the row says "Impress Cha 0 15 +4"; the card says "18 +4 = 20 … Cap 20 · capped".
 - Evidence: .smoke/live/c/p10-advancedSkill/36-wr-setup.js, 37-pat-wr.js
 - Suspect: the feat's cap is a check `modifier` (`when: ranks 0`), Talented's a `resultCap` grant.
+- Fixed on claude/nifty-hopper-asl2ut (99de0e8): the sheet's skill rows read sheetSkillTotals (the roll's previewCheck with the skill's ranks), so Well-Rounded's cap counts on a skill with 0 ranks; smoke: b03-totals, not yet run.
 
 ### F-192 · S4 · rules · Talented — Its +5 result cap stops at 60, a limit the book gives the origins and Well-Rounded but not Talented
 - Core and client: v14, GC
@@ -2886,6 +2897,7 @@ before it was written).
 - Got: the row says "Knowledge Int +23"; the dialog "1d20 + 25 … Photographic Memory +2" and the card "18 +25 = 43".
 - Evidence: .smoke/live/c/p10-advancedSkill/43-pat-photo.js
 - Suspect: the bonus is a check `modifier` only, as Brawling Basics' Initiative +2 is (F-162).
+- Fixed on claude/nifty-hopper-asl2ut (99de0e8): the sheet's Knowledge total is knowledgeCheck's, the roll's own, Photographic Memory's +2 among it; smoke: b03-totals, not yet run.
 
 ### F-194 · S4 · text · Photographic Memory, Knowledge dialog — The dialog still says Knowledge checks are passive and seen by the GC, though the feat makes them active
 - Core and client: v14, player
@@ -3000,6 +3012,7 @@ before it was written).
 - Got: the sheet says Int +16; the dialog and card +17. F-162 is the same with Brawling Basics and Initiative.
 - Evidence: .smoke/live/c/p11-classesA/11-sci-rest2.js (row, fam)
 - Also seen (classesG): the Hacker's Electronics Familiarity, and his Hard-Wired: with Intelligence damage the sheet says Computers +11 and the roll is +13.
+- Fixed on claude/nifty-hopper-asl2ut (99de0e8): the sheet's skill bonuses are the roll's (sheetSkillTotals), Electronics Familiarity's +1 and Hard-Wired's steadied attribute among them; smoke: b03-totals, not yet run.
 
 ### F-207 · S3 · rules · Stash It, Wired for Sound — The card charges a half action for a full action
 - Core and client: v14, player and GC
@@ -3041,6 +3054,7 @@ before it was written).
 - Also seen (classesF): All Over the World's checks say 0% where only an error fails.
 - Also seen (classesG): 'L337 is left out of the odds ("0% against DC 40", then a 3 succeeds).
 - Also seen (classesH): the attack dialog's odds stay at 95% with One in a Million ticked.
+- Fixed on claude/nifty-hopper-asl2ut (99de0e8): checkChance counts a sure success (autoSucceed, the card's) as every roll but an error, and a take short of the DC as met; One in a Million's attack odds not changed (hitChance); smoke: b03-totals, not yet run.
 
 ### F-211 · S4 · ux · Request Check, Procure — "In a city" is asked twice, and the refusal doesn't name the box
 - Core and client: v14, player
@@ -3330,6 +3344,7 @@ before it was written).
 - Got: the Field tab says Science +15 and Profession +10, as for a focus outside the field, with threat 20 and error 1. The dialog reads "1d20 + 15 … 0% against DC 40"; the card rolls +20, threat 16–20, no error. With Computers (no focuses) the dialog does show +20; the sheet still doesn't. So at every class level from 1.
 - Evidence: .smoke/live/c/p11-classesE/05-vir-checks.js, 06-vir-sci.js, 07-vir-levels.js, 13-false.js (`sk`, `row`)
 - Suspect: module/actions/check.js `wireCheckDialog` works out its rules (`quickRules`) without the chosen focus, so `when: {field}` stays undecided. F-206 and F-193 are the sheet half for other abilities.
+- Fixed on claude/nifty-hopper-asl2ut (99de0e8): the dialog's rules read the focus picked (chosenRules), and the sheet reads each skill with the focus the dialog starts on (focusedCheck), with the ranges as the roll has them; smoke: b03-totals, not yet run.
 
 ### F-245 · S4 · ux · Field of Expertise, Re-roll — Two re-rolls with the same name
 - Core and client: v14, player
@@ -3346,6 +3361,7 @@ before it was written).
 - Evidence: .smoke/live/c/p11-classesE/15-threat.js, 16-bt.js, 17-bt2.js, 23-bam.js
 - Suspect: module/actions/class-extras.js `keySkillBonus` and sweeps.js `professionBonus` ask for the bonus without the focus; `registerCheckSituation(ANY_CHECK, …)` lacks `untyped: true`
 - Also seen (classesF): the Advocate's True Believer misses "Other use" checks for the same want of `untyped`.
+- Fixed on claude/nifty-hopper-asl2ut (99de0e8): the key skill's bonus is read with its key focus (focusedCheck), Breakthrough reaches untyped checks (`untyped: true`) and Knowledge checks (registerKnowledgePart), spent as each is rolled; the lecture's DC reads Profession with the related focus; True Believer (classesF) not touched; smoke: b03-totals, not yet run.
 
 ### F-247 · S3 · bug · Directed check — One on "Other use" helps nobody and says "spycraft.checks.null"
 - Core and client: v14, GC and player
