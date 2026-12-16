@@ -125,6 +125,9 @@ describe("B9 error ranges, retries and dice", () => {
 			"system.actionDice.extra": [{ id: "smokeFool", die: 6, count: 1, lasts: "session", source: "Fortune's Fool" }]
 		});
 		await waitFor(() => agent.system.rules?.some((rule) => rule.name === "The Dice are Hot" && rule.value === 3), { message: "a synergy of 3" });
+		// Goal dice an organization granted are action dice the agent possesses too (p391; rules as written, 2026-12-16).
+		await agent.update({ "system.organization": { id: "smokeOrganization", leader: false, goalDice: [{ goal: "credibility", count: 2 }] } });
+		await waitFor(() => agent.system.rules?.some((rule) => rule.name === "The Dice are Hot" && rule.value === 5), { message: "a synergy of 5" });
 	}, SLOW);
 
 	it("F-237: …I Know What I'm Doing's d10 is refused below a DC of career level + 21, before its use is spent (p83)", async () => {

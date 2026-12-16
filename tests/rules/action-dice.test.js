@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
 	AWARD_XP,
+	actionDiceHeld,
 	DC_BOOSTS,
 	DEFENSE_BOOST,
 	DIE_STEPS,
@@ -153,6 +154,16 @@ describe("threatLevelDice and sessionDice (p63)", () => {
 
 	it("gives the agent's own count when there's no team", () => {
 		expect(sessionDice({ count: 3, threatLevel: 20, teamLevels: [] })).toBe(3);
+	});
+});
+
+describe("actionDiceHeld (p191, p391; F-137, rules as written)", () => {
+	it("counts the pool, the dice held apart and the goal dice an organization granted", () => {
+		expect(actionDiceHeld({ pool: 2, apart: 1 })).toBe(3);
+		// Goal dice are action dice the member possesses, only spent on their goal (p391).
+		expect(actionDiceHeld({ pool: 2, apart: 1, goalDice: [{ goal: "greed", count: 2 }, { goal: "power", count: 1 }] })).toBe(6);
+		expect(actionDiceHeld({ goalDice: [{ count: 0 }] })).toBe(0);
+		expect(actionDiceHeld()).toBe(0);
 	});
 });
 

@@ -146,6 +146,15 @@ export function tallySpentDice(current, spent) {
 }
 
 /**
+ * Every action die a character holds now (The Dice are Hot, p191; F-137): the pool, the dice held apart and the goal
+ * dice an organization's leaders granted, which are action dice too, only spent on their goal (p391).
+ * @param {{pool?: number, apart?: number, goalDice?: {count?: number}[]}} held
+ * @returns {number}
+ */
+export const actionDiceHeld = ({ pool = 0, apart = 0, goalDice = [] } = {}) => (Number(pool) || 0) + (Number(apart) || 0)
+	+ (goalDice ?? []).reduce((sum, entry) => sum + Math.max(0, Number(entry?.count) || 0), 0);
+
+/**
  * Extra dice for each agent when the mission's Threat Level is above the
  * team's average Career Level: 1 per 2 points of difference (p63).
  * @param {number} threatLevel

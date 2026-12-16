@@ -14,7 +14,7 @@ import { activeCampaign, missionGearRules } from "../actions/campaign.js";
 import { organizationById } from "../actions/membership.js";
 import { AGENT_DETAILS, ATTRIBUTES, CALIBERS, CATEGORY_LETTERS, CONTACT_GRADES, GEAR_TYPES, ORIGIN_TYPES, PROFICIENCIES, SKILLS } from "../config.js";
 import { deriveAgent } from "../rules/agent.js";
-import { tallySpentDice } from "../rules/action-dice.js";
+import { actionDiceHeld, tallySpentDice } from "../rules/action-dice.js";
 import { capDice, diceIn, fitFleeting, spendFleeting } from "../rules/bonus-dice.js";
 import { IN_CHARACTER_FLAG, focusesInPlay, interestsInPlay, personaInForce } from "../rules/identities.js";
 import { SIZE_ORDER } from "../rules/gear-codes.js";
@@ -543,8 +543,9 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			missionLevel: this.missionLevel,
 			cakewalkChecks: this.cakewalkChecks.size,
 			...characterInputs(this, now, items),
-			// Every action die the agent holds, the pool and those held apart (The Dice are Hot, p191; F-137).
-			actionDiceHeld: this.actionDice.value + diceIn(this.actionDice.extra),
+			// Every action die the agent holds: the pool, those held apart and the goal dice its organization granted (The
+			// Dice are Hot, p191, p391; F-137).
+			actionDiceHeld: actionDiceHeld({ pool: this.actionDice.value, apart: diceIn(this.actionDice.extra), goalDice: this.organization?.id ? this.organization.goalDice : [] }),
 			fortuneDice: this.actionDice.fortune,
 			campaign: activeCampaign(),
 			crossroads: this.crossroads,
