@@ -573,6 +573,14 @@ describe("premade agents (scripts/premades.js)", () => {
 		}
 	});
 
+	it("wear the armor and helmets the build puts on (F-003)", () => {
+		for (const doc of agents) {
+			for (const item of doc.items.filter((entry) => entry.type === "armor" || (entry.type === "upgrade" && /^Helmet\b/.test(entry.name)))) {
+				expect(item.system.worn, `${doc.name}: ${item.name}`).toBe(true);
+			}
+		}
+	});
+
 	it("embed items under their own keys, naming the compendium entries they came from", () => {
 		for (const doc of agents) {
 			const ids = new Set(doc.items.map((item) => item._id));

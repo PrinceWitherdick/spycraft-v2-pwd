@@ -35,6 +35,10 @@ describe("premade agents", () => {
 			expect(actor.items.get(actor.system.advancement[0].class)?.name).toBe(archetype.classes[0]);
 			expect(actor.system.details.codeName, "code name").toBeTruthy();
 			expect(actor.system.warnings.map(({ key }) => key)).toEqual([]);
+			// The armor and helmet the build puts on come worn (F-003).
+			for (const item of actor.items.filter((entry) => entry.type === "armor" || (entry.type === "upgrade" && /^Helmet\b/.test(entry.name)))) {
+				expect(item.system.worn, `${item.name} worn`).toBe(true);
+			}
 			const sheet = await checkSheet(actor);
 			expect(sheet.element.querySelector(".spycraft-warnings")?.innerText.trim() ?? "", "the sheet's warnings").toBe("");
 			await sheet.close({ animate: false });
