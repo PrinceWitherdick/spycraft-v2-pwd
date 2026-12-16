@@ -19,7 +19,11 @@
 				"group": "ranged",
 				"when": {
 					"weapon": {
-						"kind": "firearm"
+						"kind": "firearm",
+						"mode": [
+							"S",
+							"B"
+						]
 					}
 				}
 			},
@@ -40,7 +44,7 @@
 				"text": "Cover Fire as a half action"
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

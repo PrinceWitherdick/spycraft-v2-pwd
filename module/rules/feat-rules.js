@@ -1329,7 +1329,7 @@ export function doubledDiceOf(rules) {
  */
 export function weaponDescriptor(weapon, { name = "", id = null, category = weapon?.category ?? "unarmed", qualityList = weapon?.qualityList ?? [] } = {}) {
 	// Destructured, not spread: underTest and assembled are the gear model's getters.
-	const { subCategory = "", hands = 0, pick = null, unpolished = false, underTest = 0, assembled = false, sizeCategory = "", switched = false, installedIn = "" } = weapon ?? {};
+	const { subCategory = "", hands = 0, pick = null, unpolished = false, underTest = 0, assembled = false, sizeCategory = "", switched = false, installedIn = "", fireModes } = weapon ?? {};
 	const kind = attackKind(category);
 	const melee = kind === "melee" || kind === "unarmed";
 	// One of the character's Possessions, and whether Clean and Polished still counts for it (p199; M92).
@@ -1346,6 +1346,8 @@ export function weaponDescriptor(weapon, { name = "", id = null, category = weap
 		// A vehicle weapon, or one installed on a vehicle's mount, a firmpoint's machine gun among them (p295; Drivers Only,
 		// p53–54; F-217).
 		vehicleMounted: category === "vehicle" || Boolean(installedIn),
+		// The fire modes it may fire in ("S", "B", "F"), where its data says: Two-Shot Burst's Single-Shot or Burst (p182).
+		modes: Array.isArray(fireModes) ? [...fireModes] : undefined,
 		qualities: (qualityList ?? []).map((quality) => quality.code), ranged: !melee, melee
 	};
 }

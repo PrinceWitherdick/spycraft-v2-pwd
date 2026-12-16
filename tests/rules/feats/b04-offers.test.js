@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { matchWhen } from "../../../module/rules/feat-conditions.js";
 import { availableTricks, reactionTriggered, weaponDescriptor } from "../../../module/rules/feat-rules.js";
 import { ruleProblems } from "../../../module/rules/rule-problems.js";
+import { trickWithoutMove } from "../../../module/rules/style-moves.js";
 import { rulesOf } from "./feat-data.js";
 
 /** A weapon as an attack's rules read it. */
@@ -46,6 +47,13 @@ describe("Two-Shot Burst only from a firearm (p182; F-107)", () => {
 		expect(keysFor(rules, "hurled", { weapon: weapon("hurled", { sub: "KN" }) })).toEqual([]);
 		expect(keysFor(rules, "explosive", { weapon: weapon("explosive") })).toEqual([]);
 	});
+
+	it("needs a weapon that fires in Single-Shot or Burst mode, as the book's words say", () => {
+		const firing = (category, fireModes) => weaponDescriptor({ fireModes }, { category });
+		expect(keysFor(rules, "firearm", { weapon: firing("servicePistol", ["S"]) })).toEqual(["twoShotBurst"]);
+		expect(keysFor(rules, "firearm", { weapon: firing("saw", ["B", "F"]) })).toEqual(["twoShotBurst"]);
+		expect(keysFor(rules, "firearm", { weapon: firing("vehicle", ["F"]) }), "a Gatling's Full Auto only").toEqual([]);
+	});
 });
 
 describe("Unarmed Combat tricks go with their own action (p186–191; F-148)", () => {
@@ -55,6 +63,19 @@ describe("Unarmed Combat tricks go with their own action (p186–191; F-148)", (
 		expect(standard).not.toContain("guillotineKick");
 		expect(standard).not.toContain("sweep");
 		expect(keysFor(rules, "unarmed", { weapon: weapon("unarmed") }, "kick")).toContain("guillotineKick");
+	});
+});
+
+describe("A trick whose move is optional stays in the Trick select (p181, p187, p189–190; F-178)", () => {
+	const tricks = rulesOf(["boxing-supremacy", "spear-basics", "rolling-basics", "rolling-moves", "spirit-supremacy"])
+		.filter((rule) => rule.kind === "trick" && rule.moveFirst);
+	const byKey = Object.fromEntries(tricks.map((rule) => [rule.key, trickWithoutMove(rule)]));
+	it("keeps Roll, Leap and Shadow Walk, whose move the book makes optional", () => {
+		expect(Object.keys(byKey).sort()).toEqual(["drivingPunch", "leap", "roll", "shadowWalk", "spearCharge"]);
+		expect(byKey).toMatchObject({ roll: true, leap: true, shadowWalk: true });
+	});
+	it("leaves Driving Punch and Spear Charge, which must move toward the target, to their buttons", () => {
+		expect(byKey).toMatchObject({ drivingPunch: false, spearCharge: false });
 	});
 });
 
