@@ -2244,6 +2244,7 @@ before it was written).
   08-end-scene.js
 - Suspect: module/actions/class-dice.js answerDice adds `gc` to the GC's pool setting with no die or scene limit.
 - Fixed on claude/nifty-hopper-asl2ut (e6add67): the GC's die is of the gain's size and span, held apart (setting gcHeldDice): an NPC card's reserve may boost with it, Game Control's Bonus dice column lists it, and the scene's end (or a new session) takes it; smoke: b09-dice, m107-dice-gear, layout, not yet run.
+- Rules as written (2026-12-16, f545fd4): the GC's held d4 may also activate an agent's error (p400); the GC's other spends still take pool dice; smoke: b09-dice, not yet run.
 
 ### F-132 · S3 · text · Fortunate, Fortune's Fool — "d4" said when a d6 arrives
 - Core and client: v14, player
@@ -2313,6 +2314,7 @@ before it was written).
 - Suspect: the rule's `@actionDice` reads `system.actionDice.value` alone, not the dice held apart (`extra`,
   `fleeting`).
 - Fixed on claude/nifty-hopper-asl2ut (e6add67): @actionDice is the pool plus the dice held apart (data-models/agent.js actionDiceHeld); smoke: b09-dice, not yet run.
+- Rules as written (2026-12-16, 156a983): goal dice an organization granted count too (p391); smoke: b09-dice, not yet run.
 
 ### F-138 · S2 · rules · Combat Instincts — the strike back isn't aimed at the attacker who missed
 - Core and client: v14, player (Pat) and GC
@@ -3033,6 +3035,7 @@ before it was written).
 - Also seen (classesF): Masks' Skill Mastery is a box on every skill, Computers too.
 - Also seen (classesG): the Skill Mastery from Mad Skillz and Huntsman too.
 - Fixed on claude/nifty-hopper-asl2ut (16f2c0a): every Skill Mastery option (8 classes, and the Pointman's and Schemer's cross-class copies) asks for 1 of the class's class skills and counts for it alone (`skill: "@optionPicks"`), with no box; a cross-class option's own picks are asked and kept under the picked ability's key (module/rules/ability-picks.js, heldAbilities); needs npm run pack and npm run premades; smoke: b04-offers, not yet run.
+- Rules as written (2026-12-16, 94a6c38): a Pointman's or Schemer's Masks Skill Mastery picks from the Faceman's class skills (p37, p42); needs npm run cross-class (run), npm run pack and npm run premades; smoke: b04-offers, not yet run.
 
 ### F-200 · S3 · rules · Evasion III — Take 10 is offered only on the sheet's own save, never on a blast's or a trap's
 - Core and client: v14, GC
@@ -3503,6 +3506,7 @@ before it was written).
 - Evidence: .smoke/live/c/p11-classesE/02-pat-picks.js, 23-bam.js (`vwarn`)
 - Also seen (classesG): the Pointman's Versatility too.
 - Fixed on claude/nifty-hopper-asl2ut (41d3145): Versatility's options and grants are the skills cross-class for its class (Virtuoso, Pointman; the cross-class copies follow); smoke: b10-picks, not yet run.
+- Rules as written (2026-12-16, 33e7439): a skill the origin made a class skill isn't offered to Versatility on an agent (p30, p87); smoke: b10-picks, not yet run.
 
 ### F-250 · S3 · bug · Attack card, Cheap Shot — Activating the threat after the damage roll wastes the die, and Cheap Shot's benefits stay
 - Core and client: v14, player
@@ -3811,6 +3815,7 @@ before it was written).
 - Got: the dice are added at once and the use is spent as the proposal is posted ("the use is spent either way").
 - Evidence: .smoke/live/c/p11-classesG/60-ptm-lucky.js, 62-gc-refuse.js
 - Fixed on claude/nifty-hopper-asl2ut (7b646a5): the lucky break spends no use as it's asked; Grant spends it; Refuse offers the dice, which the owner takes (use spent) or turns down (use kept); smoke: b09-dice, not yet run.
+- Rules as written (2026-12-16, 1cc3e2d): a lucky break may be asked for once a session, whatever the answer (p43); smoke: b09-dice, not yet run.
 
 ### F-284 · S4 · ux · Orders — An order with no words closes without a word and nothing is given
 - Core and client: v14, player

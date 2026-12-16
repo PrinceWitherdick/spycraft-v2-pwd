@@ -114,21 +114,27 @@ Questions:
   kind or category still never does. Where a name is both a pick's and a Reputation entry's at one Caliber (Smuggling),
   the pick's comes first. An item held from an origin's or ability's free pick (source "origin") is no longer warned as
   Reputation-only, whatever it is: a GC who sets that source by hand on a Reputation entry isn't warned either.
+  Answered 2026-12-16 (rules as written): a Reputation-only entry may be had only by spending Reputation or Net Worth (p229, p231, p233, p237); an ability that names the item gives it (Eye in the Sky p50, Playboy p26), and a pick by kind is a gear pick, which can't. No change; the order at one Caliber and the loadout's warning are data choices the book doesn't touch.
 - **F-155**: the rows name the choice; the chat cards and the Field tab's action groups still credit the ability or
   feat by its own name ("Research Project", "Criminal Mind"). Naming the option there means threading it through every
   card's source line, left for a decision. An option picked twice reads "Feat ×2".
+  Answered 2026-12-16 (rules as written): how a card credits an option is display; the book doesn't decide it. No change.
 - **F-307**: a Talent's or Specialty's rules without a button are listed in the system's own words (describeRule, as
   the item's sheet shows them), so some read as numbers and conditions ("Check +2 [skill: Survival]") rather than the
   book's sentence. Feats and class abilities keep their folds' descriptions; their non-button rules aren't listed.
+  Answered 2026-12-16 (rules as written): display; the book doesn't decide how a row words a rule. No change.
 - **F-104**: the fold lists feats', class abilities' and the origin's buttons (not gear's), with no gate of its own:
   each action's own rules refuse it, as from the sheet. The eight unarmed stances, the rages and the Soldier's actions
   come with it. A turn panel for an NPC shows its abilities' buttons too.
+  Answered 2026-12-16 (rules as written): each ability's timing is its own text's, which the action's rules hold; the fold is display. No change.
 - **F-202**: only the Intel Phase's picker offers the pick a Caliber higher; the builder's gear step doesn't (it picks
   Possessions and the like, not mission picks). A kit isn't offered it, its category being chosen as it's taken. The
   button needs an entry above the mission's Caliber, and none is offered at Caliber V, where the allowance gives
   upgrades (F-225).
+  Answered 2026-12-16 (rules as written): Gear Prep (p39) and its kin make 1 mission gear pick as if the Caliber were 1 higher, and give upgrades at Caliber V instead; mission picks are made in the Intel Phase (p219), not the builder's Possessions. No change.
 - **F-223**: with both hands full, Gun-Fu's weapon falls and the card says so; a critical Disarm with no hand free
   keeps its "a teammate or ally may take it" line. The final attack fires the taken weapon by id, while it's still held.
+  Answered 2026-12-16 (rules as written): Gun-Fu (p85) readies the disarmed firearm and fires it as a free final attack; readying needs a hand, and the book makes no exception for Gun-Fu. No change.
 
 ### B3 · One total for the sheet, the read-out and the card
 
@@ -161,18 +167,24 @@ Questions:
   the sheet. A focus skill's row is read with the agent's first focus, the one the dialog starts on: a Virtuoso whose
   key focus isn't their first sees the field's bonus only in the dialog. Say if the sheet should show the key focus.
   The NPC sheets keep their stored totals.
+  Answered 2026-12-16 (rules as written): which focus the sheet shows is display; the book doesn't decide it. No change.
 - **The sheet's Initiative and Knowledge** read the roll's own functions, so a readied Breakthrough shows on the
   Knowledge total until it's spent, and a status-dependent bonus (Vehicle Familiarity at the wheel) shows only while it
   holds.
+  Answered 2026-12-16 (rules as written): display; the book doesn't decide it. No change.
 - **F-086's DC field** now holds the table's DC as the roller's feats read it, and a DC typed over it stands as typed
   (before, the feats' shift was added to a typed DC). The Advocate's, Faceman's and Con Artist's "Also seen" entries
   (Crusade, the rally, Quick Change, Cover-Up, Bait and Switch's Defense, Red Herrings) weren't traced one by one: those
   that are boxes or conflict context are fixed by the shared rules; any that are situations not marked `preview` still
   count only at the roll.
+  Answered 2026-12-16 (rules as written): the book gives the table DCs and the feats that read them (p127, p194), and leaves a DC the GC sets to the GC (p399); a typed DC standing as typed is that. No change.
 - **F-210**: One in a Million's attack odds (classesH) aren't changed; the attack's hitChance doesn't read sure results.
+  Answered 2026-12-16 (rules as written): the odds a dialog shows are display. No change.
 - **F-246**: Breakthrough on a Knowledge check spends the readied use as it's rolled, as on a skill check. True Believer
   (classesF) still lacks `untyped` and was left (another batch's ability).
+  Answered 2026-12-16 (rules as written): True Believer's +4 synergy is for every check with a By Any Means skill (p33), an untyped one too; B12 already gives it on untyped checks (faef196, `untyped: true`). No change here.
 - **F-181**: the note wraps onto a second line in the read-out; the layout batch's M185 test now also checks it's not cut.
+  Answered 2026-12-16 (rules as written): display. No change.
 
 ### B4 · Boxes, tricks and reactions offered where they can't apply
 
@@ -211,13 +223,17 @@ Questions:
   counted. The dialog now hides, and unticks, a box the chosen check doesn't ask (it can't apply, or applies by itself) and
   gives it back as it was left when the check comes back. The roll never counted a hidden box, so only what's shown
   changed. Mark of a Professional's half time stays a box: whether a check is opposed isn't known from the dialog.
+  Answered 2026-12-16 (rules as written): Mark of a Professional halves the time of unopposed checks only (p202), and the dialog can't tell an opposed one, so its box stays; which boxes are shown is display. No change.
 - **F-199**: an agent who already took Skill Mastery has no skill picked until the class sheet or builder asks, and gets
   nothing from it till then (the agent's warnings list the open pick). A Pointman's or Schemer's cross-class Skill Mastery
   picks from their own class skills, as the option's picks read the holding class; the book says the other class's.
+  Answered 2026-12-16 (rules as written): Masks' Skill Mastery picks from "your Faceman class skills" (p37), and a cross-class pick is that class's ability (p42, p81). Changed in 94a6c38: the cross-class entry carries the emulated class's class skills, so a Pointman's or Schemer's Masks Skill Mastery offers the Faceman's (needs npm run pack, npm run premades). An agent with no skill picked yet: data, no change.
 - **F-259**: the opposing roll asks Crusade on the client of whoever presses "Roll X's …", usually the GC, not the
   Advocate's player. A Pointman holding Crusade cross-class has no Advocate levels, so the box is asked on any opposed check.
+  Answered 2026-12-16 (rules as written): who is asked is display. Crusade isn't on the cross-class list (p42; the Schemer's is the Pointman's, p81), so a Pointman or Schemer can't hold it and the case doesn't arise. No change.
 - **F-263**: the GC presses Convincing for the agent on a hidden card, when the player asks; it spends that agent's die and
   use. The holder can't see a passive check, so the alternative was telling them it happened (and that it succeeded).
+  Answered 2026-12-16 (rules as written): Convincing (p36) makes an opponent re-roll a successful check that would see through the cover; a passive check is the GC's to roll and the player hears of it only if its success tells him something (p91). The book doesn't say who offers the re-roll. No change.
 - **F-107**: Two-Shot Burst needs a firearm; the book's "Single-Shot or Burst modes" isn't checked against the weapon's modes.
 - **F-178**: Leap, Roll and Shadow Walk also leave the Trick select (their move is the trick); say if those should stay with
   the move left to the table.
@@ -457,21 +473,30 @@ Questions:
   0 or nothing, so they reach 0 as p98 allows. The "Also seen" Sucker Born and Inventor (Field Test, Breakdown) cases are
   right as they are. A "minimum 1" cut is taken from the range the rest leave, so an untrained check with No Worries and
   Skill Mastery comes to 1 (3 − 2 − 2 stopping at 1), not 0; the book doesn't say which goes first.
+  Answered 2026-12-16 (rules as written): p98 starts every error range at 1 and lets it fall no lower than 0; each cut names its own minimum, and the book gives no order for applying them. No change.
 - **F-131**: the GC's d4 pays for an NPC's boost or critical success from its card (a reserve beside the pool), not for
   activating an agent's error, which still takes pool dice; "an opponent of the GC's choice" is the GC spending it on
   that NPC's card. It's listed on Game Control's Action dice page and goes at the scene's end or a new session.
+  Answered 2026-12-16 (rules as written): Fortunate's die is a GC action die (p191), and the GC's dice may activate an error suffered by an NPC's opponent (p400). Changed in f545fd4: the GC's dice held apart are offered beside the pool when the GC activates an agent's error. Left: the GC's other spends (an NPC's Defense or healing, a promotion, cheating fate, campaign qualities, a dramatic scene, p399-400; a DC boost needs a d12) still take pool dice.
 - **F-137**: goal dice (p391) aren't counted, as they're spent only on their goal; say if they should be.
+  Answered 2026-12-16 (rules as written): The Dice are Hot counts "the action dice you currently possess" (p191), and goal dice are action dice granted to a member, spent only on their goal (p391). Changed in 156a983: an agent's goal dice count (actionDiceHeld).
 - **F-237**: the d10's box is still offered at any DC (the dialog can't tell the DC until it's typed); ticked with too
   low a DC, the roll is refused with the floor named, as Insane Stunt's too-high DC is.
+  Answered 2026-12-16 (rules as written): the d10 needs a DC more than 20 over the career level (p83), and the roll is refused before the use is spent; when the box shows is display. No change.
 - **F-248**: the GC's button is offered only for a member whose field the check might be (a focus key skill or the
   Profession focus under Brain Trust), before anyone rolls; it isn't asked of the player.
+  Answered 2026-12-16 (rules as written): Brain Trust (p87) lets the Virtuoso substitute his bonus on a team check with a skill his Field covers; whether a check named with no focus is in the field is the GC's ruling. No change.
 - **F-283**: the proposal no longer spends the use, so a player could post a second proposal before the GC answers the
   first; the GC's answer to each spends a use as it's granted or taken.
+  Answered 2026-12-16 (rules as written): Serendipity may be asked for once a session (p43); taking the dice counts as using it. Changed in 1cc3e2d: a second ask in the session is refused, whatever the first's answer; turned-down dice keep the use for the GC's own lucky break.
 - **F-291**: "the single lowest die" is read across every boost on one roll, as the finding expects; the book's "after
   rolling 1 or more action dice" could also be read per press. Damage keeps one die a hit, so it's unchanged.
+  Answered 2026-12-16 (rules as written): Calculating (p80) replaces the single lowest of the action dice rolled to boost a check, save or damage roll, and a boost is 1 or more dice added to one roll (p63); read across the roll's dice. No change.
 - **F-306**: the count is the larger of the target's record (failures the GC applied) and the scene's failed cards at
   the same target, so an applied failure isn't counted twice.
+  Answered 2026-12-16 (rules as written): each retry widens the error range by 2 (p136) and Persistent waives it (p22); the book keeps no record, so how tries are counted is the system's. No change.
 - **F-245**: the card's four insight lines (+2…+5) are F-123's listing (only the best counts), left to that batch.
+  Answered 2026-12-16 (rules as written): display. No change.
 
 ### B10 · Attributes, skills and picks on an agent
 
@@ -514,32 +539,48 @@ Questions:
   origin answers and ties" and "the focuses panel's free fortes"; `premades` checks the armor worn. Run `npm run pack`
   first: Gifted, City Dweller, Clergyman, Test Subject, Caustic, Polearm Basics, the Scientist, Virtuoso, Pointman and
   Schemer, the Gang Member, Police Detective and Lawyer NPCs and seven premades changed in packs/src.
+  Answered 2026-12-16 (rules as written): not a rules question. No change.
 - **F-003 (partly local)**: the worn armor and helmets are fixed in packs/src/agents; `npm run premades` still has the
   schema drift to write (pickExclude, under and the gear fields get their defaults when loaded, so play isn't affected).
+  Answered 2026-12-16 (rules as written): data and tooling, not a rules question. No change.
 - **F-008 (local)**: needs the v14 warning's stack trace.
+  Answered 2026-12-16 (rules as written): not a rules question. No change.
 - **F-134, F-196**: a feat now records the Career Level it's taken at (`flags.<system>.takenAt`): the builder writes 0 for
   feats taken as the agent is made, the level being gained in the level window, and a feat dropped on an existing agent
   or added from the Feat Tree gets the agent's level. A feat held from before has none and counts as before (Career
   Level 1 only "can't tell", Talented and Well-Rounded over every rank). A GC who drags a feat onto an agent to fix a
   past level gets that agent's current level; say if the GC should be able to set it.
+  Answered 2026-12-16 (rules as written): "Career Level 1 only (when the feat is chosen)" (p192, p210); the level a GC's dragged feat records is a data choice. No change.
 - **F-166**: a feat's "lowest" reads the scores with the Talent and Specialty applied but not age or the Career Level
   increases (Candidate is for Level 1 only).
+  Answered 2026-12-16 (rules as written): Candidate (p210) raises the 2 lowest attributes and is chosen at Career Level 1 only; aging's modifiers (Table 1.17, p63) come in Step 9, after feats in Step 5 (p14), and the Career Level increases come later. No change.
 - **F-170, F-301**: a tie left to sheet order is still applied (first in sheet order) but flagged until chosen, so the
   numbers don't jump while the player decides.
+  Answered 2026-12-16 (rules as written): a tie is the player's to settle (p20, p22, p210); the provisional pick is flagged until chosen, which is display. No change.
 - **F-180**: generalized: any feat with a "(same)" prerequisite and no option takes the option of the one feat it names
   (Grand and Perfect Skill Mastery, Practice Makes Perfect too) when there's exactly one.
+  Answered 2026-12-16 (rules as written): Master's Art uses the attribute chosen for Martial Arts (p189), and Grand and Perfect Skill Mastery each choose 1 such feat held (p202), so one held is the only choice. No change.
 - **F-205, F-249**: fixed in the packs' options (Ph.D. the class's skills, Versatility the class's cross-class ones). A
   skill made a class skill by the origin is still offered to Versatility.
+  Answered 2026-12-16 (rules as written): Versatility picks cross-class skills (p41, p87), and a skill the origin makes "always a class skill" (p20-23) isn't cross-class (p30). Changed in 33e7439: the class sheet and the builder leave it out of Versatility's choices. Ph.D.: no change.
 - **F-290**: only the class ability picks are trimmed while drained; the record keeps them for the recovery.
+  Answered 2026-12-16 (rules as written): a drained level's options are forfeit (p342), and recovery regains all its benefits (p343). No change.
 - **F-304**: the surprise box is offered on every Notice, Search and Tactics check; ticking it is the player's call, as
   on Blend and Sneak. Paranoid's +4 stays on the hiding side's Blend/Stealth and Sneak/Hide.
+  Answered 2026-12-16 (rules as written): Clever and Vigilant are for checks made to determine surprise (p20, p23); paranoid's +4 is for Blend and Sneak alone (p410). No change.
 - **F-308**: only Knowledge checks; a skill's untyped origin bonus still folds into its insight (no origin gives one today).
+  Answered 2026-12-16 (rules as written): no origin gives an untyped skill bonus, so the book doesn't reach it. No change.
 - **F-329**: "made to shift disposition" read as Influence, Performance, Domination, Slander and Endorsement; Performance
   is my addition (its success improves the crowd's disposition, p134–135). Coercion, Persuasion and Deception aren't.
+  Answered 2026-12-16 (rules as written): Seductive is for checks made to shift disposition (p452); a Performance check improves the crowd's (p134), while Coercion lowers it as a side effect of a check made for an action (p136). No change.
 - **F-330**: limited to class skills and maximum ranks of one origin; attribute grants may still name the same attribute.
+  Answered 2026-12-16 (rules as written): Contract Professional and Jack-of-all-Trades say "(different)" (p24, p26); Gifted's "+2 to any 1, -2 to any 1" (p22) doesn't. No change.
 - **F-331**: the forte's focus is judged against the origin's own focus limit; Authority's (no limit text) isn't checked.
+  Answered 2026-12-16 (rules as written): Authority's forte relates to the Profession focus it gives (p23), but the agent's focuses don't record which came from the origin, so it can't be judged. No change.
 - **F-332**: the synergy shown on the group cards is held to +5; Always Get Your Man's higher maximum isn't read there.
+  Answered 2026-12-16 (rules as written): Always Get Your Man raises the maximum only for checks made as the Predator in a manhunt (p208), which are conflict rolls and read it there; the group cards aren't. No change.
 - **F-333**: a note grant may now ask for an answer (`asks`); only Clergyman's does.
+  Answered 2026-12-16 (rules as written): display. No change.
 
 ### B11 · Gear, requests and the Intel Phase
 
