@@ -1,6 +1,6 @@
 import { attackDefense, exposedDex, sightDefense, vehicleDefense } from "../../rules/combat.js";
 import { campaignDefense } from "../campaign-play.js";
-import { stackModifiers } from "../../rules/modifiers.js";
+import { dodgeApart } from "../../rules/modifiers.js";
 import { conditionModifiers } from "../../rules/conditions.js";
 import { attackerRatings } from "../../rules/conflicts.js";
 import { effectsToward, statusFocus } from "../conditions.js";
@@ -66,7 +66,10 @@ export function defenseFor(target, attacker, { ignoreDodge, effects, ranged, rul
 	const exposed = !theirs?.vulnerable && (unaware || Boolean(effectsToward(target, attacker)?.vulnerable));
 	// An Anticipate's dodge, or a hit's or a feat's for 1 full round (p187, p189): the better, as dodge bonuses don't add up.
 	const round = roundDefenses(target, attacker);
-	const extraDodge = theirs?.vulnerable || exposed ? 0 : Math.max(anticipatedBy(target, attacker).dodge, round.dodge);
+	// The target's rules' dodge bonuses join their dodge bonus, which a vulnerable character loses and laser damage
+	// ignores (Eye of the Storm, Foibles, p86, p51, p344; F-220); their other bonuses add as they are.
+	const { dodge: ruleDodge, plain: rulePlain } = dodgeApart(rules.modifiers);
+	const extraDodge = theirs?.vulnerable || exposed ? 0 : Math.max(anticipatedBy(target, attacker).dodge, round.dodge) + ruleDodge;
 	// Night Training: never blinded against a target within 10 ft., unless deafened (p209).
 	const closeSight = seesClose(attacker, target);
 	return defenseAgainst(target, {
@@ -90,7 +93,7 @@ export function defenseFor(target, attacker, { ignoreDodge, effects, ranged, rul
 		// Gladiators' Defense against ranged attacks, and a catch phrase's morale bonus (p408–409).
 		+ campaignDefense(target, { ranged })
 		// The target's feats and abilities (module/actions/feat-rules.js).
-		+ stackModifiers(rules.modifiers.map((modifier) => ({ ...modifier, value: Number(modifier.value) || 0 }))).total;
+		+ rulePlain;
 }
 
 /**

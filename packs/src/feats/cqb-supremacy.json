@@ -23,8 +23,7 @@
 					],
 					"weapon": {
 						"ranged": true
-					},
-					"withoutFeat": "Sharpshooter Basics"
+					}
 				}
 			},
 			{
@@ -46,7 +45,7 @@
 				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

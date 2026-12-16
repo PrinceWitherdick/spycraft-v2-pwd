@@ -4,6 +4,7 @@ import { opposedSides } from "../rules/combat.js";
 import { blastArea } from "../rules/areas.js";
 import { MANEUVERS } from "../rules/maneuvers.js";
 import { finalChoices } from "../rules/strikes.js";
+import { secretWeaponNames } from "../rules/gear-feats.js";
 import {
 	CYCLONE_BARRED, CYCLONE_KINDS, LECTURE_CONDITION, LECTURE_SAVE, cycloneAttack, cycloneSpares, lectureOf, sweepWorthAsking
 } from "../rules/sweeps.js";
@@ -181,16 +182,17 @@ async function runSweep(actor, rule, { key, opponents }) {
 /* -------------------------------------------- */
 
 /**
- * The weapons a cyclone attack may be made with (p80): those held ready that are melee or hurled. Once a Signature
- * Gear or Trademark Gear pick names the secret weapon, only those it names; before that, the player says which.
+ * The weapons a cyclone attack may be made with (p80): those held ready that are melee or hurled, and of those, the
+ * secret weapon its gear feats name, Favored Gear's from Level 1 (secretWeaponNames; F-257). With none picked yet, the
+ * player says which.
  * @param {Actor} actor
  * @returns {object[]} armedOf's entries.
  */
 function cycloneWeapons(actor) {
 	const { weapons } = finalChoices(armedOf(actor), CYCLONE_KINDS);
-	// A pick not made yet stays "@pick", and names nothing.
-	const names = [actor.system?.featEffects?.unbreakable ?? []].flat()
-		.map((entry) => String(entry?.name ?? "").trim().toLowerCase()).filter((name) => name && !name.startsWith("@"));
+	// The weapon type chosen at Level 1 with Favored Gear, then Signature and Trademark Gear's (p80; F-257). A pick not
+	// made yet names nothing.
+	const names = secretWeaponNames(actor.items.filter((item) => item.type === "feat").map((item) => ({ name: item.name, pick: item.system.pick })));
 	if (!names.length) return weapons;
 	return weapons.filter((weapon) => names.some((name) => String(weapon.name ?? "").toLowerCase().includes(name)));
 }
@@ -223,7 +225,8 @@ async function prepareCyclone(actor, rule) {
 	const weapon = picked ? actor.items.get(picked.id) : null;
 	if (!weapon) return false;
 	const { standardDamage } = await import("./attack/damage.js");
-	const damage = standardDamage(actor, weapon);
+	// With the damage the Raptor's feats add with it (Signature and Trademark Gear, p199; F-256).
+	const damage = standardDamage(actor, weapon, { feats: true });
 	if (!damage.formula || !Roll.validate(damage.formula)) return refuse("spycraft.sweeps.cycloneNoDamage", { weapon: weapon.name });
 	return { attack, weapon, damage, token };
 }

@@ -770,6 +770,18 @@ describe("deriveAgent: feats as data (module/rules/feat-rules.js)", () => {
 			.toContain("spycraft.warnings.featChoice");
 	});
 
+	it("raises a partial armor's Defense modifier past 0 (Armor Grace, p80; F-255)", () => {
+		const vest = {
+			id: "vest", type: "armor", caliber: 1, category: "S", source: "possession", weight: 5, quantity: 1, carried: true,
+			worn: true, slot: "armor", armorType: "P", dr: { melee: 2, ranged: 2 }, resistances: [], defense: -1, acp: 0, speed: 0
+		};
+		const rules = [{ id: "defense", kind: "modifier", roll: "derived", target: "armorDefenseRaise", value: 6, when: { armor: "P" } }];
+		const bare = agent();
+		expect(agent({ inventory: [vest] }).defense.total).toBe(bare.defense.total - 1);
+		expect(agent({ inventory: [vest], feats: [feat("f-ag", "Armor Grace", { rules })] }).defense.total).toBe(bare.defense.total + 5);
+		expect(agent({ feats: [feat("f-ag", "Armor Grace", { rules })] }).defense.total, "no armor, no bonus").toBe(bare.defense.total);
+	});
+
 	it("brings a class ability's rules at its stage (p31)", () => {
 		const classes = {
 			...CLASSES,

@@ -242,6 +242,7 @@
 						"id": "adjacent",
 						"kind": "modifier",
 						"roll": "defense",
+						"type": "dodge",
 						"value": 3,
 						"when": {
 							"band": "melee"
@@ -251,6 +252,7 @@
 						"id": "adjacent8",
 						"kind": "modifier",
 						"roll": "defense",
+						"type": "dodge",
 						"value": 3,
 						"when": {
 							"band": "melee"
@@ -261,6 +263,7 @@
 						"id": "others",
 						"kind": "modifier",
 						"roll": "defense",
+						"type": "dodge",
 						"value": 3,
 						"when": {
 							"band": [

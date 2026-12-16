@@ -498,7 +498,7 @@
 						},
 						"when": {
 							"weapon": {
-								"category": "vehicle"
+								"vehicleMounted": true
 							}
 						},
 						"option": "gunnery",
@@ -511,7 +511,7 @@
 						"value": -1,
 						"when": {
 							"weapon": {
-								"category": "vehicle"
+								"vehicleMounted": true
 							}
 						},
 						"option": "mostLethal"
@@ -610,7 +610,7 @@
 						"value": "1d4",
 						"when": {
 							"weapon": {
-								"category": "vehicle"
+								"vehicleMounted": true
 							},
 							"increments": 1
 						},
@@ -704,7 +704,7 @@
 				]
 			}
 		],
-		"rulesVersion": 17
+		"rulesVersion": 18
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

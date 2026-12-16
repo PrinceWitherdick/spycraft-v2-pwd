@@ -24,6 +24,8 @@ import { sneakCounts } from "../../rules/close-combat.js";
 import { NPC_QUALITIES } from "../../rules/npc-qualities.js";
 import { SQUARE_FEET } from "../../rules/areas.js";
 import { basicsFor, heldProficiencies } from "./weapons.js";
+import { rollRules, rollerContext } from "../feat-rules.js";
+import { weaponDescriptor } from "../../rules/feat-rules.js";
 import { SYSTEM_ID } from "../../system-id.js";
 import { LOADED_CONTAGION_FLAG } from "../../rules/contagions.js";
 
@@ -255,14 +257,35 @@ function unnervingStress(actor, kind) {
  * (p453), with nothing chosen in a dialog.
  * @param {Actor} actor
  * @param {Item|null} weapon
+ * @param {object} [options]
+ * @param {boolean} [options.feats=false] With the damage the character's feats and abilities certainly add with the
+ *   weapon, as an attack's own damage has it: Signature and Trademark Gear's in a cyclone's (p80, p199; F-256).
  * @returns {object} As damageFor.
  */
-export function standardDamage(actor, weapon) {
+export function standardDamage(actor, weapon, { feats = false } = {}) {
 	const category = weapon?.system.category ?? "unarmed";
 	const profile = ammoProfile(actor, weapon);
 	const qualities = loadedQualities(weapon, profile);
+	const kind = attackKindOf(weapon?.system ?? { category });
 	return damageFor(actor, {
-		weapon, kind: attackKindOf(weapon?.system ?? { category }), basics: basicsFor(actor, weapon), action: "standardAttack", trick: "none", form: {},
-		twoHands: false, strength: actor.system.attributes.str.value, profile, qualities, feet: 0, increments: 1
+		weapon, kind, basics: basicsFor(actor, weapon), action: "standardAttack", trick: "none", form: {},
+		twoHands: false, strength: actor.system.attributes.str.value, profile, qualities, feet: 0, increments: 1,
+		featDamage: feats ? standardFeatDamage(actor, weapon, { category, kind, qualities }) : []
 	});
+}
+
+/**
+ * The damage modifiers a character's rules certainly add to a Standard Attack with a weapon, nothing asked (F-256).
+ * @param {Actor} actor
+ * @param {Item|null} weapon
+ * @param {{category: string, kind: string, qualities: object[]}} input
+ * @returns {object[]}
+ */
+function standardFeatDamage(actor, weapon, { category, kind, qualities }) {
+	const ranged = kind !== "melee" && kind !== "unarmed";
+	const context = {
+		...rollerContext(actor), action: "standardAttack", trick: "none",
+		weapon: { ...weaponDescriptor(weapon?.system, { name: weapon?.name ?? "", id: weapon?.id ?? null, category, qualityList: qualities }), readied: true, ranged }
+	};
+	return rollRules(actor, "damage", context).modifiers;
 }

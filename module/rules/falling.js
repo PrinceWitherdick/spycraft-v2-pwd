@@ -68,6 +68,19 @@ export function dive(feet) {
 export const cutDice = (dice, cut) => (cut > 0 ? dice.map((value) => Math.max(1, value - cut)) : [...dice]);
 
 /**
+ * Damage whose dice are known, cut by points a die, never below 1 a die (Fall Guy, p83; F-239): what the dice lose comes
+ * off the total, whatever else was added to it.
+ * @param {number} total
+ * @param {number[]} dice Each die's roll.
+ * @param {number} cut
+ * @returns {number}
+ */
+export const cutRolled = (total, dice, cut) => {
+	const sum = (values) => values.reduce((all, value) => all + value, 0);
+	return total - sum(dice) + sum(cutDice(dice, cut));
+};
+
+/**
  * Damage of so many dice cut by points a die, never below 1 a die, when only the total is known: a hit's total less
  * the cut on each die, at least the dice (as Bail Out! does, p193).
  * @param {number} total

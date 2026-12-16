@@ -1099,6 +1099,7 @@
 								"id": "foibles",
 								"kind": "modifier",
 								"roll": "defense",
+								"type": "dodge",
 								"value": 1,
 								"when": {
 									"weapon": {
@@ -1179,7 +1180,8 @@
 								"when": {
 									"armed": {
 										"proficiency": "@abilityPicks"
-									}
+									},
+									"targetSpecial": false
 								}
 							},
 							{
@@ -1383,7 +1385,7 @@
 						"crossClass": []
 					}
 				],
-				"rulesVersion": 13,
+				"rulesVersion": 14,
 				"picks": [
 					{
 						"ability": "fight on",
@@ -1573,19 +1575,10 @@
 					},
 					{
 						"id": "headButt",
-						"kind": "trick",
+						"kind": "effect",
 						"key": "headButt",
-						"text": "Head Butt",
-						"group": "grapple",
-						"needs": "opponentHeld",
-						"damage": {
-							"from": "unarmed",
-							"times": 2,
-							"types": [
-								"flash"
-							]
-						},
-						"summary": "Head Butt: twice your unarmed damage as flash."
+						"value": 2,
+						"text": "Head Butt"
 					},
 					{
 						"id": "headButtPinned",
@@ -1604,7 +1597,7 @@
 						"summary": "Head Butt while pinned (a full action): twice your standard unarmed damage as flash, to your grappler."
 					}
 				],
-				"rulesVersion": 6,
+				"rulesVersion": 7,
 				"held": "permanent",
 				"choiceTree": "",
 				"grants": [],

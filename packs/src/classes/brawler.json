@@ -363,10 +363,9 @@
 						"value": 4,
 						"when": {
 							"action": [
-								"bullRush",
-								"trip"
-							],
-							"ask": true
+								"bullRushResist",
+								"tripResist"
+							]
 						},
 						"text": "Resisting a Bull Rush or Trip",
 						"option": "stillStanding"

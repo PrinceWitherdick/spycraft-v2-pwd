@@ -27,6 +27,7 @@ import { actorToken, actorsInPlay, rederiveActors, targetedActor } from "./scene
 import { aboardVehicleRules, camouflagedWeaponRules } from "./vehicle-qualities.js";
 import { drivingOf } from "./vehicle-feats.js";
 import { ambushRules } from "./ambush.js";
+import { cargoNearOf } from "./guarding.js";
 import { teamworkRules } from "./teamwork.js";
 import { dramaticScene } from "./dramatic.js";
 import { isDropCard, isSecondHit } from "./hit-triggers.js";
@@ -501,7 +502,9 @@ export function rollerContext(actor, { rules = actorRules(actor) } = {}) {
 		dropped: droppedOf(actor),
 		// The round's movement so far, "none", "half" (Standard Moves) or "full" (a Run), unknown out of a fight (Mobile
 		// Defense, Mobile Offense, p177; F-141).
-		roundMove: roundMoveOf(actor)
+		roundMove: roundMoveOf(actor),
+		// A Transporter's cargo within 15 ft. on the map (You Better Think Again, p85; F-127).
+		cargoNear: cargoNearOf(actor)
 	};
 }
 
@@ -1309,12 +1312,26 @@ async function react(message, actor, rule) {
 			return true;
 		};
 		const finish = async () => {
+			// Its weapon is known before anything is spent: the card's for the attacker's own (Snap Shot, Cleave, Remiss,
+			// p179–184), one the target picks for theirs (Combat Instincts, p174; F-112).
+			let weapon = null;
+			let aim = null;
+			if (rule.attack !== false) {
+				const { reactionAttack } = await import("../rules/strikes.js");
+				({ weapon, aim } = reactionAttack(rule, current?.attack?.weapon?.id ?? null, armedOf(actor).map((entry) => entry.id)));
+				if (weapon === undefined) weapon = await finalWeapon(actor, rule);
+				if (weapon === false) {
+					if (aim !== "attacker") warn("spycraft.strikes.noFinalWeapon", { name: actor.name, action: rule.text });
+					return null;
+				}
+			}
 			if (!(await commit())) return warn("spycraft.featRules.reactionTaken", { name: rule.name ?? rule.text });
 			if (rule.attack === false) return postNote(actor, t("spycraft.featRules.usedAction", { name: actor.name, action: rule.text }));
 			// The target's strike back goes at the attacker whose attack it answers, not at whoever this user targets
-			// (Combat Instincts, p174; F-138).
-			if ((rule.side ?? "attacker") === "target") aimAt(actorToken(fromUuidSync(current?.actor ?? "")));
-			return featFinalAttack(actor);
+			// (Combat Instincts, p174; F-138); Remiss's and Double Twirl's at the same opponent (p180).
+			if (aim === "attacker") aimAt(actorToken(fromUuidSync(current?.actor ?? "")));
+			if (aim === "target") aimAt(actorToken(fromUuidSync(current?.attack?.target?.uuid ?? "")));
+			return featFinalAttack(actor, { weapon });
 		};
 		const reaction = REACTIONS.find((entry) => reactionApplies(entry, rule));
 		if (!reaction) return await finish();

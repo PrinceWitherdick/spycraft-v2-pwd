@@ -289,7 +289,7 @@
 						"id": "defense",
 						"kind": "modifier",
 						"roll": "derived",
-						"target": "armorDefense",
+						"target": "armorDefenseRaise",
 						"value": "@startingDice",
 						"when": {
 							"armor": "P"
@@ -351,7 +351,7 @@
 				]
 			}
 		],
-		"rulesVersion": 12
+		"rulesVersion": 13
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

@@ -967,6 +967,8 @@ export function wornProtection(pieces, load = "light") {
 	// Gear whose DR counts only against attacks at the eyes or head stays out of the total: a Called Shot meets it alone
 	// (tactical glasses, p235, p287; M137).
 	const calledShotDr = { melee: 0, ranged: 0 };
+	// Any piece whose Notice/Search DC is "obvious" (p227; Bloodstain Resistant, p203; F-091).
+	const obvious = pieces.some((piece) => Boolean(piece.obvious));
 	for (const { helmet, dr: reduction, resistances: resists = [], defense = 0, acp = 0, speed: slow = 0, drOnly = "" } of pieces) {
 		if (reduction && drOnly === "calledShot") {
 			calledShotDr.melee += reduction.melee;
@@ -996,6 +998,7 @@ export function wornProtection(pieces, load = "light") {
 		armored,
 		armorType,
 		helmet: pieces.some((piece) => piece.helmet),
+		obvious,
 		calledShotDr
 	};
 }
@@ -1504,7 +1507,7 @@ function protectionWorn(inventory, load, warning) {
 	}
 	const piece = (item) => ({
 		type: item.armorType ?? "", dr: item.dr, resistances: item.resistances, defense: item.defense, acp: item.acp,
-		speed: item.speed, helmet: item.slot === "helmet", drOnly: item.drOnly ?? ""
+		speed: item.speed, helmet: item.slot === "helmet", drOnly: item.drOnly ?? "", obvious: Boolean(item.obvious)
 	});
 	// Personal tailoring fitted to someone else gives them none of its columns (p287; M146).
 	const installed = (host) => inventory.filter((item) => item.type === "upgrade" && !item.slot && item.installedIn === host.id && !item.misfit);

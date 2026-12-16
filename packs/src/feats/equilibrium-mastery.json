@@ -17,8 +17,7 @@
 				"roll": "skill",
 				"value": "@featCount.covert",
 				"when": {
-					"action": "trip",
-					"ask": true
+					"action": "tripResist"
 				},
 				"text": "You're resisting the Trip"
 			},
@@ -68,7 +67,7 @@
 				"value": true
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

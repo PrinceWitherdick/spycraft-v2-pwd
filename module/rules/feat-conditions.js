@@ -92,7 +92,7 @@ function weaponMatches(expected, weapon) {
  */
 const WEAPON_CONDITION_KEYS = Object.freeze([
 	"id", "kind", "category", "sub", "proficiency", "name", "hands", "possession", "polished", "assembled", "underTest", "size", "ranged", "melee",
-	"readied", "improvised", "autofire", "quality", "noQuality", "maxSize", "not", "any",
+	"readied", "improvised", "autofire", "quality", "noQuality", "maxSize", "not", "any", "vehicleMounted",
 	// Trained in the weapon's proficiency, as an attack reads it (a flamethrower's unlit spray, p315; M146).
 	"trained"
 ]);
@@ -203,6 +203,10 @@ export const CONDITION_READERS = Object.freeze({
 	sneak: (expected, context) => flag(expected, context.sneak),
 	// The character: their armor type ("none" when unarmored), stance, statuses and movement.
 	armor: (expected, context) => oneOf(expected, context.armor),
+	// A Transporter's cargo stands within 15 ft. (You Better Think Again, p85; F-127).
+	cargoNear: (expected, context) => flag(expected, context.cargoNear),
+	// Worn armor whose Notice/Search DC is "obvious" (p227; Bloodstain Resistant, p203; F-091).
+	obviousArmor: (expected, context) => flag(expected, context.obviousArmor),
 	stance: (expected, context) => oneOf(expected, context.stance),
 	status: (expected, context) => anyIn(expected, context.statuses),
 	notStatus: (expected, context) => {
@@ -352,6 +356,9 @@ export const CONDITION_READERS = Object.freeze({
 	emptyBeside: (expected, context) => flag(expected, context.emptyBeside),
 	// The action rule a feat's final attack comes from, by key, "" for any other attack (Opportunist, p177).
 	finalRule: (expected, context) => (context.finalRule === undefined ? undefined : oneOf(expected, context.finalRule)),
+	// What a final attack answers (module/rules/combat.js FINAL_ATTACK), "" for any other attack: the final attacks of a
+	// Suppressive Fire are its only attack checks (Serviceman, p27, p363; F-325).
+	finalFrom: (expected, context) => (context.finalFrom === undefined ? undefined : oneOf(expected, context.finalFrom ?? "")),
 	// The target has suffered damage from the roller's melee weapons this combat (Unbeatable Stance, p182).
 	targetMeleeHurt: (expected, context) => flag(expected, context.target?.meleeHurt),
 	// The GC lets the system read the map's light (module/actions/map-reading.js), which a sight's note gives way to.

@@ -1074,6 +1074,7 @@
 								"id": "foibles",
 								"kind": "modifier",
 								"roll": "defense",
+								"type": "dodge",
 								"value": 1,
 								"when": {
 									"weapon": {
@@ -1154,7 +1155,8 @@
 								"when": {
 									"armed": {
 										"proficiency": "@abilityPicks"
-									}
+									},
+									"targetSpecial": false
 								}
 							},
 							{
@@ -1358,7 +1360,7 @@
 						"crossClass": []
 					}
 				],
-				"rulesVersion": 13,
+				"rulesVersion": 14,
 				"picks": [
 					{
 						"ability": "fight on",

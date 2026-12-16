@@ -162,6 +162,8 @@ export async function holdInsteadOfDamage(message) {
 function hitFrom(message, state, { half = false, critical = "wounds", amounts = null, criticalDice = state.criticalDice } = {}) {
 	return {
 		amounts: amounts ?? state.hits.map((hit) => hit.total),
+		// Each shot's dice as they fell, where the card kept them, for a cut a die (Fall Guy, p83; F-239).
+		...(!amounts && state.hits.some((hit) => hit.rolled?.length) ? { rolled: state.hits.map((hit) => hit.rolled ?? null) } : {}),
 		types: state.types,
 		ap: state.ap,
 		against: state.against,
@@ -979,6 +981,13 @@ function activateDamageCard(message, html) {
 }
 
 /**
+ * Each die a roll threw, as it fell (the active results).
+ * @param {Roll} roll
+ * @returns {number[]}
+ */
+const diceRolled = (roll) => roll.dice.flatMap((term) => term.results.filter((result) => result.active !== false).map((result) => result.result));
+
+/**
  * Deal damage by hand (the GC's panel): a formula, its types, AP and the
  * rest, rolled once per hit and posted as a damage card to apply to
  * selected tokens.
@@ -996,7 +1005,8 @@ export async function dealDamage(form) {
 	return postDamageCard(null, {
 		weapon: "",
 		formula,
-		hits: rolls.map((roll) => ({ total: Math.max(0, roll.total), boosted: true })),
+		// Each die as it fell, which a cut a die reads (Fall Guy, p83; F-239).
+		hits: rolls.map((roll) => ({ total: Math.max(0, roll.total), boosted: true, rolled: diceRolled(roll) })),
 		types: [...new Set(types.length ? types : spec.types)],
 		ap: form.ap === "all" ? "all" : wholeNumber(Number(form.ap)) || null,
 		against: form.against === "melee" ? "melee" : "ranged",

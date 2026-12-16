@@ -34,12 +34,11 @@
 				"type": "gear",
 				"value": 2,
 				"when": {
-					"action": "trip",
+					"action": "tripResist",
 					"armed": {
 						"sub": "SW",
 						"hands": 2
-					},
-					"ask": true
+					}
 				},
 				"text": "You're resisting the Trip"
 			},
@@ -107,7 +106,7 @@
 				}
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

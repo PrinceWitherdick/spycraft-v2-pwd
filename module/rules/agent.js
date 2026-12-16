@@ -52,6 +52,7 @@ import {
 	apartBest,
 	apartModifiers,
 	classFeatCounts,
+	legacyOnce,
 	derivedContextOf,
 	derivedModifiers,
 	doubledDiceOf,
@@ -667,7 +668,8 @@ function deriveOnce(input, lapsed) {
 	// Glib Explanation and Statesman extend a Basic Skill feat, and its Skill Mastery feats, to another skill (p68, p78).
 	const covers = featCovers(classes.filter(({ id }) => !lapsed.classes.has(id)).flatMap(({ id }) => classSources.get(id)));
 	const featSources = withoutCaliberShifts(ruleSources(input, idle, proficienciesHeld).map((source) => widenFeatSource(source, covers)), profile);
-	const sourcesOf = (list) => [...featSources, ...list.flatMap(({ id }) => classSources.get(id))];
+	// A legacy ability shared by two classes comes once, at its added-up stage (p31; F-310).
+	const sourcesOf = (list) => [...featSources, ...legacyOnce(list.flatMap(({ id }) => classSources.get(id)), legacy)];
 	const sources = sourcesOf(classes.filter(({ id }) => !lapsed.classes.has(id)));
 	// Feats' changes to attribute scores while their circumstances hold (a rage), as temporary changes are.
 	// The rules as far as the Career Level alone works them out; the full set comes once the numbers are known, below.
@@ -991,7 +993,7 @@ function deriveOnce(input, lapsed) {
 		actionDice: input.actionDiceHeld ?? 0
 	});
 	const activeFeats = owned.filter((feat) => !idle.has(feat.id));
-	const derivedContext = derivedContextOf(input, rules, { armor: protection.armorType || "none", feats: activeFeats });
+	const derivedContext = derivedContextOf(input, rules, { armor: protection.armorType || "none", obviousArmor: protection.obvious, feats: activeFeats });
 	const derivedBy = derivedModifiers(rules, derivedContext);
 	// An NPC quality's benefit (Test Subject, p27) doesn't combine with the same benefit from gear or a class ability:
 	// the better one counts (p448).
@@ -1001,7 +1003,8 @@ function deriveOnce(input, lapsed) {
 	const fromRules = (key) => derivedBy[key] ?? 0;
 	// Armor's own numbers: a feat brings its penalties toward 0, never past it.
 	const towardZero = (value, change) => (value < 0 ? Math.min(0, value + change) : value);
-	const armorDefense = towardZero(protection.defense, fromRules("armorDefense"));
+	// An ability that raises the armor's Defense modifier itself goes past 0 (Armor Grace, p80; F-255).
+	const armorDefense = towardZero(protection.defense, fromRules("armorDefense")) + fromRules("armorDefenseRaise");
 	const armorAcp = towardZero(protection.acp, fromRules("armorAcp"));
 	const armorSpeed = protection.speed === null ? null : towardZero(protection.speed, fromRules("armorSpeed"));
 	// A worn diving hardsuit's thrusters, underwater (p286).

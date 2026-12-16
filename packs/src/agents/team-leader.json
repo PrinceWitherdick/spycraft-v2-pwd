@@ -636,11 +636,11 @@
 						"roll": "attack",
 						"value": "1 + floor(@careerLevel / 5)",
 						"when": {
-							"action": "suppressiveFire"
+							"finalFrom": "suppressiveFire"
 						}
 					}
 				],
-				"rulesVersion": 2,
+				"rulesVersion": 3,
 				"options": [],
 				"optionCount": 0,
 				"picks": []

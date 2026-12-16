@@ -83,6 +83,23 @@ describe("the pure pieces", () => {
 		expect(plan.lines.map((line) => line.key)).toContain("spycraft.damage.toSubdual");
 	});
 
+	it("turns only as much as the player chooses, up to half (Juggernaut, p68; F-253)", async () => {
+		const asked = [];
+		const choose = (answer) => (most) => {
+			asked.push(most);
+			return Promise.resolve(answer);
+		};
+		const some = await planSpecialHit(special({ lethalToSubdual: true, juggernaut: choose(2) }), { amounts: [11], types: ["lethal"] }, dice());
+		expect(asked).toEqual([5]);
+		expect(some.update).toMatchObject({ vitality: 21, subdual: 2 });
+		const none = await planSpecialHit(special({ lethalToSubdual: true, juggernaut: choose(null) }), { amounts: [11], types: ["lethal"] }, dice());
+		expect(none.update.vitality).toBe(19);
+		expect(none.update.subdual ?? 0).toBe(0);
+		expect(none.lines.map((line) => line.key)).not.toContain("spycraft.damage.toSubdual");
+		const over = await planSpecialHit(special({ lethalToSubdual: true, juggernaut: choose(9) }), { amounts: [11], types: ["lethal"] }, dice());
+		expect(over.update.subdual).toBe(5);
+	});
+
 	it("nauseates for a stun and stays conscious at 0 wounds (Must Complete the Mission, p69)", async () => {
 		const effects = effectsOf(abilityRules("cleaner", "Must Complete the Mission"), "actor", {});
 		expect(swappedCondition("stunned", effects)).toBe("nauseated");

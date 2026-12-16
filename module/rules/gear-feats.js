@@ -343,6 +343,37 @@ export function unbreakableItem(name, effects = {}, source = "possession") {
 /** The gear feats Secret Weapon grants, all for its one weapon type (Raptor, p80; M126). */
 export const SECRET_WEAPON_FEATS = Object.freeze(["Signature Gear", "Trademark Gear"]);
 
+/** The feat Secret Weapon grants at Level 1, for the weapon type chosen then (p80; F-257). */
+const SECRET_WEAPON_FIRST = "Favored Gear";
+
+/**
+ * The gear feats that name a Raptor's secret weapon (p80; F-257): Signature and Trademark Gear once they're held
+ * (Levels 5 and 9), and before that the Favored Gear granted at Level 1, when it's the only one held. A Favored Gear
+ * taken for other gear can't be told from it, so with several and no Signature Gear yet, none is named.
+ * @param {{name: string, pick?: string}[]} feats The agent's feats, with their picks.
+ * @returns {{name: string, pick: string}[]} Those with a pick made.
+ */
+export function secretWeaponFeats(feats) {
+	const picked = (feats ?? []).filter((feat) => String(feat.pick ?? "").trim() && !String(feat.pick).trim().startsWith("@"));
+	const later = picked.filter((feat) => SECRET_WEAPON_FEATS.includes(feat.name));
+	if (later.length) return later;
+	const favored = (feats ?? []).filter((feat) => feat.name === SECRET_WEAPON_FIRST);
+	return favored.length === 1 ? picked.filter((feat) => feat.name === SECRET_WEAPON_FIRST) : [];
+}
+
+/**
+ * The names of the weapons a cyclone attack may be made with (p80; F-257): what the secret weapon's gear feats pick, or,
+ * with several Favored Gear and no Signature Gear yet, what any of them picks. Empty when none is picked yet, which
+ * leaves any melee or hurled weapon to the player.
+ * @param {{name: string, pick?: string}[]} feats
+ * @returns {string[]} In lower case.
+ */
+export function secretWeaponNames(feats) {
+	const named = secretWeaponFeats(feats);
+	const from = named.length ? named : (feats ?? []).filter((feat) => feat.name === SECRET_WEAPON_FIRST && String(feat.pick ?? "").trim() && !String(feat.pick).trim().startsWith("@"));
+	return [...new Set(from.map((feat) => String(feat.pick).trim().toLowerCase()))];
+}
+
 /**
  * What the agent sheet warns of about a Secret Weapon (p80; M126): its gear feats picking different gear, or picking
  * one of the agent's weapons that isn't a melee or hurled weapon.
@@ -351,7 +382,7 @@ export const SECRET_WEAPON_FEATS = Object.freeze(["Signature Gear", "Trademark G
  * @returns {{key: string, data: object}[]}
  */
 export function secretWeaponWarnings(feats, weapons) {
-	const picks = [...new Set((feats ?? []).filter((feat) => SECRET_WEAPON_FEATS.includes(feat.name)).map((feat) => String(feat.pick ?? "").trim()).filter(Boolean))];
+	const picks = [...new Set(secretWeaponFeats(feats).map((feat) => String(feat.pick).trim()))];
 	const warnings = [];
 	if (picks.length > 1) warnings.push({ key: "spycraft.warnings.secretWeaponSplit", data: { picks: picks.join(", ") } });
 	for (const pick of picks) {

@@ -11,6 +11,7 @@ import {
 	ATTACK_ACTIONS,
 	COUP_DE_GRACE,
 	ATTACK_TRICKS,
+	burstsOnContact,
 	RANGE_STEP,
 	AUTOFIRE,
 	FINAL_ATTACK,
@@ -435,8 +436,11 @@ async function attackOffers(state) {
 		if (submerged && SUBMERSIBLE.barredTricks.includes(trick)) return false;
 		// Revolver Basics and Steel Rain let weapons without it fire a Burst (p184).
 		if (trick === "burst") return (modes.includes("B") || Boolean(standardEffects.burstMode)) && loaded >= shotsUsed({ trick, twoRound: hasQuality(system?.qualityList ?? [], "2RB") });
-		// Not a hurled weapon that bursts or explodes on contact (p356; M150): one with a blast.
-		if (trick === "bounce") return (kind === "hurled" && !hasQuality(system?.qualityList ?? [], "BLS")) || Boolean(standardEffects.bounceMode);
+		// Not a hurled weapon that bursts or explodes on contact (p356; M150, F-274): a molotov cocktail, not a grenade.
+		if (trick === "bounce") {
+			return (kind === "hurled" && !burstsOnContact({ name: weapon?.name, qualityCodes: (system?.qualityList ?? []).map((quality) => quality.code) }))
+				|| Boolean(standardEffects.bounceMode);
+		}
 		return true;
 	});
 	const trickActions =[...new Set(["standardAttack", ...featTricks.flatMap(trickActionsOf)])].join(" ");
@@ -458,7 +462,7 @@ async function attackOffers(state) {
 	const presetRule = preset?.finalRule ?? (preset?.finalFrom && preset.finalFrom !== "feat" ? "" : undefined);
 	const attackContext = {
 		...roller, weapon: weaponContext, aimed, braced: actor.statuses.has("braced"),
-		emptyBeside: besideFree, finalRule: presetRule, mapLight: readsMap("light"),
+		emptyBeside: besideFree, finalRule: presetRule, mapLight: readsMap("light"), finalFrom: preset?.finalFrom ?? "",
 		// Melee, CQB or beyond as the map stands (p329), as the roll reads the distance the dialog starts from (M209).
 		band: target && distance != null ? rangeBand(distance, { reach, cqb: cqbRangeOf(actor) }) : undefined,
 		target: target ? { ...targetContext(target.actor, actor, dialogRules, { weapon: weapon?.id ?? "" }), flanked: flanks, reachGap: gapAt(distance) } : undefined
@@ -889,6 +893,8 @@ async function attackRuled(state) {
 		// The Cheap Shot's weakness, as its hit will land it (Caustic's at Charisma, p20; F-305).
 		...(trick === "cheapShot" ? { weakness: CHEAP_SHOT_WEAKNESSES.includes(form.weakness) ? form.weakness : CHEAP_SHOT_WEAKNESSES[0] } : {}),
 		finalRule: finalRuleOf({ preset: preset?.finalRule, action, finalFrom }),
+		// What a final attack answers (FINAL_ATTACK), "" for any other attack: Serviceman's Suppressive Fire bonus (p27; F-325).
+		finalFrom: finalFrom ?? "",
 		feet, increments: ranged && feet > 0 ? rangePenalty(feet, early.increment, early.step).increments : 1, ammo: profile.kind,
 		weapon: { ...weaponContext, ranged, improvised: Boolean(form.improvised) },
 		target: target ? { ...attackContext.target, flanked, adjacent, reachGap: ranged ? undefined : gapAt(feet > 0 ? feet : distance) } : undefined

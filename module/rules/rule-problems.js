@@ -51,7 +51,8 @@ const DERIVED_TARGETS = Object.freeze([
 	// A dodge bonus to Defense, kept apart from the rest so vulnerability, lasers and flechette reach it (p344).
 	"vitality", "wounds", "speed", "defense", "dodge", "initiative", "knowledge", "actionDice",
 	...SAVE_KEYS,
-	"drMelee", "drRanged", "armorDefense", "armorAcp", "armorSpeed",
+	// armorDefenseRaise raises the armor's Defense modifier past 0 (Armor Grace, p80; F-255).
+	"drMelee", "drRanged", "armorDefense", "armorDefenseRaise", "armorAcp", "armorSpeed",
 	"stressThreshold", "subdualThreshold",
 	// Sneak attack dice (Ambush Basics, p195), and steps up the action die (Fortune Favors the Bold, p191).
 	"sneakAttack", "actionDieStep",
@@ -377,7 +378,8 @@ export function ruleProblems(rule, { options = [] } = {}) {
 		case "modifier":
 			if (!MODIFIER_ROLLS.includes(rule.roll)) problems.push(`unknown roll ${rule.roll}`);
 			if (rule.field && !MODIFIER_FIELDS.includes(rule.field)) problems.push(`unknown field ${rule.field}`);
-			if (rule.type && !(rule.type in MODIFIER_TYPES)) problems.push(`unknown modifier type ${rule.type}`);
+			// A Defense modifier may be a dodge bonus, which a vulnerable character loses (p344; F-220).
+			if (rule.type && !(rule.type in MODIFIER_TYPES) && !(rule.type === "dodge" && rule.roll === "defense")) problems.push(`unknown modifier type ${rule.type}`);
 			// "@pick" is a gadget Mechanism's choice, made when it's requested (module/rules/gear-rules.js heldGear).
 			if (rule.roll === "derived" && !DERIVED_TARGETS.includes(rule.target) && rule.target !== "@pick") problems.push(`unknown derived target ${rule.target}`);
 			if (rule.value == null) problems.push("a modifier needs a value");

@@ -1,5 +1,5 @@
 import { postNote } from "../chat/cards.js";
-import { postDamageCard } from "../chat/damage-card.js";
+import { damageCardState, postDamageCard, registerDamageControls } from "../chat/damage-card.js";
 import { formatList, t, warn } from "../i18n.js";
 import { ANSWER_TIMEOUT, askActiveGm, askAnswerer } from "../queries.js";
 import { DAMAGE_KINDS } from "../rules/damage.js";
@@ -21,6 +21,7 @@ import {
 	grappleRecord,
 	grapplerLimit,
 	grapplingWith,
+	headButtFlash,
 	inGrapple,
 	joinBlock,
 	moveReach,
@@ -432,7 +433,8 @@ function benefitDamage(effect, winner, loser, weapon) {
 	const dealt = (item, extra = 0) => {
 		const damage = standardDamage(winner, item);
 		if (!damage.formula) return null;
-		return { ...damage, formula: withModifier(damage.formula, extra), label: item?.name ?? t("spycraft.attack.unarmed") };
+		// Unarmed damage, which Head Butt may follow with flash (p187; F-160).
+		return { ...damage, formula: withModifier(damage.formula, extra), label: item?.name ?? t("spycraft.attack.unarmed"), ...(item ? {} : { unarmed: true }) };
 	};
 	const unarmed = () => dealt(null, effect.extra ?? 0);
 	const withWeapon = (item) => dealt(item);
@@ -603,9 +605,65 @@ async function postBenefitDamage({ winner, loser, winnerName, loserName, source 
 		weapon: `${title} (${damage.label})`,
 		formula: damage.formula, hits: [{ total, boosted: false }], types: damage.types, against: damage.against ?? "melee",
 		ap: damage.ap ?? null, qualities: damage.qualities ?? [], keen: damage.keen ?? 0, drMultiplier: damage.drMultiplier ?? 1,
-		strength: winner.system.attributes.str.value, muscle: damage.muscle ?? true, source
+		strength: winner.system.attributes.str.value, muscle: damage.muscle ?? true, source,
+		// Unarmed damage in its own types, which Head Butt may follow with flash (p187; F-160).
+		...(damage.unarmed && !damage.types.includes("flash") ? { unarmed: true } : {})
 	}, [roll]);
 	return total;
+}
+
+/* -------------------------------------------- */
+/*  Head Butt (p187; F-160)                      */
+/* -------------------------------------------- */
+
+/** The damage cards whose Head Butt is under way on this client. */
+const HEAD_BUTTING = new Set();
+
+/** The source a Head Butt's flash card keeps, by the card it follows, so it comes once. */
+const headButtSource = (message) => `${message.id}-headButt`;
+
+/**
+ * Head Butt's button on a card of unarmed damage to an opponent its attacker holds or pins, for the attacker's owners,
+ * until its flash is dealt: twice the damage rolled, as flash, on top of it (p187).
+ * @param {object} state
+ * @param {ChatMessage} message
+ * @returns {object[]}
+ */
+function headButtControls(state, message) {
+	const attacker = state.attacker ? fromUuidSync(state.attacker) : null;
+	if (!attacker?.isOwner) return [];
+	const amount = headButtFlash(state, { times: Number(attacker.system.featEffects?.headButt) || 0, holding: grappleOf(attacker).holding });
+	if (!amount || game.messages.some((other) => damageCardState(other)?.source === headButtSource(message))) return [];
+	const name = headButtName(attacker);
+	return [{
+		action: "headButt", icon: "fa-solid fa-burst", label: t("spycraft.grapple.headButt", { name, amount }),
+		run: () => dealHeadButt(message, attacker, amount)
+	}];
+}
+
+/** The words Head Butt's rule gives itself. */
+const headButtName = (actor) => actorRules(actor).find((rule) => rule.kind === "effect" && rule.key === "headButt")?.text || t("spycraft.grapple.headButtName");
+
+/**
+ * Post Head Butt's flash damage, twice the card's, to the opponent held (p187).
+ * @param {ChatMessage} message The unarmed damage's card.
+ * @param {Actor} attacker
+ * @param {number} amount
+ */
+async function dealHeadButt(message, attacker, amount) {
+	const state = damageCardState(message);
+	if (!state || HEAD_BUTTING.has(message.id) || game.messages.some((other) => damageCardState(other)?.source === headButtSource(message))) return;
+	HEAD_BUTTING.add(message.id);
+	try {
+		const roll = await new Roll(String(amount)).evaluate();
+		await postDamageCard(attacker, {
+			attacker: attacker.uuid, attackerName: state.attackerName || shownName(attacker), target: state.target, targetName: state.targetName,
+			weapon: headButtName(attacker), formula: String(amount), hits: [{ total: amount, boosted: false }], types: ["flash"], against: "melee",
+			strength: attacker.system.attributes?.str?.value ?? 10, source: headButtSource(message)
+		}, [roll]);
+	} finally {
+		HEAD_BUTTING.delete(message.id);
+	}
 }
 
 /**
@@ -1417,5 +1475,6 @@ export function registerGrapples() {
 	});
 	Hooks.on("deleteActiveEffect", onEffectDeleted);
 	Hooks.on("deleteToken", (token) => onTokenDeleted(token).catch((error) => console.error(error)));
+	registerDamageControls(headButtControls);
 	registerGrappleGear();
 }

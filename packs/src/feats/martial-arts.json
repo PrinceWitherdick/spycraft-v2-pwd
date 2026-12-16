@@ -85,6 +85,20 @@
 				}
 			},
 			{
+				"id": "dexKick",
+				"option": "dex",
+				"kind": "modifier",
+				"roll": "damage",
+				"value": "max(0, @mod.dex) - max(0, @mod.str)",
+				"when": {
+					"weapon": {
+						"kind": "unarmed"
+					},
+					"action": "kick",
+					"withoutFeat": "Master's Art"
+				}
+			},
+			{
 				"id": "conAttack",
 				"option": "con",
 				"kind": "modifier",
@@ -107,6 +121,20 @@
 					"weapon": {
 						"kind": "unarmed"
 					},
+					"withoutFeat": "Master's Art"
+				}
+			},
+			{
+				"id": "conKick",
+				"option": "con",
+				"kind": "modifier",
+				"roll": "damage",
+				"value": "max(0, @mod.con) - max(0, @mod.str)",
+				"when": {
+					"weapon": {
+						"kind": "unarmed"
+					},
+					"action": "kick",
 					"withoutFeat": "Master's Art"
 				}
 			},
@@ -137,6 +165,20 @@
 				}
 			},
 			{
+				"id": "intKick",
+				"option": "int",
+				"kind": "modifier",
+				"roll": "damage",
+				"value": "max(0, @mod.int) - max(0, @mod.str)",
+				"when": {
+					"weapon": {
+						"kind": "unarmed"
+					},
+					"action": "kick",
+					"withoutFeat": "Master's Art"
+				}
+			},
+			{
 				"id": "wisAttack",
 				"option": "wis",
 				"kind": "modifier",
@@ -163,6 +205,20 @@
 				}
 			},
 			{
+				"id": "wisKick",
+				"option": "wis",
+				"kind": "modifier",
+				"roll": "damage",
+				"value": "max(0, @mod.wis) - max(0, @mod.str)",
+				"when": {
+					"weapon": {
+						"kind": "unarmed"
+					},
+					"action": "kick",
+					"withoutFeat": "Master's Art"
+				}
+			},
+			{
 				"id": "chaAttack",
 				"option": "cha",
 				"kind": "modifier",
@@ -185,6 +241,20 @@
 					"weapon": {
 						"kind": "unarmed"
 					},
+					"withoutFeat": "Master's Art"
+				}
+			},
+			{
+				"id": "chaKick",
+				"option": "cha",
+				"kind": "modifier",
+				"roll": "damage",
+				"value": "max(0, @mod.cha) - max(0, @mod.str)",
+				"when": {
+					"weapon": {
+						"kind": "unarmed"
+					},
+					"action": "kick",
 					"withoutFeat": "Master's Art"
 				}
 			},
@@ -221,7 +291,7 @@
 				"label": "Charisma"
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

@@ -14,11 +14,11 @@ describe("Ranged Combat feats (p182–185)", () => {
 		expect(effectsOf(rules, "attack", { weapon: pistol }).noOutOfMeleePenalty).toBe(true);
 	});
 
-	it("CQB Supremacy's cover step gives way to Sharpshooter Basics', which covers it (p182–184)", () => {
+	it("CQB Supremacy's cover step adds to Sharpshooter Basics', neither replacing the other (p182–184; F-275)", () => {
 		const context = { weapon: pistol, band: "cqb" };
 		expect(effectsOf(rulesOf(["cqb-supremacy"]), "attack", { ...context, feats: ["CQB Supremacy"] }).coverStep).toBe(1);
 		const both = rulesOf(["cqb-supremacy", "sharpshooter-basics"]);
-		expect(effectsOf(both, "attack", { ...context, feats: ["CQB Supremacy", "Sharpshooter Basics"] }).coverStep).toBe(1);
+		expect(effectsOf(both, "attack", { ...context, feats: ["CQB Supremacy", "Sharpshooter Basics"] }).coverStep).toBe(2);
 	});
 
 	it("Marksmanship Supremacy's ranges replace Mastery's (p184)", () => {

@@ -283,6 +283,8 @@ export const EFFECTS = Object.freeze({
 	challengeBonus: { scope: "check", merge: "max" },
 	moreAdvantages: { scope: "check", merge: "max" },
 	persistentTask: { scope: "actor", merge: "any" },
+	// Head Butt: unarmed damage to an opponent held or pinned brings flash damage so many times it (p187; F-160).
+	headButt: { scope: "actor", merge: "max" },
 	// A Reflex save against damage: none on a success (1), half on a failure (2) (Evasion, p39).
 	evasion: { scope: "actor", merge: "max" },
 	// Crash damage cut by 1 a die on a failed Reflex save, to no less than 1 a die (Bail Out!, p193; module/rules/vehicles.js).
@@ -1325,7 +1327,7 @@ export function doubledDiceOf(rules) {
  */
 export function weaponDescriptor(weapon, { name = "", id = null, category = weapon?.category ?? "unarmed", qualityList = weapon?.qualityList ?? [] } = {}) {
 	// Destructured, not spread: underTest and assembled are the gear model's getters.
-	const { subCategory = "", hands = 0, pick = null, unpolished = false, underTest = 0, assembled = false, sizeCategory = "", switched = false } = weapon ?? {};
+	const { subCategory = "", hands = 0, pick = null, unpolished = false, underTest = 0, assembled = false, sizeCategory = "", switched = false, installedIn = "" } = weapon ?? {};
 	const kind = attackKind(category);
 	const melee = kind === "melee" || kind === "unarmed";
 	// One of the character's Possessions, and whether Clean and Polished still counts for it (p199; M92).
@@ -1339,6 +1341,9 @@ export function weaponDescriptor(weapon, { name = "", id = null, category = weap
 		assembled: Boolean(assembled), underTest: (Number(underTest) || 0) > 0, size: sizeCategory ?? "",
 		// Switched to its other way of working, or its other factory sight (the `switched` condition, M81, M119).
 		switched: Boolean(switched),
+		// A vehicle weapon, or one installed on a vehicle's mount, a firmpoint's machine gun among them (p295; Drivers Only,
+		// p53–54; F-217).
+		vehicleMounted: category === "vehicle" || Boolean(installedIn),
 		qualities: (qualityList ?? []).map((quality) => quality.code), ranged: !melee, melee
 	};
 }
@@ -1677,6 +1682,25 @@ export function heldAbilities({ classes, sources, legacy = {}, picks = {}, nativ
 }
 
 /**
+ * A legacy ability held from more than one class comes once (p31; F-310): at the stage its numerals add up to, which
+ * each class's source already has, so a second class's would give its Defense, uses and free pieces again. The first
+ * class's source is kept, with the options and picks made there.
+ * @param {RuleSource[]} sources Class abilities' sources (heldAbilities), in the order of the classes.
+ * @param {Record<string, {classes: string[]}>} legacy legacyAbilities's.
+ * @returns {RuleSource[]}
+ */
+export function legacyOnce(sources, legacy) {
+	const seen = new Set();
+	return (sources ?? []).filter((source) => {
+		const key = /^ability:[^:]+:(.+)$/.exec(source.ref ?? "")?.[1];
+		if (!key || !(legacy?.[key]?.classes?.length > 1)) return true;
+		if (seen.has(key)) return false;
+		seen.add(key);
+		return true;
+	});
+}
+
+/**
  * The feats a character holds as rule sources.
  * @param {{id: string, name: string, grants?: object[], rules?: object[], choice?: string, pick?: string}[]} feats
  * @returns {RuleSource[]}
@@ -1809,8 +1833,8 @@ const stanceKeyOf = (rules, ref) => (ref ? rules.find((rule) => rule.kind === "s
  * @param {{name: string}[]} options.feats The feats that count.
  * @returns {object}
  */
-export const derivedContextOf = (input, rules, { armor = "none", feats }) => ({
-	armor, statuses: input.conditions ?? [], marks: input.marks ?? [], feats: feats.map((feat) => feat.name),
+export const derivedContextOf = (input, rules, { armor = "none", obviousArmor, feats }) => ({
+	armor, obviousArmor, statuses: input.conditions ?? [], marks: input.marks ?? [], feats: feats.map((feat) => feat.name),
 	// The weapons held ready, with those its rules count as always readied (Knife Basics, Steel Rain, p181, p184).
 	armed: input.weapons ? armedWith(input.weapons, { rules, improvised: (weapon) => Boolean(weapon.improvised) }) : input.armed ?? [],
 	// What it drives, or null (module/rules/vehicle-feats.js drivingFacts): Death Ride's DR (p194).
@@ -2279,7 +2303,10 @@ function derivedBy(rules, context, apart, combine) {
 	const typed = {};
 	for (const rule of rules ?? []) {
 		if (rule.kind !== "modifier" || rule.roll !== "derived" || rule.uses || Boolean(rule.apart) !== apart) continue;
-		if (matchWhen(rule.when, context) !== true) continue;
+		// A likely one counts too, as nothing asks about a derived number: Bloodstain Resistant's, dressed to the
+		// Lifestyle unless obvious armor is worn (p203; F-091).
+		const holds = matchWhen(rule.when, context);
+		if (holds !== true && !(holds === undefined && likelyWhen(rule.when, context))) continue;
 		const value = Number(rule.value) || 0;
 		if (rule.type && value > 0) {
 			const best = (typed[rule.target] ??= {});

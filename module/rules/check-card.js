@@ -484,7 +484,9 @@ export function allowedActions(outcome, { isGM, ownsRoller, hasOpponent, seesCar
 	const actions = [];
 	if (outcome.canBoost && ownsRoller) actions.push("boost");
 	if (!seesCard) return actions;
-	if (outcome.canActivateThreat && ownsRoller) actions.push("threat");
+	// Not once an attack's damage is rolled: its critical dice were settled with it, and a threat left unactivated is what
+	// Cheap Shot's benefits are for (p68, p331; F-250).
+	if (outcome.canActivateThreat && ownsRoller && !state?.attack?.damageMessage) actions.push("threat");
 	if (outcome.canActivateError && (isGM || (hasOpponent && !ownsRoller))) actions.push("error");
 	if (damageDue(state, outcome) && !state.attack.damageMessage && ownsRoller) actions.push("damage");
 	// A Triumph's stress and Morale checks for the opponents who saw it (p333).

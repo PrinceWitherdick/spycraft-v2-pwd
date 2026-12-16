@@ -76,7 +76,8 @@ describe("die costs from the roller's rules (p71, p199, p202, p209)", () => {
 		expect(keys(2, 0)).toEqual(["jam", "hitsAdjacent"]);
 		expect(keys(2, 2)).toEqual(["jam"]);
 		expect(keys(4, 0)).toEqual(["hitsNearby", "chamberExplosion"]);
-		expect(keys(4, 2)).toEqual(["chamberExplosion"]);
+		// 4 dice buy the hit beside the target at its raised price (F-313).
+		expect(keys(4, 2)).toEqual(["hitsAdjacent", "chamberExplosion"]);
 		// 2 more dice buy them back.
 		expect(keys(6, 2)).toEqual(["hitsNearby", "chamberExplosion"]);
 	});
