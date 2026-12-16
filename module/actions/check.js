@@ -1,7 +1,7 @@
 import { postCheckCard } from "../chat/check-card.js";
 import { SKILLS } from "../config.js";
 import { checkTitle, parseDc, signed, t, unitText, warn } from "../i18n.js";
-import { assembleCheck, assembleKnowledgeCheck, automaticSynergy, canTake, capTooLow, checkModeFor, checkTime } from "../rules/checks.js";
+import { TAKE_ERROR_LIMIT, assembleCheck, assembleKnowledgeCheck, automaticSynergy, canTake, capTooLow, checkModeFor, checkTime } from "../rules/checks.js";
 import {
 	BRIBE_SKILLS, CROSS_CHECK_TIME, INVESTMENT_SIZE_MULTIPLIERS, PRICED_LEVELS, crossCheckFor, investmentCharge, investmentMultiplier, retryCheck, retryReadyAt,
 	retryWait, tagsCrossCheck, withoutTags
@@ -720,15 +720,21 @@ export async function askNumber({ title, label = title, hint = "", value = "", m
  * @param {{label: string, icon?: string}} [input.ok]
  * @param {string[]} [input.classes] The window's, such as a sheet's dialog classes (module/sheets/actor-sheets.js).
  * @param {string} [input.value]   The text it starts with.
+ * @param {string} [input.required] A warning's key: the text can't be left empty, so an empty one is warned of and
+ *   asked again (an order, F-284).
  * @returns {Promise<string>} The text trimmed; empty if closed.
  */
-export async function askText({ title, label = title, hint = "", icon, ok, classes, value = "" }) {
+export async function askText({ title, label = title, hint = "", icon, ok, classes, value = "", required = "" }) {
 	const start = value ? ` value="${foundry.utils.escapeHTML(String(value))}"` : "";
-	const form = await inputDialog({
-		title, icon, classes, ok,
-		content: `${hintLine(hint)}${formGroup(label, `<input type="text" name="text"${start} autofocus autocomplete="off">`)}`
-	});
-	return String(form?.text ?? "").trim();
+	for (;;) {
+		const form = await inputDialog({
+			title, icon, classes, ok,
+			content: `${hintLine(hint)}${formGroup(label, `<input type="text" name="text"${start} autofocus autocomplete="off">`)}`
+		});
+		const text = String(form?.text ?? "").trim();
+		if (text || !form || !required) return text;
+		warn(required);
+	}
 }
 
 /**
@@ -1412,6 +1418,21 @@ function quickRules(actor, skill, row, attribute, { tags = [], action = "", aime
 }
 
 /**
+ * What moved a check's or attack's ranges, for its card to name (F-135): the rules' changes (ruleRangeNotes) and a Black
+ * Cat's curse on the roller, 2 more error range (p191).
+ * @param {Actor} actor
+ * @param {{rangeNotes?: object[]}} featRules As rollRules gives them.
+ * @returns {{name: string, part: string, value: number}[]}
+ */
+export function cardRangeNotes(actor, featRules) {
+	const cursed = conditionCosts(actor?.system?.conditionEffects).error;
+	return [...(featRules?.rangeNotes ?? []), ...(cursed ? [{ name: t("spycraft.conditions.blackCat"), part: "error", value: cursed }] : [])];
+}
+
+/** The time a stash made with Stash It or Wired for Sound takes: a full action (p41, p50; F-207). */
+const STASH_FULL_TIME = Object.freeze({ count: 1, unit: "full" });
+
+/**
  * What a check's rules put on its card: the result it succeeds up to anyway (All Over the World and its kin,
  * p33), the natural roll it counts a lower one as (Practice Makes Perfect, p202), and whether its boosts roll 2
  * dice a die (p65): a core ability such as astute or dexterous (module/rules/classes.js) or a rule. The dialog's box for
@@ -1426,8 +1447,10 @@ function quickRules(actor, skill, row, attribute, { tags = [], action = "", aime
  *   boostCap?: number, challengeBonus?: number, moreAdvantages?: number, autoSucceedDc?: number, perDie: number}}
  */
 function ruleCardFields(actor, featRules, { attribute, skill, check = null }) {
+	const notes = cardRangeNotes(actor, featRules);
 	return {
 		...ruleCardNumbers(featRules.effects),
+		...(notes.length ? { rangeNotes: notes } : {}),
 		perDie: featRules.effects.doubleBoost || doublesDice(actor.system.doubledDice, { attribute, skill, check, firstRound: firstRound() }) ? 2 : 1
 	};
 }
@@ -1472,6 +1495,8 @@ function baseCheckChoices(actor, row, tagged, attribute, featRules, { gearChoice
 			focusEase: Boolean(effects.focusEase),
 			// A feat may raise the check's synergy maximum (Always Get Your Man, Escape and Evasion Training, p208).
 			synergyMax: effects.synergyMax ?? 0,
+			// Or lift its result cap (The Dice are Hot, p191).
+			noCap: Boolean(effects.noCap),
 			...gear.choices,
 			...conditions.choices,
 			...quality,
@@ -2253,7 +2278,7 @@ async function checkAssembled(state) {
 			take10Error: featRules.effects.take10Error ?? 0,
 			take20Error: featRules.effects.take20Error ?? 0
 		});
-		if (!allowed.allowed) return { result: refuseRoll(`spycraft.check.cantTake.${allowed.reason}`, { take }) };
+		if (!allowed.allowed) return { result: refuseRoll(`spycraft.check.cantTake.${allowed.reason}`, { take, widest: allowed.errorLimit ?? TAKE_ERROR_LIMIT }) };
 		if (allowed.needsApproval) ui.notifications.info(t("spycraft.check.takeNeedsApproval", { take }));
 		// Attention to Detail lifts the result cap of a check taken as 20 (p202).
 		if (take === 20 && featRules.effects.take20NoCap) assembled.cap = null;
@@ -2354,7 +2379,8 @@ async function postCheck(state) {
 		// How long it takes: taking 10 or 20 (4× under comedy of errors, 1× for a cakewalk pick) and Priority (p99, p408, p460).
 		// Quick Change makes it a free action (p36; M106).
 		// Tac-Squad Basics makes it a half action (p177; M138).
-		time: freeCheckTime(halfCheckTime(checkTime(situation?.time ?? row?.time, {
+		// Stash It and Wired for Sound take a full action, not Stash Item's half (p41, p50; F-207).
+		time: freeCheckTime(halfCheckTime(checkTime(situation?.time ?? (featRules.effects.stashUnfound || featRules.effects.stashOnOther ? STASH_FULL_TIME : row?.time), {
 			take, forte: Boolean(form.forte),
 			// Only a check that keeps its Disposition tag takes the NPC's Priority (Mingling Mastery's Stealth, p197). A feat
 			// that names the time takes none (Charmer, Hard Core, p204–205; F-096).
@@ -2399,6 +2425,8 @@ async function postCheck(state) {
 		triumphAt: fromCampaign.triumphAt,
 		errorLimit: fromCampaign.errorLimit,
 		...ruleCardFields(actor, featRules, { attribute, skill, check: row?.key ?? null }),
+		// A conflict's own error range, named beside the rules' (F-168).
+		...(conflict?.errorNotes?.length ? { rangeNotes: [...cardRangeNotes(actor, featRules), ...conflict.errorNotes] } : {}),
 		// The highest the cap may go, which Well-Rounded's boosts don't lift past (a recording's result, p288).
 		...(Number.isFinite(situation?.capMax) ? { capMax: situation.capMax } : {}),
 		// Related Interests add to each boosting die (p55).
@@ -2501,6 +2529,7 @@ export function knowledgeCheck(actor, { ruleContext = null, synergy = null, tick
 		careerLevel: actor.system.careerLevel,
 		intMod: actor.system.attributes.int.mod,
 		insight: actor.system.knowledgeInsight,
+		insightName: actor.system.knowledgeInsightName ?? "",
 		bonus: actor.system.knowledgeBonus ?? 0,
 		synergyRanks: synergy ? actor.system.skills[synergy]?.ranks ?? 0 : 0,
 		choices: {
@@ -2557,6 +2586,8 @@ export async function rollKnowledgeCheck(actor, { request, fixed = null } = {}) 
 	});
 	const form = await formDialog("knowledge", {
 		featToggles,
+		// Photographic Memory makes it active, so the line says so (p202; F-194).
+		knowledgeHint: early.effects.knowledgeActive ? "spycraft.check.knowledgeHintActive" : "spycraft.check.knowledgeHint",
 		// Photographic Memory takes 10 in 1 round or 20 in 1 minute (p202).
 		takeOptions: early.effects.knowledgeTake ? { 0: "spycraft.check.rollDie", 10: "spycraft.knowledge.take.10", 20: "spycraft.knowledge.take.20" } : null,
 		request: requestNote(request),
@@ -2608,7 +2639,7 @@ export async function rollKnowledgeCheck(actor, { request, fixed = null } = {}) 
 	if (takenAsChosen) {
 		if (shakenBarsTake(noTake, take)) return null;
 		const allowed = canTake({ take, allowed: true, error: assembled.error, mode: assembled.mode });
-		if (!allowed.allowed) return refuseRoll(`spycraft.check.cantTake.${allowed.reason}`, { take });
+		if (!allowed.allowed) return refuseRoll(`spycraft.check.cantTake.${allowed.reason}`, { take, widest: allowed.errorLimit ?? TAKE_ERROR_LIMIT });
 	}
 	const { natural, roll } = await naturalD20({ take });
 	// A readied Breakthrough is spent as the check is made (p86; F-246).

@@ -64,6 +64,14 @@ function gcParticipant(state) {
 }
 
 /**
+ * Whether a participant's own bonus may stand in for the team's (standsIn), or the GC has put the check in their field.
+ * @param {{actor: string, skill: string}} entry
+ * @param {object} state The group card's.
+ * @returns {boolean}
+ */
+const standInOf = (entry, state) => standsIn(fromUuidSync(entry.actor ?? ""), entry.skill) === true || (state.inField ?? []).includes(entry.actor);
+
+/**
  * The participants with their rolls, in the shape module/rules/group-checks.js expects.
  * @param {ChatMessage} message The group card.
  * @param {object} [state]      The card's state, if it's about to change.
@@ -90,7 +98,7 @@ function participantsOf(message, state = groupState(message)) {
 			// Their own bonus may stand in for the team's with this skill (Interpreter, Trust Me…, p75, p83), or with their
 			// field's (Brain Trust, p87; M98).
 			// A focus key skill's is the GC's call, which the card's button records (F-248).
-			standIn: standsIn(fromUuidSync(entry.actor ?? ""), entry.skill) === true || (state.inField ?? []).includes(entry.actor),
+			standIn: standInOf(entry, state),
 			// The focus their card was rolled with, for a focus skill (Brain Trust's directed check, p87; M98).
 			focus: cardData?.focus ?? "",
 			rollOff: state.rollOffs?.[entry.actor],
@@ -333,9 +341,10 @@ export async function postGroupCard(state) {
 	if (state.mode === "innuendo") {
 		state = { ...state, at: game.time.worldTime, scene: sceneEpoch(), kept: keptResults(state.participants.map((entry) => entry.actor)), takers: [] };
 	}
+	// Who may stand in for the team is known from the start, so the first card names the right roller (F-235).
 	const participants = state.participants.map((entry) => {
 		const kept = keptFields(entry, state);
-		return { ...entry, id: entry.actor, ...kept, tier: kept.outcome ? resultTier(kept.outcome) : null };
+		return { ...entry, id: entry.actor, standIn: standInOf(entry, state), ...kept, tier: kept.outcome ? resultTier(kept.outcome) : null };
 	});
 	if (state.gcSide) participants.push(gcParticipant(state));
 	const message = await postCard(null, await renderGroupCard(state, participants), { mode: "public", flags: { [FLAG]: state } });

@@ -100,7 +100,18 @@ async function runBonusDice(actor, rule, { gains, gc, flip, vehicle = "" }) {
 	const done = await askOrRun(DICE_QUERY, answerDice, { holder: actor.uuid, gains, gc, flip, source: diceSource(rule), vehicle }, { local });
 	if (!done) return;
 	const { die, count, lasts } = gains[0];
-	const lines = [t("spycraft.classDice.gained", { names: done.names.join(", ") || actor.name, count, die, lasts: t(`spycraft.bonusDice.lasts.${lasts}`) })];
+	// Each recipient's dice as they came, a step larger with Fortune Favors the Bold (p191; F-132), grouped by size.
+	const groups = new Map();
+	for (const [index, name] of done.names.entries()) {
+		const gained = done.gained?.[index] ?? { die, count };
+		const key = `${gained.count}d${gained.die}`;
+		if (!groups.has(key)) groups.set(key, { ...gained, names: [] });
+		groups.get(key).names.push(name);
+	}
+	if (!groups.size) groups.set("", { die, count, names: [actor.name] });
+	const lines = [...groups.values()].map((group) => t(group.names.length > 1 ? "spycraft.classDice.gained" : "spycraft.classDice.gainedOne", {
+		names: group.names.join(", "), count: group.count, die: group.die, lasts: t(`spycraft.bonusDice.lasts.${lasts}`)
+	}));
 	if (rule.bonusDice?.crew) lines.push(t("spycraft.classDice.crewDog"));
 	if (gc) lines.push(t("spycraft.classDice.gcGains", { count: gc, die, lasts: t(`spycraft.bonusDice.lasts.${lasts}`) }));
 	if (done.flipped != null) lines.push(t(done.flipped ? "spycraft.classDice.flippedDramatic" : "spycraft.classDice.flippedStandard"));
@@ -113,17 +124,20 @@ async function runBonusDice(actor, rule, { gains, gc, flip, vehicle = "" }) {
  * @param {{holder: string, gains: {id: string, die: number, count: number, lasts: string}[], gc: number,
  *   flip: {combat: string, round: number}|null, source: string, vehicle?: string}} data `vehicle` ties the dice to it.
  * @param {{user: User}} context
- * @returns {Promise<{names: string[], flipped: boolean|null}|null>}
+ * @returns {Promise<{names: string[], gained: {die: number, count: number}[], flipped: boolean|null}|null>}
  */
 async function answerDice({ holder, gains, gc, flip, source, vehicle = "" }, { user }) {
 	const actor = await fromUuid(holder ?? "");
 	if (!actor?.testUserPermission(user, "OWNER")) return null;
 	const names = [];
+	const given = [];
 	for (const gain of gains ?? []) {
 		const recipient = await fromUuid(gain.id);
 		if (recipient?.type !== "agent") continue;
 		const gained = await gainDice(recipient, { die: gain.die, count: gain.count, lasts: gain.lasts, source: String(source ?? ""), vehicle: String(vehicle ?? "") });
-		if (gained) names.push(recipient.name);
+		if (!gained) continue;
+		names.push(recipient.name);
+		given.push({ die: gained.die, count: gained.count });
 	}
 	// The GC's (or an opponent's) die is of the gain's size, held apart, and lost with the gain's span (Fortunate's d4
 	// for the scene, p191; F-131).
@@ -138,7 +152,7 @@ async function answerDice({ holder, gains, gc, flip, source, vehicle = "" }, { u
 		const { dramaticScene } = await import("./dramatic.js");
 		flipped = dramaticScene();
 	}
-	return { names, flipped };
+	return { names, gained: given, flipped };
 }
 
 /* -------------------------------------------- */

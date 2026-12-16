@@ -22,7 +22,9 @@ import { perceivesActor } from "./senses.js";
  * @returns {string[]}
  */
 function checkFeatNotes(state) {
-	return state.rolledTwice ? [t("spycraft.check.rolledTwice", { kept: state.rolledTwice.kept, other: state.rolledTwice.other })] : [];
+	const twice = state.rolledTwice;
+	if (!twice) return [];
+	return [twice.by ? t("spycraft.check.rolledTwiceBy", { kept: twice.kept, other: twice.other, name: twice.by }) : t("spycraft.check.rolledTwice", { kept: twice.kept, other: twice.other })];
 }
 
 /**

@@ -518,7 +518,8 @@ export function sideModifiers(conflict, side, { twist = null, maneuver = null } 
 		...situationModifiers(withRoomEase(conflict), roleOf(conflict, side)).filter((row) => isManeuver || row.label !== "topSpeed"),
 		...(called ? [{ label: "called", value: called, error: 0 }] : []),
 		// Breaking Points and Hold Out: +1 error range for a round half or twice as long (p210–211).
-		...(pacedThisRound(conflict, side) ? [{ label: "paced", value: 0, error: PACE_ERROR }] : [])
+		// Named for the feat that set it: halving is Breaking Points', doubling Hold Out's (F-168).
+		...(pacedThisRound(conflict, side) ? [{ label: conflict.paced[side].pace === "double" ? "pacedDouble" : "pacedHalve", value: 0, error: PACE_ERROR }] : [])
 	];
 	return {
 		modifier: rows.reduce((sum, row) => sum + row.value, 0),

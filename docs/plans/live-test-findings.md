@@ -1712,6 +1712,7 @@ before it was written).
 - Evidence: c/p10-chase/50-pat-crash-save.js, 51-gc-apply-crash.js
 - Suspect: `languages/en.json` `spycraft.save.consequences` has no `crash` key
 - Also seen (classesD): the crash save card's raw "spycraft.save.consequences.crash".
+- Fixed on claude/nifty-hopper-asl2ut (25b83ba): every save consequence type has words (save.consequences.crash and nine more), checked by a templates test; smoke: b14-words, not yet run.
 
 ### F-090 · S4 · rules · Crew Dog — the die stays after leaving the vehicle
 - Core and client: v14, player (Pat)
@@ -1815,6 +1816,7 @@ before it was written).
   has as many partners as the feat gives."; Glint's card button reads "Glint of Madness: Glint of Madness: this attack
   dropped an opponent, …".
 - Evidence: c/p10-style/06-academic.js, 10-partners.js, 11i-pat-glint.js
+- Fixed on claude/nifty-hopper-asl2ut (50648fa): an before a vowel in the three Contacts feats; "The contact from {source}"; a lieutenant's refusal names lieutenants; a reaction's button drops the rule's name from its words (Glint); packs test for "a Analysis" and kin; needs npm run pack; smoke: b14-words (pack text in npm test), not yet run.
 
 ### F-099 · S3 · ux · Check and save dialogs — a ticked feat box never changes the read-out
 - Core and client: v14, GC
@@ -1878,6 +1880,7 @@ before it was written).
   rule works but the card misstates it.
 - Evidence: .smoke/live/c/p10-terrain/10c-fire-smoke.js (heat)
 - Suspect: module/actions/environment.js startExposure: the card's `every` is the interval before `slowerFor` doubles it.
+- Fixed on claude/nifty-hopper-asl2ut (0d97182): the heat or cold card's interval is the slowed one for Firefighter Training; smoke: b14-words, not yet run.
 
 ### F-103 · S4 · text · Forensics card — Tracking Mastery's −1 Challenge is credited to "the campaign"
 - Core and client: v14, GC
@@ -1887,6 +1890,7 @@ before it was written).
 - Evidence: .smoke/live/c/p10-terrain/18-tracking.js (forensics)
 - Suspect: module/actions/campaign-play.js complexShiftField folds the rules' `taskChallenges` into the campaign's shift
   and one campaign line.
+- Fixed on claude/nifty-hopper-asl2ut (0d97182): the rules' change to a Complex Task's Challenges is its own note naming the feat (complexRuleShift), the campaign's apart; smoke: b14-words, not yet run.
 
 ### F-104 · S3 · ux · Turn panel — no feat or class ability actions on it
 - Core and client: v14, GC
@@ -1917,6 +1921,7 @@ before it was written).
 - Also seen (classesE): a Level 20 Virtuoso's 143 vitality is clipped too.
 - Also seen (classesF): "145" on the Level 20 Advocate's rail.
 - Also seen (classesH): "147" on a Level 20 rail.
+- Fixed on claude/nifty-hopper-asl2ut (0d97182): the rail meter's field is wide enough for three figures with its padding; smoke: layout, not yet run.
 
 ### F-106 · S3 · bug · Attack dialog — Autofire Mastery's teammate +2 is missing from the read-out
 - Core and client: v14, GC
@@ -1951,6 +1956,7 @@ before it was written).
 - Evidence: s/p10-ranged/shots/64-dialog.png · c/p10-ranged/64-snaps.js
 - Also seen (meleeCombat): "All-Out Attack: All-Out Attack: …" and "Sword Basics: Sword Basics: move to …" in the
   melee attack dialog.
+- Fixed on claude/nifty-hopper-asl2ut (50648fa): trade-offs show their name once, the words wrapped beside it as one run (attack.hbs); the feat boxes' colon line was F-214's (B4); smoke: b14-words, layout, not yet run.
 ### F-109 · S3 · bug · This… is my Boom Stick! — the club attack's read-out and card disagree
 - Core and client: v14, GC
 - Steps: 1. Carrier with the feat, Remington 870 drawn, the Bodyguard adjacent. 2. Attack: answer "club" to "Fire … or
@@ -2043,6 +2049,7 @@ before it was written).
 - Got: "WEAPON" and "ATTACK" run together as "WEAPONATTACK"; names break mid-word ("Knife, switc / hblade",
   "SiG-Sauer / P239, / .40 / S&W").
 - Evidence: s/p10-ranged/shots/64-field.png · c/p10-ranged/64-snaps.js
+- Fixed on claude/nifty-hopper-asl2ut (0d97182): the Attacks grid's name column is never narrower than its longest word or caption; smoke: layout, not yet run.
 
 ### F-117 · S3 · rules · Attack dialog, Melee Combat tricks — every melee feat trick is offered for every melee weapon; with the wrong weapon it is rolled with no bonus
 - Core and client: v14, GC (and the same rules on Pat's page)
@@ -2128,6 +2135,7 @@ before it was written).
 - Also seen (gear): Signature Gear +1 is listed beside Trademark Gear +2 on skill cards; only the +2 counts (c/p10-gear2/18-trademark.js).
 - Also seen (classesA): Ph.D.'s synergy line says +6 where +5, the maximum, counts.
 - Also seen (classesE): a Field of Expertise check lists its +2, +3, +4 and +5 as if all counted.
+- Fixed on claude/nifty-hopper-asl2ut (c3695b5): a modifier that doesn't count says "not counted" beside its strike-through, and one held to its type's range shows what counts ("+5 (of +6)", countedValue); covers B9's insight lines; smoke: b14-words, layout, not yet run.
 
 ### F-124 · S4 · text · Knife Basics — the final-attack dialog says a stowed knife "isn't in hand"
 - Core and client: v14, GC
@@ -2136,6 +2144,7 @@ before it was written).
 - Got: "This weapon isn't in hand: drawing it first takes its own action." (the attack from the sheet does go ahead with no
   draw). Same with Flashing Weapon's second attack.
 - Evidence: .smoke/live/c/p10-melee/50-darting-reach-striking.js
+- Fixed on claude/nifty-hopper-asl2ut (590a824): the attack dialog's draw note leaves out a weapon a feat counts as readied (alwaysReadied); smoke: b14-words, not yet run.
 
 ### F-125 · S4 · text · Furious Stance — its count entries carry no label
 - Core and client: v14, GC
@@ -2144,6 +2153,7 @@ before it was written).
 - Got: the pending entries are `{value: 1, label: ""}`; the card says "Hitman Ten: 40 → 42 (+2)." Dueling Supremacy's and Power
   Stance's entries do carry their names.
 - Evidence: .smoke/live/c/p10-melee/12-stance-effects.js (13-diag.js), 15-furious.js
+- Fixed on claude/nifty-hopper-asl2ut (590a824): attackFluid's entry carries the stance's name (or the rule's); the round-end line still gives the total only; smoke: b14-words, not yet run.
 
 ### F-126 · S4 · rules · Polearm Basics — its +1 Defense isn't typed as a gear bonus
 - Desk check: p181 gives a +1 gear bonus to Defense with a readied polearm; packs/src/feats/polearm-basics.json's `defense`
@@ -2241,6 +2251,7 @@ before it was written).
 - Evidence: .smoke/live/c/p10-chance/05-fortunate-pat.js, 07-fortunate-useup.js, 14-fool-pat.js;
   shots/05-fortunate-field.png
 - Suspect: module/actions/class-dice.js runBonusDice uses `gains[0].die` (the rule's d4) for the card line.
+- Fixed on claude/nifty-hopper-asl2ut (c3695b5): Fortunate's note names each recipient's die as it came (d6 with Fortune Favors the Bold), "1 action die" settled; Fortune's Fool's button names the stepped die; smoke: b14-words, not yet run.
 
 ### F-133 · S3 · text · Attack card — a forced miss "fell short of the target's Defense"
 - Core and client: v14, GC and player
@@ -2250,6 +2261,7 @@ before it was written).
 - Got: "Miss (Defense 13) Miss (it fell short of the target's Defense)" though 31 beat 13; Lucky Break/Peculiar Dodge
   cards add "Missed instead (Lucky Break)." under the same wrong reason.
 - Evidence: .smoke/live/c/p10-chance/13-gc-activate-error.js, 25-lucky-pat.js, 26-dodge-pat.js
+- Fixed on claude/nifty-hopper-asl2ut (c3695b5): the veiled line says why a miss that reached the Defense missed: a critical failure, or turned aside (Lucky Break, Peculiar Dodge) (veiledOutcome); smoke: b14-words, not yet run.
 
 ### F-134 · S3 · rules · Marks — "Career Level 1 only" not enforced when added later
 - Core and client: v14, GC
@@ -2275,6 +2287,7 @@ before it was written).
 - Evidence: .smoke/live/c/p10-chance/09-aon-skill.js, 21-card.js, 54-marks-damage-3.js, 46-gambling-card.js,
   45-dice-hot-pat.js
 - Also seen (advancedSkill): Practice Makes Perfect's floor shows as "9 +16 = 26" with no line saying why (c/p10-advancedSkill/12-cross-vis.js).
+- Fixed on claude/nifty-hopper-asl2ut (70e48c7): cards name what moved their ranges under them (ruleRangeNotes, a Black Cat's curse), Practice Makes Perfect's floor; damage names its feats ("With Mark of Conflict +1"); The Dice are Hot lifts the cap (noCap effect), card "No cap"; needs npm run pack; smoke: b14-words, layout, not yet run.
 
 ### F-136 · S4 · text · Black Cat, Fortunate — card grammar
 - Core and client: v14, player
@@ -2284,6 +2297,7 @@ before it was written).
   scene.The GC gains…" (no space after the full stop). Also: Bare's scene use was spent though the only target was
   spared.
 - Evidence: .smoke/live/c/p10-chance/16-blackcat-pat.js, 29-bare-curse-pat.js, 05-fortunate-pat.js
+- Fixed on claude/nifty-hopper-asl2ut (c3695b5): Black Cat's lines read "curses {targets}" and "Another character's Black Cat already holds…"; a curse whose every target is spared is refused before its use; the missing space was two list rows read as text; smoke: m68-luck, not yet run.
 
 ### F-137 · S3 · rules · The Dice are Hot — synergy counts only the pool
 - Core and client: v14, player
@@ -2395,6 +2409,7 @@ before it was written).
 - Evidence: c/p10-basic/19-opportunist.js, 22-lightning-again.js, 29-quick-draw.js, 30-quick-draw-more.js ·
   out/138427391-19-opportunist.json, 138498870-22-lightning-again.json, 138712003-29-quick-draw.json,
   138732484-30-quick-draw-more.json
+- Fixed on claude/nifty-hopper-asl2ut (70e48c7): halved damage in words (damageFormulaWords) on attack and damage cards; Lightning Reflexes' card shows both d20s and the feat; a draw made free by a feat says "free action"; smoke: b14-words, not yet run.
 
 ### F-145 · S4 · ux · Check card, Activate error — Spending fewer dice than an error's price does nothing and says nothing
 - Core and client: v14, GC
@@ -2421,6 +2436,7 @@ before it was written).
 - Expected: the dialog says Defense, as the button does.
 - Got: the dialog's title is "Set DC" (both times, Glock and M16 cards).
 - Evidence: .smoke/live/c/p10-gear/15-cp-errors.js · .smoke/live/s/p10-gear/out/*-15-cp-errors.json
+- Fixed on claude/nifty-hopper-asl2ut (c3695b5): an attack card's Set Defense dialog is titled and labelled Defense; smoke: b14-words, not yet run.
 
 ### F-148 · S3 · rules · Attack dialog, Unarmed Combat tricks — every trick offered for every action, a wrong pick rolled as no trick
 - Core and client: v14, GC
@@ -2456,6 +2472,7 @@ before it was written).
 - Suspect: languages/en.json `featCondition` / `condition` consequence labels ("the condition"), used without the
   condition's name.
 - Also seen (unarmedCombat): Sleeper Hold's and Bar the Gates' save cards say "the condition" too (c/p10-unarmed3/21, 50).
+- Fixed on claude/nifty-hopper-asl2ut (25b83ba): a condition consequence names the condition and its rounds (consequenceLabel) on the line and the Apply button; smoke: b14-words, not yet run.
 
 ### F-150 · S2 · rules · Mother Hen — its +4 never reaches a Possession's Damage save when a hit lands on the item
 - Core and client: v14, GC and player (Pat)
@@ -2542,6 +2559,7 @@ before it was written).
 - Got: the box reads "Personal Stash : At home: your Gear feats" with no number (the +10 shows only on the card), and the second box's words start on a new line with a colon (F-108's kind). The kit dialog's title is the rule's whole sentence, cut off ("…gone when the m…"), and its entries say "Appraisal Kit III (III)". The sheet's warning says "above Caliber 1" where everything else writes Caliber I. "Discard 1 dice" is F-076's.
 - Evidence: .smoke/live/s/p10-gear2/shots/25-gearcheck.png, 27-kit.png · .smoke/live/c/p10-gear2/14-mission2.js
 - Also seen (classesC): War Chest's and Trigger-Happy's dialogs have a whole sentence for a title too.
+- Fixed on claude/nifty-hopper-asl2ut (50648fa): an effect bonus box shows its amount; rule dialogs titled by label or name with the sentence as hint (ruleTitle: Tool Shed, War Chest, Trigger-Happy, Wildcard Gear's picks); a kit's Caliber not doubled; Favored Gear's warning says Caliber I; smoke: b14-words, not yet run.
 
 ### F-158 · S2 · bug · Leap, player — the move through an opponent's square is refused and the attack goes off from the old square
 - Core and client: v14, player (Pat); works on the GC's page
@@ -2624,6 +2642,7 @@ before it was written).
   as it stands asks the scenery's material and posts "Smashing Hard plastic or wood". Three times.
 - Evidence: .smoke/live/c/p10-unarmed2/17-weather-again-pat.js, 18-shatter-pat.js; shots/shatter.png
 - Suspect: module/actions/body-outcomes.js `smashSituation` isn't told the weapon by the reaction.
+- Fixed on claude/nifty-hopper-asl2ut (590a824): Shatter Weapon names the attacker's weapon to the Smash (cardExtra.smashItem): no list, no scenery, no touch; smoke: m74-strikes, not yet run.
 
 ### F-164 · S4 · ux · Fling — the thrown character's token stays where it was
 - Core and client: v14, GC
@@ -2646,6 +2665,7 @@ before it was written).
 - Evidence: .smoke/live/c/p10-unarmed2/32-vital.js, 33-atemi2.js
 - Suspect: module/actions/hit-triggers.js `attributeHit` falls back to "Someone" because the onHit entry's `attacker` is filled
   only for a Cheap Shot.
+- Fixed on claude/nifty-hopper-asl2ut (590a824): Atemi's question is named for the hit's attacker; smoke: b14-words, not yet run.
 
 ### F-166 · S2 · rules · Candidate — The two lowest attributes are read before the Talent, so the wrong one rises
 - Core and client: v14, GC
@@ -2671,6 +2691,7 @@ before it was written).
 - Also seen (talents): every Talent's insight bonus on saves and Initiative is "Origin (Insight)", never the Talent's name; Brainy's, which isn't insight (F-308), too (c/p11-talents/32-saves.js, 38-ini-pat.js).
 - Also seen (classesJ): the Field Analyst's Skill Mastery bonus too (c/p11-classesJ/50-fa-checks.js).
 - Also seen (specialties): every Specialty's insight bonus is "Origin (Insight)", and Jack-of-all-Trades' untyped Knowledge bonus too (c/p11-specialties/20-ins.js, 22-ins2.js).
+- Fixed on claude/nifty-hopper-asl2ut (c9afe34): grants carry their source's name (namesOf, grantNames), so insight on skills, saves, Initiative and Knowledge is named for its feat, Talent or Specialty, for agents and NPCs; smoke: b14-words, not yet run.
 
 ### F-168 · S4 · text · Breaking Points, Hold Out — The round's pace line names both feats, whichever was used
 - Core and client: v14, GC and player (Pat)
@@ -2679,6 +2700,7 @@ before it was written).
 - Got: both times the line reads "Round paced (Breaking Points, Hold Out) … error +1", and the check card's "Error 1–2" has no reason at all. The chat card about the move does name the right feat.
 - Evidence: .smoke/live/c/p10-tradecraft/36-npcpick.js, 37-pat-roll.js, 38-holdout.js
 - Suspect: languages/en.json, the conflict reasons' `paced`.
+- Fixed on claude/nifty-hopper-asl2ut (c9afe34): the pace row is pacedHalve (Breaking Points) or pacedDouble (Hold Out), and a conflict's error rows go on the check card's range notes; smoke: m63-conflicts, not yet run.
 
 ### F-169 · S4 · rules · Safe House — It can be declared again and again in one scene, and where the agent is isn't asked
 - Core and client: v14, GC and player (Pat)
@@ -2770,6 +2792,7 @@ before it was written).
 - Expected: the card says they're prone (p190: what would make them sprawled makes them prone).
 - Got: Carrier is prone and keeps the stance, which is right, but the card says "Bodyguard wins the check. Hitman Ten is Sprawled."
 - Evidence: .smoke/live/c/p10-unarmed3/28-prone-sprawl-set.js
+- Fixed on claude/nifty-hopper-asl2ut (590a824): the maneuver card names the condition it became (swappedCondition); smoke: m64-maneuvers, not yet run.
 
 ### F-177 · S3 · rules · Hand of God — a shot from 20 ft. away is turned back
 - Core and client: v14, GC
@@ -2834,6 +2857,7 @@ before it was written).
 - Got: "Bodyguard shrugs off Black Palm poison (exotic)." and then "Carrier's Black Palm poisons Bodyguard with Black Palm poison
   (exotic)." Neither card shows the save or its DC.
 - Evidence: .smoke/live/c/p10-unarmed3/52-palm-save.js
+- Fixed on claude/nifty-hopper-asl2ut (590a824): Black Palm's note says the target is exposed, before the save, which settles it; the shrug-off line still doesn't give the save's DC; smoke: m74-strikes, not yet run.
 
 ### F-183 · S2 · rules · Political Clout, Favors, Immunity — Each gives any item of its category, never the one thing it is for
 - Core and client: v14, GC
@@ -2885,6 +2909,7 @@ before it was written).
 - Expected: refused, as the feat reaches only 1–2 (p202), with a reason that fits: wider than 1–2.
 - Got: "You can't take 20 with an error range of 1–2 or wider."
 - Evidence: .smoke/live/c/p10-advancedSkill/10-appraise.js (e3atd)
+- Fixed on claude/nifty-hopper-asl2ut (590a824): the refusal says the narrowest range refused (canTake errorLimit): 1–3 with Attention to Detail; smoke: b14-words, not yet run.
 
 ### F-187 · S4 · ux · Knowledge dialog — The Skill Masteries' boxes don't say which skills they are about, and two copies read the same
 - Core and client: v14, player
@@ -2955,6 +2980,7 @@ before it was written).
 - Expected: the line above the fields says the check is active, or is left out.
 - Got: "Knowledge checks are passive, so the GC sees the result." The card is then active, seen by the player, with Boost and Activate threat.
 - Evidence: .smoke/live/c/p10-advancedSkill/43-pat-photo.js (intro)
+- Fixed on claude/nifty-hopper-asl2ut (590a824): the Knowledge dialog's line says the check is active with knowledgeActive; smoke: b14-words, layout, not yet run.
 
 ### F-195 · S3 · ux · Training, level window — Nothing says the feat's 5 skill points are there to spend: "4 of 4 skill points spent", and nothing warns that they are left
 - Core and client: v14, player
@@ -3076,6 +3102,7 @@ before it was written).
 - Expected: either takes a full action, p41, p50
 - Got: "Takes 1 half actions". The box's own words say "a full action".
 - Evidence: .smoke/live/c/p11-classesA/24-spook.js, 25-search.js
+- Fixed on claude/nifty-hopper-asl2ut (50648fa): a stash with Stash It or Wired for Sound takes a full action on the card; smoke: b14-words, not yet run.
 
 ### F-208 · S3 · bug · Faculty — The helpers' token is Hostile
 - Core and client: v14, player
@@ -3126,6 +3153,7 @@ before it was written).
 - Steps: 1. Read the ability.
 - Got: "when you fail a Analysis or Search check"
 - Evidence: packs/src/classes/snoop.json
+- Fixed on claude/nifty-hopper-asl2ut (50648fa): an Analysis in Flawless Search (Snoop, Surveillance Expert), an Investigation in Human Nature; needs npm run pack; smoke: none (packs test in npm test).
 
 ### F-213 · S4 · text · Uncanny Dodge IV — The save's card says the count drops 2 when it drops 1
 - Core and client: v14, GC
@@ -3134,6 +3162,7 @@ before it was written).
 - Got: the fight takes 1 off, rightly (2 at Level 15), but the save's card says "Initiative at round end: Failed save −2."
 - Evidence: .smoke/live/c/p11-classesA/90-fluid.js
 - Also seen (classesF): the Explorer's Uncanny Dodge IV too: its card says -2 for -1.
+- Fixed on claude/nifty-hopper-asl2ut (25b83ba): the card's count line halves as the fight does (takenFluid); smoke: b14-words, not yet run.
 
 ### F-214 · S4 · ux · Check dialog, class options — Ticks with only the ability's name, for rules that apply by themselves
 - Core and client: v14, player
@@ -3158,6 +3187,7 @@ before it was written).
 - Evidence: .smoke/live/c/p11-classesB/01-make.js · shots/slu-field.png
 - Suspect: the Sleuth's table row for Level 20 (packs/src/classes/sleuth.json)
 - Also seen (classesH): Cunning Plan's and Renaissance Man's rows say "/session" for uses that are a scene's and a mission's.
+- Fixed on claude/nifty-hopper-asl2ut (50648fa): Sleuth 20 "global search 2/mission"; Schemer's Cunning plan per scene, Renaissance man per mission; needs npm run pack; smoke: none (packs test in npm test).
 
 ### F-216 · S2 · rules · Repair, vehicles — A broken vehicle in play can't be repaired with a Repair check
 - Core and client: v14, player (Pat) and GC
@@ -3259,6 +3289,7 @@ before it was written).
 - Steps: 1. Win a Disarm with Gun-Fu. 2. Pick up the agent's own dropped Glock in a fight without having moved.
 - Got: 1. The card says the Beretta falls and where to send it, then that the agent takes it. 2. "Tri picks up the Glock 17, 9mm P (free, beside a move)" when it is free by Gun-Fu, and the button's hint says "(half action)".
 - Evidence: .smoke/live/c/p11-classesC/44-resolve.js, 49-pickup2.js
+- Fixed on claude/nifty-hopper-asl2ut (50648fa): a weapon taken by Gun-Fu doesn't land anywhere; a pick-up free by a feat says "free action" (70e48c7) and the hint names the move's freebie; smoke: b02-use, b14-words, not yet run.
 
 ### F-227 · S3 · bug · Cover identity — Given a name of its own it stops being a cover identity
 - Core and client: v14, player and GC
@@ -3340,6 +3371,7 @@ before it was written).
 - Evidence: .smoke/live/c/p11-classesD/25-team.js, 27-team2.js, 28-team-roll2.js
 - Suspect: module/chat/group-card.js `postGroupCard` draws the first card from participants without `standIn` (only `participantsOf` sets it)
 - Also seen (classesE): with the Virtuoso's Brain Trust too.
+- Fixed on claude/nifty-hopper-asl2ut (590a824): the team card works out who may stand in when it posts, so the first card names the Guide as the roller; smoke: b14-words, not yet run.
 
 ### F-236 · S2 · rules · No Fear, Iron Will — A raised stress or subdual threshold doesn't change when a save is due
 - Core and client: v14, GC
@@ -3386,6 +3418,7 @@ before it was written).
 - Expected: the card names what he took, 11
 - Got: "Stu is hurt … 11 damage", then "Stu takes 19 from the crash."
 - Evidence: .smoke/live/c/p11-classesD/61-crash2.js
+- Fixed on claude/nifty-hopper-asl2ut (25b83ba): the crash line names what's left after the character's own cuts (Fall Guy); smoke: b14-words, not yet run.
 
 ### F-241 · S3 · rules · Tempo, Surge of Speed — The extra half action is lost when nothing was spent yet, and a teammate may not take theirs on the Tactician's count
 - Core and client: v14, player
@@ -3581,6 +3614,7 @@ before it was written).
 - Got: the row reads "Behind the Scenes III (DC 30)", its description and the Request check say 40
 - Evidence: .smoke/live/c/p11-classesF/01-make.js, 22-req2.js
 - Suspect: the `abilities` cells of packs/src/classes/advocate.json
+- Fixed on claude/nifty-hopper-asl2ut (50648fa): Behind the Scenes' cells say DC 20, 30 and 40 (Advocate, Crusading Analyst); needs npm run pack; smoke: none (packs test in npm test).
 
 ### F-263 · S3 · rules · Convincing — Never offered against a Notice check, the one that spots a disguise
 - Core and client: v14, GC and player
@@ -3616,6 +3650,7 @@ before it was written).
 - Got: everyone reads "Spy believes it for 10 minutes" at once, and the card still says so after the save
 - Evidence: .smoke/live/c/p11-classesF/55-lie.js, 56-liesave.js
 - Suspect: module/actions/class-play.js `runLie`
+- Fixed on claude/nifty-hopper-asl2ut (590a824): where a Will save is due, the note says the lie holds unless the save sees through it, with its DC; the note doesn't change after the save; smoke: b14-words, not yet run.
 
 ### F-267 · S4 · rules · Smooth Operator — Its feats go on working after End mission, until New mission
 - Core and client: v14, player and GC
@@ -3779,12 +3814,14 @@ before it was written).
 - Expected: a word that the order must be written first
 - Got: the dialog closes; no card, no warning, no use spent.
 - Evidence: .smoke/live/c/p11-classesG/54-ptm-orders.js
+- Fixed on claude/nifty-hopper-asl2ut (590a824): an empty order (or Crowd Control's instructions) is warned of and asked again (askText `required`); smoke: b14-words, not yet run.
 
 ### F-285 · S4 · text · Custom 'Ware, Request Check — Two warnings say the wrong thing
 - Core and client: v14, player
 - Steps: 1. Press Custom 'ware outside the Intel Phase. 2. With Master Key, request an Electronic item with "A code" chosen.
 - Got: "Custom 'Ware is used only in the Intel Phase: In the Intel Phase: load a computer…" (said twice, then the whole description). "Codes and software are requested from Tradecraft gear.": only codes are; software is Electronic.
 - Evidence: .smoke/live/c/p11-classesG/41-pat-noware.js, 14-hak-req2.js (wrong)
+- Fixed on claude/nifty-hopper-asl2ut (50648fa): the Intel Phase refusal names the rule alone; codes and software name their own category; smoke: m111-asks, not yet run.
 
 ### F-286 · S2 · rules · Fortunes of War — The doubled DR ends with the round, not at the Soldier's next count
 - Core and client: v14, player (Pat) and GC
@@ -4015,6 +4052,7 @@ before it was written).
 - Expected: the heading reads "Feat abilities 0 of 7" with the tree icon beside it
 - Got: the icon stands on the count's first figure, so it reads "of 7". The count runs from 1017 to 1055 px, the icon's button from 1009 to 1037. The same on two agents.
 - Evidence: .smoke/live/c/p11-talents/74-classic-head.js · .smoke/live/s/p11-talents/shots/72-classic.png, 74-Tal.png
+- Fixed on claude/nifty-hopper-asl2ut (0d97182): the Classic banner's feat tree icon is pinned at its right end, left of the add icon while editing; smoke: layout, not yet run.
 
 ### F-310 · S2 · rules · Armor Use, legacy abilities — Held from two classes, each class gives the full added-up stage again
 - Core and client: v14, GC and player

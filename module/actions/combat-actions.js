@@ -203,7 +203,7 @@ export function actionUpdate(combatant, time) {
  */
 export async function actionTimeFor(actor, action, time, { weapon = null, only = null, used = null } = {}) {
 	if (!action || !actor?.isOwner || !combatantOf(actor)?.combat?.started) return time;
-	const { spendRuleUses } = await import("./feat-rules.js");
+	const { spendRuleUses, withoutName } = await import("./feat-rules.js");
 	const candidates = timeOverrides(actorRules(actor), action, time).filter((rule) => !only || only(rule));
 	if (!candidates.length) return time;
 	const left = usesLeftFor(actor);
@@ -223,7 +223,7 @@ export async function actionTimeFor(actor, action, time, { weapon = null, only =
 		await spendRuleUses(actor, [rule]);
 		// What the rule spends besides, such as Snake Strike's once on this opponent (module/actions/maneuvers.js, p177).
 		await used?.(rule);
-		await postNote(actor, t("spycraft.featRules.cheaperAction", { name: actor.name, text: `${rule.name}: ${rule.text || rule.value.time}` }));
+		await postNote(actor, t("spycraft.featRules.cheaperAction", { name: actor.name, text: `${rule.name}: ${withoutName(rule.text, rule.name) || rule.value.time}` }));
 		return rule.value.time;
 	}
 	return time;

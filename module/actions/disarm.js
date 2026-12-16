@@ -99,11 +99,13 @@ async function resolveDisarm(_message, state, summary) {
 			gunFuFinal = taking.item.id;
 		} else if (gunFu && !result.take) lines.push(t("spycraft.disarm.gunFuHands", names));
 		if (!taking?.taken) await dropWeapon(target, weapon, { reason: "disarm" });
-		if (result.landing === "choose") {
+		// Where it lands only for a weapon that falls: one taken goes straight to the winner's hands (F-226).
+		const falls = !taking?.taken;
+		if (falls && result.landing === "choose") {
 			const flight = await new Roll(DISARM_FLIGHT).evaluate();
 			const direction = await new Roll("1d8").evaluate();
 			lines.push(t("spycraft.disarm.landsChoice", { ...names, squares: flight.total, direction: direction.total }));
-		} else {
+		} else if (falls) {
 			lines.push(t("spycraft.disarm.landsAdjacent", names));
 		}
 		if (taking) lines.push(taking.line);

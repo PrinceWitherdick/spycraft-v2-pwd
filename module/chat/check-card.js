@@ -17,12 +17,12 @@ import { inSight, readsMap } from "../actions/map-reading.js";
 import { actorToken } from "../actions/scene.js";
 import { showsDefense } from "../actions/targeting.js";
 import { boostBonus, cardGoalUse, goalPayments, refundGoalDice, spendGoalDice } from "../actions/membership.js";
-import { checkTitle, parseDc, saveTitle, signed, t, warn } from "../i18n.js";
+import { checkTitle, damageWords, parseDc, saveTitle, signed, t, warn } from "../i18n.js";
 import {
 	allowedActions, boostedCap, cardFluid, cardModifiers, cardOutcome, changeCard, errorDiceLeft, errorDiscount, isPlayerChange, threatCutsLeft,
 	typedDc
 } from "../rules/check-card.js";
-import { wholeNumber } from "../rules/modifiers.js";
+import { countedValue, synergyRanges, wholeNumber } from "../rules/modifiers.js";
 import { GC_DICE, dcBoostLimit } from "../rules/action-dice.js";
 import { formatRanges } from "../rules/checks.js";
 import { longCheckDays, wholeTime } from "../rules/check-time.js";
@@ -385,10 +385,13 @@ function attackContext(state, outcome) {
 		// a miss "only because of cover" (F-029).
 		coverLine: result.coverHit ? t(result.hit === true ? "spycraft.attack.coverTotalHit" : "spycraft.attack.coverHit") : "",
 		damage: damage?.formula ? t("spycraft.attack.damageLine", {
-			formula: damage.formula,
+			formula: damageWords(damage.formula),
 			types: damage.types.map((type) => t(`spycraft.damageTypes.${type}`)).join(", "),
 			ap: damage.ap ? ` (AP ${damage.ap})` : ""
 		}) : "",
+		// The feats and abilities in it, by name (Mark of Conflict's +1, p192; F-135).
+		damageFrom: damage?.formula && damage.sources?.length
+			? t("spycraft.attack.damageFrom", { list: damage.sources.map((source) => `${source.name} ${typeof source.value === "number" ? signed(source.value) : `+ ${source.value}`}`).join(", ") }) : "",
 		misses: outcome.criticalFailure
 			? criticalMissOptions(attack.kind, state.errorDice, state.error, state.errorCost ?? 1, state.strayCost ?? 0, { safe: Boolean(attack.safeAction) })
 				.map((row) => t(`spycraft.attack.criticalMisses.${row.key}`))
@@ -436,6 +439,7 @@ function campaignNotes(state, outcome) {
 	if (state.honorable?.waived) notes.push(t("spycraft.dealings.favorWaived"));
 	else if (state.honorable?.applied) notes.push(t("spycraft.campaign.honorableApplied"));
 	if (state.complexShift) notes.push(t("spycraft.campaign.complexShift", { change: signed(state.complexShift) }));
+	if (state.complexRuleShift?.change) notes.push(t("spycraft.campaign.complexRuleShift", { names: state.complexRuleShift.names, change: signed(state.complexRuleShift.change) }));
 	if (state.target?.name) notes.push(t("spycraft.disposition.cardTarget", { name: state.target.name }));
 	if (state.rollRequest) notes.push(t("spycraft.rollRequest.cardNote"));
 	// The GC's dice on the DC, or on an NPC's Defense against this attack (p399, p426).
@@ -468,7 +472,7 @@ function veilDefense(html) {
  */
 function veiledLine(state, outcome) {
 	if (!state.attack || state.dc == null) return "";
-	const key = veiledOutcome({ success: outcome.success, margin: outcome.result - state.dc });
+	const key = veiledOutcome({ success: outcome.success, margin: outcome.result - state.dc, criticalFailure: Boolean(outcome.criticalFailure) });
 	return key ? t(`spycraft.bookends.veiled.${key}`) : "";
 }
 
@@ -489,12 +493,18 @@ export const modifierLabel = (modifier) => (modifier.skill
 function renderCheckCard(state) {
 	const outcome = cardOutcome(state);
 	const ranges = formatRanges(state);
-	const modifiers = cardModifiers(state).modifiers.map((modifier) => ({
-		label: modifierLabel(modifier),
-		value: signed(modifier.value),
-		type: modifier.type ? t(`spycraft.check.types.${modifier.type}`) : "",
-		applied: modifier.applied
-	}));
+	// A dropped one says so in words, and one held to its type's range shows what counts (p94, p98; F-123).
+	const typeRanges = synergyRanges(state.synergyMax);
+	const modifiers = cardModifiers(state).modifiers.map((modifier) => {
+		const counted = countedValue(modifier, typeRanges);
+		return {
+			label: modifierLabel(modifier),
+			value: modifier.applied && counted !== modifier.value
+				? t("spycraft.check.countedOf", { counted: signed(counted), value: signed(modifier.value) }) : signed(modifier.value),
+			type: modifier.type ? t(`spycraft.check.types.${modifier.type}`) : "",
+			applied: modifier.applied
+		};
+	});
 	return renderCard("check-card", {
 		title: titleOf(state),
 		attribute: state.attribute ? t(`spycraft.attributesAbbr.${state.attribute}`) : "",
@@ -524,6 +534,8 @@ function renderCheckCard(state) {
 		showRanges: !state.noCriticals,
 		threatRange: ranges.threat,
 		errorRange: ranges.error,
+		// What moved them, by name (F-135).
+		rangeNotes: (state.rangeNotes ?? []).map((note) => t(`spycraft.check.rangeNotes.${note.part}`, { name: note.name, value: signed(note.value), floor: note.value })),
 		hailMary: state.hailMaryCost ? t("spycraft.check.hailMarySpent", { count: state.hailMaryCost }) : "",
 		threat: outcome.threat && !outcome.critical,
 		critical: outcome.critical,
@@ -540,10 +552,28 @@ function renderCheckCard(state) {
 		untrained: state.untrained,
 		pending: outcome.success === null,
 		reason: state.save?.reason ?? state.reason ?? "",
-		consequence: state.save?.consequence ? t(`spycraft.save.consequences.${state.save.consequence.type}`) : "",
+		consequence: consequenceLabel(state.save?.consequence),
 		applied: Boolean(state.save?.applied),
 		attack: attackContext(state, outcome)
 	});
+}
+
+/**
+ * What failing a save brings, in words: a condition by its name and rounds (F-149), anything else by its type's label.
+ * @param {{type: string, condition?: string, rounds?: string|number}} consequence
+ * @returns {string}
+ */
+export function consequenceLabel(consequence) {
+	if (!consequence?.type) return "";
+	if (["condition", "featCondition"].includes(consequence.type) && consequence.condition) {
+		const condition = t(`spycraft.conditions.${consequence.condition}`);
+		const rounds = String(consequence.rounds ?? "").trim();
+		if (!rounds) return condition;
+		return /^\d+$/.test(rounds)
+			? t("spycraft.save.consequences.conditionRounds", { condition, rounds: Number(rounds) })
+			: t("spycraft.save.consequences.conditionRolled", { condition, rounds });
+	}
+	return t(`spycraft.save.consequences.${consequence.type}`);
 }
 
 /**
@@ -871,16 +901,18 @@ export function seesToActivate(activator, roller) {
 }
 
 /**
- * Ask the GM for the check's DC.
+ * Ask the GM for the check's DC, or an attack's Defense (F-147).
  * @param {number|null} current
+ * @param {{attack?: boolean}} [options]
  * @returns {Promise<number|null|undefined>} Undefined if cancelled; null clears it.
  */
-async function askDc(current) {
+async function askDc(current, { attack = false } = {}) {
+	const title = t(attack ? "spycraft.attack.setDefense" : "spycraft.check.setDc");
 	const data = await spycraftDialog.input({
-		window: { title: t("spycraft.check.setDc") },
-		content: `<div class="form-group"><label>${t("spycraft.check.dc")}</label>`
+		window: { title },
+		content: `<div class="form-group"><label>${t(attack ? "spycraft.agent.defense" : "spycraft.check.dc")}</label>`
 			+ `<div class="form-fields"><input type="number" name="dc" value="${current ?? ""}" step="1" autofocus></div></div>`,
-		ok: { label: t("spycraft.check.setDc"), icon: "fa-solid fa-bullseye" },
+		ok: { label: title, icon: "fa-solid fa-bullseye" },
 		rejectClose: false
 	});
 	return data ? parseDc(data.dc) : undefined;
@@ -1020,7 +1052,7 @@ async function onAction(message, button) {
 		case "dc": {
 			// The GC types the DC before an organization's Image, which the card adds (Table 6.20).
 			// The campaign's shift goes on after, as in the roll dialog (p408–409), so the GC sees the DC as typed.
-			const dc = await askDc(typedDc(state));
+			const dc = await askDc(typedDc(state), { attack: Boolean(state.attack) });
 			if (dc !== undefined && !(await commitCheckChange(message, { type: "dc", dc }))) warn("spycraft.check.changeRefused");
 			return;
 		}

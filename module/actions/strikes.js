@@ -202,13 +202,14 @@ async function poisonTarget(actor, target, rule, commit, trick) {
 	const dice = Math.max(0, Number(rule.dice) || 0);
 	const paid = dice ? await spendRollerDice(actor, dice) : 0;
 	if (paid === false) return null;
-	const done = await askOrRun(POISON_QUERY, onPoisonQuery, { target: target.uuid, poison: rule.poison, by: actor.uuid });
+	// The exposure is said before its save, whose outcome follows on its own card (F-182).
+	const done = await askOrRun(POISON_QUERY, onPoisonQuery, { target: target.uuid, poison: rule.poison, by: actor.uuid, trick });
 	if (!done) {
 		if (paid) await refundRollerDice(actor, paid);
 		return null;
 	}
 	await commit();
-	return postNote(actor, t("spycraft.strikes.poisoned", { name: actor.name, trick, target: shownName(target), poison: contagionName(rule.poison) }));
+	return done;
 }
 
 /**
@@ -249,14 +250,17 @@ function poisonedState(target, id) {
  * @param {{target: string, poison: string, by: string}} data
  * @returns {Promise<boolean>}
  */
-async function onPoisonQuery({ target: uuid, poison, by }) {
+async function onPoisonQuery({ target: uuid, poison, by, trick = "" }) {
 	const target = fromUuidSync(uuid);
 	if (!target?.isOwner || !contagion(poison)) return false;
 	if (contagion(poison).strikesOnce && strikePoisonImmune(target, poison)) return false;
 	const before = poisonedState(target, poison);
-	const line = await exposeTo(target, poison, fromUuidSync(by)?.name ?? "", "injury");
+	const striker = fromUuidSync(by);
+	const line = await exposeTo(target, poison, striker?.name ?? "", "injury");
 	if (!line) return false;
 	await target.setFlag(SYSTEM_ID, POISONED_FLAG, { ...(target.getFlag(SYSTEM_ID, POISONED_FLAG) ?? {}), [poison.replace(".", "-")]: before });
+	// Exposed, not yet poisoned: the save that follows says whether it takes (F-182).
+	if (striker) await postNote(striker, t("spycraft.strikes.poisoned", { name: striker.name, trick: trick || contagionName(poison), target: shownName(target), poison: contagionName(poison) }));
 	await settleContagions([target]);
 	return true;
 }
@@ -331,7 +335,9 @@ async function shatterWeapon(state, actor, commit) {
 	if (!attacker || !state.attack?.weapon?.id) return warn("spycraft.strikes.noWeaponToSmash");
 	token?.setTarget(true, { releaseOthers: true, groupSelection: false });
 	const { rollSkillCheck } = await import("./check.js");
-	const posted = await rollSkillCheck(actor, "athletics", { check: "smash" });
+	// The weapon named, so the Smash needs no choosing (F-163).
+	const weapon = attacker.items.get(state.attack.weapon.id);
+	const posted = await rollSkillCheck(actor, "athletics", { check: "smash", ...(weapon ? { cardExtra: { smashItem: weapon.uuid } } : {}) });
 	if (posted) await commit();
 	return posted;
 }

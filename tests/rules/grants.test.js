@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-	choicesTaken, extremeTies, grantKeys, grantStage, grantTarget, isOpenGrant, linkGrantChoices, parseLevels, scaledValue, stageScores, tieTarget, totalGrants,
+	choicesTaken, extremeTies, grantKeys, grantNames, grantStage, grantTarget, isOpenGrant, linkGrantChoices, parseLevels, scaledValue, stageScores, tieTarget, totalGrants,
 	upgradeOriginGrants
 } from "../../module/rules/grants.js";
 
@@ -146,6 +146,22 @@ describe("totalGrants", () => {
 		], 1);
 		expect(totals.feats).toEqual(["Any Gear feat"]);
 		expect(totals.notes).toEqual(["Once per session, re-roll a check"]);
+	});
+});
+
+describe("totalGrants: whose bonus it is (F-167)", () => {
+	it("names the best insight bonus's source, and every untyped bonus's", () => {
+		const totals = totalGrants([
+			{ type: "insight", key: "fortitude", value: 1, sourceName: "Career Agent" },
+			{ type: "insight", key: "notice", value: 2, sourceName: "Basic Skill" },
+			{ type: "insight", key: "notice", value: 1, sourceName: "Smoke Talent" },
+			{ type: "bonus", key: "notice", value: 1, sourceName: "Brainy" }
+		], 1);
+		expect(totals.namesOf["insight.fortitude"]).toEqual(["Career Agent"]);
+		expect(totals.namesOf["insight.notice"]).toEqual(["Basic Skill"]);
+		expect(grantNames(totals, "notice")).toBe("Basic Skill, Brainy");
+		expect(grantNames(totals, "fortitude")).toBe("Career Agent");
+		expect(grantNames(totals, "will")).toBe("");
 	});
 });
 

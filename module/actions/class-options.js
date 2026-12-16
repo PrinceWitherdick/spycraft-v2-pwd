@@ -272,7 +272,7 @@ async function prepareOrders(actor, rule) {
 	if (allies.length > max) return refuse("spycraft.classOptions.orders.tooMany", { count: max });
 	const text = await askText({
 		title: rule.label || rule.text, label: t("spycraft.classOptions.orders.ask"), icon: "fa-solid fa-bullhorn",
-		ok: { label: t("spycraft.classOptions.orders.give"), icon: "fa-solid fa-check" }
+		ok: { label: t("spycraft.classOptions.orders.give"), icon: "fa-solid fa-check" }, required: "spycraft.classOptions.orders.empty"
 	});
 	if (!text) return false;
 	return { allies, text };

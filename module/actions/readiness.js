@@ -117,13 +117,13 @@ export const FITTED_FLAG = "fitted";
  * @param {boolean} [options.stowed=false] It's readied from where it's carried, whose holster, sling or grip counts
  *   (module/rules/field-gear.js, p318–321).
  * @param {boolean} [options.picking=false] It's picked up from the ground (the Pick Up Weapon action, p358).
- * @returns {Promise<"free"|"half"|"full"|null>}
+ * @returns {Promise<"free"|"freeAction"|"half"|"full"|null>} "free" for free beside a move, "freeAction" for free otherwise.
  */
 async function chargeHandling(actor, weapon = null, { readying = false, stowed = false, picking = false } = {}) {
 	const combatant = combatantOf(actor);
 	if (!combatant?.combat?.started) return null;
 	// An augmented NPC readies what it's fitted with as a free action (p448).
-	if (fittedWeapon(actor, weapon)) return "free";
+	if (fittedWeapon(actor, weapon)) return "freeAction";
 	const system = combatant.system;
 	const moving = system.movedHalves > 0 || system.moved > 0;
 	// Readying from a holdout holster or sheath or a concealment case takes a full action (p318–321).
@@ -149,7 +149,10 @@ async function chargeHandling(actor, weapon = null, { readying = false, stowed =
 	if (!foundry.utils.isEmpty(changed) && combatant.isOwner) await combatant.update(systemFields(changed));
 	// Only a holster, sling or grip that changes the count needs the readying counted.
 	if (charged && (handling?.readyCount || handling?.firstReadyCount)) await readiedCount(actor, combatant, weapon, handling);
-	return charged;
+	// Free only by the move is said so; free by a feat (Quick Draw, Gun-Fu) or beside the first of two draws is just free
+	// (F-144, F-226).
+	const byMove = time === "free" && incidental.time === "free" && !joins;
+	return charged === "free" && !byMove ? "freeAction" : charged;
 }
 
 /**
@@ -174,7 +177,7 @@ async function readiedCount(actor, combatant, weapon, handling) {
  * @param {Actor} actor
  * @param {string} key Under spycraft.readiness.
  * @param {Item} weapon
- * @param {"free"|"half"|null} time
+ * @param {"free"|"freeAction"|"half"|"full"|null} time
  */
 async function announce(actor, key, weapon, time) {
 	if (!time) return;
@@ -252,7 +255,7 @@ export async function dropWeapon(actor, weapon, { reason } = {}) {
 	if (!handHeld(weapon) || weapon.system.ready === "dropped") return;
 	if (weapon.isOwner) await weapon.update({ "system.ready": "dropped", "system.carried": false });
 	if (reason) return;
-	await announce(actor, "dropped", weapon, combatantOf(actor)?.combat?.started ? "free" : null);
+	await announce(actor, "dropped", weapon, combatantOf(actor)?.combat?.started ? "freeAction" : null);
 }
 
 /**

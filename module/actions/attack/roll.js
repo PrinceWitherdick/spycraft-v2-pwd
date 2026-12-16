@@ -67,7 +67,7 @@ import { aimArea } from "../area.js";
 import { activeCampaign, cqbRangeOf } from "../campaign.js";
 import { catchPhraseOffer, isPlayerOrSpecial } from "../campaign-play.js";
 import { rangeBand } from "../../rules/campaign-qualities.js";
-import { coverOptions, formDialog, naturalD20, num, steadyAttributeMod, underwaterOf } from "../check.js";
+import { cardRangeNotes, coverOptions, formDialog, naturalD20, num, steadyAttributeMod, underwaterOf } from "../check.js";
 import { guideRows } from "../check-dialog.js";
 import { CHEAP_SHOT_WEAKNESSES, UNDERWATER, attackBlock, conditionCosts } from "../../rules/conditions.js";
 import { hasCondition, hiddenFrom, removeStatuses } from "../conditions.js";
@@ -88,7 +88,7 @@ import { coverRulesOf } from "../cover-feats.js";
 import { combatantOf, firstUntrainedUse, fluidCostLine, inCombat } from "../initiative.js";
 import { ATTACK_CHARGE_FLAG, animalMay, anticipatedBy, braceCovers, mayTakeAction, recordAttack, takeAction } from "../combat-actions.js";
 import { nextAttackModifiers, nextAttacksSpent } from "../maneuvers.js";
-import { actorRules, epochs, rollRules, rollerContext, ruleToggles, spendRuleUses, targetContext, tickedRules, firstRound } from "../feat-rules.js";
+import { actorRules, epochs, rollRules, rollerContext, ruleToggles, spendRuleUses, targetContext, tickedRules, firstRound, withoutName } from "../feat-rules.js";
 import { heatAfter, overheatError, scopedPenalty, withImprecise } from "../../rules/gear-rules.js";
 import { COUNTERMEASURES_ERROR, NO_THREAT, POINT_DEFENSE, capitalScaleBlocks, confusedByCountermeasures } from "../../rules/vehicle-qualities.js";
 import { roundKey } from "../vehicle-qualities.js";
@@ -98,7 +98,7 @@ import { actorToken, currentTargets, distanceBetween, shownName } from "../scene
 import { isCornered, readsMap, sightsOf } from "../map-reading.js";
 import { emptyBesideOf } from "../stance-moves.js";
 import { finalRuleOf } from "../../rules/known-boxes.js";
-import { drawnWeapons, isImprovised, readyForAttack, readyToUse } from "../readiness.js";
+import { alwaysReadied, drawnWeapons, isImprovised, readyForAttack, readyToUse } from "../readiness.js";
 import { handsFor, heldOneHanded } from "../../rules/readiness.js";
 import { manualCost, suppressorFitted } from "../weapon-quirks.js";
 import { startDisarm } from "../disarm.js";
@@ -497,7 +497,8 @@ async function attackOffers(state) {
 	const sneakHeld = (target && (flanks || targetOpen(target.actor)) ? actor.system.sneakAttack ?? 0 : 0) + (standardEffects.sneakDice ?? 0);
 	const tradeoffs = dialogRules.filter((rule) => rule.kind === "tradeoff" && matchWhen(rule.when, attackContext) !== false && (rule.trade !== "sneak" || sneakHeld > 0))
 		.map((rule, index) => ({
-			index, ref: rule.ref, name: rule.name, text: rule.text, max: rule.trade === "sneak" ? Math.min(rule.max, sneakHeld) : rule.max, rule,
+			// Its words without its name before them, which the dialog shows already (F-108).
+			index, ref: rule.ref, name: rule.name, text: rule.text === rule.name ? "" : withoutName(rule.text, rule.name), max: rule.trade === "sneak" ? Math.min(rule.max, sneakHeld) : rule.max, rule,
 			// Shown only with the actions and tricks it may go with (Bullseye's 1-shot Standard Attack, p182; F-115).
 			show: shownWith(later, (choice) => matchWhen(rule.when, { ...attackContext, ...choice }) !== false)
 		}));
@@ -643,7 +644,8 @@ async function askAttack(state) {
 		// A weapon found with Table 5.12 is improvised (p349).
 		improvisedSelected: isImprovised(weapon),
 		// A weapon not in hand is drawn first, which takes its own action (p358).
-		drawFirst: !untargeted && !readyToUse(weapon),
+		// Not one a feat counts as readied wherever it's carried (Knife Basics' knives, p181; F-124).
+		drawFirst: !untargeted && !readyToUse(weapon) && !alwaysReadied(actor, weapon),
 		// One on the ground is picked up first, by the same step as the sheet's button (p358; F-022).
 		pickUpFirst: weapon?.system?.ready === "dropped",
 		// A 2-handed weapon held beside another, or in the one hand a broken or maimed arm leaves (Table 5.5, p334), is used
@@ -1202,7 +1204,10 @@ async function attackCard(state) {
 		: criticalAgainst(target?.actor, damage.types);
 
 	const weaponKey = weapon?.id ?? UNARMED;
-	const fluid = fluidFor({ action, trick, twoHands, indirect }, effects);
+	// What each attack adds to the count, named for the stance it comes with (Furious Stance, p179; F-125).
+	const raising = attackRules.applied.find((rule) => rule.key === "attackInitiative");
+	const stance = raising?.when?.stance ? actor.system.rules?.find((rule) => rule.kind === "stance" && rule.key === raising.when.stance) : null;
+	const fluid = fluidFor({ action, trick, twoHands, indirect }, { ...effects, attackInitiativeLabel: stance?.text || raising?.name || "" });
 
 	// The features' steps once the attack could be made, before anything is spent: the target's Stand Off, then a
 	// Transporter's for their cargo.
@@ -1237,6 +1242,8 @@ async function attackCard(state) {
 		cap: observer.cap,
 		threat: critical.threat,
 		error: assembled.error,
+		// What moved the ranges, named on the card (All or Nothing, a Black Cat's curse; F-135).
+		rangeNotes: cardRangeNotes(actor, attackRules),
 		// Clean and Polished makes an error with a Possession cost 1 more die (p199).
 		errorCost: Math.max(0, assembled.errorCost + (effects.missCost ?? 0)),
 		// Safe Attack makes the critical misses that hit someone else cost 2 more (p71).

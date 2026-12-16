@@ -122,6 +122,18 @@ describe("M64 maneuvers", () => {
 		expect(cardState(save).save.consequence?.condition).toBe("fatigued");
 	});
 
+	it("A won Trip on someone who'd be prone in place of sprawled says prone (p190; F-176)", async () => {
+		const agent = await makeActor("agent");
+		const { foe } = await face({ agent });
+		await ownFeat(foe, "Smoke Prone Stance", [{ id: "prone", kind: "effect", key: "sprawlProne", value: true }]);
+		await waitFor(() => foe.system.featEffects?.sprawlProne, { message: "the stance's effect" });
+		const over = await maneuver(agent, "trip");
+		await waitFor(() => foe.statuses.has("prone"), { message: "prone" });
+		const said = contestOf(over).lines.join(" ");
+		expect(said).toContain(game.i18n.localize("spycraft.conditions.prone"));
+		expect(said).not.toContain(game.i18n.localize("spycraft.conditions.sprawled"));
+	});
+
 	it("Sweep: a lost Trip leaves the tripper standing (p187)", async () => {
 		const agent = await makeActor("agent");
 		await giveFeats(agent, ["Kicking Basics"]);

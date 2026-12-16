@@ -19,10 +19,9 @@
 		"rules": [
 			{
 				"id": "cap",
-				"kind": "modifier",
-				"roll": "skill",
-				"field": "cap",
-				"value": 100,
+				"kind": "effect",
+				"key": "noCap",
+				"value": true,
 				"when": {
 					"check": "streetwise.gambling"
 				}
@@ -38,7 +37,7 @@
 				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "18d73ccda11ec11f",

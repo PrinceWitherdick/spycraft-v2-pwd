@@ -83,7 +83,8 @@ export function damageFor(actor, {
 	// Feats' and abilities' damage: flat bonuses before multipliers, dice after (p331).
 	// Typed ones stack as any modifiers do, the best of a type counting (p98): Signature and Trademark Gear's morale
 	// bonuses make +2 in all, not +3 (p199).
-	flat += stackModifiers(featDamage.filter((modifier) => typeof modifier.value === "number")).total;
+	const featFlat = stackModifiers(featDamage.filter((modifier) => typeof modifier.value === "number"));
+	flat += featFlat.total;
 	const featDice = featDamage.filter((modifier) => typeof modifier.value === "string" && modifier.value).map((modifier) => modifier.value);
 	// Underwater, a melee weapon's Strength damage is halved, rounded up (p351).
 	if (kind === "melee" && flat > 0 && underwaterOf(actor)) flat = Math.ceil(flat / 2);
@@ -149,6 +150,9 @@ export function damageFor(actor, {
 	const unnerving = unnervingStress(actor, kind);
 	return {
 		formula: text,
+		// The feats' and abilities' damage in it, by name, for the card (F-135).
+		sources: [...featFlat.modifiers.filter((modifier) => modifier.applied), ...featDamage.filter((modifier) => typeof modifier.value === "string" && modifier.value)]
+			.filter((modifier) => modifier.name).map((modifier) => ({ name: modifier.name, value: modifier.value })),
 		// The weapon's own dice at their highest, bonus dice still rolled, for an unactivated threat (Cheap Shot, p68).
 		...(effects.threatMaxDamage && formula && text && !effects.blank ? { maxFormula: text.replace(formula, () => maximizeDice(formula)) } : {}),
 		types,

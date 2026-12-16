@@ -13,7 +13,7 @@ import { crossClassKey } from "../../module/rules/cross-class.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, giveItems, it, makeActor, messagesSince, renderSheet, waitFor } from "./harness.js";
 import {
-	PISTOL, SLOW, agentWithGear, attackFromSheet, clickCard, everyDie, fight, fill, fillNext, giveFeats, linked, newMessage, onModern, openTab, releaseTargets,
+	PISTOL, SLOW, agentWithGear, attackFromSheet, clickCard, everyDie, fight, fill, fillNext, giveFeats, linked, loc, newMessage, onModern, openTab, releaseTargets,
 	setSetting, setting, tokenOf, tokensDrawn, viewScene, warningKeys, withDice
 } from "./helpers.js";
 
@@ -246,6 +246,10 @@ describe("B2 things an agent has but can't use", () => {
 		expect(followUp, JSON.stringify(state.lines)).toBeTruthy();
 		const taken = agent.items.get(followUp.weapon);
 		expect(taken?.name, "the taken pistol").toBe(PISTOL);
+		// A weapon taken in hand doesn't land anywhere (F-226).
+		const lands = [loc("spycraft.disarm.landsAdjacent", { target: "@", weapon: "@" }), loc("spycraft.disarm.landsChoice", { target: "@", weapon: "@", actor: "@", squares: "@", direction: "@" })]
+			.map((line) => line.split("@").filter(Boolean)[1]);
+		expect(state.lines.filter((line) => lands.some((words) => line.includes(words))), "no landing line").toEqual([]);
 		const before = game.messages.size;
 		fillNext({});
 		await clickCard(game.messages.get(over.id), "[data-contest-action=finalAttack]");

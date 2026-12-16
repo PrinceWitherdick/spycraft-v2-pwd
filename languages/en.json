@@ -355,7 +355,8 @@
         "lateInRound": "{source} is declared at the beginning of a round, before anyone has acted."
       },
       "vehicleOnly": "{source}, the vehicle's rolls only",
-      "gained": "{names}: {count} bonus d{die} action dice each, lost if not spent {lasts}.",
+      "gained": "{names} each gain {count} action dice (d{die}), lost if not spent {lasts}.",
+      "gainedOne": "{names} gains {count} action dice (d{die}), lost if not spent {lasts}.",
       "crewDog": "Spend it only on the vehicle's rolls, or give it to a crewmate for theirs. It's lost on leaving the vehicle.",
       "gcGains": "The GC gains {count} d{die} too, held apart for themself or an opponent and lost if unspent by the end of {lasts}.",
       "flippedDramatic": "This round is the critical moment: the scene counts as dramatic until the round ends.",
@@ -421,7 +422,7 @@
       "baitNote": "{name} takes {count} d{die} (Bait and Switch). It's lost if it isn't spent by the end of the scene.",
       "fool": "Fortune's Fool: trade a die for a d{die}",
       "foolSource": "Fortune's Fool",
-      "foolNote": "{name} gives up a d{given} for a d{die}, the size of the die spent on the error (Fortune's Fool).",
+      "foolNote": "{name} gives up a d{given} and takes a d{die} for the die spent on the error (Fortune's Fool).",
       "fortuneSource": "Improved Fortune",
       "fleeting": "{count} of them go at the end of {lasts}.",
       "held": "Bonus dice",
@@ -2086,6 +2087,7 @@
       "substitute": "{label}, by {source}",
       "knowledge": "Knowledge check",
       "knowledgeHint": "Career Level + Int modifier. Knowledge checks are passive, so the GC sees the result.",
+      "knowledgeHintActive": "Career Level + Int modifier. Your Knowledge checks are active, so you see the result.",
       "knowledgeSynergyHint": "The GC picks the one skill that fits the question best.",
       "knowledgeDc": {
         "10": "10: Common / easy",
@@ -2230,7 +2232,7 @@
       "capTooLow": "This check's result cap is {cap}. A check can't be made until its cap is 5 or more again.",
       "cantTake": {
         "check": "This check doesn't allow taking {take}.",
-        "error": "You can't take {take} with an error range of 1–2 or wider.",
+        "error": "You can't take {take} with an error range of 1–{widest} or wider.",
         "concentration": "You can't take {take} with a Concentration check.",
         "passive": "You can't take {take} with a passive check.",
         "opposed": "You can't take {take} in an opposed check.",
@@ -2251,11 +2253,20 @@
       "natural": "Natural roll",
       "boosted": "Action die",
       "breakdown": "Modifiers",
+      "notCounted": "not counted",
+      "countedOf": "{counted} (of {value})",
       "cap": "Cap {cap}",
       "capped": "capped",
       "noCap": "No cap",
       "threatRange": "Threat {range}",
       "errorRange": "Error {range}",
+      "rangeNotes": {
+        "threat": "{name}: threat {value}",
+        "error": "{name}: error {value}",
+        "cap": "{name}: cap {value}",
+        "noCap": "{name}: no cap",
+        "naturalFloor": "{name}: a natural roll under {floor} counts as {floor}"
+      },
       "untrained": "Untrained",
       "success": "Succeeds against DC {dc}",
       "failure": "Fails against DC {dc}",
@@ -2333,6 +2344,7 @@
         "busy": "{name} assists {teammate} this round, which takes their round: no other non-free action, and no other teammate's check."
       },
       "rolledTwice": "Rolled twice: kept {kept} over {other}",
+      "rolledTwiceBy": "Rolled twice ({name}): kept {kept} over {other}",
       "conditionBlocked": "{name}'s condition rules that check out.",
       "villainLine": "Aimed at a {rank}: threat range {cut} narrower, and {cost} more action dice to activate a critical success (p449–450).",
       "advanced": "Advanced",
@@ -2634,7 +2646,7 @@
       "lent": "{name} lends {feats} to {names} until the session ends ({source}).",
       "combat": "{names} hold {feats} as temporary feats until the fight ends ({source}).",
       "contactName": "Contact ({source})",
-      "contactHeld": "{source}'s contact is already on the Dossier.",
+      "contactHeld": "The contact from {source} is already on the Dossier.",
       "contactHours": "{name} spends {hours} hours tracking down an old acquaintance ({source}).",
       "contactsAll": "{source} has added all its contacts to the Dossier.",
       "temporary": {
@@ -2922,6 +2934,7 @@
         "doubleBoost": "boosting dice roll twice",
         "sneakPerDie": "+{value} per sneak attack die",
         "naturalFloor": "natural rolls below {value} count as {value}",
+        "noCap": "no result cap",
         "freeRetry": "no Retry penalties",
         "freeBribe": "a Bribe at the minimum value, not paid",
         "synergyBoost": "+{value} to each synergy bonus from a cooperative or directed check",
@@ -3388,7 +3401,7 @@
       "dieBack": "{name}'s action die came up 1 and comes back.",
       "errorDie": "{name} gains {count} action die from the error activated against them.",
       "generous": "Boost with {name}'s d{die}",
-      "intelOnly": "{name} is used only in the Intel Phase: {text}"
+      "intelOnly": "{name} is used only in the Intel Phase."
     },
     "complex": {
       "title": "Complex Task",
@@ -4823,7 +4836,8 @@
         "code": "A code (Tradecraft): its Power Rating counts {cut} lower for the DC",
         "software": "Software (Electronic): its Power Rating counts {cut} lower for the DC"
       },
-      "codeCategory": "Codes and software are requested from {category} gear.",
+      "codeCategory": "A code is requested from {category} gear.",
+      "softwareCategory": "Software is requested from {category} gear.",
       "codeLine": "{names}: the DC is Caliber {caliber}'s.",
       "buyCategory": "Your ability buys a success only with the categories it names.",
       "boughtLine": "{names}: {dice} action die/dice bought the success.",
@@ -4929,6 +4943,13 @@
       "coverTotalHit": "Behind total cover: the attack must get through the cover first, which takes the hit",
       "coverTag": "cover {cover}",
       "damageLine": "Damage {formula}, {types}{ap}",
+      "damageFrom": "With {list}",
+      "damageWords": {
+        "halfUp": "half of {formula}, rounded up",
+        "halfDown": "half of {formula}, rounded down, at least 1",
+        "partUp": "{fraction} × ({formula}), rounded up",
+        "partDown": "{fraction} × ({formula}), rounded down"
+      },
       "shots": "{count} shots",
       "defenseOutcome": "Hit (Defense {dc})",
       "missOutcome": "Miss (Defense {dc})",
@@ -5639,6 +5660,7 @@
           "frightened": "What frightened {name} has been out of sight for {rounds} rounds, so the fear ends."
         },
         "sceneEnds": "As the scene ends, {names} calm down.",
+        "sceneEndsOne": "As the scene ends, {names} calms down.",
         "rageSubdual": "{name} is enraged and must deal lethal damage (p343).",
         "rageDefensive": "{name} is enraged and can't Fight Defensively (p343).",
         "ragePenalty": "{name} is enraged and can't take an option that costs the attack check (p343).",
@@ -6780,7 +6802,19 @@
         "converted": "the conversion",
         "lecture": "fixated on the lecturer",
         "condition": "the condition",
-        "weaponContagion": "exposure"
+        "conditionRounds": "{condition} for {rounds} round(s)",
+        "conditionRolled": "{condition} for {rounds} rounds",
+        "weaponContagion": "exposure",
+        "crash": "the crash's damage",
+        "bailOut": "still aboard",
+        "caltrops": "the caltrops' damage and slowed",
+        "needs": "the need's harm",
+        "pressure": "the pressure's subdual damage",
+        "stimulantCrash": "unconscious for hours",
+        "surfaceHarm": "the razor wire's damage",
+        "tread": "drowning",
+        "vacuum": "the vacuum's full damage",
+        "cheapShot": "still suffering the Cheap Shot"
       },
       "resists": "Resisting",
       "resistsHint": "A save against a condition the character already has gains +8 against baffled or enraged and +6 against fatigued or exhausted.",
@@ -7803,7 +7837,8 @@
         "spentTensOfThousands": "Prey spent $10,000 to $50,000",
         "spentFiftyThousandsPlus": "Prey spent over $50,000",
         "traveled": "Prey traveled over 5 × Lead miles",
-        "paced": "Round paced (Breaking Points, Hold Out)"
+        "pacedHalve": "Round halved (Breaking Points)",
+        "pacedDouble": "Round doubled (Hold Out)"
       },
       "fields": {
         "room": "Maneuvering Room",
@@ -9045,6 +9080,7 @@
       "criticalDeclined": "The attacker paid to hold back bloodbath's critical.",
       "cardDcShift": "The campaign moves the DC {change} (typed: {typed}).",
       "complexShift": "The campaign changes this Complex Task's Challenges by {change}.",
+      "complexRuleShift": "{names}: this Complex Task's Challenges change by {change}.",
       "honorable": "Make the target honorable ({dice} GC dice)",
       "honorableApplied": "The target is honorable: the DC is 15 higher and the error range 2 wider.",
       "honorableNpc": "Honorable (can't be bribed easily)",
@@ -11789,6 +11825,7 @@
       "dropped": "{name} drops the {weapon} ({time}).",
       "times": {
         "free": "free, beside a move",
+        "freeAction": "free action",
         "half": "half action",
         "full": "full action"
       },
@@ -11799,7 +11836,7 @@
       "hints": {
         "stowed": "Stowed: draw it (half action, or free once a round beside a move)",
         "drawn": "In hand: put it away (half action)",
-        "dropped": "On the ground: pick it up (half action)"
+        "dropped": "On the ground: pick it up (half action, or free once a round beside a move)"
       },
       "tooSmall": "{name} is too small to use the {weapon}: a Small character can't use a 2-handed weapon."
     },
@@ -16499,9 +16536,9 @@
     "blackCat": {
       "noTargets": "Target the opponents to curse first.",
       "tooMany": "{count} targeted, but the curse reaches only {most}, one a Chance feat.",
-      "cursed": "{name}'s Black Cat: {targets} take 2 more error range with every check until the scene ends.",
-      "cursedToughLuck": "{name}'s Black Cat: {targets} take 2 more error range with every check until the scene ends, and pay {threatCost} more action die to activate each threat (Tough Luck).",
-      "spared": "{targets} already bear another character's Black Cat, so {name}'s curse misses them."
+      "cursed": "{name}'s Black Cat curses {targets}: 2 more error range with every check until the scene ends.",
+      "cursedToughLuck": "{name}'s Black Cat curses {targets}: 2 more error range with every check until the scene ends, and {threatCost} more action die to activate each threat (Tough Luck).",
+      "spared": "Another character's Black Cat already holds {targets}, so {name}'s curse misses."
     },
     "reroll": {
       "none": "This check can't be re-rolled now.",
@@ -16529,7 +16566,7 @@
       "surgeNoAttack": "{name} acts on the Tactician's count with Tempo's half action, which can't be an attack.",
       "surgeLapsed": "{name} didn't take the half action Tempo gave them, and it's gone.",
       "poisonImmune": "{name} is immune to {poison} until they heal all its damage.",
-      "poisoned": "{name}'s {trick} poisons {target} with {poison}.",
+      "poisoned": "{name}'s {trick} exposes {target} to {poison}; a save decides whether it takes.",
       "usedOnThisScene": "{name} has had your {trick} this scene already.",
       "healed": "{name}'s {trick} heals {target}.",
       "nothingToHeal": "{name} has no vitality or wounds for your {trick} to heal.",
@@ -17075,6 +17112,7 @@
       "orders": {
         "ask": "The order (something specific to do)",
         "give": "Give the order",
+        "empty": "Write the order first: something specific to do.",
         "tooMany": "Orders reaches at most {count} allies: target fewer.",
         "given": "{name} gives an order to {allies}: “{order}”. Until it's carried out, {name} and every teammate who can see or hear them gain +{bonus} synergy with checks that support it.",
         "givenSelf": "{name} gives themself an order: “{order}”. Until it's carried out, {name} gains +{bonus} synergy with checks that support it.",
@@ -17112,6 +17150,7 @@
       },
       "crowdControl": {
         "npcsOnly": "{name} instructs NPCs only.",
+        "empty": "Write the instructions first.",
         "none": "Target the NPCs to instruct.",
         "special": "{name} instructs standard NPCs only.",
         "combatant": "{name} instructs non-combatant NPCs only (the Non-Combatant quality).",
@@ -17155,6 +17194,8 @@
         "notNpc": "{action} is told to an NPC: target the one you lie to, or clear your targets to name one with no token.",
         "told": "{name} tells {target} 1 lie, and {target} believes it for {minutes} minutes (until {clock} on the game clock). After that they may start to doubt it, as the GC judges.",
         "toldNoClock": "{name} tells {target} 1 lie, and {target} believes it for {minutes} minutes. After that they may start to doubt it, as the GC judges.",
+        "toldUnlessSaved": "{name} tells {target} 1 lie. Unless {target} sees through it with a Will save (DC {dc}), they believe it for {minutes} minutes (until {clock} on the game clock).",
+        "toldUnlessSavedNoClock": "{name} tells {target} 1 lie. Unless {target} sees through it with a Will save (DC {dc}), they believe it for {minutes} minutes.",
         "saveDue": "{rule}: {target} is a special character of equal or higher career level, and may make a Will save (DC {dc}) to see through the lie.",
         "untargetedHint": "No NPC is targeted. If the NPC has a token, close this and target it, and the system works out their save. If not, name them here, and the GC calls for it.",
         "untargetedSave": "With no NPC targeted, the GC calls for the save: a special character of career level {level} or higher may make a Will save (DC {dc}) to see through the lie (p37)."
@@ -17255,7 +17296,8 @@
         "agentsOnly": "Only an agent may take a partner.",
         "lieutenantOwn": "{name} is a personal lieutenant, who may never have one of their own (p206).",
         "none": "{name} doesn't hold the feat.",
-        "living": "{name} already has as many partners as the feat gives.",
+        "living": "{name} already has as many animal partners as the feat gives.",
+        "livingLieutenant": "{name} already has as many personal lieutenants as the feat gives.",
         "thisMission": "{name} lost a partner this mission: its replacement comes as the next mission starts (p203, p206)."
       }
     },
@@ -17600,6 +17642,8 @@
         "beat": "Hit (it beat the target's Defense)",
         "met": "Hit (it matched the target's Defense)",
         "short": "Miss (it fell short of the target's Defense)",
+        "critical": "Miss (a critical failure)",
+        "turned": "Miss (turned aside, though it reached the target's Defense)",
         "strafeHit": "{name} (square {square}): hit",
         "strafeMiss": "{name} (square {square}): miss"
       },

@@ -128,9 +128,12 @@ describe("m63-conflicts", () => {
 		await cardWith("halves the round", count);
 		expect(sideModifiers(paced, "a").error, "+1 error range").toBe(sideModifiers(paced, "b").error + 1);
 		expect(await useFeatAction(cop, rule.ref), "once a round").toBe(false);
+		// Named for the feat that halved it, not both (F-168).
+		expect(sideModifiers(paced, "a").rows.map((row) => row.label)).toContain("pacedHalve");
 		const state = await rollSide(interrogation.id, "a");
 		const plainError = (await rollSide(interrogation.id, "b")).error;
 		expect(state.error).toBe(plainError + 1);
+		expect(state.rangeNotes?.map((note) => note.name), "the card's reason").toContain(game.i18n.localize("spycraft.conflict.modifiers.pacedHalve"));
 	}, SLOW);
 
 	it("Ice Man raises the hacking Prey's Security Power Rating by 2, as the GC sets it (p39)", async () => {

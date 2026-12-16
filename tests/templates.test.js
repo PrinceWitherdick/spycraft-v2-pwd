@@ -135,7 +135,7 @@ const CONFLICT_FIELDS = [
 	"computer", "computerItem", "trace", "probe", "covers", "goals", "history", "image", "sites", "tools"
 ];
 const CONFLICT_MODIFIERS = [
-	"strategy", "topSpeed", "approach", "outsideContact", "silhouettes", "situation", "hope", "duress", "incentive", "clues",
+	"strategy", "topSpeed", "approach", "outsideContact", "silhouettes", "situation", "hope", "duress", "incentive", "clues", "pacedHalve", "pacedDouble",
 	...Object.keys(MANHUNT_MODIFIERS)
 ];
 
@@ -518,7 +518,11 @@ describe("localization", () => {
 		...under("bookends.noteLevels", NOTE_LEVELS),
 		...["budgetDial", "movementDial", "offTurnMovesFree", "npcCantActDial", "flatFootedDial", "actionNotes", "roundHeadline"].flatMap((key) => under(`bookends.settings.${key}`, ["name", "hint"])),
 		...under("bookends.headline", ["round", "fell", "reeling"]),
-		...under("bookends.veiled", ["beat", "met", "short", "strafeHit", "strafeMiss"]),
+		...under("bookends.veiled", ["beat", "met", "short", "critical", "turned", "strafeHit", "strafeMiss"]),
+		// F-135: what moved a card's ranges (module/rules/check-feats.js ruleRangeNotes).
+		...under("check.rangeNotes", ["threat", "error", "cap", "noCap", "naturalFloor"]),
+		// F-144: a halved damage in words (module/rules/formula-words.js damageFormulaWords).
+		...under("attack.damageWords", ["halfUp", "halfDown", "partUp", "partDown"]),
 		// M155: conditions at a glance (module/rules/condition-tips.js, module/actions/condition-tips.js).
 		...under("conditionTips.lines", TIP_LINE_KEYS),
 		...under("conditionTips.ends", ["round", "scene", "fight"]),
@@ -565,6 +569,18 @@ describe("localization", () => {
 			}
 		});
 		expect(twice).toEqual([]);
+	});
+
+	it("names every save's consequence, so a save card never shows a raw key (F-089)", () => {
+		const types = new Set();
+		for (const file of scripts) {
+			const text = readFileSync(file, "utf8");
+			for (const [, type] of text.matchAll(/registerSaveConsequence\("(\w+)"/g)) types.add(type);
+			for (const [, type] of text.matchAll(/consequence:\s*(?:\(\w*\)\s*=>\s*\(\s*)?\{\s*type:\s*"(\w+)"/g)) types.add(type);
+		}
+		types.add("cheapShot");
+		expect(types.size).toBeGreaterThan(25);
+		expect([...types].filter((type) => typeof lookup(`spycraft.save.consequences.${type}`) !== "string")).toEqual([]);
 	});
 
 	it("passes a value for every placeholder a template's string has", () => {

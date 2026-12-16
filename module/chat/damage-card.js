@@ -7,7 +7,7 @@ import { applyDamage, applyReportedDamage, targetKind } from "../actions/damage.
 import { closeDrAgainst } from "../actions/style-moves.js";
 import { weaponDrAgainst } from "../rules/guarding.js";
 import { afterHit, spreadByTouch } from "../actions/hazards.js";
-import { t, warn } from "../i18n.js";
+import { damageWords, t, warn } from "../i18n.js";
 import { COVER_STRUCK, SPLASH, coverStruck, footprintAdjacent, footprintsOverlap, holdsPersonalCover, injuryPrice } from "../rules/combat.js";
 import { actorToken } from "../actions/scene.js";
 import { footprint } from "../actions/attack/situation.js";
@@ -87,7 +87,7 @@ function renderDamageCard(state) {
 		title: state.weapon || t("spycraft.damage.title"),
 		attacker: state.attackerName,
 		target: state.targetName,
-		formula: state.formula,
+		formula: damageWords(state.formula),
 		hits: state.hits.map((hit, index) => ({ index: index + 1, total: hit.total, boosted: hit.boosted })),
 		total: state.hits.reduce((sum, hit) => sum + hit.total, 0),
 		many: state.hits.length > 1,

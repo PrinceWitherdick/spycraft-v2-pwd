@@ -432,13 +432,18 @@ export function catchPhraseOffer(actor) {
  * @param {Actor} _actor
  * @param {object} state
  * @param {import("../chat/check-card.js").CardFieldContext} context
- * @returns {{complexShift?: number}}
+ * @returns {{complexShift?: number, complexRuleShift?: {change: number, names: string}}}
  */
 function complexShiftField(_actor, state, context) {
 	if (!rolledFromDialog(context) || state.complexTask || !state.check || !findCheck(state.skill, state.check)?.complex) return {};
 	const campaign = activeCampaign();
-	const cut = context.featRules.effects.taskChallenges;
-	return campaign.complexChallenges || cut ? { complexShift: campaign.complexChallenges + (cut ?? 0) } : {};
+	const cut = Number(context.featRules.effects.taskChallenges) || 0;
+	// The campaign's change and the rules' each named apart: Tracking Mastery's −1 is the feat's (p209; F-103).
+	const names = [...new Set((context.featRules.applied ?? []).filter((rule) => rule.key === "taskChallenges").map((rule) => rule.name))];
+	return {
+		...(campaign.complexChallenges ? { complexShift: campaign.complexChallenges } : {}),
+		...(cut ? { complexRuleShift: { change: cut, names: names.join(", ") } } : {})
+	};
 }
 
 /** Called during init. */

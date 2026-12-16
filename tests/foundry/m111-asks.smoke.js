@@ -282,7 +282,7 @@ describe("M111 ask boxes the system can answer", () => {
 		const pick = await waitFor(() => faceman.system.rules.find((rule) => rule.kind === "action" && rule.key === "temporaryFeat"), { message: "the pick" });
 		expect(pick.intelPhase).toBe(true);
 		await setIntelPhase(false);
-		const intelOnly = loc("spycraft.featRules.intelOnly", { name: pick.name, text: pick.text });
+		const intelOnly = loc("spycraft.featRules.intelOnly", { name: pick.name });
 		const outside = await warnings(async () => expect(await useFeatAction(faceman, pick.ref)).toBe(false));
 		expect(outside).toContain(intelOnly);
 		await setIntelPhase(true);

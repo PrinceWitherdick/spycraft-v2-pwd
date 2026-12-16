@@ -1,5 +1,6 @@
 import { signed, t, warn } from "../i18n.js";
 import { EFFECTS, armedWith, errorParts, reactionTriggered, rollFieldModifiers, ruleEffects } from "../rules/feat-rules.js";
+import { ruleRangeNotes } from "../rules/check-feats.js";
 import { markInForce, marksInForce, spendUses, spentRecords, useKey, usesLeft } from "../rules/feat-uses.js";
 import { PERIOD_HOOK, SETTINGS, safeSetting } from "../settings.js";
 import { postNote } from "../chat/cards.js";
@@ -23,7 +24,7 @@ import { GEAR_TYPES, ORIGIN_TYPES } from "../config.js";
 /** The packs whose entries carry rules, which owned copies take again when they change. */
 const RULE_PACKS = Object.freeze(["feats", "classes", "talents", "specialties", "weapons", "armor", "gear", "gadgets", "upgrades", "vehicles"]);
 import { mapContext, rulesReadMap } from "./map-reading.js";
-import { actorToken, actorsInPlay, rederiveActors, targetedActor } from "./scene.js";
+import { actorToken, actorsInPlay, rederiveActors, shownName, targetedActor } from "./scene.js";
 import { aboardVehicleRules, camouflagedWeaponRules } from "./vehicle-qualities.js";
 import { drivingOf } from "./vehicle-feats.js";
 import { ambushRules } from "./ambush.js";
@@ -185,7 +186,15 @@ export function usesLeftFor(actor, { period = false, ...options } = {}) {
  * @param {string} name
  * @returns {string}
  */
-const withoutName = (text, name) => (name && String(text ?? "").startsWith(`${name}: `) ? String(text).slice(name.length + 2) : text ?? "");
+export const withoutName = (text, name) => (name && String(text ?? "").startsWith(`${name}: `) ? String(text).slice(name.length + 2) : text ?? "");
+
+/**
+ * A rule's dialog title: its short label, or its source's name, rather than its whole sentence, which a title bar cuts
+ * off (Tool Shed, War Chest, Trigger-Happy; F-157). The sentence goes in the dialog's hint where there's room.
+ * @param {{label?: string, name?: string, text?: string}} rule
+ * @returns {string}
+ */
+export const ruleTitle = (rule) => rule?.label || rule?.name || rule?.text || "";
 
 /**
  * The boxes a roll dialog shows for the rules it can't decide alone.
@@ -195,13 +204,15 @@ const withoutName = (text, name) => (name && String(text ?? "").startsWith(`${na
  */
 export function ruleToggles(actor, offered, options = {}) {
 	const left = usesLeftFor(actor, options);
+	// An effect that's a bonus says how much, as a modifier's box does (Personal Stash's Gear check bonus, F-157).
+	const valueOf = (entry) => entry.value ?? (entry.rule?.kind === "effect" && /Bonus$/.test(entry.rule.key ?? "") && typeof entry.rule.value === "number" ? entry.rule.value : undefined);
 	return offered.map((entry, index) => ({
 		index,
 		ref: entry.ref,
 		name: entry.name,
 		// A rule's words that start with its own name don't say it twice ("One Hand on the Wheel: One Hand on the Wheel: …", F-087).
 		text: entry.text === entry.name ? "" : withoutName(entry.text, entry.name),
-		value: typeof entry.value === "number" && entry.value ? signed(entry.value) : (typeof entry.value === "string" ? entry.value : ""),
+		value: ((value) => (typeof value === "number" && value ? signed(value) : (typeof value === "string" ? value : "")))(valueOf(entry)),
 		left: entry.rule.uses ? t("spycraft.featRules.usesLeft", { left: left(entry.rule), max: entry.rule.uses.max, per: t(`spycraft.featRules.per.${entry.rule.uses.per}`) }) : "",
 		// Ticked to start with (likelyWhen, M89).
 		likely: Boolean(entry.likely)
@@ -331,7 +342,8 @@ export async function spendFor(actor, rules, act, { refused = "spycraft.check.ch
  * @param {object[]} [options.rules] The actor's rules, when the roll has already read them (actorRules).
  * @param {Actor|null} [options.target] The character the check is aimed at, if any; the roller themself counts as none.
  * @param {object[]} [options.later] Choices the roll may yet make that settle rules this context can't (splitRules).
- * @returns {{modifiers: object[], threat: number, error: number, errorToOne: number, cap: number, effects: object, offered: object[], applied: object[]}}
+ * @returns {{modifiers: object[], threat: number, error: number, errorToOne: number, cap: number, effects: object, offered: object[], applied: object[],
+ *   rangeNotes: ReturnType<typeof ruleRangeNotes>}}
  */
 export function rollRules(actor, roll, context, { ticked = new Set(), scope = null, base = {}, rules = actorRules(actor), target = null, later = [] } = {}) {
 	// A Complex Task's check counts uses a task on its card (Long Con, p70).
@@ -353,7 +365,9 @@ export function rollRules(actor, roll, context, { ticked = new Set(), scope = nu
 		// `against` effects have keys of their own (aimedPassive, aimedTime), so they never meet the roller's.
 		effects: aimed ? { ...effects.effects, ...aimed.effects } : effects.effects,
 		offered: [...offered.values()],
-		applied: [...Object.values(parts).flatMap((part) => part.applied), ...effects.applied]
+		applied: [...Object.values(parts).flatMap((part) => part.applied), ...effects.applied],
+		// The rules that moved the ranges or the cap, for the card to name (F-135).
+		rangeNotes: ruleRangeNotes([...Object.values(parts).flatMap((part) => part.applied), ...effects.applied])
 	};
 }
 
@@ -829,7 +843,8 @@ export async function useFeatAction(actor, ref) {
 	if (rule.intelPhase) {
 		const { inIntelPhase } = await import("./campaign.js");
 		if (!inIntelPhase()) {
-			ui.notifications.warn(t("spycraft.featRules.intelOnly", { name: rule.name, text: rule.text }));
+			// The name alone: the rule's words say "In the Intel Phase" again (F-285).
+			ui.notifications.warn(t("spycraft.featRules.intelOnly", { name: rule.name }));
 			return false;
 		}
 	}
@@ -1015,7 +1030,7 @@ export async function finalWeapon(actor, rule) {
 	}
 	if (choices.length <= 1) return choices[0]?.value || null;
 	const { chooseOption } = await import("./check.js");
-	const picked = await chooseOption({ title: rule.text, label: t("spycraft.featRules.finalWeapon"), options: choices });
+	const picked = await chooseOption({ title: ruleTitle(rule), label: t("spycraft.featRules.finalWeapon"), options: choices, hint: rule.text });
 	return picked === null || picked === undefined ? false : picked || null;
 }
 
@@ -1099,7 +1114,15 @@ const HIT_PARTS = [
 		})
 	},
 	// An Atemi's temporary point off Str, Dex or Wis until the scene ends (p190).
-	{ applies: (rule) => Boolean(rule.attributeHit), run: async (target, entry) => (await import("./hit-triggers.js")).attributeHit(target, entry) },
+	// Named for the attacker whose pick it is, from the hit's own attacker where the rule doesn't carry one (F-165).
+	{
+		applies: (rule) => Boolean(rule.attributeHit),
+		run: async (target, entry, _damage, attacker) => {
+			const hitter = attacker ? fromUuidSync(attacker) : null;
+			const named = entry.attacker || (hitter ? shownName(hitter) : "");
+			return (await import("./hit-triggers.js")).attributeHit(target, { ...entry, attacker: named });
+		}
+	},
 	// Knock Out: more damage than a standard character's Constitution knocks them out for 1d4 minutes (p187).
 	{
 		applies: (rule) => Boolean(rule.knockOut), once: true,
@@ -1209,7 +1232,8 @@ function reactionControls(message, state) {
 			controls.push({
 				action: `reaction-${controls.length}`,
 				icon: "fa-solid fa-reply",
-				label: t("spycraft.featRules.react", { name: rule.name, text: rule.text }),
+				// The name once, where the words start with it (Glint of Madness, F-098).
+				label: rule.text && rule.text !== rule.name ? t("spycraft.featRules.react", { name: rule.name, text: withoutName(rule.text, rule.name) }) : rule.name,
 				run: () => react(message, actor, rule)
 			});
 		}

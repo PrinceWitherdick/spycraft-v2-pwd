@@ -162,4 +162,12 @@ describe("the attack card's Defense (M156 item 4)", () => {
 		expect(veiledOutcome({ success: false, margin: -3 })).toBe("short");
 		expect(veiledOutcome({ success: null, margin: 2 })).toBeNull();
 	});
+
+	it("says why a miss that reached the Defense missed: a critical failure, or a feat that turned it (p98, p191; F-133)", () => {
+		expect(veiledOutcome({ success: false, margin: 18, criticalFailure: true })).toBe("critical");
+		expect(veiledOutcome({ success: false, margin: -2, criticalFailure: true })).toBe("critical");
+		expect(veiledOutcome({ success: false, margin: 1 })).toBe("turned");
+		expect(veiledOutcome({ success: false, margin: 0 })).toBe("turned");
+		expect(veiledOutcome({ success: false, margin: -1 })).toBe("short");
+	});
 });

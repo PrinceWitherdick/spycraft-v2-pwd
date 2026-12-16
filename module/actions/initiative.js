@@ -58,7 +58,8 @@ function keptFluid(entries) {
 export function fluidCostLine(actor, entries) {
 	const kept = keptFluid(entries ?? []);
 	if (!kept.length || !inCombat(actor)) return "";
-	return t("spycraft.combat.cardLine", { list: fluidList(kept) });
+	// What the count will really lose: Uncanny Dodge IV's halving, as fluidUpdate writes it (F-213).
+	return t("spycraft.combat.cardLine", { list: fluidList(kept.map((entry) => ({ ...entry, value: takenFluid(actor, entry) }))) });
 }
 
 /** @returns {"fluid"|"static"} */
@@ -140,7 +141,8 @@ export function initiativeBonus(actor) {
 	const parts = [
 		{ label: "initiative", value: initiative.base },
 		{ label: "attribute", value: initiative.mod },
-		{ label: "insight", type: "insight", value: initiative.insight ?? 0 },
+		// Named for whose it is, not "Origin" (F-167).
+		{ label: "insight", type: "insight", value: initiative.insight ?? 0, ...(initiative.insightName ? { name: initiative.insightName } : {}) },
 		{ label: "conditions", value: initiative.conditions ?? 0 },
 		...extra
 	];
@@ -177,6 +179,18 @@ const OTHERS_FLUID = new Set(["criticalInjury", "loseWounds", "criticalWounds", 
 	"failedExplosiveSave"]);
 
 /**
+ * What a count change is once it lands: Uncanny Dodge IV halves what others' attacks and effects take off (p86).
+ * @param {Actor|null} actor
+ * @param {{event: string, value: number, byOthers?: boolean}} entry
+ * @returns {number}
+ */
+function takenFluid(actor, entry) {
+	const halved = Boolean(actor?.system?.featEffects?.halfFluidLoss);
+	const fromOthers = OTHERS_FLUID.has(entry.event) || Boolean(entry.byOthers);
+	return (halved && entry.value < 0 && fromOthers ? Math.trunc(entry.value / 2) : Math.trunc(entry.value)) || 0;
+}
+
+/**
  * The update that replaces the modifiers a source has given a combatant this
  * round, leaving out events the static variant ignores; null if nothing changes.
  * @param {Combatant} combatant
@@ -187,12 +201,9 @@ const OTHERS_FLUID = new Set(["criticalInjury", "loseWounds", "criticalWounds", 
  */
 export function fluidUpdate(combatant, source, entries) {
 	const key = fluidKey(source);
-	// Uncanny Dodge IV: what others' attacks and effects take off the count is halved (p86).
-	const halved = Boolean(combatant.actor?.system?.featEffects?.halfFluidLoss);
-	const fromOthers = (entry) => OTHERS_FLUID.has(entry.event) || Boolean(entry.byOthers);
 	const next = keptFluid(entries).map((entry) => ({
 		event: entry.event in FLUID_EVENTS ? entry.event : "other",
-		value: halved && entry.value < 0 && fromOthers(entry) ? Math.trunc(entry.value / 2) : Math.trunc(entry.value),
+		value: takenFluid(combatant.actor, entry),
 		label: entry.label ?? ""
 	}));
 	const current = combatant.system.pending[key] ?? [];
@@ -363,6 +374,7 @@ export async function removeFluid(combatant, source, index) {
  * @property {Combatant} combatant
  * @property {Roll} roll
  * @property {{total: number, modifiers: object[]}} stacked The Initiative bonus.
+ * @property {{kept: number, other: number, by: string}|null} [rolledTwice] Lightning Reflexes' two rolls (p176).
  * @property {object} update The combatant's new count and tie-breaking roll.
  */
 
@@ -381,7 +393,12 @@ export async function rollInitiativeCheck(combatant) {
 	const roll = second && second.total > first.total ? second : first;
 	// An opponent's count is doubled in a dramatic scene (p426).
 	const count = initiativeCount(combatant, roll.total + stacked.total);
-	return { combatant, roll, stacked, update: { _id: combatant.id, initiative: count, "system.rollOff": rollOff.total } };
+	// Both rolls and the feat named on the card (F-144).
+	const rolledTwice = second ? {
+		kept: roll.total, other: (roll === second ? first : second).total,
+		by: combatant.actor.system.rules?.find((rule) => rule.key === "initiativeTwice")?.name ?? ""
+	} : null;
+	return { combatant, roll, stacked, rolledTwice, update: { _id: combatant.id, initiative: count, "system.rollOff": rollOff.total } };
 }
 
 /**
@@ -393,7 +410,7 @@ export async function rollInitiativeCheck(combatant) {
  * @param {string} [options.messageMode]
  * @returns {Promise<ChatMessage|null>}
  */
-export async function postInitiativeCheck({ combatant, roll, stacked, group }, { messageMode } = {}) {
+export async function postInitiativeCheck({ combatant, roll, stacked, group, rolledTwice = null }, { messageMode } = {}) {
 	const actor = combatant.actor;
 	if (!actor) return null;
 	const combat = combatant.parent;
@@ -409,6 +426,7 @@ export async function postInitiativeCheck({ combatant, roll, stacked, group }, {
 		natural: roll.total,
 		bonus: stacked.total,
 		modifiers: stacked.modifiers,
+		...(rolledTwice ? { rolledTwice } : {}),
 		...PLAIN_CHECK,
 		dc: null,
 		...(reason ? { reason } : {}),

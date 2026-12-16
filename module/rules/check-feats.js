@@ -102,3 +102,33 @@ export function ruleCardNumbers(effects) {
 		...(cost !== null ? { errorCost: cost } : {})
 	};
 }
+
+/** The parts of a roll a rule's modifier may widen or narrow, and the effects that change its ranges, named on the card. */
+const RANGE_PARTS = Object.freeze(["threat", "error", "cap"]);
+const RANGE_EFFECTS = Object.freeze(["noCap", "naturalFloor"]);
+
+/**
+ * Which rules changed a roll's threat range, error range or result cap, or lifted the cap or floored the natural roll,
+ * for the card to name them (F-135): All or Nothing's +5 threat and error, The Dice are Hot's lifted cap (p191),
+ * Practice Makes Perfect's floor (p202). One rule's changes to one part add up.
+ * @param {object[]} applied The rules a roll applied (rollRules' `applied`), each with its name and resolved value.
+ * @returns {{name: string, part: "threat"|"error"|"cap"|"noCap"|"naturalFloor", value: number}[]}
+ */
+export function ruleRangeNotes(applied) {
+	const notes = new Map();
+	for (const rule of applied ?? []) {
+		const name = rule?.cardName ?? rule?.name ?? "";
+		if (!name) continue;
+		let part = null;
+		if (rule.kind === "modifier" && RANGE_PARTS.includes(rule.field)) part = rule.field;
+		else if (rule.kind === "effect" && RANGE_EFFECTS.includes(rule.key) && rule.value) part = rule.key;
+		if (!part) continue;
+		const value = part === "noCap" ? 0 : Number(rule.value) || 0;
+		if (!value && part !== "noCap") continue;
+		const key = `${name}|${part}`;
+		const note = notes.get(key) ?? { name, part, value: 0 };
+		note.value = part === "naturalFloor" ? Math.max(note.value, value) : note.value + value;
+		notes.set(key, note);
+	}
+	return [...notes.values()].filter((note) => note.value || note.part === "noCap");
+}

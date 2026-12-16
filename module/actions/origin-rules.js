@@ -8,7 +8,7 @@ import { askOrRun } from "../queries.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { chooseOption } from "./check.js";
-import { registerActionPart } from "./feat-rules.js";
+import { registerActionPart, ruleTitle } from "./feat-rules.js";
 import { targetedActor } from "./scene.js";
 
 /**
@@ -168,9 +168,10 @@ async function freePickEntries(pick) {
  * the player closes the prompt.
  * @param {object} pick The rule's `freePick`.
  * @param {string} title
+ * @param {string} [hint] The rule's words, under the title (F-157).
  * @returns {Promise<object|null>} The pack entry.
  */
-export async function chooseFreePick(pick, title) {
+export async function chooseFreePick(pick, title, hint = "") {
 	const entries = await freePickEntries(pick);
 	if (!entries.length) {
 		warn("spycraft.origins.pick.missing", { name: pick.name ?? (pick.kind ? t(`spycraft.origins.pick.kinds.${pick.kind}`) : t("spycraft.origins.pick.kinds.any")) });
@@ -180,7 +181,12 @@ export async function chooseFreePick(pick, title) {
 	const choice = await chooseOption({
 		title,
 		label: t("spycraft.origins.pick.label"),
-		options: entries.map((entry) => ({ value: entry.uuid, label: `${entry.name} (${caliberNumeral(entry.system?.caliber)})` })),
+		// Its Caliber, unless its name ends with it already ("Appraisal Kit III", F-157).
+		options: entries.map((entry) => {
+			const caliber = caliberNumeral(entry.system?.caliber);
+			return { value: entry.uuid, label: entry.name.endsWith(` ${caliber}`) ? entry.name : `${entry.name} (${caliber})` };
+		}),
+		...(hint ? { hint } : {}),
 		ok: t("spycraft.origins.pick.take")
 	});
 	return entries.find((entry) => entry.uuid === choice) ?? null;
@@ -264,7 +270,7 @@ export function registerOriginRules() {
 	registerActionPart({
 		field: "freePick",
 		posts: true,
-		prepare: async (_actor, rule) => (await chooseFreePick(rule.freePick, rule.text)) ?? false,
+		prepare: async (_actor, rule) => (await chooseFreePick(rule.freePick, ruleTitle(rule), rule.text)) ?? false,
 		run: (actor, rule, picked) => takeFreePick(actor, picked, rule)
 	});
 	// A hint from the GC that earns the GC no action dice.

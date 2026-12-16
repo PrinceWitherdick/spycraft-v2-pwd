@@ -39,7 +39,7 @@
 		<ul class="spycraft-card__modifiers">
 			{{#each modifiers}}
 			<li class="{{#unless applied}}spycraft-card__modifier--ignored{{/unless}}">
-				<span>{{label}}{{#if type}} <span class="spycraft-muted">({{type}})</span>{{/if}}</span>
+				<span>{{label}}{{#if type}} <span class="spycraft-muted">({{type}})</span>{{/if}}{{#unless applied}} <span class="spycraft-muted">{{localize "spycraft.check.notCounted"}}</span>{{/unless}}</span>
 				<span>{{value}}</span>
 			</li>
 			{{/each}}
@@ -50,8 +50,9 @@
 			<span>{{localize "spycraft.check.threatRange" range=threatRange}}</span>
 			<span>{{localize "spycraft.check.errorRange" range=errorRange}}</span>
 		</p>
+		{{#if rangeNotes.length}}<p class="spycraft-card__ranges spycraft-muted">{{#each rangeNotes}}<span>{{this}}</span>{{/each}}</p>{{/if}}
 		{{/if}}
-		{{#if attack.damage}}<p class="spycraft-card__ranges"><span>{{attack.damage}}</span>{{#if attack.shots}}<span>{{attack.shots}}</span>{{/if}}</p>{{/if}}
+		{{#if attack.damage}}<p class="spycraft-card__ranges"><span>{{attack.damage}}</span>{{#if attack.shots}}<span>{{attack.shots}}</span>{{/if}}{{#if attack.damageFrom}}<span class="spycraft-muted">{{attack.damageFrom}}</span>{{/if}}</p>{{/if}}
 	</details>
 
 	<ul class="spycraft-card__outcome">

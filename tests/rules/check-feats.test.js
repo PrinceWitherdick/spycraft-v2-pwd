@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculatedGain, dieTotals, keptNatural, ruleCardNumbers, taskChallengesWith } from "../../module/rules/check-feats.js";
+import { calculatedGain, dieTotals, keptNatural, ruleCardNumbers, ruleRangeNotes, taskChallengesWith } from "../../module/rules/check-feats.js";
 import { SUCCEED_OVER } from "../../module/rules/sure-success.js";
 
 describe("keptNatural (p73-77)", () => {
@@ -128,5 +128,34 @@ describe("ruleCardNumbers (p33, p74, p79, p191, p202-203, p208)", () => {
 		expect(ruleCardNumbers({ challengeBonus: 1, moreAdvantages: 1, boostCap: 2, naturalFloor: 10, anyError: 1 }))
 			.toEqual({ challengeBonus: 1, moreAdvantages: 1, boostCap: 2, naturalFloor: 10, anyError: true });
 		expect(ruleCardNumbers({ challengeBonus: 0, moreAdvantages: -1, boostCap: 0 })).toEqual({});
+	});
+});
+
+describe("ruleRangeNotes (p191, p202; F-135)", () => {
+	it("names the rules that moved the ranges, lifted the cap or floored the roll", () => {
+		expect(ruleRangeNotes([
+			{ kind: "modifier", field: "threat", value: 5, name: "All or Nothing" },
+			{ kind: "modifier", field: "error", value: 5, name: "All or Nothing" },
+			{ kind: "effect", key: "anyError", value: true, name: "All or Nothing" },
+			{ kind: "modifier", field: "bonus", value: 2, name: "Bullseye" },
+			{ kind: "effect", key: "noCap", value: true, name: "The Dice are Hot" },
+			{ kind: "effect", key: "naturalFloor", value: 10, name: "Practice Makes Perfect" },
+			{ kind: "modifier", field: "error", value: -1, min: 1, name: "Mark of a Professional", cardName: "Mark of a Professional (Bluff)" }
+		])).toEqual([
+			{ name: "All or Nothing", part: "threat", value: 5 },
+			{ name: "All or Nothing", part: "error", value: 5 },
+			{ name: "The Dice are Hot", part: "noCap", value: 0 },
+			{ name: "Practice Makes Perfect", part: "naturalFloor", value: 10 },
+			{ name: "Mark of a Professional (Bluff)", part: "error", value: -1 }
+		]);
+	});
+
+	it("adds one rule's changes to a part, and leaves out what comes to nothing", () => {
+		expect(ruleRangeNotes([
+			{ kind: "modifier", field: "cap", value: 2, name: "Kit" },
+			{ kind: "modifier", field: "cap", value: 3, name: "Kit" },
+			{ kind: "modifier", field: "threat", value: 0, name: "Nothing" }
+		])).toEqual([{ name: "Kit", part: "cap", value: 5 }]);
+		expect(ruleRangeNotes(null)).toEqual([]);
 	});
 });

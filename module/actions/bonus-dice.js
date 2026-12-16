@@ -463,7 +463,8 @@ function claimControls(message, state) {
 		&& foolMayTrade(state, roller.uuid, message.id, claimsOf(roller).fool) ? opponentDie(state) : null;
 	if (traded) {
 		controls.push({
-			action: "fortunesFool", icon: "fa-solid fa-right-left", label: t("spycraft.bonusDice.fool", { die: traded }),
+			// The die as it will come, a step larger with Fortune Favors the Bold (p191; F-132).
+			action: "fortunesFool", icon: "fa-solid fa-right-left", label: t("spycraft.bonusDice.fool", { die: withGain(roller, storedDice(roller), { die: traded, count: 1, handed: true }).gained.die }),
 			run: () => tradeDie(message, roller)
 		});
 	}

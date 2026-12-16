@@ -57,7 +57,9 @@ describe("Chance feats (p191–193)", () => {
 		const rules = rulesOf(["the-dice-are-hot"], { context: { actionDice: 4 } });
 		const gambling = { skill: "streetwise", check: "gambling" };
 		expect(total(rules, "skill", gambling)).toBe(4);
-		expect(total(rules, "skill", gambling, "cap")).toBeGreaterThanOrEqual(100);
+		// The cap is lifted, not raised: the card says "No cap" (F-135).
+		expect(effectsOf(rules, "check", gambling).noCap).toBe(true);
+		expect(effectsOf(rules, "check", { skill: "streetwise", check: "contacts" }).noCap).toBeFalsy();
 		expect(grantsOf(["the-dice-are-hot"]).map(({ type, value }) => [type, value])).toEqual([["lifestyle", 1]]);
 	});
 });

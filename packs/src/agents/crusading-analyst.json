@@ -706,7 +706,7 @@
 						"initiative": 3,
 						"wealth": 3,
 						"gear": "1R",
-						"abilities": "Behind the scenes I (DC 10)"
+						"abilities": "Behind the scenes I (DC 20)"
 					},
 					{
 						"bab": 2,
@@ -805,7 +805,7 @@
 						"initiative": 10,
 						"wealth": 7,
 						"gear": "2R, 1T, 1V",
-						"abilities": "Behind the scenes II (DC 20), networks"
+						"abilities": "Behind the scenes II (DC 30), networks"
 					},
 					{
 						"bab": 9,
@@ -893,7 +893,7 @@
 						"initiative": 17,
 						"wealth": 11,
 						"gear": "3R, 3T, 2V",
-						"abilities": "Behind the scenes III (DC 30), networks"
+						"abilities": "Behind the scenes III (DC 40), networks"
 					},
 					{
 						"bab": 15,

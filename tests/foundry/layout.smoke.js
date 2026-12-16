@@ -898,6 +898,58 @@ describe("layout", () => {
 		expect(kinds.get("foot") ?? 0, "scrollers' feet measured").toBe(12);
 	}, BUILDING);
 
+	// A Level 20 agent's vitality, three figures, reads whole in the rail's field in both looks (F-105).
+	it("the agent file rail's vitality field holds three figures", async () => {
+		const { onModern, setSetting } = await import("./helpers.js");
+		const actor = await onModern(await premadeAgent());
+		const clipped = [];
+		for (const theme of ["paper", "terminal"]) {
+			await setSetting("agentFileTheme", theme);
+			const sheet = await renderSheet(actor);
+			await waitFor(() => !sheet.element.classList.contains("spycraft-ops--boot"), { message: "the sheet powered up" });
+			const fields = [...sheet.element.querySelectorAll(".spycraft-file-rail .spycraft-ops__meter:not(.spycraft-ops__meter--thin) .spycraft-ops__meter-value > input")];
+			expect(fields.length, "the rail's meters").toBeGreaterThan(0);
+			for (const field of fields) {
+				field.value = "226";
+				await frames();
+				if (field.scrollWidth > field.clientWidth) clipped.push(`${theme} ${field.name}: ${field.scrollWidth} > ${field.clientWidth}`);
+			}
+			await sheet.close({ animate: false });
+		}
+		expect(clipped).toEqual([]);
+	});
+
+	// The Field tab's Attacks at the default width and at 720: the captions apart, and names wrapped at their spaces (F-116).
+	it("the agent file's Attacks captions stand apart and names break between words", async () => {
+		const { giveItems } = await import("./harness.js");
+		const { onModern, setSetting } = await import("./helpers.js");
+		const actor = await onModern(await premadeAgent());
+		await giveItems(actor, "weapons", ["Knife, switchblade", "SiG-Sauer P220, .38 Super"]);
+		await setSetting("agentFileTheme", "paper");
+		const sheet = await renderSheet(actor);
+		await waitFor(() => !sheet.element.classList.contains("spycraft-ops--boot"), { message: "the sheet powered up" });
+		const tab = await openTab(sheet, "main");
+		const problems = [];
+		for (const width of [920, 720]) {
+			sheet.setPosition({ width });
+			await frames();
+			const [first, second] = tab.querySelectorAll(".spycraft-weapons__head > span");
+			if (first && second && first.getBoundingClientRect().right > second.getBoundingClientRect().left - 4) problems.push(`${width}: the captions touch`);
+			for (const name of tab.querySelectorAll(".spycraft-weapon-card__name")) {
+				const text = name.firstChild?.nodeType === Node.TEXT_NODE ? name.firstChild : null;
+				if (!text) continue;
+				for (const match of text.textContent.matchAll(/\S+/g)) {
+					const range = document.createRange();
+					range.setStart(text, match.index);
+					range.setEnd(text, match.index + match[0].length);
+					if (new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size > 1) problems.push(`${width}: "${match[0]}" broken in ${text.textContent}`);
+				}
+			}
+		}
+		await sheet.close({ animate: false });
+		expect(problems).toEqual([]);
+	});
+
 	// The NPC file (M203–M206): a special NPC with a drawn pistol, a stance feat, three conditions, an injury and the GC's
 	// dice; a standard NPC with its damage this scene and Tough; and an animal with commands, a trainer and riders. The
 	// rail, card and Field tab, then the Stat block and Disposition tabs: both looks, at the default width and at 720 (the
@@ -2644,7 +2696,11 @@ describe("layout", () => {
 		const agent = await agentWithGear([RIFLE, PISTOL]);
 		const [feat] = await agent.createEmbeddedDocuments("Item", [{
 			name: "Layout Steady", type: "feat",
-			system: { rules: [{ id: "steady", kind: "modifier", roll: "attack", value: 1, text: "Steady aim", uses: { per: "session", max: 1 } }] }
+			system: { rules: [
+				{ id: "steady", kind: "modifier", roll: "attack", value: 1, text: "Steady aim", uses: { per: "session", max: 1 } },
+				// A trade-off whose words start with its name, drawn as one run of words beside its number (F-108).
+				{ id: "trade", kind: "tradeoff", text: "Layout Steady: penalty for damage", max: 2, damage: 1 }
+			] }
 		}]);
 		await waitFor(() => agent.system.rules?.some((rule) => rule.ref === `feat:${feat.id}/steady`), { message: "the feat's rule" });
 		const npc = await importFromPack("npcs", "Thug");
@@ -3725,7 +3781,7 @@ describe("layout", () => {
 		const entries = options.map((entry) => ({ ...entry, name: entry.label, options }));
 		// Handlebars asks a value for toHTML (a SafeString's) before it writes it.
 		const list = new Proxy(entries, { get: (target, key) => (key in target || typeof key === "symbol" || key === "toHTML" ? target[key] : options) });
-		const stub = new Proxy({ locationOptions: options, toggleLegend: "", hint: "", label: "" }, {
+		const stub = new Proxy({ locationOptions: options, toggleLegend: "", hint: "", label: "", knowledgeHint: "spycraft.check.knowledgeHint" }, {
 			get: (target, key) => (typeof key === "symbol" ? undefined : key in target ? target[key] : key === "length" ? 2 : list),
 			has: () => true
 		});
@@ -3830,6 +3886,29 @@ describe("layout", () => {
 	// Each Classic window at its minimum width (C5 of docs/plans/ui-style-audit.md), on every tab, locked and in edit
 	// mode: dragged narrower, the window holds at its CSS min-width, its words still sit on their middles, and its layout
 	// clips or spills nothing it didn't at its opening width (a11y-audit.js, overflows with layout).
+	// The Classic record's Feat abilities banner: the feat tree's icon at the banner's end, clear of the count (F-309).
+	it("the Classic record's feat tree icon stands clear of the Feat abilities count", async () => {
+		const { setEditMode } = await import("./helpers.js");
+		const agent = await premadeAgent();
+		await agent.update({ "flags.core.sheetClass": `${SYSTEM_ID}.ClassicAgentSheet` });
+		const sheet = await renderSheet(agent);
+		await openTab(sheet, "back");
+		const touching = [];
+		for (const editing of [false, true]) {
+			await setEditMode(sheet, editing);
+			await frames();
+			const tree = sheet.element.querySelector(".spycraft-heading > [data-action=openFeatTree]");
+			const count = tree?.parentElement.querySelector(":scope > .spycraft-muted");
+			expect(tree && count, "the banner's icon and count").toBeTruthy();
+			const [a, b] = [tree.getBoundingClientRect(), count.getBoundingClientRect()];
+			if (a.left < b.right && b.left < a.right) touching.push(`${editing ? "edit" : "play"}: icon ${Math.round(a.left)}–${Math.round(a.right)}, count ${Math.round(b.left)}–${Math.round(b.right)}`);
+			const findings = auditLayout(tree.parentElement);
+			expect(findings, listed(findings)).toEqual([]);
+		}
+		await sheet.close({ animate: false });
+		expect(touching).toEqual([]);
+	});
+
 	it("the Classic windows at their minimum widths", async () => {
 		const { setEditMode, editToggle } = await import("./helpers.js");
 		const { overflows } = await import("./a11y-audit.js");
@@ -4321,6 +4400,30 @@ describe("layout", () => {
 	}, BUILDING);
 
 	// The session card the GC finds as the world opens: its words and its Start session button.
+	// What B14 adds (F-123): a check card's modifiers with one that doesn't count, marked so in words, and one held to its
+	// type's range, showing what counts.
+	// What moved its ranges is named under them (F-135).
+	it("a check card's modifiers, one not counted and one held to its range, and its range notes (F-123, F-135)", async () => {
+		const { rollQuickCheck } = await import("../../module/actions/check.js");
+		const agent = await makeActor("agent");
+		await agent.createEmbeddedDocuments("Item", [{ name: "Layout Knack", type: "feat", system: { rules: [
+			{ id: "small", kind: "modifier", roll: "skill", type: "gear", value: 1 },
+			{ id: "large", kind: "modifier", roll: "skill", type: "gear", value: 2 },
+			{ id: "over", kind: "modifier", roll: "skill", type: "insight", value: 8 },
+			{ id: "wide", kind: "modifier", roll: "skill", field: "error", value: 2 }
+		] } }]);
+		await waitFor(() => (agent.system.rules ?? []).filter((rule) => rule.kind === "modifier").length >= 4, { message: "the feat's rules" });
+		const message = await rollQuickCheck(agent, { skill: "notice", check: "awareness", attribute: "wis" });
+		const card = await waitFor(() => document.querySelector(`#chat [data-message-id="${message.id}"] .spycraft-card__modifiers`)?.closest(".message-content"), { message: "the card" });
+		card.querySelector(".spycraft-card__details").open = true;
+		expect(card.querySelector(".spycraft-card__modifier--ignored")?.textContent).toContain(game.i18n.localize("spycraft.check.notCounted"));
+		expect(card.querySelectorAll(".spycraft-card__ranges").length, "the ranges and their notes").toBeGreaterThan(1);
+		const findings = auditLayout(card);
+		expect(findings, listed(findings)).toEqual([]);
+		expect(auditLayout(card, { all: true }).length, "the card's pieces measured").toBeGreaterThan(0);
+		await message.delete();
+	});
+
 	it("the session card's Start session button", async () => {
 		const { postSessionCard } = await import("../../module/chat/session-card.js");
 		const message = await postSessionCard();
