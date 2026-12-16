@@ -12,7 +12,7 @@ import { weaponDescriptor } from "../../module/rules/feat-rules.js";
 import { startManeuver } from "../../module/actions/maneuvers.js";
 import { abilityKey } from "../../module/rules/classes.js";
 import { cardState } from "../../module/chat/check-card.js";
-import { postDamageCard } from "../../module/chat/damage-card.js";
+import { dealDamage, postDamageCard } from "../../module/chat/damage-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, giveItems, importFromPack, it, makeActor, waitFor } from "./harness.js";
 import {
@@ -313,6 +313,18 @@ describe("B7 reactions", () => {
 });
 
 describe("B7 damage", () => {
+	it("F-239: Fall Guy takes 2 off each die of dealt collision damage, never under 1 (p83)", async () => {
+		const stuntman = await classAgent("Stuntman", 10);
+		await waitFor(() => stuntman.system.featEffects?.collisionCut > 0, { message: "Fall Guy" });
+		const card = await withDice([[1, 6], [6, 6], [2, 6], [5, 6], [3, 6]], () => dealDamage({ formula: "5d6", type: "collision", hits: 1 }));
+		const hit = card.flags[SYSTEM_ID].damage.hits[0];
+		expect(hit.rolled, "the dice kept on the card").toEqual([1, 6, 2, 5, 3]);
+		await stuntman.update({ "system.vitality.value": stuntman.system.vitality.max });
+		const before = stuntman.system.vitality.value;
+		await applyDamage(stuntman, { amounts: [hit.total], types: ["collision"], dice: 5, rolled: [hit.rolled], ignoreDr: true, reason: "Smoke" });
+		await waitFor(() => stuntman.system.vitality.value === before - 10, { message: `10 vitality lost, not ${before - stuntman.system.vitality.value}` });
+	}, SLOW);
+
 	it("F-273: Martial Arts with Dexterity puts it in both of a Kick's Strength modifiers (p188, p360)", async () => {
 		const agent = await makeActor("agent", { ...linked, system: { attributes: { str: { base: 12 }, dex: { base: 18 } } } });
 		const [feat] = await giveFeats(agent, ["Martial Arts"]);

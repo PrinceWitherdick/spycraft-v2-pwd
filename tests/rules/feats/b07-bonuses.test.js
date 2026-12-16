@@ -10,6 +10,8 @@ import { abilitySource, heldAbilities, legacyOnce, sourceRules, weaponDescriptor
 import { abilityLevels, legacyAbilities } from "../../../module/rules/classes.js";
 import { maneuverTricks } from "../../../module/rules/maneuvers.js";
 import { headButtFlash } from "../../../module/rules/grapple.js";
+import { cutHit } from "../../../module/rules/hits.js";
+import { cutRolled } from "../../../module/rules/falling.js";
 import { allowedActions, cardOutcome } from "../../../module/rules/check-card.js";
 import { dodgeApart } from "../../../module/rules/modifiers.js";
 import { attackDefense, attributeDamage, burstsOnContact, coverDefense } from "../../../module/rules/combat.js";
@@ -280,5 +282,20 @@ describe("Mow Down's final attack is at a standard character only (p52; F-287)",
 		expect(rule.when.targetSpecial).toBe(false);
 		expect(matchWhen({ targetSpecial: rule.when.targetSpecial }, { armed, target: { special: true } })).toBe(false);
 		expect(matchWhen({ targetSpecial: rule.when.targetSpecial }, { armed, target: { special: false } })).toBe(true);
+	});
+});
+
+describe("Fall Guy cuts each die of dealt damage it knows the dice of (p83; F-239)", () => {
+	it("1, 6, 2, 5, 3 less 2 a die, never under 1, is 10", () => {
+		expect(cutRolled(17, [1, 6, 2, 5, 3], 2)).toBe(10);
+		expect(cutRolled(20, [1, 6, 2, 5, 3], 2), "what else was added stays").toBe(13);
+	});
+
+	it("a hit with its dice is cut die by die, one without by the total", () => {
+		const cuts = { collision: { perDie: 2 }, falling: { perDie: 2 } };
+		expect(cutHit({ amounts: [17], types: ["collision"], dice: 5, rolled: [[1, 6, 2, 5, 3]] }, cuts).amounts).toEqual([10]);
+		expect(cutHit({ amounts: [17], types: ["falling"], dice: 5, rolled: [[1, 6, 2, 5, 3]] }, cuts).amounts).toEqual([10]);
+		expect(cutHit({ amounts: [17], types: ["collision"], dice: 5 }, cuts).amounts).toEqual([7]);
+		expect(cutHit({ amounts: [17], types: ["lethal"], dice: 5, rolled: [[1, 6, 2, 5, 3]] }, cuts).amounts).toEqual([17]);
 	});
 });

@@ -42,7 +42,7 @@ import {
 } from "./damage.js";
 import { ouchFormula } from "./endurance.js";
 import { LIFELINE_STATUS, lifelineNeeds, lifelineResult } from "./close-combat.js";
-import { cutTotal } from "./falling.js";
+import { cutRolled, cutTotal } from "./falling.js";
 import { bruiseSpared } from "./field-gear.js";
 import { DAMAGE_TYPES } from "./gear-codes.js";
 import { FLUID_EVENTS, failedSaveFluid, woundFluid } from "./initiative.js";
@@ -84,6 +84,8 @@ import { hitHazards, joinAgainst } from "./known-boxes.js";
  * @property {boolean} [half=false]        Halved, as by a successful Reflex save against explosive damage (p338).
  * @property {number} [dice]               How many dice each shot rolled, for damage cut a die (DamageCuts); left out
  *                                        when the dice are cut already, as a fall's are (module/actions/falling.js).
+ * @property {(number[]|null)[]} [rolled]  Each shot's dice as they fell, where they're known (the GC's Deal damage): cut
+ *                                        die by die, not off the total (Fall Guy, p83; F-239).
  */
 
 /**
@@ -247,7 +249,11 @@ export function cutHit(hit, cuts) {
 	let amounts = hit.amounts;
 	for (const type of hit.types ?? []) {
 		const { perDie = 0, half = false } = cuts?.[type] ?? {};
-		if (perDie > 0 && hit.dice > 0) amounts = amounts.map((amount) => cutTotal(amount, hit.dice, perDie));
+		// Each die as it fell where the card knows them (F-239), otherwise off the total.
+		if (perDie > 0 && (hit.dice > 0 || hit.rolled?.some((dice) => dice?.length))) {
+			amounts = amounts.map((amount, index) => (hit.rolled?.[index]?.length ? cutRolled(amount, hit.rolled[index], perDie)
+				: hit.dice > 0 ? cutTotal(amount, hit.dice, perDie) : amount));
+		}
 		if (half) amounts = amounts.map((amount) => Math.floor(amount / 2));
 	}
 	return amounts === hit.amounts ? hit : { ...hit, amounts };
