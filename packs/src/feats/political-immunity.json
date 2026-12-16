@@ -20,6 +20,12 @@
 				],
 				"text": "A legal immunity Resource (Power Rating 6): no Request check, available at once",
 				"always": true,
+				"grant": {
+					"names": [
+						"Legal help, immunity"
+					],
+					"power": 6
+				},
 				"noDelay": true,
 				"uses": {
 					"per": "mission",
@@ -27,7 +33,7 @@
 				}
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

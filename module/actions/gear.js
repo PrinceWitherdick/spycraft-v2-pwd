@@ -23,7 +23,7 @@ import { activeCampaign, inIntelPhase } from "./campaign.js";
 import { SITE_REQUEST_BONUS, siteDeliveryTime, toolLimit } from "../rules/organizations.js";
 import { siteCategories } from "../rules/site-requests.js";
 import { caliberNumeral, withBonus } from "../rules/wealth.js";
-import { freeRequestCalibers, freeRequestReaches, freeRequestSure } from "../rules/sure-success.js";
+import { freeRequestCalibers, freeRequestReaches, freeRequestSure, grantChoices } from "../rules/sure-success.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { categoryLabel } from "../sheets/gear-labels.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -394,6 +394,9 @@ export async function requestCheck(actor) {
 		teammates: teammates.map((agent) => ({ field: `team-${agent.id}`, name: agent.name, max: agentDice(agent).value }))
 	}, t("spycraft.request.title"), { label: t("spycraft.request.roll"), icon: ICON });
 	if (!form) return null;
+	// A free Request that names its item brings it with no check, dice or Reserve pick (the Political feats, p206; F-183).
+	const granting = form.cash ? null : freeRules.find((rule) => rule.ref === form.free && rule.grant) ?? null;
+	if (granting) return grantFreeRequest(actor, granting, spendRuleUses);
 
 	// A pick from the category's Reserve, or else one of the extras a Caliber rise gave.
 	const category = String(form.category);
@@ -540,6 +543,38 @@ export async function requestCheck(actor) {
 	// A granted pick's item is added from its card (module/actions/pick-items.js).
 	const flags = success && !cash ? pickItemFlag(actor, { category, caliber, source: "request", site: site?.key ?? "" }) : undefined;
 	return postCard(actor, content, { rolls: [...rolls, ...(delivery?.roll ? [delivery.roll] : [])], flags });
+}
+
+/**
+ * A free Request that names its item (the Political feats, p206; F-183): Political Clout's invitation, Political Favors'
+ * extradition and Political Immunity's legal immunity, each at Power Rating 6 where it has one. No Request check is
+ * made, so no action dice or Reserve pick are spent (p221), the mission's Caliber doesn't hold it, and it's there at
+ * once. Its card brings the item named (pick-items.js choicesFor, grantChoices), or makes the extradition no table lists.
+ * @param {Actor} actor
+ * @param {object} rule The feat's freeRequest rule, with its `grant`.
+ * @param {(actor: Actor, rules: object[]) => Promise<void>} spendRuleUses
+ * @returns {Promise<ChatMessage|null>}
+ */
+async function grantFreeRequest(actor, rule, spendRuleUses) {
+	const grant = { ...rule.grant, label: rule.name };
+	let uuid = "";
+	if (!grant.make) {
+		const { pickCatalog } = await import("../apps/pack-entries.js");
+		const choices = grantChoices(await pickCatalog({ world: true, fields: ["system.powerRating"] }), grant);
+		if (!choices.length) {
+			warn("spycraft.request.grantNone", { feat: rule.name });
+			return null;
+		}
+		if (choices.length === 1) uuid = choices[0].uuid;
+	}
+	await spendRuleUses(actor, [rule]);
+	const content = await renderCard("gear-card", {
+		title: t("spycraft.request.grantCard", { name: actor.name, feat: rule.name }),
+		result: "",
+		outcome: t("spycraft.request.grantLine", { feat: rule.name, text: rule.text }),
+		success: true
+	});
+	return postCard(actor, content, { flags: pickItemFlag(actor, { category: "", caliber: 5, source: "request", uuid, grant }) });
 }
 
 /**

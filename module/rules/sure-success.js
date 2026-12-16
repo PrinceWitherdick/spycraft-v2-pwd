@@ -228,6 +228,27 @@ export const freeRequestReaches = (dc, most) => most == null || dc == null || Nu
 export const freeRequestSure = (rule) => Boolean(rule) && (Boolean(rule.always) || Number.isFinite(rule.max));
 
 /**
+ * The table entries a free Request that names its item may bring (the Political feats, p206; F-183): those whose name
+ * starts with one the rule's `grant` names (case aside), and with a `power`, only those whose Power Rating (a number or
+ * a range, "1–3") holds it. Any Caliber: the pick comes whatever the mission's.
+ * @template {{name: string, system?: {powerRating?: string}}} T
+ * @param {T[]} catalog
+ * @param {{names?: string[], power?: number}} grant
+ * @returns {T[]}
+ */
+export function grantChoices(catalog, grant) {
+	const names = (grant?.names ?? []).map((name) => String(name).trim().toLowerCase()).filter(Boolean);
+	if (!names.length) return [];
+	const power = Number.isFinite(grant.power) ? grant.power : null;
+	const holds = (rating) => {
+		const [low, high = low] = String(rating ?? "").match(/\d+/g)?.map(Number) ?? [];
+		return low !== undefined && power >= low && power <= high;
+	};
+	return (catalog ?? []).filter((entry) => names.some((name) => String(entry.name).trim().toLowerCase().startsWith(name))
+		&& (power === null || holds(entry.system?.powerRating)));
+}
+
+/**
  * The Calibers a Request may ask for when a free Request ignores the mission's Caliber (Executive Decision, p79; M106):
  * every Caliber a Request can reach, else those the mission allows.
  * @param {number[]} calibers The mission's (requestCaliberList).

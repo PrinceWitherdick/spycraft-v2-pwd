@@ -4730,6 +4730,13 @@
       "freeOption": "{name}: {text} ({left}/{max} left)",
       "freeCategory": "{name}'s free Request is only for {categories}.",
       "freeLine": "{name}: no action dice spent.",
+      "grantCard": "{name} uses {feat}",
+      "grantLine": "{feat}: {text}. No Reserve pick is spent.",
+      "grantNone": "{feat} names gear that isn't in the compendiums or the world.",
+      "extradition": {
+        "name": "Legal help, extradition",
+        "description": "Your team has 1 NPC extradited from a country that has an extradition treaty. The NPC's career level is at most {level} (3 × the Power Rating of {power}). Should the NPC flee once your team closes in, treat it as a manhunt resource at the same Caliber instead."
+      },
       "teammatePays": "Action dice {name} pays",
       "teammatesHint": "Each teammate's player is asked before their dice are spent. If one says no, the Request is called off and nothing is spent.",
       "teammateTitle": "Pay toward a Request",
@@ -16179,6 +16186,7 @@
       "button": "Add the Item",
       "title": "{name}: what arrives",
       "label": "{category}, Caliber {caliber} or lower",
+      "grantLabel": "What {name} brings",
       "confirm": "Add to the Sheet",
       "none": "No gear of that category and Caliber is in the compendiums or the world.",
       "added": "{item} arrives for {name}."

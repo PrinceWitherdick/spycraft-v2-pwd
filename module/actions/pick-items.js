@@ -5,6 +5,7 @@ import { sourcesKindOf } from "../rules/back-channels.js";
 import { gearKindOf } from "../rules/gear-kinds.js";
 import { pickAllowedNow } from "../rules/resources.js";
 import { siteServes } from "../rules/site-requests.js";
+import { grantChoices } from "../rules/sure-success.js";
 import { caliberNumeral } from "../rules/wealth.js";
 import { inIntelPhase } from "./campaign.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -30,12 +31,15 @@ export const PICK_ITEM_FLAG = "pickItem";
  *   dossier, skill training or legal immunity, p47; none for any), and whether skill training may come outside the Intel
  *   Phase. `uuid` names the very item, when the pick was for one: what only Reputation or Net Worth buys (p227; M120).
  *   `site` is the organization Site whose help the Request took: the item must be one it serves (Table 6.21, p396; M143).
+ *   `grant` is the item a free Request names (the Political feats, p206; F-183): the entries its `names` start, at any
+ *   Caliber and in any category (grantChoices), or one it makes (`make`, an extradition the tables don't list).
  * @returns {object} For postCard's `flags`.
  */
-export function pickItemFlag(actor, { category, caliber, source, kinds = [], anyTime = false, uuid = "", site = "" }) {
+export function pickItemFlag(actor, { category, caliber, source, kinds = [], anyTime = false, uuid = "", site = "", grant = null }) {
 	return {
 		[PICK_ITEM_FLAG]: {
-			actor: actor.uuid, category: category ?? "", caliber, source, item: "", kinds, anyTime, ...(uuid ? { uuid } : {}), ...(site ? { site } : {})
+			actor: actor.uuid, category: category ?? "", caliber, source, item: "", kinds, anyTime, ...(uuid ? { uuid } : {}), ...(site ? { site } : {}),
+			...(grant ? { grant } : {})
 		}
 	};
 }
@@ -48,7 +52,9 @@ export function pickItemFlag(actor, { category, caliber, source, kinds = [], any
  * @param {{category: string, caliber: number, kinds?: string[], anyTime?: boolean, site?: string}} pick
  * @returns {Promise<{uuid: string, name: string, caliber: number}[]>}
  */
-async function choicesFor({ category, caliber, kinds = [], anyTime = false, site = "" }) {
+async function choicesFor({ category, caliber, kinds = [], anyTime = false, site = "", grant = null }) {
+	// The item a free Request names, whatever the mission's Caliber (the Political feats, p206; F-183).
+	if (grant) return grantChoices(await pickCatalog({ world: true, fields: ["system.powerRating"] }), grant).sort((a, b) => b.caliber - a.caliber);
 	const catalog = (await pickCatalog({ world: true, fields: ["system.vehicleType"] })).filter((entry) => !site || siteServes(site, entry));
 	const intelPhase = inIntelPhase();
 	// Without kinds, in the Intel Phase or any time, no entry's kind can keep it out.
@@ -90,6 +96,8 @@ export async function addPickItem(message) {
 	if (!actor.isOwner) return null;
 	// A card for one item brings that item (p227; M120).
 	if (state.uuid) return deliverPickItem(message, state, actor, state.uuid);
+	// An item the tables don't list, made as the free Request names it (Political Favors' extradition, p206, p290).
+	if (state.grant?.make) return deliverPickItem(message, state, actor, null);
 	const choices = await choicesFor(state);
 	if (!choices.length) {
 		warn("spycraft.pickItem.none");
@@ -97,7 +105,7 @@ export async function addPickItem(message) {
 	}
 	const uuid = await chooseOption({
 		title: t("spycraft.pickItem.title", { name: actor.name }),
-		label: t("spycraft.pickItem.label", {
+		label: state.grant ? t("spycraft.pickItem.grantLabel", { name: state.grant.label ?? "" }) : t("spycraft.pickItem.label", {
 			category: state.category ? categoryLabel(state.category) : t("spycraft.swap.anyCategory"), caliber: caliberNumeral(state.caliber)
 		}),
 		options: choices.map((entry) => ({ value: entry.uuid, label: `${entry.name} (${caliberNumeral(entry.caliber)})` })),
@@ -111,11 +119,33 @@ export async function addPickItem(message) {
 const delivering = new Set();
 
 /**
+ * The item a free Request makes, where no table lists it: Political Favors' extradition of one NPC from a country with
+ * an extradition treaty, at its Power Rating (p206, p290). A Legal Help pick, as the gear tables file the others (p236).
+ * @param {{make?: string, power?: number}|null} grant
+ * @param {string} source The pick source it comes from.
+ * @returns {object|null} For createEmbeddedDocuments; null for a grant that makes nothing.
+ */
+function grantedItem(grant, source) {
+	if (grant?.make !== "extradition") return null;
+	const power = Math.trunc(Number(grant.power)) || 0;
+	return {
+		name: t("spycraft.request.extradition.name"),
+		type: "gear",
+		img: "icons/svg/item-bag.svg",
+		system: {
+			description: `<p>${t("spycraft.request.extradition.description", { power, level: 3 * power })}</p>`,
+			source: "Spycraft 2.0 Rulebook p290", caliber: Math.clamp(power - 2, 1, 5), category: "T", powerRating: String(power), battery: "1 use",
+			pick: { source, category: "", mode: "" }
+		}
+	};
+}
+
+/**
  * Put a delivery card's chosen item on its agent's sheet, and mark the card done.
  * @param {ChatMessage} message
  * @param {object} state The card's pick flag.
  * @param {Actor} actor
- * @param {string} uuid The compendium or world item.
+ * @param {string|null} uuid The compendium or world item; null for one the card's grant makes (grantedItem).
  * @returns {Promise<Item|null>}
  */
 async function deliverPickItem(message, state, actor, uuid) {
@@ -124,10 +154,11 @@ async function deliverPickItem(message, state, actor, uuid) {
 	if (delivering.has(message.id) || flagState(game.messages.get(message.id), PICK_ITEM_FLAG)?.item) return null;
 	delivering.add(message.id);
 	try {
-		const document = await fromUuid(uuid);
-		if (!document) return refuse("spycraft.check.gone") || null;
-		const category = state.category && state.category !== document.system.pickCategory ? state.category : "";
-		const [item] = await actor.createEmbeddedDocuments("Item", [ownedCopy(document, { source: state.source, category })]);
+		const made = uuid ? null : grantedItem(state.grant, state.source);
+		const document = made ? null : await fromUuid(uuid);
+		if (!made && !document) return refuse("spycraft.check.gone") || null;
+		const category = !made && state.category && state.category !== document.system.pickCategory ? state.category : "";
+		const [item] = await actor.createEmbeddedDocuments("Item", [made ?? ownedCopy(document, { source: state.source, category })]);
 		if (!item) return null;
 		await message.setFlag(SYSTEM_ID, PICK_ITEM_FLAG, { ...state, item: item.id });
 		await postNote(actor, t("spycraft.pickItem.added", { name: actor.name, item: item.name }));

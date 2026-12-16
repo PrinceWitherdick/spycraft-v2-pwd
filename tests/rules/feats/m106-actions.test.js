@@ -16,7 +16,7 @@ import { useKey } from "../../../module/rules/feat-uses.js";
 import { lendableFeats } from "../../../module/rules/lent-feats.js";
 import { jointActionLimit, jointActionPlan } from "../../../module/rules/initiative.js";
 import { freeCheckTime } from "../../../module/rules/check-time.js";
-import { cheatDeathDue, freeRequestCalibers, freeRequestSure } from "../../../module/rules/sure-success.js";
+import { cheatDeathDue, freeRequestCalibers, freeRequestSure, grantChoices } from "../../../module/rules/sure-success.js";
 import { allowedActions, cardOutcome, changeCard, threatCutsLeft } from "../../../module/rules/check-card.js";
 import { finalChoices } from "../../../module/rules/strikes.js";
 import { rulesOf } from "./feat-data.js";
@@ -149,6 +149,23 @@ describe("Advanced Skill Mastery (p201), Office Gossip (p211), the Political fea
 			expect(rule, file).toMatchObject({ value: letters, always: true, noDelay: true, uses: { per: "mission", max: 1 } });
 			expect(freeRequestSure(rule)).toBe(true);
 		}
+	});
+
+	it("the Political feats name their item: an invitation, an extradition and a legal immunity at Power Rating 6 (F-183, p206)", () => {
+		const grant = (file) => rulesOf([file]).find((entry) => entry.key === "freeRequest").grant;
+		expect(grant("political-favors")).toEqual({ make: "extradition", power: 6 });
+		const catalog = [
+			{ name: "Invitation, local gathering", caliber: 2, system: { powerRating: "" } },
+			{ name: "Invitation, regional gathering", caliber: 4, system: { powerRating: "" } },
+			{ name: "Legal help, immunity", caliber: 1, system: { powerRating: "1–3" } },
+			{ name: "Legal help, immunity", caliber: 4, system: { powerRating: "6" } },
+			{ name: "Legal help, pardon", caliber: 4, system: { powerRating: "6" } },
+			{ name: "Dragon Skin vest", caliber: 4, system: {} }
+		];
+		expect(grantChoices(catalog, grant("political-clout")).map((entry) => entry.caliber), "the invitations, at any Caliber").toEqual([2, 4]);
+		expect(grantChoices(catalog, grant("political-immunity")), "the Power Rating 6 immunity alone").toEqual([catalog[3]]);
+		expect(grantChoices(catalog, { names: ["Legal help, immunity"], power: 2 }), "a range holds its power").toEqual([catalog[2]]);
+		expect(grantChoices(catalog, {}), "a grant naming nothing brings nothing").toEqual([]);
 	});
 
 	it("Executive Decision's Request succeeds at any Caliber the Request reaches", () => {
