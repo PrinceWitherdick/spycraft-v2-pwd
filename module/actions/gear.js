@@ -23,7 +23,7 @@ import { activeCampaign, inIntelPhase } from "./campaign.js";
 import { SITE_REQUEST_BONUS, siteDeliveryTime, toolLimit } from "../rules/organizations.js";
 import { siteCategories } from "../rules/site-requests.js";
 import { caliberNumeral, withBonus } from "../rules/wealth.js";
-import { freeRequestCalibers, freeRequestReaches, freeRequestSure } from "../rules/sure-success.js";
+import { freeRequestCalibers, freeRequestReaches, freeRequestSure, grantChoices } from "../rules/sure-success.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { categoryLabel } from "../sheets/gear-labels.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -305,6 +305,14 @@ export function moveReservePick(actor, category, pick, change) {
 }
 
 /**
+ * Whether a rule holds only in a city (`when: {terrain: "urban"}`, p30): Procure's (p40). A Request reads the city from
+ * its "Where the agent is" where the map doesn't say (F-211).
+ * @param {object} rule
+ * @returns {boolean}
+ */
+const cityRule = (rule) => [rule?.when?.terrain ?? []].flat().includes("urban");
+
+/**
  * Make a Request check (p221): spend a Reserve pick and action dice equal to
  * the Caliber asked for, then roll d20 + the Request bonus against 10 ×
  * Caliber. No threat or error. Asking for money instead brings the result ×
@@ -339,9 +347,10 @@ export async function requestCheck(actor) {
 	const known = requestFeatures(before);
 	// The boxes: the rules still undecided once the category's known, whichever it is (Local Hero's home turf, p209;
 	// Technophile's bought success, p77). The free Requests are chosen on their own, one at most.
+	// A city's box isn't one: the dialog's "Where the agent is" says whether they're in a city (Procure, p40; F-211).
 	const offered = new Map();
 	for (const gearCategory of ["", ...CATEGORY_LETTERS]) {
-		for (const entry of gearRules({ gearCategory }).offered) if (entry.rule.key !== "freeRequest") offered.set(entry.ref, entry);
+		for (const entry of gearRules({ gearCategory }).offered) if (entry.rule.key !== "freeRequest" && !cityRule(entry.rule)) offered.set(entry.ref, entry);
 	}
 	const featToggles = ruleToggles(actor, [...offered.values()]);
 	// Procure treats the mission's Caliber as 1 higher, still at most IV (p40). A free Request that ignores the mission's
@@ -394,6 +403,9 @@ export async function requestCheck(actor) {
 		teammates: teammates.map((agent) => ({ field: `team-${agent.id}`, name: agent.name, max: agentDice(agent).value }))
 	}, t("spycraft.request.title"), { label: t("spycraft.request.roll"), icon: ICON });
 	if (!form) return null;
+	// A free Request that names its item brings it with no check, dice or Reserve pick (the Political feats, p206; F-183).
+	const granting = form.cash ? null : freeRules.find((rule) => rule.ref === form.free && rule.grant) ?? null;
+	if (granting) return grantFreeRequest(actor, granting, spendRuleUses);
 
 	// A pick from the category's Reserve, or else one of the extras a Caliber rise gave.
 	const category = String(form.category);
@@ -437,11 +449,15 @@ export async function requestCheck(actor) {
 	// The feats' and abilities' part, now the category's known: money comes from no gear table, so a category's bonus
 	// doesn't count for it (p68, p72).
 	const ticked = tickedRules(form, featToggles);
-	const after = gearRules({ gearCategory: cash ? "" : category }, ticked);
+	// Where the map doesn't say, the agent is in a city when the dialog's "Where the agent is" says so (p30, p40; F-211).
+	const place = roller.terrain === undefined ? { terrain: form.location === "city" ? "urban" : "none" } : {};
+	const after = gearRules({ gearCategory: cash ? "" : category, ...place }, ticked);
 	const features = requestFeatures(after.effects);
-	// A Caliber only an unticked box opened (Procure's, p40; M111).
+	// A Caliber only a city opens (Procure's, p40; M111), when the agent isn't in one: the refusal says so.
 	if (caliber > (requestCaliberList(after.effects).at(-1) ?? 0) && !free?.ignoreCaliber) {
-		warn("spycraft.request.aboveCaliber", { caliber: caliberNumeral(caliber) });
+		const city = appliedNames(gearRules({ gearCategory: category, terrain: "urban" }, ticked).applied.filter(cityRule), "requestCaliberUp");
+		if (city) warn("spycraft.request.aboveCaliberCity", { caliber: caliberNumeral(caliber), names: city });
+		else warn("spycraft.request.aboveCaliber", { caliber: caliberNumeral(caliber) });
 		return null;
 	}
 	const codeKind = !cash && REQUEST_POWERS[form.codeKind] && powerCutFor(known, form.codeKind) ? String(form.codeKind) : "";
@@ -540,6 +556,38 @@ export async function requestCheck(actor) {
 	// A granted pick's item is added from its card (module/actions/pick-items.js).
 	const flags = success && !cash ? pickItemFlag(actor, { category, caliber, source: "request", site: site?.key ?? "" }) : undefined;
 	return postCard(actor, content, { rolls: [...rolls, ...(delivery?.roll ? [delivery.roll] : [])], flags });
+}
+
+/**
+ * A free Request that names its item (the Political feats, p206; F-183): Political Clout's invitation, Political Favors'
+ * extradition and Political Immunity's legal immunity, each at Power Rating 6 where it has one. No Request check is
+ * made, so no action dice or Reserve pick are spent (p221), the mission's Caliber doesn't hold it, and it's there at
+ * once. Its card brings the item named (pick-items.js choicesFor, grantChoices), or makes the extradition no table lists.
+ * @param {Actor} actor
+ * @param {object} rule The feat's freeRequest rule, with its `grant`.
+ * @param {(actor: Actor, rules: object[]) => Promise<void>} spendRuleUses
+ * @returns {Promise<ChatMessage|null>}
+ */
+async function grantFreeRequest(actor, rule, spendRuleUses) {
+	const grant = { ...rule.grant, label: rule.name };
+	let uuid = "";
+	if (!grant.make) {
+		const { pickCatalog } = await import("../apps/pack-entries.js");
+		const choices = grantChoices(await pickCatalog({ world: true, fields: ["system.powerRating"] }), grant);
+		if (!choices.length) {
+			warn("spycraft.request.grantNone", { feat: rule.name });
+			return null;
+		}
+		if (choices.length === 1) uuid = choices[0].uuid;
+	}
+	await spendRuleUses(actor, [rule]);
+	const content = await renderCard("gear-card", {
+		title: t("spycraft.request.grantCard", { name: actor.name, feat: rule.name }),
+		result: "",
+		outcome: t("spycraft.request.grantLine", { feat: rule.name, text: rule.text }),
+		success: true
+	});
+	return postCard(actor, content, { flags: pickItemFlag(actor, { category: "", caliber: 5, source: "request", uuid, grant }) });
 }
 
 /**

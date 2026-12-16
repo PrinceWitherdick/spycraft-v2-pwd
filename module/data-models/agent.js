@@ -1,5 +1,6 @@
 import { epochs, runningCombats } from "../actions/feat-rules.js";
 import { secretWeaponWarnings } from "../rules/gear-feats.js";
+import { WEAPON_CATEGORIES } from "../rules/weapons.js";
 import { attackKind } from "../rules/combat.js";
 import { REGIONS, homeRegionOf, homelandWarning } from "../rules/talk.js";
 import { lentInForce } from "../rules/lent-feats.js";
@@ -706,6 +707,8 @@ export function inventoryEntry(item) {
 		// Time Mechanism in its Housing reaches its year as a miniature gear pick (p281; M122).
 		caliber: historicalCaliber(activeCampaign(), system.caliber, Number.parseInt(system.year, 10), system.miniature?.aheadYears ?? 0),
 		category: system.pickCategory,
+		// A weapon's proficiency, which Big Stick's pick a Caliber higher is held to (p51; F-288).
+		proficiency: item.type === "weapon" ? WEAPON_CATEGORIES[system.category]?.proficiency ?? "" : "",
 		// What it works as, for the feats' Possessions of one kind (module/rules/requested-gear.js, p210–211).
 		gearKind: system.itemKind ?? "",
 		source: system.pick.source,

@@ -22,6 +22,7 @@
 					"per": "mission",
 					"max": 1
 				},
+				"hours": 1,
 				"freePick": {
 					"pack": "gear",
 					"kitGrade": 3
@@ -29,7 +30,7 @@
 			}
 		],
 		"repeatable": true,
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "351438c732036254",

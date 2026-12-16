@@ -20,6 +20,11 @@
 				],
 				"text": "An invitation Security pick: no Request check or dice, available at once",
 				"always": true,
+				"grant": {
+					"names": [
+						"Invitation"
+					]
+				},
 				"noDelay": true,
 				"uses": {
 					"per": "mission",
@@ -27,7 +32,7 @@
 				}
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

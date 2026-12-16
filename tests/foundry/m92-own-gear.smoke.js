@@ -9,6 +9,7 @@ import { checkItemChoices } from "../../module/actions/check-item.js";
 import { useFeatAction } from "../../module/actions/feat-rules.js";
 import { damageCarriedItem } from "../../module/actions/item-damage.js";
 import { ASIDE_FLAG, shieldPossession } from "../../module/actions/own-gear.js";
+import { saveBonusOf } from "../../module/actions/repair.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, giveItems, it, waitFor } from "./harness.js";
@@ -115,6 +116,19 @@ describe("m92-own-gear", () => {
 			expect(checkItemChoices(aside.agent).map((item) => item.id), "not offered for checks").not.toContain(held.id);
 			const { gearPlayContext } = await import("../../module/sheets/gear-play.js");
 			expect(gearPlayContext(held)?.buttons ?? [], "no gear-play buttons").toEqual([]);
+			// The agent file's rows say it's set aside: no In hand, no draw or drop, no attack (F-154).
+			const { readyControl, weaponRow } = await import("../../module/sheets/combat-context.js");
+			expect(readyControl(aside.agent, held), "no ready control").toBe(null);
+			expect(weaponRow(aside.agent, held)).toMatchObject({ aside: true, rollable: false });
+			const sheet = await aside.agent.sheet.render({ force: true });
+			const { openTab } = await import("./helpers.js");
+			const field = await openTab(sheet, "main");
+			const card = field.querySelector(`.spycraft-weapon-card[data-item-id="${held.id}"]`);
+			if (card) {
+				expect(card.textContent, "the Field row").toContain(game.i18n.localize("spycraft.agent.file.setAside"));
+				expect(card.textContent).not.toContain(game.i18n.localize("spycraft.agent.file.inHand"));
+			}
+			await sheet.close({ animate: false });
 
 			answerDialog(() => "discard");
 			await startSession([pays.agent, plain]);
@@ -135,11 +149,55 @@ describe("m92-own-gear", () => {
 		fillNext({});
 		await withDice(everyDie(20), () => rollAttack(agent, { weapon: pistol.id }));
 		const attack = await newMessage(count, (message) => cardState(message)?.attack, "the attack card");
+		// Signature's +1 and Trademark's +2 are both morale bonuses: the best counts, +2 in all (F-151, p98, p199).
+		expect(cardState(attack).attack.damage.formula, "the damage's flat bonus").toMatch(/\+ 2$/);
 		await setDc(attack, 1);
 		count = game.messages.size;
 		await clickCard(attack, "[data-check-action=damage]");
 		const damage = await newMessage(count, (message) => flagOf(message, "damage"), "the damage card");
 		expect(flagOf(damage, "damage").perDie).toBe(2);
+	}, SLOW);
+
+	it("The gear feats cover the Possession they name, not mission gear of its name (F-153, p199)", async () => {
+		const { agent, pistol } = await ownGearAgent(["Favored Gear", "Signature Gear", "Trademark Gear"]);
+		await waitFor(() => agent.system.rules?.some((rule) => rule.key === "damageDoubleBoost"), { message: "Trademark Gear's rules" });
+		const [twin] = await giveItems(agent, "weapons", [PISTOL]);
+		await twin.update({ "system.pick.source": "mission", "system.ready": "drawn" });
+		const attackWith = async (weapon) => {
+			const count = game.messages.size;
+			fillNext({});
+			await withDice(everyDie(10), () => rollAttack(agent, { weapon: weapon.id }));
+			return cardState(await newMessage(count, (message) => cardState(message)?.attack, "the attack card"));
+		};
+		const own = await attackWith(pistol);
+		expect(own.attack.damage.formula, "the Possession's morale bonus").toMatch(/\+ 2$/);
+		expect(own.madeWithSource).toBe("possession");
+		const copy = await attackWith(twin);
+		expect(copy.attack.damage.formula, "the mission copy's damage: no bonus").not.toMatch(/\+ \d+$/);
+		expect(copy.madeWithSource).toBe("mission");
+		const { cardDice } = await import("../../module/rules/own-gear.js");
+		expect(cardDice([{ id: "a", item: PISTOL, count: 1 }], copy), "the favored dice aren't the copy's").toEqual([]);
+		// Nor can a critical failure spare it.
+		const { unbreakableItem } = await import("../../module/rules/gear-feats.js");
+		expect(unbreakableItem(twin.name, agent.system.featEffects, twin.system.pick.source)).toBe(false);
+		expect(unbreakableItem(pistol.name, agent.system.featEffects, pistol.system.pick.source)).toBe(true);
+	}, SLOW);
+
+	it("A Possession's sheet shows what the owner's feats make of it: signal, device, save, lapsed polish (F-146, p199–200)", async () => {
+		const { ownerNumberFacts } = await import("../../module/sheets/item-facts.js");
+		const { agent, pistol } = await ownGearAgent(["Clean and Polished", "Mother Hen"]);
+		await waitFor(() => pistol.system.owned.saveBonus === 4, { message: "Mother Hen's +4" });
+		const label = (key) => game.i18n.localize(`spycraft.gear.ownedFacts.${key}`);
+		expect(ownerNumberFacts(pistol).map((entry) => entry.label), "the save").toContain(label("save"));
+		await pistol.update({ "system.carried": false });
+		await advanceClock(25 * 3600);
+		await pistol.update({ "system.carried": true });
+		expect(ownerNumberFacts(pistol).map((entry) => entry.label), "the lapsed polish").toContain(label("polish"));
+		await giveFeats(agent, ["Electronic Warrior"]);
+		const [radio] = await giveItems(agent, "gear", "Radio, base");
+		await radio.update({ "system.pick.source": "possession" });
+		await waitFor(() => radio.system.owned.signal.power !== radio.system.powerValue, { message: "Electronic Warrior's signal" });
+		expect(ownerNumberFacts(radio).map((entry) => entry.label), "the signal").toContain(label("signal"));
 	}, SLOW);
 
 	it("Clean and Polished lapses on a Possession away more than 24 hours, until it's cleaned (p199)", async () => {
@@ -164,11 +222,27 @@ describe("m92-own-gear", () => {
 
 		const action = agent.system.rules.find((rule) => rule.kind === "action" && rule.polish);
 		const count = game.messages.size;
+		const clock = game.time.worldTime;
 		expect(await useFeatAction(agent, action.ref)).toBe(true);
 		await newMessage(count, (message) => message.content.includes(pistol.name), "the cleaning note");
+		// The hour passes on the game clock (F-156).
+		await waitFor(() => game.time.worldTime === clock + 3600, { message: "the clock an hour on" });
 		expect(pistol.system.unpolished).toBe(false);
 		expect(await useFeatAction(agent, action.ref), "nothing left to clean").toBe(false);
 		expect(await errorCost()).toBe(polished);
+	}, SLOW);
+
+	it("Tool Shed's hour at home moves the game clock on (F-156, p199)", async () => {
+		const agent = await agentWithGear([]);
+		await giveFeats(agent, ["Home Sweet Home", "Tool Shed"]);
+		const action = await waitFor(() => agent.system.rules?.find((rule) => rule.kind === "action" && rule.key === "toolShed"), { message: "Tool Shed" });
+		expect(action.hours).toBe(1);
+		const clock = game.time.worldTime;
+		const before = agent.items.size;
+		fillNext({});
+		expect(await useFeatAction(agent, action.ref)).toBe(true);
+		await waitFor(() => agent.items.size === before + 1, { message: "the kit turned up" });
+		await waitFor(() => game.time.worldTime === clock + 3600, { message: "the clock an hour on" });
 	}, SLOW);
 
 	it("Mother Hen takes half the damage to a carried Possession on a Reflex save (p199)", async () => {
@@ -187,6 +261,21 @@ describe("m92-own-gear", () => {
 		expect(await shieldPossession(pistol, 9), "declined").toBe(9);
 		await pistol.update({ "system.carried": false });
 		expect(await shieldPossession(pistol, 9), "not carried").toBe(9);
+	}, SLOW);
+
+	it("Mother Hen raises a Possession's Damage save by 4 wherever it saves (F-150, p199)", async () => {
+		const { agent, pistol } = await ownGearAgent(["Clean and Polished", "Mother Hen"]);
+		await waitFor(() => agent.system.featEffects?.shieldPossessions, { message: "Mother Hen" });
+		const printed = pistol.system.save ?? 0;
+		expect(pistol.system.owned.saveBonus, "the derived bonus").toBe(4);
+		expect(saveBonusOf(pistol), "the save every damage path rolls").toBe(printed + 4);
+		answerDialog(() => "no");
+		const save = await withDice([[10, 20]], () => damageCarriedItem(pistol, 10));
+		expect(save.total, "1d20 + the printed save + 4").toBe(10 + printed + 4);
+		// Mission gear isn't a Possession, so it keeps the printed save.
+		await pistol.update({ "system.pick.source": "mission" });
+		await waitFor(() => pistol.system.owned.saveBonus === 0, { message: "mission gear" });
+		expect(saveBonusOf(pistol)).toBe(printed);
 	}, SLOW);
 
 	it("Mother Hen shields worn armor too, its owner taking their half past DR before it saves (p199)", async () => {

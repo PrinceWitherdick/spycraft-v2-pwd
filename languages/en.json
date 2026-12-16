@@ -753,6 +753,8 @@
         "shotsWord": "shots",
         "armorWorn": "Armor worn",
         "inHand": "In hand",
+        "setAside": "Set aside",
+        "setAsideHint": "Set aside for the rest of the mission rather than pay for it this session (Favored Gear): out of reach until the mission ends.",
         "use": "Use",
         "spent": "Spent",
         "usesLeft": "{left} of {max} left",
@@ -790,7 +792,7 @@
           "turretHousing": "Needs a vehicle.", "startingScoreOver": "Score too high.", "allegianceCampaign": "Wrong allegiance.", "toolsOver": "Over Tools.",
           "noCrossroads": "No Crossroads.", "levelsBetweenMissions": "Too many levels.", "cakewalkOver": "Too many checks.", "featOutsideTree": "Feat outside its tree.",
           "bonusFeatTrees": "Bonus feat outside its tree.", "picksLost": "Picks lost.", "featsOver": "Too many feats.", "interestsOver": "Too many Interests.",
-          "originFeatMissing": "Bonus feat missing.", "classFeatMissing": "Class feat missing.", "originFeatTree": "Specialty feat outside its tree.", "abilityPicksOpen": "Choices open.", "featOptionNamed": "Option unchosen.", "maxFirst": "Ranks out of order.", "crossClassRepeated": "Ability repeated.",
+          "originFeatMissing": "Bonus feat missing.", "classFeatMissing": "Class feat missing.", "originFeatTree": "Specialty feat outside its tree.", "abilityPicksOpen": "Choices open.", "abilityProficiencyUnheld": "Proficiency not held.", "featOptionNamed": "Option unchosen.", "maxFirst": "Ranks out of order.", "crossClassRepeated": "Ability repeated.",
           "crossClassHeld": "Ability already held.", "originFocusLimit": "Focus missing.", "originPicksOpen": "Picks to make.", "originPicksBad": "Bad pick.",
           "bankedUnspent": "Points unspent.", "subplotRequired": "Subplot needed.", "secretWeaponSplit": "Mixed weapons.", "secretWeaponKind": "Wrong weapon.",
           "homeland": "Homeland focus.", "featContactMissing": "Contact missing.", "originContactsOver": "Too many contacts.", "featChoice": "Choice needed.",
@@ -1882,6 +1884,7 @@
       "classFeatMissing": "A class ability's feat isn't taken yet: {names}.",
       "originFeatTree": "The Specialty's bonus feat must be a {tree} feat, and none is held.",
       "abilityPicksOpen": "{count} class ability choice(s) are still open: {names}. Choose them on the class, or in the builder's Class step.",
+      "abilityProficiencyUnheld": "{name} names {proficiencies}, a proficiency this agent doesn't hold: it counts only with one they hold.",
       "featOptionNamed": "A class ability names these feats for an option, and none held has chosen it: {names}.",
       "maxFirst": "Unlocked Potential: Career Level(s) {levels} bought other ranks before raising the feat's skill to its maximum.",
       "crossClassRepeated": "Cross-class abilities picked more often than the list allows: {names}.",
@@ -3044,6 +3047,7 @@
         "favoredGear": "{value} favored gear Possessions",
         "caliberUpPicks": "gear picks chosen as if the Caliber were 1 higher",
         "extraReserveItems": "{value} more Reserve Common Items",
+        "extraReserveHeld": "{value} more Reserve picks or Common Items held",
         "teamCaliberRise": "the team may raise the mission's Caliber by 1",
         "requestShotScale": "requested, it comes with ×{value} the reloads",
         "requestQuantityScale": "requested, it comes ×{value} as many",
@@ -4302,6 +4306,20 @@
       "standardAmmo": "Standard rounds",
       "failedSaves": "Failed Damage saves",
       "failedSavesHint": "Damage saves this item has failed: Medium and smaller items break at the first and are destroyed at the second (p226).",
+      "ownedFacts": {
+        "signal": "Signal Rating, as yours",
+        "increment": "Range increment, as yours",
+        "feet": "{feet} ft.",
+        "device": "As a security device you set up",
+        "devicePower": "Power Rating {power}",
+        "devicePerDie": "Power Rating {power}, +{perDie} damage a die",
+        "save": "Damage save, as yours",
+        "saveValue": "{save} ({bonus} from your feats)",
+        "polish": "Clean and Polished",
+        "polishLapsed": "Lapsed: it was away over 24 hours, until you clean it",
+        "decipher": "Decipher DC, as yours",
+        "decipherValue": "{dc} (+{bonus} from your abilities)"
+      },
       "criticalsTaken": "Critical hits",
       "criticalsTakenHint": "Critical hits aimed at this weapon since it was last repaired: the first costs it the ornamented quality and its Impress bonus (p304). A Mechanics/Repair check restores it.",
       "conditions": {
@@ -4637,6 +4655,7 @@
       "bonusHint": "Each rise in Caliber gives 1 Reserve pick in any category and 3 Reserve Common Items. These don't count toward the Wisdom limit.",
       "reserveLimit": "{held} of {limit} held back (Wisdom modifier).",
       "reserveLimitExtra": "{held} of {limit} held back (Wisdom modifier), with {extraItems} more Common Items from feats and abilities.",
+      "reserveHeldMore": "The limit holds {extraHeld} more from feats and abilities.",
       "requestCheck": "Request check",
       "requestBonus": "Request {bonus}",
       "gearCheck": "Gear check",
@@ -4644,6 +4663,8 @@
       "upgrades": "Upgrades",
       "upgradesLine": "{category} {used}/{allowed}",
       "upgradesHint": "Upgrades installed against those that came with items and those bought by trading picks. An item's own upgrades go only on it; traded ones on anything in the category.",
+      "raisedUpgrades": "At Caliber V, the pick a Caliber higher in {category} gives {count} upgrades instead.",
+      "raisedNone": "At Caliber V, the pick a Caliber higher in {category} gives nothing: that gear takes no upgrades.",
       "commonItems": "Common Items",
       "personalItems": "Personal: {count} of {allowed}",
       "missionItems": "This mission: {count} of {allowed}",
@@ -4725,6 +4746,7 @@
       "outsideTools": "{name}'s Tools don't reach that Caliber: {category} stops at Caliber {caliber}.",
       "siteCategory": "That Site doesn't handle {category} requests, so it doesn't help.",
       "aboveCaliber": "Caliber {caliber} is above the mission's. Only a free Request that ignores the mission's Caliber reaches it.",
+      "aboveCaliberCity": "Caliber {caliber} is above the mission's. {names} reaches it only in a city of 10,000 or more: choose that under Where the agent is.",
       "atOnce": "no time: it's available at once",
       "free": "Free Request",
       "freeHint": "Your origin lets you make this Request without spending action dice. The Reserve pick is still spent.",
@@ -4732,6 +4754,13 @@
       "freeOption": "{name}: {text} ({left}/{max} left)",
       "freeCategory": "{name}'s free Request is only for {categories}.",
       "freeLine": "{name}: no action dice spent.",
+      "grantCard": "{name} uses {feat}",
+      "grantLine": "{feat}: {text}. No Reserve pick is spent.",
+      "grantNone": "{feat} names gear that isn't in the compendiums or the world.",
+      "extradition": {
+        "name": "Legal help, extradition",
+        "description": "Your team has 1 NPC extradited from a country that has an extradition treaty. The NPC's career level is at most {level} (3 × the Power Rating of {power}). Should the NPC flee once your team closes in, treat it as a manhunt resource at the same Caliber instead."
+      },
       "teammatePays": "Action dice {name} pays",
       "teammatesHint": "Each teammate's player is asked before their dice are spent. If one says no, the Request is called off and nothing is spent.",
       "teammateTitle": "Pay toward a Request",
@@ -15697,6 +15726,7 @@
       "start": "Start building",
       "summary": "{challenges} Challenges at DC {dc}, {error} error range. Each takes {time} and {cost}.",
       "summaryFree": "{challenges} Challenges at DC {dc}, {error} error range. Each takes {time} and no money.",
+      "softwareCut": "Master Key counts its Power Rating {cut} lower: DC {dc}.",
       "refused": {
         "check": "This check doesn't build items.",
         "noItem": "Pick something to build.",
@@ -16202,10 +16232,18 @@
       "doses": "{item} comes with {count} doses ({names}).",
       "power": "{item} comes with Power Rating {power} ({names})."
     },
+    "gunFu": {
+      "title": "Gun-Fu: {name}",
+      "which": "Firearm to pick up",
+      "noneNearby": "No firearm someone dropped lies within {feet} ft. of {name}.",
+      "failed": "{name} couldn't take up the {weapon}: the GC's client didn't answer, or it's no longer on the ground.",
+      "taken": "{name} picks up the {weapon} {owner} dropped and readies it ({ability}, a free action)."
+    },
     "pickItem": {
       "button": "Add the Item",
       "title": "{name}: what arrives",
       "label": "{category}, Caliber {caliber} or lower",
+      "grantLabel": "What {name} brings",
       "confirm": "Add to the Sheet",
       "none": "No gear of that category and Caliber is in the compendiums or the world.",
       "added": "{item} arrives for {name}."
@@ -16707,7 +16745,9 @@
       "nothingToClean": "{name} carries no Possession that needs cleaning. Only one that was away from them more than 24 hours does.",
       "cleanTitle": "Clean and Polished: {name}",
       "cleanWhich": "Possession to clean",
-      "cleaned": "{name} spends {hours} hour cleaning and readjusting {item}. Clean and Polished counts for it again."
+      "cleaned": "{name} spends {hours} hour cleaning and readjusting {item}. Clean and Polished counts for it again.",
+      "clockMoved": "The game clock moves on {count} hour(s).",
+      "clockKept": "It takes {count} hour(s); in a fight, the GC counts them."
     },
     "workbench": {
       "nothingToTest": "{name} has no requested pick to put under test.",

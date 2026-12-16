@@ -91,9 +91,11 @@ describe("Gear feats (p199–200)", () => {
 	it("Signature and Trademark Gear add morale damage with the named weapon, +2 in all (p199)", () => {
 		const picks = { "signature-gear": "Colt Python", "trademark-gear": "Colt Python" };
 		const rules = rulesOf(["signature-gear", "trademark-gear"], { picks });
-		const damage = (name) => stackModifiers(rollModifiers(rules, "damage", { weapon: { name } }).modifiers).total;
+		const damage = (name, possession = true) => stackModifiers(rollModifiers(rules, "damage", { weapon: { name, possession } }).modifiers).total;
 		// Morale bonuses don't add up: Trademark's +2 stands in for Signature's +1.
 		expect(damage("Colt Python .357")).toBe(2);
 		expect(damage("Beretta 92")).toBe(0);
+		// F-153: only the Possession the feats name, not mission gear of its name.
+		expect(damage("Colt Python .357", false)).toBe(0);
 	});
 });

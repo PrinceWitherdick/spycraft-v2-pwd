@@ -17,6 +17,7 @@ import {
 } from "../config.js";
 import { activeCampaign } from "../actions/campaign.js";
 import { setDoomDeadline } from "../actions/impending-doom.js";
+import { currentThreatLevel } from "../actions/threat-level.js";
 import { postItemCard } from "../actions/item-card.js";
 import { signed, t } from "../i18n.js";
 import { bookTable, bookTextFor } from "../importer/book-text.js";
@@ -261,7 +262,7 @@ export class SpycraftItemSheet extends EditModeMixin(HandlebarsApplicationMixin(
 		if (gear) {
 			read.facts = gearFacts(item, gear);
 			read.flags = gear.flags.filter((flag) => flag.value).map((flag) => t(flag.label)).join(" · ");
-			read.owned = ownedFacts(item, gear);
+			read.owned = ownedFacts(item, gear, { threatLevel: currentThreatLevel() });
 			read.fitted = fittedTo(item);
 			read.liveSelects = gear.ownedSelects.filter((select) => select.live);
 			read.variants = (gear.variants ?? []).filter((row) => row.streetValue || row.time || row.complexity);

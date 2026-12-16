@@ -926,7 +926,11 @@ export class AgentSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(Ha
 			missionGear,
 			missionUnassigned: missionGear.some((row) => row.unassigned),
 			// Utility Belt's Common Items held beyond the limit (p77).
-			reserveLine: t(loadout.reserve.extraItems ? "spycraft.loadout.reserveLimitExtra" : "spycraft.loadout.reserveLimit", loadout.reserve),
+			reserveLine: [
+				t(loadout.reserve.extraItems ? "spycraft.loadout.reserveLimitExtra" : "spycraft.loadout.reserveLimit", loadout.reserve),
+				// Procure's picks or Common Items held past the Wisdom modifier (p40; F-201).
+				loadout.reserve.extraHeld ? t("spycraft.loadout.reserveHeldMore", loadout.reserve) : ""
+			].filter(Boolean).join(" "),
 			reserveOver: loadout.reserve.held > loadout.reserve.limit,
 			reservePicks: Object.values(system.gear.reserve.picks).reduce((sum, count) => sum + count, 0),
 			requestBonus: signed(system.request),
@@ -1021,7 +1025,9 @@ export class AgentSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(Ha
 			carried: system.carried,
 			wearable: isWearable(item),
 			worn: system.worn,
-			carry: carryControl(item)
+			// A favored item set aside for the mission is neither carried nor worn, whatever its box says (p199; F-154).
+			aside: Boolean(system.setAside),
+			carry: system.setAside ? null : carryControl(item)
 		};
 	}
 

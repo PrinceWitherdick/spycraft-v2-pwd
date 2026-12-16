@@ -18,6 +18,10 @@ const doc = (file) => JSON.parse(readFileSync(new URL(`../../../packs/src/feats/
 const weapon = (name, system = {}) => weaponDescriptor({ category: "handgun", ...system }, { name, id: "w1" });
 /** A skill check's context, made with an item (module/actions/check-item.js) or with none. */
 const madeWith = (name, system = {}) => ({ skill: "intimidate", item: name ? weaponDescriptor(system, { name, id: "i1" }) : null });
+/** A Possession's pick source, as the gear feats' items carry (p199). */
+const POSSESSION = Object.freeze({ pick: { source: "possession" } });
+/** A check made with one of the character's Possessions. */
+const owned = (name) => madeWith(name, POSSESSION);
 
 describe("M92 the packs: no notes left (p199)", () => {
 	it("leaves none of the five feats a note, and every rule passes", () => {
@@ -58,6 +62,9 @@ describe("M92 Favored Gear (p199)", () => {
 		expect(cardDice(extra, { madeWith: "colt" })).toEqual(extra);
 		expect(cardDice(extra, { madeWith: "Colt M1911" }).map((entry) => entry.id), "another item").toEqual(["a"]);
 		expect(cardDice(extra, { madeWith: "Colt", attack: {} })[1]).toEqual({ ...extra[1], threatOnly: true });
+		// F-153: mission gear of the favored item's name isn't the Possession the feat names (p199).
+		expect(cardDice(extra, { madeWith: "Colt", madeWithSource: "mission" }).map((entry) => entry.id), "a mission copy").toEqual(["a"]);
+		expect(cardDice(extra, { madeWith: "Colt", madeWithSource: "possession" })).toEqual(extra);
 	});
 
 	it("holds a favored item's dice apart from other dice of the same size and source", () => {
@@ -71,22 +78,27 @@ describe("M92 Favored Gear (p199)", () => {
 describe("M92 Signature and Trademark Gear (p199)", () => {
 	it("gives Signature Gear's +1 morale to checks made with its item, and no other", () => {
 		const rules = rulesOf(["signature-gear"], { picks: { "signature-gear": "Colt" } });
-		expect(total(rules, "skill", madeWith("Colt"))).toBe(1);
-		expect(total(rules, "skill", madeWith("Glock"))).toBe(0);
+		expect(total(rules, "skill", owned("Colt"))).toBe(1);
+		expect(total(rules, "skill", owned("Glock"))).toBe(0);
 		expect(total(rules, "skill", madeWith(null))).toBe(0);
 		// The pick names one item: another whose name holds it isn't that item, as its favored dice say too.
-		expect(total(rules, "skill", madeWith("Colt, engraved"))).toBe(0);
-		expect(total(rules, "skill", madeWith("colt"))).toBe(1);
+		expect(total(rules, "skill", owned("Colt, engraved"))).toBe(0);
+		expect(total(rules, "skill", owned("colt"))).toBe(1);
+		// F-153: the item is one of the character's Possessions, so mission gear of its name gains nothing.
+		expect(total(rules, "skill", madeWith("Colt", { pick: { source: "mission" } })), "a mission copy").toBe(0);
 	});
 
 	it("doubles Trademark Gear's boosts with its bonus on checks made with its item, and on its weapon's damage", () => {
 		const rules = rulesOf(["trademark-gear"], { picks: { "trademark-gear": "Colt" } });
 		expect(asked(rules, "skill", madeWith(null), "check"), "nothing asked").toEqual([]);
-		expect(effectsOf(rules, "check", madeWith("Colt")).doubleBoost).toBe(true);
-		expect(total(rules, "skill", madeWith("Colt"))).toBe(2);
-		expect(effectsOf(rules, "check", madeWith("Glock")).doubleBoost).toBeUndefined();
-		expect(effectsOf(rules, "attack", { weapon: weapon("Colt") }).damageDoubleBoost).toBe(true);
-		expect(effectsOf(rules, "attack", { weapon: weapon("Glock") }).damageDoubleBoost).toBeUndefined();
+		expect(effectsOf(rules, "check", owned("Colt")).doubleBoost).toBe(true);
+		expect(total(rules, "skill", owned("Colt"))).toBe(2);
+		expect(effectsOf(rules, "check", owned("Glock")).doubleBoost).toBeUndefined();
+		expect(effectsOf(rules, "attack", { weapon: weapon("Colt", POSSESSION) }).damageDoubleBoost).toBe(true);
+		expect(effectsOf(rules, "attack", { weapon: weapon("Glock", POSSESSION) }).damageDoubleBoost).toBeUndefined();
+		// F-153: mission gear of its name isn't the Trademark item.
+		expect(effectsOf(rules, "check", madeWith("Colt", { pick: { source: "mission" } })).doubleBoost).toBeUndefined();
+		expect(effectsOf(rules, "attack", { weapon: weapon("Colt", { pick: { source: "mission" } }) }).damageDoubleBoost).toBeUndefined();
 	});
 
 	it("warns when the picks don't hold together", () => {

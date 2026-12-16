@@ -885,6 +885,8 @@ export const EFFECTS = Object.freeze({
 	favoredGear: { scope: "picks", merge: "sum" },
 	caliberUpPicks: { scope: "picks", merge: "set" },
 	extraReserveItems: { scope: "picks", merge: "sum" },
+	// More Reserve picks and/or Common Items held back in the Intel Phase, past the Wisdom modifier (Procure, p40; F-201).
+	extraReserveHeld: { scope: "picks", merge: "sum" },
 	teamCaliberRise: { scope: "picks", merge: "any" },
 	// M71: gear the character requests (module/rules/requested-gear.js), read as each item reaches them
 	// (module/actions/gear-arrivals.js), with the item in the context (`weapon`, `gearKind`). The reloads its stockpile
@@ -1613,9 +1615,12 @@ function optionPickSwaps(entry, optionPicks, abilityPicks) {
  *   abilities the character holds from those classes' own levels, which a cross-class pick doesn't add again (p42).
  * @param {Set<string>} [input.folded] Cross-class option keys of legacy abilities held already, whose numeral counts in
  *   that ability's stage instead (module/rules/cross-class.js foldedCrossClass; p31, M112).
+ * @param {Iterable<string>|null} [input.proficiencies] The proficiencies the character holds: an ability's own
+ *   proficiency picks count only among them (Weapon Specialist, p51); null for any.
  * @returns {RuleSource[]}
  */
-export function heldAbilities({ classes, sources, legacy = {}, picks = {}, native = new Set(), folded = new Set() }) {
+export function heldAbilities({ classes, sources, legacy = {}, picks = {}, native = new Set(), folded = new Set(), proficiencies = null }) {
+	const holds = proficiencies ? new Set(proficiencies) : null;
 	const held = [];
 	for (const cls of classes ?? []) {
 		if (!(cls.level > 0)) continue;
@@ -1632,7 +1637,9 @@ export function heldAbilities({ classes, sources, legacy = {}, picks = {}, nativ
 				.map((option) => [option.key, optionsOf(optionPickKey(ability.key, option.key))]));
 			// Its own picks beside its options (Weapon Specialist's proficiencies, p51; M80), as many as it asks for.
 			// Only an ability that asks for them has any, so the rest skip the substitution.
-			const abilityPicks = definition.picks?.count > 0 ? optionsOf(optionPickKey(ability.key, OWN_PICKS)).slice(0, ownPickCount(definition, chosen)) : null;
+			// A proficiency picked that the character doesn't hold does nothing (p51; F-289).
+			const own = definition.picks?.count > 0 ? optionsOf(optionPickKey(ability.key, OWN_PICKS)).slice(0, ownPickCount(definition, chosen)) : null;
+			const abilityPicks = own && holds && definition.picks.kind === "proficiency" ? own.filter((pick) => holds.has(pick)) : own;
 			held.push(abilitySource(`ability:${cls.id}:${ability.key}`, definition, {
 				options: chosen, optionPicks, abilityPicks, numeral: stage, classLevel: cls.level, gained: ability.levels.length, cell: readCell(ability.text), optionCount: counts
 			}));

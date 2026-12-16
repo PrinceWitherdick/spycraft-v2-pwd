@@ -13,7 +13,7 @@ import { cardState } from "../../module/chat/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, it, makeActor, stage, waitFor } from "./harness.js";
 import { rollSkillCheck } from "../../module/actions/check.js";
-import { SLOW, cardWith, fillNext, loc, operatedFor, rollGcCheck, setSetting, setting, withDice } from "./helpers.js";
+import { SLOW, cardWith, fillNext, loc, newMessage, operatedFor, rollGcCheck, setSetting, setting, withDice } from "./helpers.js";
 
 /**
  * Give an actor a homemade Chase feat carrying some rules, and wait for them to reach it.
@@ -236,6 +236,15 @@ describe("m44 vehicles", () => {
 		fillNext({ acceleration: 1, turning: 1, top: 2 });
 		expect(await useFeatAction(agent, soup.ref)).toBe(true);
 		await waitFor(() => car.system.acceleration === 4 && car.system.turning === 4 && car.system.top === 120, { message: "the improvements" });
+		// Two more: only they take time, 30 minutes each (F-219, p54).
+		let count = game.messages.size;
+		fillNext({ acceleration: 2, turning: 2, top: 2 });
+		expect(await useFeatAction(agent, soup.ref)).toBe(true);
+		await newMessage(count, (message) => message.content.includes(car.name) && /\b60\b/.test(message.content), "the card's 60 minutes");
+		count = game.messages.size;
+		fillNext({ acceleration: 1, turning: 1, top: 2 });
+		expect(await useFeatAction(agent, soup.ref)).toBe(true);
+		await newMessage(count, (message) => message.content.includes(car.name) && /\b60\b/.test(message.content), "taking 2 off: 60 minutes");
 		await car.update({ "system.driver": "" });
 		expect(car.system.acceleration, "only while the Wheelman drives").toBe(3);
 		expect(car.system.top).toBe(100);

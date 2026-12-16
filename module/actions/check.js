@@ -778,7 +778,8 @@ export async function offerInstead({ title, label, options, roll }) {
  */
 export async function chooseItem({ title, label, items, actor }) {
 	if (items.length === 1) return items[0];
-	const name = (item) => (item.parent === actor ? item.name : t("spycraft.repair.theirs", { item: item.name, name: item.parent.name }));
+	// A vehicle a Repair check may mend is an actor, named by itself (F-216).
+	const name = (item) => (item.parent === actor || item.documentName === "Actor" ? item.name : t("spycraft.repair.theirs", { item: item.name, name: item.parent.name }));
 	const uuid = await chooseOption({ title, label, options: items.map((item) => ({ value: item.uuid, label: name(item) })) });
 	return uuid ? items.find((item) => item.uuid === uuid) ?? null : null;
 }
@@ -2219,7 +2220,8 @@ async function postCheck(state) {
 		// The kit it was made with, which a Shoddy Item event may target after an error (p405).
 		...(kitItem ? { kitItem } : {}),
 		// The item it's made with, whose dice held apart may boost it (Favored Gear, p199; M92).
-		...(madeWith ? { madeWith: madeWith.name, madeWithId: madeWith.id } : {}),
+		// Its pick source too: only a Possession is the favored item, not mission gear of its name (F-153).
+		...(madeWith ? { madeWith: madeWith.name, madeWithId: madeWith.id, madeWithSource: madeWith.system.pick?.source ?? "" } : {}),
 		...(investment ? { investment: charge ? { ...investment, paid: charge } : investment } : {}),
 		...(insteadOf ? { insteadOf: { skill: insteadOf.skill, check: insteadOf.check } } : {}),
 		// A check made in place of another counts as that one for retries (p104, p166).

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { markInForce, markValues, marksInForce, spendUses, useKey, usesLeft } from "../../module/rules/feat-uses.js";
+import { freshIntelPhaseUses, markInForce, markValues, marksInForce, spendUses, useKey, usesLeft } from "../../module/rules/feat-uses.js";
 
 const perSession = { ref: "feat:a:0", uses: { per: "session", max: 2 } };
 const perCombat = { ref: "feat:a:1", uses: { per: "combat", max: 1 } };
@@ -147,5 +147,23 @@ describe("marks", () => {
 		];
 		expect(markValues(marks, now)).toEqual({ rage: 3, focus: 0 });
 		expect(markValues(null, now)).toEqual({});
+	});
+});
+
+describe("Sum Up's extra Intel Phase (p73; F-317)", () => {
+	it("gives back the uses of the Intel Phase's abilities counted by the mission, and nothing else", () => {
+		const swat = { ref: "ability:ct:swat/pick", intelPhase: true, uses: { per: "mission", max: 2 } };
+		const fieldTest = { ref: "ability:in:field test/test", intelPhase: true, uses: { per: "mission", max: 1 } };
+		const other = { ref: "ability:in:assembly/build", uses: { per: "mission", max: 1 } };
+		const records = [
+			{ ref: swat.ref, per: "mission", epoch: "3", used: 2 },
+			{ ref: fieldTest.ref, per: "mission", epoch: "3", used: 1 },
+			{ ref: other.ref, per: "mission", epoch: "3", used: 1 },
+			{ ref: swat.ref, per: "round", epoch: "c1:2", used: 1 }
+		];
+		const fresh = freshIntelPhaseUses(records, [swat, fieldTest, other]);
+		expect(fresh.map((record) => `${record.ref}/${record.per}`)).toEqual([`${other.ref}/mission`, `${swat.ref}/round`]);
+		expect(usesLeft(swat, fresh, { mission: "3" })).toBe(2);
+		expect(freshIntelPhaseUses(undefined, [swat])).toEqual([]);
 	});
 });

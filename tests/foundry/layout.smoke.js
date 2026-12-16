@@ -968,6 +968,55 @@ describe("layout", () => {
 		for (const [id, least] of [["gear", 100], ["dossier", 40], ["wealth", 20], ["career", 20]]) expect(measured.get(id) ?? 0, `${id} pieces measured (${counts})`).toBeGreaterThan(least);
 	}, BUILDING);
 
+	// At Caliber V, a pick a feat raises says what it gives instead under the picks (F-225): upgrades, or nothing for gear
+	// that takes none, as Executive Decision's Resources.
+	it("the agent file's picks fold at Caliber V, with what the raised picks give", async () => {
+		const { onModern, setSetting, setting } = await import("./helpers.js");
+		const was = setting("missionCaliber");
+		await setSetting("missionCaliber", 5);
+		try {
+			const actor = await onModern(await makeActor("agent"));
+			await actor.createEmbeddedDocuments("Item", [{
+				name: "Layout raised picks", type: "feat",
+				system: { rules: [{ id: "up", kind: "effect", key: "caliberUpPicks", value: [{ category: "R", picks: 1 }, { category: "W", picks: 1 }] }] }
+			}]);
+			await waitFor(() => actor.system.loadout?.raisedAtV?.length === 2, { message: "the raised picks at Caliber V" });
+			const { findings, measured } = await sweepAgentFile(actor, {
+				tabs: ["gear"],
+				prepare: (tab) => {
+					for (const fold of tab.querySelectorAll("details.spycraft-file-fold")) fold.open = true;
+					// Executive Decision's Resource gives nothing, the Weapon pick its upgrades.
+					expect(tab.querySelector(".spycraft-raised-at-v")?.textContent ?? "", "the raised picks' line").toMatch(/nothing.*upgrades instead|upgrades instead.*nothing/s);
+				}
+			});
+			expect(findings, listed(findings)).toEqual([]);
+			expect(measured.get("gear") ?? 0, "gear pieces measured").toBeGreaterThan(20);
+		} finally {
+			await setSetting("missionCaliber", was);
+		}
+	}, BUILDING);
+
+	// A favored pistol set aside for the mission (F-154): its Field row and Gear row say "Set aside", with no In hand,
+	// draw, drop or carried button.
+	it("the agent file's Field and Gear rows for a weapon set aside for the mission", async () => {
+		const { onModern, PISTOL, agentWithGear, setting } = await import("./helpers.js");
+		const actor = await onModern(await agentWithGear([PISTOL]));
+		const pistol = actor.items.find((item) => item.type === "weapon");
+		await pistol.update({ "system.pick.source": "possession", "system.ready": "drawn" });
+		await pistol.setFlag(SYSTEM_ID, "favoredAside", { mission: String(setting("missionCount")) });
+		await waitFor(() => pistol.system.setAside, { message: "set aside" });
+		const { findings, measured } = await sweepAgentFile(actor, {
+			tabs: ["main", "gear"],
+			prepare: (tab) => {
+				for (const fold of tab.querySelectorAll("details.spycraft-file-fold")) fold.open = true;
+				const row = tab.querySelector(`[data-item-id="${pistol.id}"]`);
+				if (row) expect(row.textContent, "the row says so").toContain(game.i18n.localize("spycraft.agent.file.setAside"));
+			}
+		});
+		expect(findings, listed(findings)).toEqual([]);
+		expect((measured.get("main") ?? 0) + (measured.get("gear") ?? 0), "pieces measured").toBeGreaterThan(20);
+	}, BUILDING);
+
 	// An overloaded agent's note: not a thing to fix, so an amber line of its own, not a fold, with its link to the Gear
 	// tab in reach, and the link turns to that tab.
 	it("the agent file's overloaded note and its Gear tab link", async () => {
@@ -1654,6 +1703,9 @@ describe("layout", () => {
 		const [rifle] = items;
 		await items.find((item) => item.type === "upgrade").update({ "system.installedIn": rifle.id });
 		await rifle.update({ "system.pick.source": "mission", "system.failedSaves": 1 });
+		// A Possession under Mother Hen's +4, so its read sheet says what it saves at as the agent's (F-146).
+		await items.find((item) => item.name === "Beretta 92, 9mm P").update({ "system.pick.source": "possession" });
+		await actor.createEmbeddedDocuments("Item", [{ name: "Layout hen", type: "feat", system: { rules: [{ id: "hen", kind: "effect", key: "possessionSave", value: 4 }] } }]);
 		items.push(...await actor.createEmbeddedDocuments("Item", [
 			{ name: "Layout rounds", type: "ammunition", system: { weapon: rifle.id, stockpiles: 2 } },
 			{ name: "Layout binoculars", type: "gear", system: { category: "T", caliber: 1, quantity: 3 } },

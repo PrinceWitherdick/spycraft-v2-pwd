@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { heldAbilities } from "../../module/rules/feat-rules.js";
 import { abilityPickParts, classPickInput, heldPickGroups, openAbilityPicks, picksAtLevel, picksFromForm } from "../../module/rules/ability-picks.js";
 import { abilityKey } from "../../module/rules/classes.js";
 
@@ -68,6 +69,29 @@ describe("the Soldier's Weapon Specialist (p51)", () => {
 		expect(specialist.picks).toHaveLength(1);
 		expect(specialist.ownPicks).toHaveLength(1);
 		expect(specialist.ownPicks[0].options).toEqual([{ value: "rifle", labelKey: "spycraft.proficiencies.rifle" }, { value: "handgun", labelKey: "spycraft.proficiencies.handgun" }]);
+	});
+
+	it("offers only the proficiencies an agent holds, none when they hold none, any off an agent (F-289, p51)", () => {
+		const none = named(groups("soldier", 6, [], { proficiencies: [] }), "Weapon Specialist");
+		expect(none.ownPicks[0].options, "no proficiency held").toEqual([]);
+		// One chosen already stays listed, so the sheet shows it.
+		const kept = named(groups("soldier", 6, [{ ability: "weapon specialist.own", option: "rifle" }], { proficiencies: [] }), "Weapon Specialist");
+		expect(kept.ownPicks[0].options.map((option) => option.value)).toEqual(["rifle"]);
+		const anywhere = named(groups("soldier", 6, [], { proficiencies: null }), "Weapon Specialist");
+		expect(anywhere.ownPicks[0].options.length).toBeGreaterThan(10);
+	});
+
+	it("counts a proficiency picked only while the agent holds it (F-289, p51)", () => {
+		const soldier = classDoc("soldier");
+		const held = (proficiencies) => heldAbilities({
+			classes: [{ id: "c", name: "Soldier", level: 6, abilities: [{ key: "weapon specialist", text: "Weapon Specialist", levels: [6] }] }],
+			sources: { c: soldier.abilities },
+			picks: { c: [{ ability: "weapon specialist", option: "killerInstinct" }, { ability: "weapon specialist.own", option: "rifle" }] },
+			proficiencies
+		})[0].abilityPicks;
+		expect(held(["rifle"])).toEqual(["rifle"]);
+		expect(held([]), "not held").toEqual([]);
+		expect(held(null), "unknown: as picked").toEqual(["rifle"]);
 	});
 
 	it("asks for another proficiency when that's the option picked", () => {

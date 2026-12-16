@@ -30,7 +30,7 @@ import { ownedCopy } from "../../module/actions/pick-items.js";
 import { gearPickerCatalog } from "../../module/apps/GearPicker.js";
 import { chooseMissionGear, missionPickState, openMissionPicker } from "../../module/apps/intel-phase/mission-gear-host.js";
 import { pickRoom } from "../../module/rules/intel-phase.js";
-import { answerDialog, describe, expect, fromPack, importFromPack, it, makeActor, messagesSince, waitFor } from "./harness.js";
+import { answerDialog, describe, expect, fromPack, giveItems, importFromPack, it, makeActor, messagesSince, waitFor } from "./harness.js";
 import { PISTOL, change, click, drop, fillNext, loc, makePlayer, openWindow, pause, redraw } from "./helpers.js";
 import { PLAYER_ID, asPlayer, givePlayer } from "./player.js";
 
@@ -805,6 +805,36 @@ describe("m127-intel-phase", () => {
 		answerDialog(() => "yes");
 		expect(await endIntelPhase()).toBe(true);
 		expect(currentMission().sumUp).toBe(null);
+	});
+
+	it("Sum Up is a city ability: its rule and description say so (F-318, p30, p73)", async () => {
+		const analyst = await makeActor("agent", { prototypeToken: { actorLink: true } });
+		const [cls] = await giveItems(analyst, "classes", "Field Analyst");
+		if (cls.system.prerequisites) await cls.update({ "system.prerequisites": "" });
+		await analyst.update({ "system.advancement": Array.from({ length: 10 }, (_, index) => ({ class: cls.id, vitality: index ? 6 : 0, attribute: "" })) });
+		const rule = await waitFor(() => analyst.system.rules?.find((entry) => entry.kind === "action" && entry.sumUp), { message: "Sum Up" });
+		expect(rule.when).toEqual({ terrain: "urban" });
+		expect(cls.system.abilities.find((ability) => ability.name === "Sum Up").description).toContain("city");
+	});
+
+	it("Sum Up gives back the Intel Phase's abilities used this mission, and takes its hour (F-317, F-156, p73)", async () => {
+		const { startSumUp } = await import("../../module/actions/sum-up.js");
+		const { spendRuleUses, usesLeftFor } = await import("../../module/actions/feat-rules.js");
+		await setIntelPhase(false);
+		const analyst = await makeActor("agent", { prototypeToken: { actorLink: true } });
+		const [inventor] = await giveItems(analyst, "classes", "Inventor");
+		if (inventor.system.prerequisites) await inventor.update({ "system.prerequisites": "" });
+		await analyst.update({ "system.advancement": Array.from({ length: 4 }, (_, index) => ({ class: inventor.id, vitality: index ? 6 : 0, attribute: "" })) });
+		const fieldTest = await waitFor(() => analyst.system.rules?.find((rule) => rule.kind === "action" && rule.fieldTest), { message: "Field Test" });
+		await spendRuleUses(analyst, [fieldTest]);
+		await waitFor(() => usesLeftFor(analyst)(fieldTest) === 0, { message: "Field Test used this mission" });
+		const clock = game.time.worldTime;
+		expect(await startSumUp({ actor: analyst.uuid }), "the extra Intel Phase opens").toBe(true);
+		await waitFor(() => usesLeftFor(analyst)(fieldTest) === 1, { message: "Field Test works again" });
+		// Its hour moves the game clock on (F-156).
+		await waitFor(() => game.time.worldTime === clock + 3600, { message: "the clock an hour on" });
+		answerDialog(() => "yes");
+		expect(await endIntelPhase()).toBe(true);
 	});
 
 	it("Long-Term Gear: a Freelance agent keeps and brings their gear, sells it freely, makes no Gear checks and carries their cash (p224)", async () => {

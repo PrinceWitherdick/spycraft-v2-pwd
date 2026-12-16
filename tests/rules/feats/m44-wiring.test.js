@@ -7,7 +7,7 @@ import {
 	REQUEST_POWERS, autoSuccessPrice, codeRequestCaliber, missionFeatures, pickFeatures, requestFeatures, warChestCash
 } from "../../../module/rules/gear-feats.js";
 import {
-	deriveLoadout, pickModeCaliber, raisedPickUpgrades, raisedPicksOver, requestCalibers, withExtraPicks, withFavoredGear
+	deriveLoadout, pickModeCaliber, raisedPickNotes, raisedPickUpgrades, raisedPicksOver, requestCalibers, withExtraPicks, withFavoredGear
 } from "../../../module/rules/gear.js";
 import { exposurePenalty, standingReward } from "../../../module/rules/mission.js";
 import { effectsOf, rulesOf } from "./feat-data.js";
@@ -147,6 +147,25 @@ describe("gear picks (module/rules/gear.js deriveLoadout)", () => {
 		expect(deriveLoadout({ ...base, inventory: [{ ...car, caliber: 4 }], featPicks }).tooHigh).toEqual(["car"]);
 	});
 
+	it("holds Big Stick's raised pick to a weapon of the chosen proficiencies (F-288, p51)", () => {
+		const stick = [{ category: "W", picks: 1, proficiencies: ["rifle", "edged"] }];
+		expect(raisedPicksOver([{ category: "W", proficiency: "rifle" }], stick)).toBe(0);
+		expect(raisedPicksOver([{ category: "W", proficiency: "tactical" }], stick), "a grenade launcher").toBe(1);
+		expect(raisedPicksOver([{ category: "W", proficiency: "rifle" }, { category: "W", proficiency: "rifle" }], stick), "a second").toBe(1);
+		expect(raisedPicksOver([{ category: "W", proficiency: "rifle" }], [{ category: "W", picks: 1, proficiencies: [] }]), "none chosen yet").toBe(1);
+		// A plain allowance stays for what the held one doesn't cover; letters alone still count.
+		expect(raisedPicksOver([{ category: "W", proficiency: "tactical" }, { category: "W", proficiency: "rifle" }], [...stick, { category: "", picks: 1 }])).toBe(0);
+		expect(raisedPicksOver(["W", "S"], [{ category: "W", picks: 1 }, { category: "", picks: 1 }])).toBe(0);
+	});
+
+	it("says what a raised pick gives at Caliber V, nothing for a Resource that takes no upgrades (F-225, p79, p214)", () => {
+		expect(raisedPickNotes([{ category: "R", picks: 1 }, { category: "W", picks: 1 }, { category: "", picks: 1 }, { category: "S", picks: 0 }], 6))
+			.toEqual([{ category: "R", takes: false, upgrades: 0 }, { category: "W", takes: true, upgrades: 6 }, { category: "", takes: true, upgrades: 6 }]);
+		const featPicks = pickFeatures({ caliberUpPicks: [{ category: "R", picks: 1 }] });
+		expect(deriveLoadout({ ...base, missionCaliber: 5, inventory: [], featPicks, startingDice: 6 }).raisedAtV).toEqual([{ category: "R", takes: false, upgrades: 0 }]);
+		expect(deriveLoadout({ ...base, missionCaliber: 3, inventory: [], featPicks, startingDice: 6 }).raisedAtV, "below Caliber V the pick is raised").toEqual([]);
+	});
+
 	it("turns raised picks into the starting dice's worth of upgrades at Caliber V (p39, p52, p74)", () => {
 		expect(raisedPickUpgrades([{ category: "W", picks: 2 }, { category: "", picks: 1 }, { category: "G", picks: 1 }], 3))
 			.toEqual({ categories: { W: 6 }, any: 3 });
@@ -175,8 +194,20 @@ describe("gear picks (module/rules/gear.js deriveLoadout)", () => {
 		const full = { ...stored, reserve: { ...stored.reserve, items: 4 } };
 		expect(keys(deriveLoadout({ ...base, stored: full, inventory: [] }))).toContain("spycraft.warnings.reserveOver");
 		const loadout = deriveLoadout({ ...base, stored: full, inventory: [], featPicks });
-		expect(loadout.reserve).toEqual({ limit: 1, held: 1, extraItems: 3 });
+		expect(loadout.reserve).toEqual({ limit: 1, held: 1, extraItems: 3, extraHeld: 0 });
 		expect(keys(loadout)).not.toContain("spycraft.warnings.reserveOver");
+	});
+
+	it("holds Procure's 2 more Reserve picks and/or Common Items, even at Wisdom +0 (F-201, p40)", () => {
+		const featPicks = pickFeatures({ extraReserveHeld: 2 });
+		const held = { ...stored, reserve: { ...stored.reserve, picks: { ...stored.reserve.picks, W: 2 }, items: 1 } };
+		const loadout = deriveLoadout({ ...base, stored: held, inventory: [], featPicks });
+		// Wisdom +1 and Procure's 2: 2 picks and a Common Item fit.
+		expect(loadout.reserve).toMatchObject({ limit: 3, held: 3, extraHeld: 2 });
+		expect(keys(loadout)).not.toContain("spycraft.warnings.reserveOver");
+		const none = deriveLoadout({ ...base, wisMod: 0, stored: { ...stored, reserve: { ...stored.reserve, picks: { ...stored.reserve.picks, R: 2 } } }, inventory: [], featPicks });
+		expect(none.reserve.limit, "+0 Wisdom: Procure's 2 alone").toBe(2);
+		expect(keys(none)).not.toContain("spycraft.warnings.reserveOver");
 	});
 
 	it("lets a Housing hold Micro-Miniaturized's extra Mechanism (p199)", () => {

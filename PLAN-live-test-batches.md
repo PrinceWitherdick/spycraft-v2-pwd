@@ -140,8 +140,68 @@ Questions:
 
 | Finding | Commit | Smoke batch(es) to run | Notes |
 |---|---|---|---|
+| F-150 | b19d2c0 | m92-own-gear | saveBonusOf adds owned.saveBonus; acid on armor and carried explosives use it too |
+| F-151 | b19d2c0 | m92-own-gear | feat damage bonuses stacked by type |
+| F-152 | b19d2c0 | m113-costs | a Signature Gear item is left broken by a "destroyed" critical miss |
+| F-153 | b19d2c0 | m92-own-gear | partly: only a Possession counts; two Possessions of one name still share it |
+| F-183 | ad974bd | m106-actions | the three feats' rules carry a `grant`; extradition made in code (no table lists it) |
+| F-216 | 41677a3 | repair | vehicle targeted or aboard; a vehicle has no repairBarred field |
+| F-278 | bfba0e0 | building | DC only; time and error range as printed |
+| F-319 | 8bf8e94 | m93-workbench | vehicle Size read with itemSize; services and places with no Size refused |
+| F-320 | 8bf8e94 | m93-workbench | assemblyTable; armor is "Armor and Protective Gear" |
+| F-201 | 286fc63 | m44-wiring | new effect key extraReserveHeld; Intruder pack and premade copy follow |
+| F-211 | 286fc63 | m106-actions | city rules leave the Request's boxes; "Where the agent is" decides |
+| F-225 | 286fc63 | layout | raisedPickNotes; a line under the upgrades on both sheets |
+| F-276 | 286fc63 | m44-wiring | the Bug Basics slot holds 1; the builder takes a bug for it singly |
+| F-288 | 286fc63 | m44-wiring | Big Stick held to `@abilityPicks` proficiencies; Soldier pack and premade copies follow |
+| F-289 | 286fc63 | m44-wiring | offered and counted only when held; warning abilityProficiencyUnheld |
+| F-312 | 3dce7c0 | m93-workbench | Armor Use's action `intelPhase` |
+| F-317 | 3dce7c0 | m127-intel-phase | freshIntelPhaseUses on the analyst and active agents |
+| F-318 | 3dce7c0 | m127-intel-phase | `when: {terrain: "urban"}` and the description |
+| F-156 | 3dce7c0 | m92-own-gear, m127-intel-phase | partly: Clean and Polished, Tool Shed and Sum Up; the class abilities under "Also seen" are left |
+| F-218 | d8a174b | m76-drivers | a vehicle and its unlinked token are one |
+| F-219 | d8a174b | m44-vehicles | soupMinutes |
+| F-224 | d92fee4 | m67-weapons-in-hand | new action part `pickUpNear` (module/actions/gun-fu.js, registered in spycraft.js) |
+| F-146 | d177f64 | m92-own-gear, layout | ownerNumberFacts on the read sheet |
+| F-154 | d177f64 | m92-own-gear, layout | "Set aside" chip on the Field and Gear rows |
+| F-280 | d177f64 | m93-workbench | partly: shown on the code item; a requested code still isn't a world code to Decipher |
+
+Run: `npm run pack` first (feat and class packs changed), then m92-own-gear, m113-costs, m106-actions, repair, building,
+m93-workbench, m44-wiring, m127-intel-phase, m76-drivers, m44-vehicles, m67-weapons-in-hand, layout.
 
 Questions:
+
+- **F-152**: a critical miss that would destroy a Signature Gear item leaves it broken (the worst short of destroyed);
+  the book only says it can't be destroyed. Say if it should be left intact instead.
+- **F-153**: the feats' picks are still names, so they now cover only a Possession of that name. Two Possessions of the
+  same name both count, and Favored Gear still can't name two pistols of one kind; making picks name an item by id is a
+  data change across the feats, the builder and the warnings, left for a decision.
+- **F-183**: the Political feats spend no Reserve pick (the book's "without making a Request check": a check is what
+  consumes the pick, p221). Clout offers every invitation that isn't Reputation-only, at any Caliber. Favors' extradition
+  isn't on any gear table, so it's made in code as a Tradecraft "Legal help, extradition" of Power Rating 6 (Caliber IV,
+  as the Legal help rows run), cited p290.
+- **F-216**: a critical failure on a vehicle's Repair check can't bar further checks (vehicles keep no such field); the
+  3-dice destruction still works.
+- **F-278**: Master Key lowers only the DC (its words: "for the purpose of determining skill and Request check DCs"); the
+  finding expected the error range to drop too. The DC is software's 5 + 5 a Power Rating (p228).
+- **F-280**: a requested code item now says its Decipher DC is 5 higher, but Analysis/Decipher still offers only the
+  world's codes (those written with Mathematics), so nothing rolls against a requested code's DC.
+- **F-319**: a pick with no printed Size is assembled when it's a thing (armor, ammunition, upgrades, software, poisons,
+  bugs, codes, invitations) and refused when it's a service or a place (any Resource; lodging, detention, cover
+  identity, legal help). The book doesn't say how an unsized pick counts.
+- **F-201**: Procure's extra 2 count against Reserve picks and Common Items together, so they may be either.
+- **F-211**: "Where the agent is: In a city of 10,000 or more" decides Procure's city where the map doesn't say; a town
+  doesn't count (p30's 10,000 people).
+- **F-276**: the builder turns a bug pack into 1 bug only while a Bug Basics slot is open for it; on the sheet, a pack of
+  4 taken as a Possession fills an ordinary slot, or is over.
+- **F-289**: with no proficiency held, Weapon Specialist offers none (it did offer all).
+- **F-317**: the uses given back are those of rules marked `intelPhase` counted by the mission, for the analyst and the
+  agents with active players; temporary feats already picked (SWAT's) stay, so more may be picked.
+- **F-318**: Sum Up is refused only where the map shows a terrain that isn't urban, as Behind the Scenes is.
+- **F-156**: only Clean and Polished, Tool Shed and Sum Up move the clock here (a `hours` field on Tool Shed's rule);
+  Sources, Global Search, Soup Her Up, Behind the Scenes, Cover-Up and Connected are other batches' abilities and left.
+- **F-224**: the weapon picked up becomes the Triggerman's item, as found gear of no pick source; any firearm within 5 ft.
+  on the scene being viewed is offered, with no line of sight check.
 
 ### B12 · Identities, disguise and dealing with people
 

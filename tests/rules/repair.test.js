@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-	SPOT_CHECKS, SPOT_REACH, itemSkills, complexityOf, disableOutcome, modifyCharge, modifyComplexity, modifyOutcome, optimizeDc, optimizeOutcome, optimizeSaveDc, optimizedBoost, optimizedSaveDue, repairErrorDc, repairOutcome, repairable,
+	SPOT_CHECKS, SPOT_REACH, itemSkills, complexityOf, disableOutcome, modifyCharge, modifyComplexity, modifyOutcome, optimizeDc, optimizeOutcome, optimizeSaveDc, optimizedBoost, optimizedSaveDue, repairErrorDc, repairOutcome, repairable, vehicleRepairable,
 	sabotageError, sabotageOutcome, tamperTell, workingPower
 } from "../../module/rules/repair.js";
 
@@ -46,6 +46,15 @@ describe("Repair (p129, p143)", () => {
 		expect(repairable({ condition: "intact", sabotage: { error: 3, spotted: true } })).toBe(true);
 		expect(repairable({ condition: "destroyed" })).toBe(false);
 		expect(repairable({ condition: "broken", repairBarred: true })).toBe(false);
+	});
+
+	it("repairs a vehicle broken by Damage saves or harmed by Table 4.72, never a destroyed one (F-216, p143, p292–293)", () => {
+		expect(vehicleRepairable({ state: "broken" })).toBe(true);
+		expect(vehicleRepairable({ state: "intact", harm: { acceleration: 0, rotors: false } })).toBe(false);
+		expect(vehicleRepairable({ state: "intact", harm: { tires: 1 } })).toBe(true);
+		expect(vehicleRepairable({ state: "intact", harm: { rotors: true } })).toBe(true);
+		expect(vehicleRepairable({ state: "intact", criticalsTaken: 1 })).toBe(true);
+		expect(vehicleRepairable({ state: "destroyed", harm: { engine: 2 } })).toBe(false);
 	});
 });
 

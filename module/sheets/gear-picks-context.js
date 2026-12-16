@@ -44,6 +44,10 @@ export function gearPicksContext(actor) {
 			: charisma.penalty ? t("spycraft.loadout.charismaPenalty", { count: charisma.penalty }) : "",
 		teamPickOptions: [{ value: "", label: t("spycraft.loadout.none") }, ...categoryOptions()],
 		upgrades: Object.entries(loadout.upgrades).filter(([, entry]) => entry.allowed || entry.used)
-			.map(([letter, entry]) => t("spycraft.loadout.upgradesLine", { category: categoryLabel(letter), ...entry })).join(" · ")
+			.map(([letter, entry]) => t("spycraft.loadout.upgradesLine", { category: categoryLabel(letter), ...entry })).join(" · "),
+		// At Caliber V a pick a Caliber higher gives upgrades instead, or nothing for gear that takes none (p214; F-225).
+		raisedAtV: (loadout.raisedAtV ?? []).map(({ category, takes, upgrades }) => t(takes ? "spycraft.loadout.raisedUpgrades" : "spycraft.loadout.raisedNone", {
+			category: category ? categoryLabel(category) : t("spycraft.swap.anyCategory"), count: upgrades
+		})).join(" ")
 	};
 }

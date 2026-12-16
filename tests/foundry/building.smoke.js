@@ -11,11 +11,11 @@ import { postTaskCard } from "../../module/chat/task-card.js";
 import { buildChecksFor, buildTask, gadgetBuild } from "../../module/rules/building.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { describe, expect, it, makeActor, waitFor } from "./harness.js";
+import { describe, expect, giveItems, it, makeActor, waitFor } from "./harness.js";
 import { applyResult, clickCard, everyDie, fillNext, loc, newMessage, rendered, setting, withDice } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 
-const FIELDS = ["system.caliber", "system.category", "system.complexity", "system.target", "system.gearKind", "system.size", "system.sizeHands"];
+const FIELDS = ["system.caliber", "system.category", "system.complexity", "system.target", "system.gearKind", "system.size", "system.sizeHands", "system.powerRating"];
 
 /** The first compendium item the check builds with a printed Complexity. */
 async function buildableFrom(pack, types, key, extra = () => true) {
@@ -134,6 +134,19 @@ describe("building", () => {
 		expect(element.innerText).toContain(loc("spycraft.building.challengeLineFree", {
 			time: `${taskOf(task).build.time.formula} ${loc(`spycraft.investment.units.${taskOf(task).build.time.unit}`)}`
 		}));
+	});
+
+	it("Master Key counts the Power Rating of software the Hacker writes lower for its DC, not its time (F-278, p38, p157)", async () => {
+		const software = await buildableFrom("gear", ["gear"], "science.programming", (item) => String(item.system.powerRating) === "7");
+		const agent = await makeActor("agent");
+		const [hacker] = await giveItems(agent, "classes", "Hacker");
+		if (hacker.system.prerequisites) await hacker.update({ "system.prerequisites": "" });
+		await agent.update({ "system.advancement": [0, 1].map((index) => ({ class: hacker.id, vitality: index ? 6 : 0, attribute: "" })) });
+		await waitFor(() => agent.system.rules?.some((rule) => rule.key === "softwareRequestCut"), { message: "Master Key I" });
+		const task = await startBuild(agent, "science", "programming", { item: software.uuid });
+		// Power Rating 7 counted as 6: DC 35, not 40. Table 2.8 still reads the printed DC.
+		expect(taskOf(task).dc).toBe(35);
+		expect(taskOf(task).build.tableDc).toBe(40);
 	});
 
 	it("a gadget's Mechanisms make one Super-Science task, and its Mechanisms join the builder in its Housing (p157, p280)", async () => {

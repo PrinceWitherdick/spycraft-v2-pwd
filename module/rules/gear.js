@@ -269,8 +269,8 @@ export function caliberMoved(record, from, to, scene, at = 0) {
  *   data (its `itemKind`), or an inventory entry (its `gearKind`).
  * @returns {PossessionFit}
  */
-export const possessionFit = ({ caliber, itemKind, gearKind, qualityList }) => ({
-	caliber, gearKind: itemKind ?? gearKind ?? "", qualities: (qualityList ?? []).map((quality) => quality.code)
+export const possessionFit = ({ caliber, itemKind, gearKind, qualityList, quantity }) => ({
+	caliber, gearKind: itemKind ?? gearKind ?? "", qualities: (qualityList ?? []).map((quality) => quality.code), quantity: Number(quantity) || 1
 });
 
 /**
@@ -284,13 +284,15 @@ export const possessionFit = ({ caliber, itemKind, gearKind, qualityList }) => (
  * @returns {{slots: {caliber: number, count: number, used: number, kind?: string}[], unplaced: number}}
  */
 export function fitPossessions(slots, held) {
-	const filled = slots.map(({ count, caliber, kind }) => ({ caliber, count, used: 0, ...(kind ? { kind } : {}) }))
+	const filled = slots.map(({ count, caliber, kind, quantity }) => ({ caliber, count, used: 0, ...(kind ? { kind } : {}), ...(quantity ? { quantity } : {}) }))
 		.sort((a, b) => a.caliber - b.caliber);
 	const items = held.map((entry) => (typeof entry === "number" ? { caliber: entry } : entry)).sort((a, b) => b.caliber - a.caliber);
 	let unplaced = 0;
 	for (const item of items) {
 		const open = (entry) => entry.caliber >= item.caliber && entry.used < entry.count;
-		const slot = filled.find((entry) => open(entry) && entry.kind && possessionKindOf(entry.kind, item))
+		// A slot of a kind given singly holds no more than that many: Bug Basics' 1 bug, not a pack of 4 (p210; F-276).
+		const fits = (entry) => !entry.quantity || (item.quantity ?? 1) <= entry.quantity;
+		const slot = filled.find((entry) => open(entry) && entry.kind && possessionKindOf(entry.kind, item) && fits(entry))
 			?? filled.find((entry) => open(entry) && !entry.kind);
 		if (slot) slot.used++;
 		else unplaced++;
@@ -1162,19 +1164,29 @@ export function withFavoredGear(slots, features) {
 }
 
 /**
- * How many mission picks taken a Caliber higher go beyond what the feats and abilities allow (p39, p52, p74, p80): a
- * category's own allowance first, then those for any category.
- * @param {string[]} categories The raised picks' category letters.
- * @param {{category: string, picks: number}[]} [allowed] pickFeatures's `caliberUp`; "" is any category.
+ * How many mission picks taken a Caliber higher go beyond what the feats and abilities allow (p39, p51, p52, p74, p80):
+ * an allowance held to some weapon proficiencies first (Big Stick's, those its Weapon Specialist chose, p51; F-288),
+ * then a category's own, then those for any category.
+ * @param {(string|{category: string, proficiency?: string})[]} picks The raised picks: their category letters, or
+ *   their letters and a weapon's proficiency.
+ * @param {{category: string, picks: number, proficiencies?: string[]}[]} [allowed] pickFeatures's `caliberUp`; "" is any
+ *   category. One naming proficiencies takes only a weapon of one of them.
  * @returns {number}
  */
-export function raisedPicksOver(categories, allowed = []) {
-	const left = {};
-	for (const { category, picks } of allowed ?? []) left[category ?? ""] = (left[category ?? ""] ?? 0) + Math.max(0, Math.trunc(picks) || 0);
+export function raisedPicksOver(picks, allowed = []) {
+	const slots = (allowed ?? []).map(({ category, picks: count, proficiencies }) => ({
+		category: category ?? "", left: Math.max(0, Math.trunc(count) || 0),
+		proficiencies: Array.isArray(proficiencies) ? proficiencies : typeof proficiencies === "string" && !proficiencies.startsWith("@") ? [proficiencies] : null,
+		held: typeof proficiencies === "string" && proficiencies.startsWith("@")
+	}));
+	// Held to proficiencies first, so a plain allowance stays for what they don't cover; any category last.
+	const order = [...slots.filter((slot) => slot.proficiencies), ...slots.filter((slot) => !slot.proficiencies && slot.category), ...slots.filter((slot) => !slot.category)];
 	let over = 0;
-	for (const category of categories) {
-		if (left[category] > 0) left[category]--;
-		else if (left[""] > 0) left[""]--;
+	for (const pick of picks) {
+		const { category, proficiency = "" } = typeof pick === "string" ? { category: pick } : pick;
+		const slot = order.find((each) => each.left > 0 && !each.held && (!each.category || each.category === category)
+			&& (!each.proficiencies || each.proficiencies.includes(proficiency)));
+		if (slot) slot.left--;
 		else over++;
 	}
 	return over;
@@ -1198,6 +1210,22 @@ export function raisedPickUpgrades(allowed = [], startingDice = 0) {
 		else if (UPGRADE_CATEGORIES.includes(category)) categories[category] = (categories[category] ?? 0) + count;
 	}
 	return { categories, any };
+}
+
+/**
+ * What each pick a feat or ability would raise gives at Caliber V, for the Gear tab to say (p39, p52, p74, p79, p80;
+ * F-225): the starting action dice in upgrades for each pick of Security, Vehicle or Weapon gear, or of any category;
+ * none for a category whose gear takes no upgrades (p214), such as Executive Decision's Resources.
+ * @param {{category: string, picks: number}[]} [allowed]
+ * @param {number} startingDice
+ * @returns {{category: string, takes: boolean, upgrades: number}[]} `takes`: whether the category's gear takes upgrades.
+ */
+export function raisedPickNotes(allowed = [], startingDice = 0) {
+	const dice = Math.max(0, Math.trunc(startingDice) || 0);
+	return (allowed ?? []).filter((entry) => Math.trunc(entry?.picks) > 0).map(({ category = "", picks }) => {
+		const takes = !category || UPGRADE_CATEGORIES.includes(category);
+		return { category: category ?? "", takes, upgrades: takes ? Math.trunc(picks) * dice : 0 };
+	});
 }
 
 /** deriveLoadout's mission picks against the class codes and Charisma (p220–221), with their warnings. */
@@ -1277,7 +1305,8 @@ function caliberProblems({ counted, picked, missionCaliber, peakCaliber, caliber
 	if (tooHigh.length) warning("spycraft.warnings.caliberOver", { count: tooHigh.length, caliber: Math.min(...over.map(baseLimit)) });
 	// Picks taken a Caliber higher only as the feats and abilities allow, and none at Caliber V, where they give
 	// upgrades instead (p39, p52, p74, p80).
-	const raised = raisedPicksOver(picked.filter((item) => item.mode === "up").map((item) => item.category), caliberV ? [] : featPicks?.caliberUp);
+	const raised = raisedPicksOver(picked.filter((item) => item.mode === "up").map((item) => ({ category: item.category, proficiency: item.proficiency ?? "" })),
+		caliberV ? [] : featPicks?.caliberUp);
 	if (raised) warning("spycraft.warnings.raisedPicksOver", { count: raised });
 	// Nor above what the Faction's Tools make available in its category (p221).
 	const outsideTools = toolLimits ? counted.filter((item) => heldToLimits(item) && item.category
@@ -1615,7 +1644,9 @@ export function deriveLoadout({
 	const missionItems = stored.missionItems + ammoItems;
 	if (stored.commonItems > allowance.creation) warning("spycraft.warnings.commonItemsOver", { allowed: allowance.creation });
 	if (missionItems > allowance.mission) warning("spycraft.warnings.missionItemsOver", { allowed: allowance.mission });
-	const limit = reserveLimit(wisMod);
+	// Procure holds 2 more Reserve picks and/or Common Items, even with a Wisdom modifier of +0 or less (p40; F-201).
+	const extraHeld = Math.max(0, Math.trunc(featPicks?.reserveHeld ?? 0) || 0);
+	const limit = reserveLimit(wisMod) + extraHeld;
 	// Utility Belt's extra Reserve Common Items don't count against it (p77).
 	const extraItems = Math.max(0, Math.trunc(featPicks?.reserveItems ?? 0) || 0);
 	const held = Object.values(stored.reserve.picks).reduce((sum, count) => sum + count, 0) + stored.reserve.items
@@ -1652,11 +1683,13 @@ export function deriveLoadout({
 		possessions: fitted,
 		vehicles,
 		commonItems: { allowed: allowance, taken: { creation: stored.commonItems, mission: missionItems }, ammunition: ammoItems },
-		reserve: { limit, held, extraItems },
+		reserve: { limit, held, extraItems, extraHeld },
 		// Under Long-Term Gear: the street value of the gear kept, against the Net Worth it's held to (p224).
 		longTerm: longTerm ? { value: keptValue, netWorth: Math.max(0, longTerm.netWorth), over: keptOver } : null,
 		upgrades,
 		itemUpgrades,
+		// At Caliber V, what the picks a feat or ability would raise give instead (F-225).
+		raisedAtV: caliberV ? raisedPickNotes(featPicks?.caliberUp, startingDice) : [],
 		carrying: { weight, load, size, capacity: carryingCapacity(strength, size), encumbrance: ENCUMBRANCE[load] },
 		protection,
 		kits,

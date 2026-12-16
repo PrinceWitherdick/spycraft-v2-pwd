@@ -1,4 +1,7 @@
-import { t } from "../i18n.js";
+import { signed, t } from "../i18n.js";
+import { rangeFeet } from "../rules/electronics.js";
+import { ARMOR_SAVES } from "../rules/gear.js";
+import { complexityOf } from "../rules/repair.js";
 import { featHoldLabel, featTreeLabel } from "./feat-labels.js";
 import { FITTED_FIELDS } from "./gear-columns.js";
 
@@ -60,7 +63,7 @@ export function gearFacts(item, gear) {
  * @param {object} gear The sheet's gear context.
  * @returns {Fact[]}
  */
-export function ownedFacts(item, gear) {
+export function ownedFacts(item, gear, { threatLevel = 1 } = {}) {
 	const system = item.system;
 	const facts = [];
 	if (!item.parent) return facts;
@@ -80,8 +83,57 @@ export function ownedFacts(item, gear) {
 		if (system[key] > 0) facts.push(fact(`spycraft.gear.${key}`, system[key], { hint: t(`spycraft.gear.${key}Hint`) }));
 	}
 	if (system.powerLost > 0) facts.push(fact("spycraft.electronics.powerLost", system.powerLost, { hint: t("spycraft.electronics.powerLostHint") }));
+	facts.push(...ownerNumberFacts(item, { threatLevel }));
 	return facts;
 }
+
+/**
+ * What the item is as its owner uses it, where their feats change the printed numbers (F-146, F-280): its signal
+ * (Electronic Warrior, Bug Basics, p199, p210), a security device's Power Rating and damage a die (Trap Master, p200),
+ * its Damage save (Mother Hen, p199), a lapsed Clean and Polished (p199), and a code's Decipher DC (Complex
+ * Substitution, p38). A favored item set aside says so in its gear-play lines (module/sheets/gear-play.js).
+ * @param {Item} item
+ * @param {object} [options]
+ * @param {number} [options.threatLevel=1] The mission's, for a Complexity that reads it.
+ * @returns {Fact[]}
+ */
+export function ownerNumberFacts(item, { threatLevel = 1 } = {}) {
+	const system = item.system;
+	const owned = system.ownerNumbers;
+	const effects = item.parent?.system?.featEffects ?? {};
+	const facts = [];
+	if (owned) {
+		const power = system.powerValue ?? 0;
+		const increment = rangeFeet(system.range);
+		if (owned.signal && owned.signal.power !== power) facts.push(fact("spycraft.gear.ownedFacts.signal", owned.signal.power));
+		if (owned.signal && increment && owned.signal.increment !== increment) {
+			facts.push(fact("spycraft.gear.ownedFacts.increment", t("spycraft.gear.ownedFacts.feet", { feet: Number(owned.signal.increment).toLocaleString(game.i18n.lang) })));
+		}
+		if (system.itemKind === "securityDevice" && owned.device && (owned.device.power !== power || owned.device.perDie)) {
+			facts.push(fact("spycraft.gear.ownedFacts.device", t(owned.device.perDie ? "spycraft.gear.ownedFacts.devicePerDie" : "spycraft.gear.ownedFacts.devicePower", owned.device)));
+		}
+		if (owned.saveBonus > 0) {
+			const save = (Number(system.save) || ARMOR_SAVES[system.armorType] || 0) + owned.saveBonus;
+			facts.push(fact("spycraft.gear.ownedFacts.save", t("spycraft.gear.ownedFacts.saveValue", { save: signed(save), bonus: signed(owned.saveBonus) })));
+		}
+	}
+	if (system.unpolished && system.pick?.source === "possession" && effects.polishedPossessions) {
+		facts.push(fact("spycraft.gear.ownedFacts.polish", t("spycraft.gear.ownedFacts.polishLapsed")));
+	}
+	const codeBonus = Number(effects.codeDcBonus) || 0;
+	if (codeBonus && isCodePick(item)) {
+		const { dc } = complexityOf(system.complexity, threatLevel);
+		if (dc != null) facts.push(fact("spycraft.gear.ownedFacts.decipher", t("spycraft.gear.ownedFacts.decipherValue", { dc: dc + codeBonus, bonus: codeBonus })));
+	}
+	return facts;
+}
+
+/**
+ * Whether an item is a code pick (Tradecraft, p236): its Complexity is the Decipher DC of the code (p113).
+ * @param {Item} item
+ * @returns {boolean}
+ */
+const isCodePick = (item) => item.type === "gear" && item.system.category === "T" && /^code\b/i.test(item.name ?? "");
 
 /**
  * What's fitted to an owned item: the upgrades installed in it, its ammunition, its Mechanisms and the launcher under it.

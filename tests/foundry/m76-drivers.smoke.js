@@ -101,6 +101,19 @@ describe("m76 drivers, mounts and familiar vehicles", () => {
 		expect(improvementsElsewhere(agent, car), "the old car no longer familiar").toBe(0);
 	}, SLOW);
 
+	it("Soup Her Up doesn't count the car's own unlinked token as another vehicle (F-218, p54)", async () => {
+		const agent = await makeActor("agent");
+		const car = await sedan(agent);
+		await car.update({ "prototypeToken.actorLink": false });
+		await car.setFlag(SYSTEM_ID, "soupedUp", { by: agent.uuid, acceleration: 9, turning: 9 });
+		await agent.setFlag(SYSTEM_ID, "familiarVehicles", { mission: epochs().mission, vehicles: [car.uuid] });
+		await viewScene([{ actor: car, x: 2, y: 2 }]);
+		const token = canvas.scene.tokens.find((entry) => entry.actorId === car.id);
+		expect(token?.actorLink, "an unlinked token").toBe(false);
+		expect(improvementsElsewhere(agent, car), "the sidebar car, beside its own token").toBe(0);
+		expect(improvementsElsewhere(agent, token.actor), "the token, beside its own car").toBe(0);
+	}, SLOW);
+
 	it("Rough Riding reads the ground under its driver as an off-road vehicle would (p46, p53, p295)", async () => {
 		const agent = await makeActor("agent");
 		const car = await sedan(agent);

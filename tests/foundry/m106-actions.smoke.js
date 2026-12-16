@@ -15,7 +15,7 @@ import { cardState } from "../../module/chat/check-card.js";
 import { abilityKey } from "../../module/rules/classes.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { answerDialog, describe, expect, giveItems, it, makeActor, waitFor } from "./harness.js";
+import { answerDialog, describe, expect, giveItems, it, makeActor, stage, waitFor } from "./harness.js";
 import {
 	SLOW, change, clickCard, everyDie, fight, fill, giveFeats, linked, loc, newMessage, releaseTargets, setDc, setSetting, tokenOf, viewScene, withDice
 } from "./helpers.js";
@@ -99,8 +99,70 @@ describe("m106 actions", () => {
 		count = game.messages.size;
 		answerWith({ category: "S", caliber: 1, free: clout.ref });
 		await withDice([[1, 20]], () => requestCheck(politico));
-		const pick = await newMessage(count, (message) => message.content.includes(loc("spycraft.request.atOnce")), "the pick at once");
+		const pick = await newMessage(count, (message) => message.getFlag(SYSTEM_ID, "pickItem")?.grant, "the invitation at once");
+		expect(pick.rolls.length, "no Request check").toBe(0);
 		expect(pick.content).not.toContain(loc("spycraft.request.denied"));
+		expect(politico.system.gear.reserve.picks.S, "no Reserve pick spent").toBe(1);
+	}, SLOW);
+
+	it("The Political feats bring an invitation, an extradition and a legal immunity of Power Rating 6, never any pick of the category (F-183, p206, p290)", async () => {
+		await setSetting("missionCaliber", 1);
+		const agent = await classAgent("Politico", 1, [], { system: { gear: { reserve: { picks: { R: 0, S: 0, T: 0 } } } } });
+		await giveFeats(agent, ["Political Clout", "Political Favors", "Political Immunity"]);
+		const ruleNamed = (name) => waitFor(() => agent.system.rules.find((entry) => entry.key === "freeRequest" && entry.name === name), { message: name });
+		const grantCard = async (name) => {
+			const rule = await ruleNamed(name);
+			const count = game.messages.size;
+			answerWith({ category: "S", caliber: 1, free: rule.ref });
+			await requestCheck(agent);
+			return newMessage(count, (message) => message.getFlag(SYSTEM_ID, "pickItem")?.grant, `${name}'s card`);
+		};
+		const { addPickItem } = await import("../../module/actions/pick-items.js");
+
+		stage("Political Clout: an invitation, offered at any Caliber, and only invitations");
+		const clout = await grantCard("Political Clout");
+		answerDialog((_dialog, element) => {
+			const options = [...element.querySelectorAll("select option")].map((option) => option.textContent);
+			expect(options.length > 0 && options.every((label) => /^Invitation/i.test(label)), `the invitations (${options.join(", ")})`).toBe(true);
+			return undefined;
+		});
+		const invitation = await addPickItem(clout);
+		expect(invitation?.name).toMatch(/^Invitation/);
+
+		stage("Political Immunity: the legal immunity at Power Rating 6 (Caliber IV), at mission Caliber I");
+		const immunity = await addPickItem(await grantCard("Political Immunity"));
+		expect([immunity?.name, immunity?.system.powerRating, immunity?.system.caliber]).toEqual(["Legal help, immunity", "6", 4]);
+
+		stage("Political Favors: an extradition, which no table lists, at Power Rating 6");
+		const extradition = await addPickItem(await grantCard("Political Favors"));
+		expect([extradition?.name, extradition?.system.powerRating]).toEqual([loc("spycraft.request.extradition.name"), "6"]);
+		expect(extradition.system.pick.source).toBe("request");
+
+		// Once a mission each.
+		expect(usesLeftFor(agent)(await ruleNamed("Political Favors"))).toBe(0);
+	}, SLOW);
+
+	it("Procure's Caliber counts in a city as Where the agent is says, with no second box, and a refusal names it (F-211, p40)", async () => {
+		await setSetting("missionCaliber", 3);
+		const intruder = await classAgent("Intruder", 6, [["Criminal Mind", "procure"]], { system: { gear: { reserve: { picks: { W: 2 } } }, actionDice: { value: 10 } } });
+		await ruleOf(intruder, "requestCaliberUp");
+		answerDialog((_dialog, element) => {
+			const boxes = [...element.querySelectorAll("input[name^='featRules']")].map((input) => input.closest("label, .form-group")?.textContent ?? "");
+			expect(boxes.some((words) => words.includes("Procure")), "no Procure box").toBe(false);
+			fill(element, { category: "W", caliber: 4, diceSpent: 4, location: "town" });
+			return undefined;
+		});
+		const before = game.messages.size;
+		await withDice([[20, 20]], () => requestCheck(intruder));
+		expect(game.messages.size, "refused outside a city").toBe(before);
+		expect(intruder.system.gear.reserve.picks.W, "no pick spent").toBe(2);
+
+		answerWith({ category: "W", caliber: 4, diceSpent: 4, location: "city" });
+		const count = game.messages.size;
+		await withDice([[20, 20], [1, 20], [1, 20], [1, 20]], () => requestCheck(intruder));
+		// The Request is made (granted or not, by the roll): Procure's Caliber counted in the city.
+		await newMessage(count, (message) => message.content.includes("Caliber IV"), "the Caliber IV Request made");
+		await waitFor(() => intruder.system.gear.reserve.picks.W === 1, { message: "the Reserve pick spent" });
 	}, SLOW);
 
 	it("Improvisation makes a Common Item with no Gear check and no Reserve item, even with none left (p40)", async () => {

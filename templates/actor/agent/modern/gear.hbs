@@ -13,6 +13,7 @@ there's room (ModernAgentSheet#fitGearLines). --}}
 		{{#if quantity}}<span class="spycraft-file-note">×{{quantity}}</span>{{/if}}
 		{{#if delayed}}<span class="spycraft-file-note" data-tooltip="{{localize 'spycraft.delayedDetails.hint'}}">{{localize "spycraft.delayedDetails.note"}}</span>{{/if}}
 		{{#if ready.drawn}}<span class="spycraft-ops__chip spycraft-ops__chip--good">{{localize "spycraft.agent.file.inHand"}}</span>{{/if}}
+		{{#if aside}}<span class="spycraft-ops__chip spycraft-ops__chip--bad"><span data-tooltip="{{localize 'spycraft.agent.file.setAsideHint'}}">{{localize "spycraft.agent.file.setAside"}}</span></span>{{/if}}
 		{{#if ready}}<span class="spycraft-ready-group">{{> spycraft-ready-buttons}}</span>{{/if}}
 	</span>
 	<span class="spycraft-file-gear-row__cell spycraft-inventory__caliber" data-tooltip="{{#if overCaliber}}{{localize 'spycraft.loadout.overCaliber'}}{{else}}{{localize 'spycraft.gearColumns.caliber'}}{{/if}}">{{caliber}}</span>
@@ -217,6 +218,7 @@ there's room (ModernAgentSheet#fitGearLines). --}}
 							{{#if gear.upgrades}}
 							<p class="spycraft-hint" data-tooltip="{{localize 'spycraft.loadout.upgradesHint'}}">{{localize "spycraft.loadout.upgrades"}}: {{gear.upgrades}}</p>
 							{{/if}}
+							{{#if gear.raisedAtV}}<p class="spycraft-hint spycraft-raised-at-v">{{gear.raisedAtV}}</p>{{/if}}
 						</div>
 					</details>
 

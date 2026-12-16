@@ -1201,7 +1201,8 @@ async function attackCard(state) {
 		// Safe Attack makes the critical misses that hit someone else cost 2 more (p71).
 		...(effects.strayCost > 0 ? { strayCost: effects.strayCost } : {}),
 		// The weapon it's made with, whose dice held apart may activate its threats (Favored Gear, p199; M92).
-		...(owned ? { madeWith: owned.name } : {}),
+		// Its pick source too: only a Possession is the favored item, not mission gear of its name (F-153).
+		...(owned ? { madeWith: owned.name, madeWithSource: owned.system.pick?.source ?? "" } : {}),
 		// All or Nothing's error may turn even a hit into a critical miss (p191).
 		...(effects.anyAttackError ? { anyError: true } : {}),
 		take: 0,

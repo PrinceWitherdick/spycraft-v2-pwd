@@ -395,6 +395,7 @@
 							"per": "mission",
 							"max": 1
 						},
+						"intelPhase": true,
 						"freePick": {
 							"pack": "armor",
 							"kind": "armor",
@@ -415,7 +416,8 @@
 						"value": [
 							{
 								"category": "W",
-								"picks": 1
+								"picks": 1,
+								"proficiencies": "@abilityPicks"
 							}
 						],
 						"option": "bigStick"
@@ -667,7 +669,7 @@
 				]
 			}
 		],
-		"rulesVersion": 10
+		"rulesVersion": 12
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

@@ -224,12 +224,13 @@ export const warChestCash = (total) => Math.max(0, Math.trunc(total) || 0) * WAR
  * What the character's gear picks gain from their "picks" effects (p39, p52, p74, p77, p80, p199, p211): the category
  * letters of Extra Gear's extra picks; Favored Gear's extra Possessions, each of Caliber ⅓ the career level at most
  * (rounded up); the picks chosen as if the Caliber were 1 higher, by category ("" any), which at Caliber V give the
- * starting action dice in extra upgrades instead; Utility Belt's extra Reserve Common Items; Total Control's rise; and
+ * starting action dice in extra upgrades instead; Utility Belt's extra Reserve Common Items; Procure's Reserve picks or Common Items held past the Wisdom modifier
+ * (p40); Total Control's rise; and
  * the Possessions of one kind that Bug Basics, Poison Basics and Superior Documentation give (p210–211).
  * @param {object} [effects] ruleEffects(rules, "picks", {}).effects.
  * @param {number} [careerLevel=1]
  * @returns {{extraPicks: string[], favored: number, favoredCaliber: number, caliberUp: {category: string, picks: number}[],
- *   reserveItems: number, teamCaliberRise: boolean, kindPossessions: {count: number, caliber: number, kind: string}[]}}
+ *   reserveItems: number, reserveHeld: number, teamCaliberRise: boolean, kindPossessions: {count: number, caliber: number, kind: string}[]}}
  */
 export function pickFeatures(effects = {}, careerLevel = 1) {
 	const favoredCaliber = Math.ceil(Math.max(1, Math.trunc(careerLevel) || 1) / 3);
@@ -239,6 +240,7 @@ export function pickFeatures(effects = {}, careerLevel = 1) {
 		favoredCaliber,
 		caliberUp: [effects.caliberUpPicks ?? []].flat().filter((entry) => entry && Number(entry.picks) > 0),
 		reserveItems: Number(effects.extraReserveItems) || 0,
+		reserveHeld: Number(effects.extraReserveHeld) || 0,
 		teamCaliberRise: Boolean(effects.teamCaliberRise),
 		kindPossessions: kindPossessions(effects.kindPossession, favoredCaliber)
 	};
@@ -293,14 +295,17 @@ export function boostedPower(power, boost) {
 
 /**
  * Whether a critical failure can't destroy one of the owner's items (Signature Gear, p199): its name is one an
- * `unbreakable` effect names, as the feat's pick matches a weapon (the name holds it, in any case).
+ * `unbreakable` effect names, as the feat's pick matches a weapon (the name holds it, in any case), and it's one of the
+ * owner's Possessions, since the feat names an item gained through Favored Gear: mission gear of the same name isn't
+ * covered (F-153).
  * @param {string} name The item's.
  * @param {object} [effects] The owner's "actor" effects.
+ * @param {string} [source="possession"] The item's pick source.
  * @returns {boolean}
  */
-export function unbreakableItem(name, effects = {}) {
+export function unbreakableItem(name, effects = {}, source = "possession") {
 	const value = String(name ?? "").toLowerCase();
-	return Boolean(value) && [effects.unbreakable ?? []].flat()
+	return Boolean(value) && source === "possession" && [effects.unbreakable ?? []].flat()
 		.some((entry) => typeof entry?.name === "string" && entry.name.trim() && value.includes(entry.name.trim().toLowerCase()));
 }
 

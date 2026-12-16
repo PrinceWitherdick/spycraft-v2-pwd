@@ -83,6 +83,18 @@ export function spendUses(records, rule, epochs, count = 1) {
 }
 
 /**
+ * The records left once an extra Intel Phase gives the Intel Phase's abilities back (Sum Up, p73; F-317): those of
+ * rules used only in the Intel Phase and counted by the mission go, so they may be used again in it.
+ * @param {UseRecord[]} records
+ * @param {{ref: string, intelPhase?: boolean, uses?: {per: string, pool?: string}}[]} rules The character's.
+ * @returns {UseRecord[]}
+ */
+export function freshIntelPhaseUses(records, rules) {
+	const keys = new Set((rules ?? []).filter((rule) => rule?.intelPhase && rule.uses?.per === "mission").map(useKey));
+	return (records ?? []).filter((record) => !(record.per === "mission" && keys.has(record.ref)));
+}
+
+/**
  * The records one use of a rule is counted in: one for each of its limits, so giving the use back (a deleted card, a
  * closed dialog) gives back the round's as well as the period's.
  * @param {{ref: string, uses: {per: string}}} rule

@@ -463,7 +463,8 @@ async function exposeCarried(actor, hit) {
 		if (against == null) continue;
 		// Its owner may take half the damage with Mother Hen, and the item saves against the rest (p199; M92).
 		// The cap's or explosive's own rule calls for the save, so electrical damage reaches it whatever repairs it (p314, p338).
-		const save = await damageCarriedItem(item, against, { types, bonus: part?.cap ? CAP_SAVE : item.system.save ?? 0, setOff: true });
+		// An explosive saves with its own bonus and Mother Hen's +4 for a Possession (repair.js saveBonusOf, p199).
+		const save = await damageCarriedItem(item, against, { types, ...(part?.cap ? { bonus: CAP_SAVE } : {}), setOff: true });
 		if (save.spared) {
 			await postNote(actor, t("spycraft.ownGear.itemSpared", { name: item.name }), { mode: "gm" });
 			continue;

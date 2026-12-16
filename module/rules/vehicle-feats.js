@@ -139,6 +139,27 @@ export const soupCounts = (raw = {}) => Object.fromEntries(SOUP_STATS.map((key) 
  */
 export const soupTotal = (counts) => SOUP_STATS.reduce((sum, key) => sum + (counts?.[key] ?? 0), 0);
 
+/** Minutes each improvement takes to make, or to change (p54). */
+export const SOUP_MINUTES = 30;
+
+/**
+ * How long a Wheelman's work on a vehicle's improvements takes (p54; F-219): 30 minutes for each improvement made or
+ * changed, not for those left as they were. One moved from a statistic to another is one change; one taken off is one.
+ * @param {Record<string, number>} before The vehicle's improvements by this Wheelman until now.
+ * @param {Record<string, number>} after
+ * @returns {number} Minutes.
+ */
+export function soupMinutes(before, after) {
+	let added = 0;
+	let removed = 0;
+	for (const key of SOUP_STATS) {
+		const change = (after?.[key] ?? 0) - (before?.[key] ?? 0);
+		if (change > 0) added += change;
+		else removed -= change;
+	}
+	return Math.max(added, removed) * SOUP_MINUTES;
+}
+
 /**
  * What's wrong with one vehicle's improvements: more in all, with those on the character's other vehicles, than their
  * class level, or more on one statistic than half the vehicle's improvements (rounded down).

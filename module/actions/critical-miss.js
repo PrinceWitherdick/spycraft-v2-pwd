@@ -3,6 +3,7 @@ import { cardState, registerCardControls } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { criticalMissOptions } from "../rules/combat.js";
+import { unbreakableItem } from "../rules/gear-feats.js";
 import { JAM_FLAG, isJammed, jamOf, missEffect } from "../rules/critical-misses.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { addStatus, removeStatuses } from "./conditions.js";
@@ -164,9 +165,13 @@ export async function applyMiss(message, key) {
 				break;
 			case "broken":
 			case "destroyed": {
-				const broken = effect.weapon === "broken";
+				// A critical failure can't destroy a Signature Gear item (p199): it's left broken, the worst short of that.
+				const spared = effect.weapon === "destroyed"
+					&& unbreakableItem(weapon.name, actor.system?.featEffects, weapon.system.pick?.source ?? "");
+				const broken = effect.weapon === "broken" || spared;
 				if (weapon.isOwner) await weapon.update((broken ? brokenUpdate : destroyedUpdate)(weapon));
 				lines.push(t(broken ? "spycraft.criticalMiss.broken" : "spycraft.criticalMiss.destroyed", { weapon: weapon.name }));
+				if (spared) lines.push(t("spycraft.repair.spared", { item: weapon.name }));
 				break;
 			}
 		}

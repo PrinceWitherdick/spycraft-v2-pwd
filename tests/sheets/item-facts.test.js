@@ -59,4 +59,24 @@ describe("an item's facts (M194)", () => {
 		]);
 		expect(facts.ownedFacts({ ...item, parent: null }, gear)).toEqual([]);
 	});
+
+	it("says what the owner's feats make of an owned item (F-146, F-280, p38, p199–200)", () => {
+		const owned = (system, effects = {}, name = "Radio") => facts.ownerNumberFacts({ type: "gear", name, parent: { system: { featEffects: effects } }, system }, { threatLevel: 2 });
+		const labels = (list) => list.map((entry) => entry.label);
+		// Electronic Warrior's Signal Rating and range, as the owner's.
+		expect(labels(owned({ powerValue: 7, range: "25 miles", ownerNumbers: { signal: { power: 9, increment: 165000 }, device: { power: 7, perDie: 0 }, saveBonus: 0 } })))
+			.toEqual(["spycraft.gear.ownedFacts.signal", "spycraft.gear.ownedFacts.increment"]);
+		// Trap Master's on a security device only.
+		const device = { powerValue: 4, itemKind: "securityDevice", ownerNumbers: { signal: { power: 4, increment: null }, device: { power: 6, perDie: 1 }, saveBonus: 0 } };
+		expect(labels(owned(device))).toEqual(["spycraft.gear.ownedFacts.device"]);
+		expect(labels(owned({ ...device, itemKind: "" })), "not a device").toEqual([]);
+		// Mother Hen's save, and a lapsed Clean and Polished.
+		const glock = { save: 10, unpolished: true, pick: { source: "possession" }, ownerNumbers: { signal: { power: 0, increment: null }, device: { power: 0, perDie: 0 }, saveBonus: 4 } };
+		expect(labels(owned(glock, { polishedPossessions: true }))).toEqual(["spycraft.gear.ownedFacts.save", "spycraft.gear.ownedFacts.polish"]);
+		expect(labels(owned(glock)), "no Clean and Polished").toEqual(["spycraft.gear.ownedFacts.save"]);
+		// Complex Substitution's +5 on a code, its Complexity read at the Threat Level.
+		const code = owned({ category: "T", complexity: "18+(2×TL)/+0" }, { codeDcBonus: 5 }, "Code");
+		expect(labels(code)).toEqual(["spycraft.gear.ownedFacts.decipher"]);
+		expect(owned({ category: "T", complexity: "18+(2×TL)/+0" }, {}, "Code"), "without it").toEqual([]);
+	});
 });
