@@ -368,8 +368,11 @@ export async function requestCheck(actor) {
 	const organization = organizationOf(actor);
 	const sites = organization?.system.active.sites ?? [];
 	const codeCuts = Object.keys(REQUEST_POWERS).map((kind) => [kind, powerCutFor(known, kind)]).filter(([, cut]) => cut);
+	// A Request to collect information about a covered-up event is harder by the Advocate's class level (Cover-Up, p32; F-260).
+	const { coverUpChosen, coverUpOptions } = await import("./gc-asked-abilities.js");
 	const form = await formDialog("request", {
 		featToggles,
+		coverUpOptions: coverUpOptions(),
 		take10: known.take10,
 		// Only the kinds a feat or ability counts lower: Cryptographer's codes, Master Key's codes and software (p38, p210).
 		codeOptions: codeCuts.length ? [
@@ -419,6 +422,11 @@ export async function requestCheck(actor) {
 	// A free Request costs no action dice, in the categories its origin names (any when it names none). Money costs none
 	// anyway, so it spends no use.
 	const free = cash ? null : freeRules.find((rule) => rule.ref === form.free) ?? null;
+	// A city's free Request where the map doesn't say goes by "Where the agent is" (Behind the Scenes, p30, p32; F-261).
+	if (free && cityRule(free) && roller.terrain === undefined && form.location !== "city") {
+		warn("spycraft.request.freeCity", { name: free.name });
+		return null;
+	}
 	const freeCategories = [free?.value ?? []].flat().filter((letter) => typeof letter === "string" && letter);
 	if (free && freeCategories.length && !freeCategories.includes(category)) {
 		warn("spycraft.request.freeCategory", { name: free.name, categories: freeCategories.map(categoryLabel).join(", ") });
@@ -474,7 +482,8 @@ export async function requestCheck(actor) {
 	}
 	// A code or software counts its Power Rating lower for the DC: a lower Caliber's (Master Key, p38; Cryptographer, p210).
 	const dcCaliber = codeKind ? codeRequestCaliber(codeKind, caliber, powerCutFor(features, codeKind)) : caliber;
-	const caliberDc = requestDc(dcCaliber);
+	const coverUp = cash ? null : coverUpChosen(form.coverUp);
+	const caliberDc = requestDc(dcCaliber) + (coverUp?.dc ?? 0);
 	// A free Request that succeeds by itself reaches only so high a DC: Behind the Scenes' 20, 30 or 40 (p32).
 	// Executive Decision's and the Political feats' succeed at any DC (p79, p206; M106).
 	const sure = freeRequestSure(free);
@@ -533,6 +542,7 @@ export async function requestCheck(actor) {
 	if (rolls.length > 1) lines.push(t("spycraft.request.diceRolled", { names: named("requestDiceRolled"), total: rolls[1].total }));
 	if (dcCaliber !== caliber) lines.push(t("spycraft.request.codeLine", { names: named(codeKind === "software" ? "softwareRequestCut" : "codeRequestCut"), caliber: caliberNumeral(dcCaliber) }));
 	if (bought) lines.push(t("spycraft.request.boughtLine", { names: named("gearAutoSuccess"), dice: bought }));
+	if (coverUp) lines.push(t("spycraft.askedAbilities.coverUp.reason", { event: coverUp.event, dc: coverUp.dc, by: coverUp.by }));
 	if (success && !cash && after.effects.requestDeliveryHalf) lines.push(t("spycraft.request.halfDelivery", { names: named("requestDeliveryHalf") }));
 	if (site) {
 		lines.push(t("spycraft.request.siteLine", {

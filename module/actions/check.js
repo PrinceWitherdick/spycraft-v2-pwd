@@ -118,6 +118,8 @@ const GROUP_SYNERGY_ROLES = Object.freeze(["leader", "helper", "tutor", "watcher
  *   Challenge's money; false calls it off then (after saying why).
  * @property {() => Promise<void>} [undo] Takes back what `commit` did, when a later commit calls the roll off after all
  *   (module/actions/cash.js cashCommit).
+ * @property {{count: number, unit: string}} [time] The check's time where the situation sets it, in place of the
+ *   table's (an Influence check's pace, p134).
  */
 
 /**
@@ -252,7 +254,9 @@ function mergeSituations(parts) {
 		retryError: sum("retryError"),
 		commits: parts.filter((part) => part.commit).map((part) => ({ commit: part.commit, undo: part.undo ?? null })),
 		// An earlier critical success's result, kept without rolling (module/actions/kept-results.js, M116).
-		kept: parts.find((part) => part.kept)?.kept ?? null
+		kept: parts.find((part) => part.kept)?.kept ?? null,
+		// The check's time where the situation sets it, such as an Influence check's pace (p134; F-096).
+		time: parts.find((part) => part.time?.unit)?.time ?? null
 	};
 }
 
@@ -2207,10 +2211,12 @@ async function postCheck(state) {
 		// How long it takes: taking 10 or 20 (4× under comedy of errors, 1× for a cakewalk pick) and Priority (p99, p408, p460).
 		// Quick Change makes it a free action (p36; M106).
 		// Tac-Squad Basics makes it a half action (p177; M138).
-		time: freeCheckTime(halfCheckTime(checkTime(row?.time, {
+		time: freeCheckTime(halfCheckTime(checkTime(situation?.time ?? row?.time, {
 			take, forte: Boolean(form.forte),
-			// Only a check that keeps its Disposition tag takes the NPC's Priority (Mingling Mastery's Stealth, p197).
-			priority: disposition?.time ?? (kept?.tags.includes("DSP") && disposed ? DISPOSITIONS[grade].priority : 1),
+			// Only a check that keeps its Disposition tag takes the NPC's Priority (Mingling Mastery's Stealth, p197). A feat
+			// that names the time takes none (Charmer, Hard Core, p204–205; F-096).
+			priority: featRules.effects.timeNoPriority ? 1
+				: disposition?.time ?? (kept?.tags.includes("DSP") && disposed ? DISPOSITIONS[grade].priority : 1),
 			// Feats' and abilities' times: taking 10 undoubled, taking 20 in 15×, a fraction of the time (p35, p70, p202, p209),
 			// and the target's, which may lengthen it (Faceless' ×3, p197).
 			// Persistent's take 10 on a Challenge doesn't double the time either (p32).

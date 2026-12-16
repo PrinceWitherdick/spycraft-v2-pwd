@@ -5,10 +5,10 @@ import { SYSTEM_ID } from "../system-id.js";
 import { askActiveGm } from "../queries.js";
 import { playerAgents, spendGcDice, spendRollerDice } from "./action-dice.js";
 import { ANY_CHECK, askFields, registerCheckDialogPart, registerCheckSituation, skillChecks } from "./check.js";
-import { automaticShift } from "./disposition.js";
-import { DISPOSITION_ORDER } from "../rules/disposition.js";
+import { automaticShift, changeDisposition } from "./disposition.js";
+import { DISPOSITION_ORDER, dispositionSteps, moveDisposition } from "../rules/disposition.js";
 import { actorRules, epochs, registerActionPart } from "./feat-rules.js";
-import { currentTargets, targetedActor } from "./scene.js";
+import { currentTargets, onClockTick, targetedActor } from "./scene.js";
 import { registerMoraleExemption } from "./morale.js";
 
 /**
@@ -18,8 +18,9 @@ import { registerMoraleExemption } from "./morale.js";
  * - Intercept Communication (Pointman, Schemer, Snoop, p49): the place named, on a card the GC alone sees, whose
  *   Deliver button sends the asker the message and where it came from.
  * - True Believer (Advocate, p33): the targeted standard characters who hold the Advocate at Neutral or better, 10 a
- *   round up to 10 × the class level, are 2 grades friendlier for the scene, and they, the Advocate and the team are
- *   immune to Morale checks and take +4 synergy with the Advocate's By Any Means skills for Cha minutes.
+ *   round up to 10 × the class level, are 2 grades friendlier for Cha minutes (or the scene, if it ends first), and
+ *   they, the targeted special characters (taken as willing), the Advocate and the team are immune to Morale checks and
+ *   take +4 synergy with the Advocate's By Any Means skills for those minutes.
  * - Cover-Up (Advocate, p32): the event named for the session; checks to learn about it take a roll-dialog box adding
  *   the Advocate's class level to the DC.
  */
@@ -37,8 +38,9 @@ const COVER_UP_FLAG = "coverUps";
 /** The grades True Believer improves a disposition by, and its reach a round (p33). */
 const RALLY = Object.freeze({ steps: 2, perRound: 10 });
 
-/** The checks Cover-Up's box is offered on: those that learn about an event (p32). */
-const LEARNING_SKILLS = Object.freeze(["investigation", "analysis", "networking", "streetwise", "bureaucracy"]);
+/** The checks Cover-Up's box is offered on: those that learn about an event (p32), Search's too (F-260). Request checks
+ * take it in the Request dialog (module/actions/gear.js). */
+const LEARNING_SKILLS = Object.freeze(["investigation", "analysis", "search", "networking", "streetwise", "bureaucracy"]);
 
 /* -------------------------------------------- */
 /*  Cold Read (p36)                              */
@@ -144,16 +146,27 @@ const byAnyMeansSkills = (actor) => [...new Set(actorRules(actor)
  * @param {string[]} [options.already] Those swayed before, who count toward the cap.
  * @returns {Promise<string[]>} The UUIDs swayed now.
  */
-async function swayTargets(actor, { level = 1, already = [] } = {}) {
+async function swayTargets(actor, { level = 1, already = [], willing = [] } = {}) {
 	const room = Math.max(0, Math.min(RALLY.perRound, Math.max(1, level) * RALLY.perRound - already.length));
 	const neutral = DISPOSITION_ORDER.indexOf("neutral");
 	// Its stored grade toward the Advocate, or its starting disposition without one.
 	const gradeOf = (npc) => npc.system.dispositionToward?.(actor.id) ?? "neutral";
-	const targets = currentTargets().map(({ actor: npc }) => npc).filter((npc) => npc.type === "npc" && !npc.system.special
+	const targeted = currentTargets().map(({ actor: npc }) => npc).filter((npc) => npc?.type === "npc");
+	const targets = targeted.filter((npc) => !npc.system.special
 		&& !already.includes(npc.uuid) && DISPOSITION_ORDER.indexOf(gradeOf(npc)) <= neutral).slice(0, room);
 	const swayed = [];
-	for (const npc of targets) if (await automaticShift(npc, actor, RALLY.steps, { lasts: "scene" })) swayed.push(npc.uuid);
-	return swayed;
+	const moved = {};
+	for (const npc of targets) {
+		const before = gradeOf(npc);
+		// For the Cha minutes only, undone as they run out (rallyEnds), or with the scene if that comes first (p33; F-258).
+		if (await automaticShift(npc, actor, RALLY.steps, { lasts: "scene" })) {
+			swayed.push(npc.uuid);
+			moved[npc.uuid] = dispositionSteps(before, gradeOf(npc));
+		}
+	}
+	// The special characters targeted are taken as willing: no disposition moves, and none count toward the 10 (p33; F-258).
+	const joined = targeted.filter((npc) => npc.system.special && !willing.includes(npc.uuid)).map((npc) => npc.uuid);
+	return { swayed, moved, willing: joined };
 }
 
 /**
@@ -163,12 +176,34 @@ async function swayTargets(actor, { level = 1, already = [] } = {}) {
  */
 async function runTrueBeliever(actor, rule) {
 	const level = wholeNumber(rule.value, { min: 1 });
-	const swayed = await swayTargets(actor, { level });
+	const { swayed, moved, willing } = await swayTargets(actor, { level });
 	const minutes = Math.max(1, Number(actor.system.attributes?.cha?.value) || 10);
-	const rally = { until: game.time.worldTime + minutes * 60, swayed, skills: byAnyMeansSkills(actor), level };
+	const rally = { until: game.time.worldTime + minutes * 60, swayed, moved, willing, skills: byAnyMeansSkills(actor), level };
 	await actor.setFlag(SYSTEM_ID, RALLY_FLAG, rally);
-	const state = { kind: "trueBeliever", by: actor.uuid, minutes };
+	const state = { kind: "trueBeliever", by: actor.uuid, minutes, count: swayed.length, willing: willing.length };
 	return postAskedCard(actor, state, {}, swayed);
+}
+
+/**
+ * As a rally's minutes run out, the swayed characters' dispositions go back by what it moved them, if the scene hasn't
+ * already undone it (p33; F-258). Active GC, on the clock's tick.
+ */
+async function rallyEnds() {
+	const now = game.time.worldTime;
+	for (const advocate of game.actors.filter((entry) => entry.type === "agent")) {
+		const rally = advocate.getFlag(SYSTEM_ID, RALLY_FLAG);
+		if (!rally || rally.ended || rally.until >= now) continue;
+		for (const [uuid, steps] of Object.entries(rally.moved ?? {})) {
+			const npc = fromUuidSync(uuid);
+			if (!npc || !steps) continue;
+			// Only what the scene still holds of it: a scene that ended took it back already.
+			await changeDisposition(npc, advocate.id, (entry) => {
+				const held = Math.min(steps, Math.max(0, Math.trunc(entry.scene ?? 0)));
+				return held ? moveDisposition(entry, { steps: -held, lasts: "scene" }).entry : null;
+			});
+		}
+		await advocate.setFlag(SYSTEM_ID, RALLY_FLAG, { ...rally, ended: true });
+	}
 }
 
 /**
@@ -183,7 +218,8 @@ function rallyOf(actor) {
 		const rally = advocate.getFlag(SYSTEM_ID, RALLY_FLAG);
 		if (!rally || rally.until < now) continue;
 		team ??= new Set(playerAgents());
-		if (actor === advocate || (team.has(actor) && team.has(advocate)) || rally.swayed?.includes(actor.uuid) || rally.swayed?.includes(actor.token?.baseActor?.uuid)) return { advocate, rally };
+		const among = (list) => list?.includes(actor.uuid) || list?.includes(actor.token?.baseActor?.uuid);
+		if (actor === advocate || (team.has(actor) && team.has(advocate)) || among(rally.swayed) || among(rally.willing)) return { advocate, rally };
 	}
 	return null;
 }
@@ -234,13 +270,29 @@ function coverUpsNow() {
 		.filter((entry) => entry.session === session).map((entry) => ({ ...entry, by: actor.name })));
 }
 
+/**
+ * The choice of a covered-up event, for a check or Request that may learn about one (p32): none, then this session's.
+ * @returns {{value: string, label: string}[]|null} Null with none covered up.
+ */
+export function coverUpOptions() {
+	const entries = coverUpsNow();
+	return entries.length ? [{ value: "", label: t("spycraft.askedAbilities.coverUp.none") }, ...entries.map((entry, index) => ({
+		value: String(index), label: t("spycraft.askedAbilities.coverUp.option", { event: entry.event, dc: entry.dc, by: entry.by })
+	}))] : null;
+}
+
+/**
+ * The cover-up a dialog's choice names (coverUpOptions), or null.
+ * @param {unknown} value
+ * @returns {{event: string, dc: number, by: string}|null}
+ */
+export const coverUpChosen = (value) => (value !== undefined && value !== null && value !== "" ? coverUpsNow()[Number(value)] ?? null : null);
+
 /** The roll dialog's box for a covered-up event, on checks that learn about one (p32). */
 const COVER_UP_BOX = {
 	applies: ({ skill }) => LEARNING_SKILLS.includes(skill) && coverUpsNow().length > 0,
 	section: "dialogs/cover-up.hbs",
-	context: () => ({ options: [{ value: "", label: t("spycraft.askedAbilities.coverUp.none") }, ...coverUpsNow().map((entry, index) => ({
-		value: String(index), label: t("spycraft.askedAbilities.coverUp.option", { event: entry.event, dc: entry.dc, by: entry.by })
-	}))] })
+	context: () => ({ options: coverUpOptions() ?? [] })
 };
 
 /**
@@ -250,7 +302,7 @@ const COVER_UP_BOX = {
  * @returns {object|null}
  */
 function coverUpSituation(_actor, { form }) {
-	const entry = form?.coverUp !== undefined && form.coverUp !== "" ? coverUpsNow()[Number(form.coverUp)] : null;
+	const entry = coverUpChosen(form?.coverUp);
 	return entry ? { addedDc: entry.dc, reason: t("spycraft.askedAbilities.coverUp.reason", { event: entry.event, dc: entry.dc, by: entry.by }) } : null;
 }
 
@@ -273,7 +325,10 @@ function askedCard(state, swayed = []) {
 			...(state.refused ? [t("spycraft.askedAbilities.coldRead.refused", { count: state.refused, left: state.questions - state.refused })] : [])
 		],
 		intercept: () => [t(state.delivered ? "spycraft.askedAbilities.intercept.delivered" : "spycraft.askedAbilities.intercept.line", { name: by?.name ?? "", place: state.place })],
-		trueBeliever: () => [t("spycraft.askedAbilities.trueBeliever.line", { name: by?.name ?? "", count: swayed.length, minutes: state.minutes })],
+		trueBeliever: () => [
+			t("spycraft.askedAbilities.trueBeliever.line", { name: by?.name ?? "", count: state.count ?? swayed.length, minutes: state.minutes }),
+			...(state.willing ? [t("spycraft.askedAbilities.trueBeliever.willing", { count: state.willing })] : [])
+		],
 		coverUp: () => [t("spycraft.askedAbilities.coverUp.line", { name: by?.name ?? "", event: state.event, dc: state.dc })]
 	}[state.kind]?.() ?? [];
 	return {
@@ -346,9 +401,16 @@ function activateAskedCard(message, html) {
 			}
 			case "speak": {
 				const rally = by.getFlag(SYSTEM_ID, RALLY_FLAG);
-				const swayed = await swayTargets(by, { level: rally.level ?? 1, already: rally.swayed ?? [] });
-				if (!swayed.length) return warn("spycraft.askedAbilities.trueBeliever.noneMore");
-				return by.setFlag(SYSTEM_ID, RALLY_FLAG, { ...rally, swayed: [...(rally.swayed ?? []), ...swayed] });
+				const { swayed, moved, willing } = await swayTargets(by, { level: rally.level ?? 1, already: rally.swayed ?? [], willing: rally.willing ?? [] });
+				if (!swayed.length && !willing.length) return warn("spycraft.askedAbilities.trueBeliever.noneMore");
+				const next = {
+					...rally, swayed: [...(rally.swayed ?? []), ...swayed], moved: { ...(rally.moved ?? {}), ...moved }, willing: [...(rally.willing ?? []), ...willing]
+				};
+				await by.setFlag(SYSTEM_ID, RALLY_FLAG, next);
+				// The card counts everyone swayed so far (F-258).
+				const card = game.messages.get(message.id) ?? message;
+				if (!card.isOwner) return null;
+				return rewriteAskedCard(card, { ...current, count: next.swayed.length, willing: next.willing.length });
 			}
 			default:
 				return null;
@@ -363,7 +425,9 @@ export function registerAskedAbilities() {
 	registerActionPart({ field: "rally", posts: true, run: runTrueBeliever });
 	registerActionPart({ field: "coverUp", posts: true, prepare: askOneLine("coverUp", "fa-solid fa-user-secret", "event"), run: runCoverUp });
 	registerMoraleExemption(rallyExemption);
-	registerCheckSituation(ANY_CHECK, rallySituation, { quick: true });
+	// Every check with the skills, an "Other use" too (p33; F-258).
+	registerCheckSituation(ANY_CHECK, rallySituation, { quick: true, untyped: true });
+	onClockTick(rallyEnds);
 	registerCheckDialogPart(COVER_UP_BOX);
 	for (const skill of LEARNING_SKILLS) registerCheckSituation(skillChecks(skill), coverUpSituation);
 	CONFIG.queries[REFUSE_QUERY] = onRefuseQuery;

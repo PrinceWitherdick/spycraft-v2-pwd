@@ -3,6 +3,11 @@
  * test names the finding it would have caught.
  */
 import { rollSkillCheck } from "../../module/actions/check.js";
+import { setDisposition } from "../../module/actions/disposition.js";
+import { requestCheck } from "../../module/actions/gear.js";
+import { endScene } from "../../module/actions/scene.js";
+import { applyShifts } from "../../module/actions/social.js";
+import { socialEffect } from "../../module/rules/social.js";
 import { coverItemsOf } from "../../module/actions/conflict/changes.js";
 import { useFeatAction, usesLeftFor } from "../../module/actions/feat-rules.js";
 import { abilityKey } from "../../module/rules/classes.js";
@@ -12,7 +17,8 @@ import { gearPlayContext, runGearPlay } from "../../module/sheets/gear-play.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, giveItems, it, makeActor, messagesSince, waitFor } from "./harness.js";
 import {
-	SLOW, change, clickCard, everyDie, fight, fill, fillNext, linked, newMessage, pause, releaseTargets, tokensDrawn, viewScene, withDice
+	SLOW, advanceClock, change, clickCard, everyDie, fight, fill, fillNext, giveFeats, linked, newMessage, pause, releaseTargets, tokenOf, tokensDrawn,
+	viewScene, warnedBy, withDice
 } from "./helpers.js";
 
 /** An agent holding a homebrew feat with these rules, once they're worked out. */
@@ -237,5 +243,109 @@ describe("B12 identities, disguise and dealing with people", () => {
 		fillNext({ text: "A crate of bearer bonds" });
 		expect(await useFeatAction(transporter, actionOf(transporter, "protectPackage").ref)).toBe(true);
 		await waitFor(() => transporter.getFlag(SYSTEM_ID, "cargo")?.name === "A crate of bearer bonds", { message: "the named cargo" });
+	}, SLOW);
+
+	it("F-096: Hard Core makes a 1-minute Influence at an Unfriendly NPC a full action, the disposition's Priority aside (p205)", async () => {
+		releaseTargets();
+		const agent = await makeActor("agent", { ...linked, system: { attributes: { cha: { base: 16 } } } });
+		await giveFeats(agent, ["Hard Core"]);
+		const npc = await makeActor("npc", { ...linked, name: "Smoke Bodyguard" });
+		await setDisposition(npc, agent.id, "unfriendly", { force: true });
+		await viewScene([{ actor: agent, x: 5, y: 5 }, { actor: npc, x: 6, y: 5 }]);
+		await tokensDrawn(agent, npc);
+		tokenOf(npc).setTarget(true, { releaseOthers: true });
+		answerWith({});
+		fillNext({ choice: "quick" });
+		const card = await withDice([[15, 20]], () => rollSkillCheck(agent, "impress", { check: "influence" }));
+		expect(cardState(card).time, "1/10 of 1 minute, not × the Unfriendly Priority").toMatchObject({ count: 1, unit: "full" });
+		releaseTargets();
+	}, SLOW);
+
+	it("F-222: No Hard Feelings softens Domination's aftermath, and the GC's Shift disposition (p79)", async () => {
+		const politico = await agentWithRules([
+			{ id: "cut", kind: "effect", key: "worseningCut", value: 1 },
+			{ id: "undone", kind: "effect", key: "worseningUndone", value: true }
+		]);
+		const npc = await makeActor("npc", { ...linked, name: "Smoke Dominated" });
+		await setDisposition(npc, politico.id, "neutral", { force: true });
+		// A quick Domination won: Intrigued for the scene, then a drop of 1 below where it was found, which is softened away.
+		await applyShifts(npc, politico.id, "domination", socialEffect("domination", "success", { pace: "quick" }).shifts, { won: true });
+		await waitFor(() => npc.system.dispositionToward(politico.id) === "intrigued", { message: "Intrigued for the scene" });
+		await endScene();
+		await waitFor(() => npc.system.dispositionToward(politico.id) === "neutral", { message: "back to Neutral, not Aloof" });
+
+		// The GC's −2 is −1, and only for the mission.
+		releaseTargets();
+		await viewScene([{ actor: politico, x: 5, y: 5 }, { actor: npc, x: 6, y: 5 }]);
+		await tokensDrawn(politico, npc);
+		tokenOf(npc).setTarget(true, { releaseOthers: true });
+		answerWith({});
+		const card = await withDice([[15, 20]], () => rollSkillCheck(politico, "impress", { check: "influence" }));
+		fillNext({ steps: -2 });
+		await clickCard(card, "[data-check-action=shiftDisposition]");
+		await waitFor(() => npc.system.dispositionToward(politico.id) === "aloof", { message: "one grade worse, not two" });
+		expect(npc.system.dispositions.find((entry) => entry.actor === politico.id)?.temporary, "undone at the mission's end").toBe(-1);
+		releaseTargets();
+	}, SLOW);
+
+	it("F-258: True Believer's grades last Cha minutes, willing special characters join, and an Other use takes the +4 (p33)", async () => {
+		releaseTargets();
+		const advocate = await classAgent("Advocate", 14, [], { system: { attributes: { cha: { base: 16 } } } });
+		const crowd = await makeActor("npc", { ...linked, name: "Smoke Bystander" });
+		const spy = await makeActor("npc", { ...linked, name: "Smoke Willing Spy", system: { category: "special" } });
+		await viewScene([{ actor: advocate, x: 5, y: 5 }, { actor: crowd, x: 7, y: 5 }, { actor: spy, x: 9, y: 5 }]);
+		await tokensDrawn(advocate, crowd, spy);
+		tokenOf(crowd).setTarget(true, { releaseOthers: true });
+		tokenOf(spy).setTarget(true, { releaseOthers: false });
+		const rule = await ruleOf(advocate, "trueBeliever");
+		expect(await useFeatAction(advocate, rule.ref)).toBe(true);
+		const rally = await waitFor(() => advocate.getFlag(SYSTEM_ID, "trueBeliever")?.swayed?.includes(crowd.uuid) && advocate.getFlag(SYSTEM_ID, "trueBeliever"), { message: "the rally" });
+		expect(rally.willing, "the special character joins, unswayed").toEqual([spy.uuid]);
+		const grade = () => crowd.system.dispositionToward(advocate.id);
+		const swayedTo = grade();
+		expect(swayedTo).not.toBe("neutral");
+		// An "Other use" of a By Any Means skill takes the +4 too.
+		const skill = rally.skills[0];
+		if (skill) {
+			answerWith({});
+			const card = await withDice([[10, 20]], () => rollSkillCheck(advocate, skill, { check: "" }));
+			expect(card.content, "the +4 on an untyped check").toContain("True Believer");
+		}
+		// Past Cha minutes, the grades go back.
+		await advanceClock(17 * 60);
+		await waitFor(() => grade() === "neutral", { message: "the sway ended with its minutes" });
+		releaseTargets();
+	}, SLOW);
+
+	it("F-260: Cover-Up makes Search checks harder too (p32)", async () => {
+		const advocate = await classAgent("Advocate", 20);
+		const { epochs } = await import("../../module/actions/feat-rules.js");
+		await advocate.setFlag(SYSTEM_ID, "coverUps", [{ event: "The kidnapping", dc: 20, session: epochs().session }]);
+		const searcher = await makeActor("agent", linked);
+		answerWith({ dc: "15", coverUp: "0" });
+		const card = await withDice([[10, 20]], () => rollSkillCheck(searcher, "search", { check: "perception" }));
+		expect(cardState(card).dc, "15 + 20").toBe(35);
+	}, SLOW);
+
+	it("F-261: Behind the Scenes is refused more than 500 miles from a city (p30, p32)", async () => {
+		const advocate = await classAgent("Advocate", 2);
+		const rule = await waitFor(() => advocate.system.rules.find((entry) => entry.key === "freeRequest"), { message: "Behind the Scenes" });
+		const count = game.messages.size;
+		fillNext({ free: rule.ref, location: "remote" });
+		await warnedBy(() => requestCheck(advocate), "refused out of a city");
+		expect(game.messages.size, "no Request card").toBe(count);
+	}, SLOW);
+
+	it("F-169: Safe House is declared once a scene, and asks where the agent is (p211)", async () => {
+		const agent = await makeActor("agent", { ...linked, system: { wealth: { lifestyle: 5 } } });
+		// Two Tradecraft feats: two uses this mission, so only the scene stops the second.
+		await giveFeats(agent, ["Safe House", "Cryptographer"]);
+		const rule = await ruleOf(agent, "house");
+		fillNext({ choice: "elsewhere" });
+		expect(await useFeatAction(agent, rule.ref)).toBe(true);
+		const houses = await waitFor(() => agent.getFlag(SYSTEM_ID, "safeHouses")?.length && agent.getFlag(SYSTEM_ID, "safeHouses"), { message: "the safe house" });
+		expect(houses[0].city).toBe(false);
+		expect(await useFeatAction(agent, rule.ref), "a second this scene").toBe(false);
+		expect(agent.getFlag(SYSTEM_ID, "safeHouses").length).toBe(1);
 	}, SLOW);
 });

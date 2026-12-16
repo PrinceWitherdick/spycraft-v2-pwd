@@ -3188,6 +3188,7 @@
         "secretCrossCheck": "Secret checks carry the Cross-Check tag",
         "timeScale": "Takes ×{value} the time",
         "timeMin": "A cut time takes at least {value} seconds",
+        "timeNoPriority": "The target's disposition doesn't change the time",
         "timeRoundUp": "A cut time rounds up",
         "costScale": "Costs ×{value} the money",
         "costMin": "A cut cost is at least ${value}",
@@ -4759,6 +4760,7 @@
       "outsideTools": "{name}'s Tools don't reach that Caliber: {category} stops at Caliber {caliber}.",
       "siteCategory": "That Site doesn't handle {category} requests, so it doesn't help.",
       "aboveCaliber": "Caliber {caliber} is above the mission's. Only a free Request that ignores the mission's Caliber reaches it.",
+      "freeCity": "{name} works only in a city of 10,000 or more (p30), and the agent isn't in one: choose a city under Where the agent is, or make the Request without it.",
       "aboveCaliberCity": "Caliber {caliber} is above the mission's. {names} reaches it only in a city of 10,000 or more: choose that under Where the agent is.",
       "atOnce": "no time: it's available at once",
       "free": "Free Request",
@@ -9053,6 +9055,7 @@
         "line": "{name} rallies the room: {count} standard characters swayed 2 grades friendlier. For {minutes} minutes, they, {name} and the team are immune to Morale checks and take +4 synergy with {name}'s By Any Means skills (p33).",
         "speak": "Keep speaking (10 more targeted)",
         "noneMore": "Target standard characters at Neutral or better toward the speaker who aren't swayed yet.",
+        "willing": "{count} willing special characters join in: immune to Morale checks and +4 synergy, their dispositions unchanged.",
         "immune": "{name} is caught up in {by}'s cause and immune to Morale checks (True Believer, p33).",
         "synergy": "+4 synergy: {by}'s cause (True Believer, p33)."
       },
@@ -9083,7 +9086,15 @@
       "missed": "{name} misses {count} hidden here (result {result})."
     },
     "safeHouse": {
-      "card": "{name} has a safe house nearby, a home at Lifestyle {lifestyle} (housing {housing}). It's gone once the mission ends (Safe House, p211)."
+      "card": "{name} has a safe house within 10 miles, a home at Lifestyle {lifestyle} (housing {housing}). It's gone once the mission ends (Safe House, p211). Safe houses held this mission: {count}.",
+      "cardFar": "{name} has a safe house in the nearest city of 10,000 or more, where the GC places it: a home at Lifestyle {lifestyle} (housing {housing}). It's gone once the mission ends (Safe House, p211). Safe houses held this mission: {count}.",
+      "thisScene": "{name} has declared a safe house this scene already. One is declared as a scene begins (Safe House, p211).",
+      "where": "Where the agent is",
+      "whereHint": "Declared as the scene begins (p211).",
+      "places": {
+        "city": "In a city of 10,000 or more: within 10 miles",
+        "elsewhere": "Elsewhere: in the nearest such city, where the GC says"
+      }
     },
     "redHerrings": {
       "square": "Spoil a square",
@@ -9183,6 +9194,7 @@
       "personalLevel": "{level} step(s)",
       "personalShifted": "{name}'s standing toward {roller} is now {level} step(s) until the scene ends.",
       "onlyTowardAgents": "NPCs keep dispositions toward agents only.",
+      "softened": "No Hard Feelings softens the worsening toward {name}: {steps} grades, and from Level 8 only until the mission ends.",
       "triumphShift": "Triumph: move witnesses",
       "triumphAgentsOnly": "Only an agent's Triumph moves dispositions.",
       "selectWitnesses": "Select the tokens of the NPCs who saw the Triumph first.",

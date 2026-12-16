@@ -29,7 +29,7 @@ import { SETTINGS, getSetting } from "../../settings.js";
 import { SYSTEM_ID } from "../../system-id.js";
 import { damageAttribute } from "../attribute-damage.js";
 import { chooseMany, chooseOption, previewCheck } from "../check.js";
-import { setDisposition, setDispositions } from "../disposition.js";
+import { setDisposition, setDispositions, softenedShifts } from "../disposition.js";
 import { addEffects, intelEffects, relocateIntel, revealIntel, turnedCharacter, writeIntelNote } from "../intel.js";
 import { membersOf } from "../membership.js";
 import { keepsSeduced, recordSeduced } from "../opponent-facts.js";
@@ -131,16 +131,20 @@ function dispositionChanges(conflict, { from, toward, steps = 0, limit = null, g
 	// A player character or villain has no disposition: they take a personal shift of one step toward each character of
 	// the other side instead, which ends with the scene (p460; M159).
 	const sign = personalShiftSign({ steps, grade });
-	const personal = sign ? movers.filter(takesPersonalShifts).flatMap((actor) => others.filter((other) => other !== actor).map((other) => change("personal",
+	// A worsening toward someone whose rules soften it shifts less, and from Level 8 lasts only the mission (No Hard
+	// Feelings, p69, p79; F-222): a seduction's Disappoint (p389).
+	const softened = (other, moved) => (grade ? { steps: moved, lasts } : softenedShifts([{ steps: moved, lasts }], other)[0]);
+	const personal = sign ? movers.filter(takesPersonalShifts).flatMap((actor) => others.filter((other) => other !== actor && softened(other, sign).steps).map((other) => change("personal",
 		t(sign > 0 ? "spycraft.conflict.changes.personalUp" : "spycraft.conflict.changes.personalDown", { name: actor.name, other: other.name }),
 		{ actor: actor.uuid, toward: other.uuid, steps: sign }))) : [];
 	return [...personal, ...npcs.flatMap((npc) => agents.flatMap((agent) => {
 		const current = npc.system.dispositionToward(agent.id);
-		const to = grade ?? limitedShift(current, steps, limit);
+		const shift = softened(agent, steps);
+		const to = grade ?? limitedShift(current, shift.steps, limit);
 		if (to === current) return [];
 		return [change("disposition", t("spycraft.conflict.changes.disposition", {
 			name: npc.name, agent: agent.name, from: t(`spycraft.disposition.grades.${current}`), to: t(`spycraft.disposition.grades.${to}`)
-		}), { npc: npc.uuid, agent: agent.id, to, force: Boolean(grade), lasts })];
+		}), { npc: npc.uuid, agent: agent.id, to, force: Boolean(grade), lasts: shift.lasts })];
 	}))];
 }
 

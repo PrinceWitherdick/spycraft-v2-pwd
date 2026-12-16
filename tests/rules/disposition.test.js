@@ -12,10 +12,12 @@ import {
 	endSceneDisposition,
 	joinsCombat,
 	loyaltyChoice,
+	missionAfter,
 	moveDisposition,
 	newMissionDisposition,
 	shiftDisposition,
 	snitchKnowledge,
+	softenedShift,
 	strongestDisposition
 } from "../../module/rules/disposition.js";
 
@@ -129,5 +131,28 @@ describe("automatic shifts (p459)", () => {
 		expect(automaticShiftAllowed(0, "3")).toBe(true);
 		expect(automaticShiftAllowed(3, "3")).toBe(false);
 		expect(automaticShiftAllowed(2, 3)).toBe(true);
+	});
+});
+
+describe("No Hard Feelings softens Domination's aftermath (p79, p137; F-222)", () => {
+	it("takes a grade off the drop below where the check found it", () => {
+		expect(softenedShift({ steps: 1, lasts: "scene", after: -1 }, { cut: 1 })).toEqual({ steps: 1, lasts: "scene", after: 0 });
+		expect(softenedShift({ steps: 1, lasts: "mission", after: -2 }, { cut: 1 })).toEqual({ steps: 1, lasts: "mission", after: -1 });
+	});
+
+	it("from Level 8, keeps what's left only until the mission ends", () => {
+		const shift = softenedShift({ steps: 1, lasts: "mission", after: -2 }, { cut: 1, undone: true });
+		expect(shift).toEqual({ steps: 1, lasts: "mission", after: -1, afterLasts: "mission" });
+		// Neutral, dominated up to Intrigued: as the hold ends it drops to Aloof, for the mission only.
+		const hold = { check: "domination", steps: 1, lasts: "scene", endsOn: "", after: -1, afterLasts: "mission" };
+		const ended = endSceneDisposition({ grade: "intrigued", start: "neutral", scene: 0, holds: [hold] });
+		expect(ended.grade).toBe("aloof");
+		expect(ended.temporary).toBe(-1);
+		expect(missionAfter([hold])).toBe(-1);
+		expect(newMissionDisposition(ended).grade).toBe("neutral");
+	});
+
+	it("leaves a shift with no aftermath as it was", () => {
+		expect(softenedShift({ steps: -2 }, { cut: 1 })).toEqual({ steps: -1, lasts: null });
 	});
 });

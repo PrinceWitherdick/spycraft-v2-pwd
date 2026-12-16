@@ -610,6 +610,9 @@ export const EFFECTS = Object.freeze({
 	// The shortest a cut time may become, in seconds, in place of 1 round (Bookworm's 300, Booby Trap's 3; p35, p40),
 	// and a cut that rounds up (Assistance, p42). Read by module/rules/checks.js checkTime (module/rules/check-time.js).
 	timeMin: { scope: "check", merge: "max" },
+	// The rule names the check's time, so the target's disposition doesn't lengthen or shorten it (Charmer, Hard Core,
+	// p204–205; F-096).
+	timeNoPriority: { scope: "check", merge: "any" },
 	timeRoundUp: { scope: "check", merge: "any" },
 	// M103: what a check's money from its table is multiplied by, and the fewest dollars a cut leaves (Friends in Low
 	// Places' 1/2, 1/4 or 1/10 of a Canvass Area's, at least $10, p74–75). Read by module/actions/dc-tables.js
