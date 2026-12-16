@@ -95,6 +95,21 @@ describe("repair", () => {
 		expect(radio.system.condition, "a Medium item's second failed save").toBe("destroyed");
 	}, SLOW);
 
+	it("a Mechanics/Repair check mends a harmed or broken vehicle the agent is aboard, or one targeted, at its Complexity (F-216, p143, p292)", async () => {
+		const agent = await makeActor("agent", FUNDED);
+		const car = await makeActor("vehicle", { name: "Smoke repair car", system: { driver: agent.uuid, complexity: "17/+0", harm: { tires: 1 } } });
+		const { vehicleAboard } = await import("../../module/actions/vehicle-qualities.js");
+		await waitFor(() => vehicleAboard(agent)?.vehicle?.uuid === car.uuid, { message: "the agent aboard" });
+		const card = await rollGcCheck(agent, "mechanics", "repair", { ...KIT });
+		expect(current(card).apply.item, "the vehicle, with nothing targeted").toBe(car.uuid);
+		expect(current(card).dc, "its Complexity's DC").toBe(17);
+		await setDc(card, 1);
+		await applyFor(card, "spycraft.repair.fixed", { item: car.name });
+		await waitFor(() => car.system.harm.tires === 0 && car.system.failedSaves === 0, { message: "the car mended" });
+		// Whole again, there's nothing to repair.
+		expect(await rollSkillCheck(agent, "mechanics", { check: "repair" }), "nothing left to repair").toBeFalsy();
+	}, SLOW);
+
 	it("a Repair's critical failure bars the item's repair, or with 3 action dice destroys it (p129, p143)", async () => {
 		const agent = await makeActor("agent", FUNDED);
 		const [radio, phone] = await createInOrder(agent, "Item", [

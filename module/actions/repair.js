@@ -24,8 +24,10 @@ import {
 	repairOutcome,
 	repairable,
 	sabotageOutcome,
-	tamperTell
+	tamperTell,
+	vehicleRepairable
 } from "../rules/repair.js";
+import { harmOf } from "../rules/vehicle-damage.js";
 import { movementOf } from "../rules/vehicles.js";
 import { printedDollars, vehicleUpgradeTerms } from "../rules/vehicle-upgrades.js";
 import { LIMITED_SOURCES } from "../rules/gear.js";
@@ -36,6 +38,7 @@ import { chooseItem, chooseOption, registerCheckSituation } from "./check.js";
 import { postResult, refuse, registerResult, sceneEpoch } from "./check-results.js";
 import { actorToken, actorsInPlay, distanceBetween, rederiveActors } from "./scene.js";
 import { currentThreatLevel } from "./threat-level.js";
+import { vehicleAboard } from "./vehicle-qualities.js";
 import { weaponFocusDc } from "./workshop.js";
 import { graspTouch } from "./item-defense.js";
 import { spycraftDialog } from "../dialogs.js";
@@ -78,6 +81,21 @@ export const saveBonusOf = (item) => (item.system.save ?? ARMOR_SAVES[item.syste
 function itemsFor(actor, aimedAt, skill, wanted) {
 	const owners = [actor, ...(aimedAt && aimedAt !== actor ? [aimedAt] : [])];
 	return owners.flatMap((owner) => owner.items.filter((item) => itemSkills(item).includes(skill) && wanted(item)));
+}
+
+/**
+ * The vehicles a Mechanics/Repair check may mend (p143; F-216): a broken or harmed vehicle targeted, and the one the
+ * roller is aboard, as Vehicle Familiarity's and Driven's repairs are for (p52–53). A vehicle is an actor, so its own
+ * Repair check is made at its Complexity, as an item's is.
+ * @param {Actor} actor
+ * @param {Actor|null} aimedAt
+ * @returns {Actor[]}
+ */
+function repairableVehicles(actor, aimedAt) {
+	const found = [aimedAt, vehicleAboard(actor)?.vehicle].filter((vehicle) => vehicle?.type === "vehicle" && vehicleRepairable({
+		state: vehicle.system.state, harm: vehicle.system.harm, criticalsTaken: vehicle.system.criticalsTaken ?? 0
+	}));
+	return [...new Map(found.map((vehicle) => [vehicle.uuid, vehicle])).values()];
 }
 
 /**
@@ -176,11 +194,14 @@ function investmentParts(item) {
 function repairSituation(skill) {
 	return itemSituation({
 		skill, nothing: "spycraft.repair.nothing", title: "spycraft.repair.title",
-		items: (actor, aimedAt) => itemsFor(actor, aimedAt, skill, (item) => repairable({
-			condition: item.system.condition, sabotage: item.system.sabotage, repairBarred: item.system.repairBarred, fault: item.system.fault,
-			// A weapon a critical hit cost its ornament (p304; M121).
-			scarred: Boolean(item.system.lostQualities?.length)
-		})),
+		items: (actor, aimedAt) => [
+			...itemsFor(actor, aimedAt, skill, (item) => repairable({
+				condition: item.system.condition, sabotage: item.system.sabotage, repairBarred: item.system.repairBarred, fault: item.system.fault,
+				// A weapon a critical hit cost its ornament (p304; M121).
+				scarred: Boolean(item.system.lostQualities?.length)
+			})),
+			...(skill === "mechanics" ? repairableVehicles(actor, aimedAt) : [])
+		],
 		situation: (item, actor) => {
 			const parts = complexityParts(item.system.complexity);
 			return {
@@ -267,7 +288,12 @@ async function applyRepair(_message, state, tier) {
 	const outcome = repairOutcome(tier, { caliber: item.system.caliber, errorDice: state.errorDice ?? 0 });
 	const lines = [];
 	const rolls = [];
-	if (outcome.fixed) {
+	if (outcome.fixed && item.documentName === "Actor") {
+		// A vehicle is whole again: its failed saves, Table 4.72's harm and its critical hits go (p143, p292–293, p296).
+		await item.update({ "system.failedSaves": 0, "system.harm": harmOf(), "system.redundantSpent": [], "system.criticalsTaken": 0 });
+		lines.push(t("spycraft.repair.fixed", { item: item.name }));
+		if (outcome.minimumMinutes) lines.push(t("spycraft.repair.faster", { share: outcome.time === 0.5 ? "½" : "¼", minutes: outcome.minimumMinutes }));
+	} else if (outcome.fixed) {
 		await item.update({
 			"system.failedSaves": 0,
 			// A fault from a failed Modify or Optimize goes, and its error range and Power Rating come back (p129, p142).
@@ -294,7 +320,7 @@ async function applyRepair(_message, state, tier) {
 	} else {
 		lines.push(t("spycraft.repair.notFixed", { item: item.name }));
 	}
-	await postResult(item.parent, t("spycraft.repair.cardTitle", { item: item.name }), lines, rolls);
+	await postResult(item.documentName === "Actor" ? item : item.parent, t("spycraft.repair.cardTitle", { item: item.name }), lines, rolls);
 }
 
 /**

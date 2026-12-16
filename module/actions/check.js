@@ -778,7 +778,8 @@ export async function offerInstead({ title, label, options, roll }) {
  */
 export async function chooseItem({ title, label, items, actor }) {
 	if (items.length === 1) return items[0];
-	const name = (item) => (item.parent === actor ? item.name : t("spycraft.repair.theirs", { item: item.name, name: item.parent.name }));
+	// A vehicle a Repair check may mend is an actor, named by itself (F-216).
+	const name = (item) => (item.parent === actor || item.documentName === "Actor" ? item.name : t("spycraft.repair.theirs", { item: item.name, name: item.parent.name }));
 	const uuid = await chooseOption({ title, label, options: items.map((item) => ({ value: item.uuid, label: name(item) })) });
 	return uuid ? items.find((item) => item.uuid === uuid) ?? null : null;
 }

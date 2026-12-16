@@ -156,6 +156,19 @@ export function repairable({ condition, sabotage = null, repairBarred = false, f
 }
 
 /**
+ * Whether a Mechanics/Repair check may be made on a vehicle (p143; F-216): broken by failed Damage saves (p226), or
+ * harmed by Table 4.72's results, which stay until it's repaired "as if it were broken" (p292–293), or with critical
+ * hits it has taken (p296); never once destroyed.
+ * @param {{state?: string, harm?: Record<string, number|boolean>, criticalsTaken?: number}} vehicle Its derived `state`
+ *   (intact, broken or destroyed), its `harm` and critical hits.
+ * @returns {boolean}
+ */
+export function vehicleRepairable({ state = "intact", harm = {}, criticalsTaken = 0 }) {
+	if (state === "destroyed") return false;
+	return state === "broken" || Object.values(harm ?? {}).some((value) => (typeof value === "boolean" ? value : Number(value) > 0)) || Number(criticalsTaken) > 0;
+}
+
+/**
  * What a Disable check does to its item (p128, p141): like Sabotage it has no
  * DC, and the item saves against the result as damage. Failing, it's disabled,
  * though not broken. An error spares it the save; a critical failure can't
