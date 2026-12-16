@@ -1,4 +1,6 @@
 import { MAX_CHALLENGES } from "./inventions.js";
+import { complexityOf } from "./repair.js";
+import { BASE_ERROR } from "./skills.js";
 
 /**
  * Codes (p113, p155–156): Science (Mathematics) checks set a code's Challenges up, each with no DC, and the lowest
@@ -154,4 +156,40 @@ export function decipherTime(computer, code) {
 	if (difference <= -5) return { count: -difference, unit: "year" };
 	const row = DECIPHER_TIMES.find((entry) => difference >= entry.difference);
 	return { count: row.count, unit: row.unit };
+}
+
+/**
+ * Whether an item is a requested code (a Tradecraft "Code" pick, p236–237, p288): the code its holder gained, at its
+ * table entry's Power Rating and Complexity. A code written with Mathematics is one of the world's codes, kept apart
+ * (its gear carries the world's code id), so it isn't one of these.
+ * @param {{type?: string, name?: string, system?: {category?: string}, flags?: object}} item
+ * @param {string} [systemId] The system's flag scope, for the world code's id.
+ * @returns {boolean}
+ */
+export function isRequestedCode(item, systemId = "") {
+	if (item?.type !== "gear" || item.system?.category !== "T" || !/^code\b/i.test(item.name ?? "")) return false;
+	return !(systemId && item.flags?.[systemId]?.code);
+}
+
+/**
+ * What cracking a requested code takes (p113, p288; F-280): Decipher checks at its Complexity's DC, which Complex
+ * Substitution raises by 5 for a code its holder requested (p38), and its Complexity's error range on the base 1. The
+ * book gives a requested code no number of Challenges, so the cracker's count is taken, 1–10 (p113).
+ * @param {object} input
+ * @param {string} input.complexity The item's Complexity, such as "13+(2×TL)/+0".
+ * @param {number} [input.power=0] Its Power Rating.
+ * @param {number} [input.dcBonus=0] Its holder's code DC bonus (Complex Substitution's 5).
+ * @param {number} [input.threatLevel=1] The mission's, for a Complexity that reads it.
+ * @param {number} [input.challenges=1]
+ * @returns {{dc: number, error: number, power: number, challenges: number}|null} Null when the Complexity gives no DC.
+ */
+export function requestedCodeCrack({ complexity, power = 0, dcBonus = 0, threatLevel = 1, challenges = 1 }) {
+	const { dc, error } = complexityOf(complexity, threatLevel);
+	if (dc == null) return null;
+	return {
+		dc: dc + (Number(dcBonus) || 0),
+		error: Math.max(1, BASE_ERROR + (Number(error) || 0)),
+		power: Math.max(0, Math.trunc(Number(power)) || 0),
+		challenges: Math.min(MAX_CHALLENGES, Math.max(1, Math.trunc(Number(challenges)) || 1))
+	};
 }

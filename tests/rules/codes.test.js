@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { codeProgress, decipherTime, finishedCode } from "../../module/rules/codes.js";
+import { codeProgress, decipherTime, finishedCode, isRequestedCode, requestedCodeCrack } from "../../module/rules/codes.js";
 
 const check = (kind, result, tier = "success", scene = 1) => ({ kind, result, tier, scene });
 
@@ -62,5 +62,24 @@ describe("Table 2.16: Decipher Time (p113)", () => {
 		expect(decipherTime(3, 3)).toEqual({ count: 1, unit: "day" });
 		expect(decipherTime(0, 4)).toEqual({ count: 3, unit: "month" });
 		expect(decipherTime(0, 7)).toEqual({ count: 7, unit: "year" });
+	});
+});
+
+describe("a requested code (p113, p288; F-280)", () => {
+	it("is a Tradecraft Code pick, not one of the world's codes written with Mathematics", () => {
+		const code = { type: "gear", name: "Code", system: { category: "T" } };
+		expect(isRequestedCode(code)).toBe(true);
+		expect(isRequestedCode({ ...code, flags: { sys: { code: "abc" } } }, "sys"), "a world code's gear").toBe(false);
+		expect(isRequestedCode({ ...code, name: "Codebook" })).toBe(false);
+		expect(isRequestedCode({ ...code, system: { category: "E" } })).toBe(false);
+	});
+
+	it("is cracked at its Complexity's DC, which Complex Substitution raises by 5 (p38), and its error range on the base 1", () => {
+		expect(requestedCodeCrack({ complexity: "20/+1", power: 3, dcBonus: 5, challenges: 3 })).toEqual({ dc: 25, error: 2, power: 3, challenges: 3 });
+		// A Complexity that reads the Threat Level, as the Caliber I code's "13+(2×TL)" (p236).
+		expect(requestedCodeCrack({ complexity: "13+(2×TL)/+0", power: "1", threatLevel: 4 })).toEqual({ dc: 21, error: 1, power: 1, challenges: 1 });
+		// The cracker's count of Challenges, 1 to 10 (p113).
+		expect(requestedCodeCrack({ complexity: "20/+0", challenges: 40 }).challenges).toBe(10);
+		expect(requestedCodeCrack({ complexity: "" })).toBeNull();
 	});
 });

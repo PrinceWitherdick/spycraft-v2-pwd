@@ -14,7 +14,7 @@ import { cardState } from "../../module/chat/check-card.js";
 import { SIZE_ORDER } from "../../module/rules/gear-codes.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, giveItems, it, makeActor, waitFor } from "./harness.js";
-import { RIFLE, SLOW, everyDie, fillNext, giveFeats, newMessage, withDice } from "./helpers.js";
+import { RIFLE, SLOW, everyDie, fillNext, giveFeats, linked, newMessage, releaseTargets, tokensDrawn, viewScene, withDice } from "./helpers.js";
 
 const BERETTA = "Beretta 92, 9mm P";
 
@@ -151,6 +151,35 @@ describe("m93-workbench", () => {
 		await waitFor(() => agent.system.featEffects?.codeDcBonus === 5, { message: "Complex Substitution" });
 		const decipher = ownerNumberFacts(code).find((entry) => entry.label === game.i18n.localize("spycraft.gear.ownedFacts.decipher"));
 		expect(decipher?.value ?? "", "the raised Decipher DC").toContain("+5");
+	}, SLOW);
+
+	it("A requested code is one a Decipher check may crack, at its Complexity with Complex Substitution's +5 (F-280, p38, p113, p288)", async () => {
+		releaseTargets();
+		const hacker = await makeActor("agent", { name: "Smoke Coder", ...linked });
+		await hacker.createEmbeddedDocuments("Item", [{ name: "Smoke Substitution", type: "feat", system: { rules: [{ id: "sub", kind: "effect", key: "codeDcBonus", value: 5 }] } }]);
+		const [code] = await hacker.createEmbeddedDocuments("Item", [{
+			name: "Code", type: "gear", system: { category: "T", caliber: 2, complexity: "20/+1", powerRating: "3", pick: { source: "request", category: "T" } }
+		}]);
+		await waitFor(() => hacker.system.featEffects?.codeDcBonus === 5, { message: "Complex Substitution" });
+		const cracker = await makeActor("agent", { name: "Smoke Cracker", ...linked });
+		await viewScene([cracker, hacker]);
+		const [, target] = await tokensDrawn(cracker, hacker);
+		target.setTarget(true, { releaseOthers: true });
+		try {
+			const count = game.messages.size;
+			fillNext({});
+			fillNext({ choice: "crack" });
+			fillNext({ code: `item:${code.id}`, challenges: "3", computer: "" });
+			expect(await rollSkillCheck(cracker, "analysis", { check: "decipher" })).toBeFalsy();
+			const task = await newMessage(count, (message) => message.flags?.[SYSTEM_ID]?.complexTask, "the Decipher task");
+			const state = task.flags[SYSTEM_ID].complexTask;
+			expect(state.dc, "its Complexity's 20 and the +5").toBe(25);
+			expect(state.need, "the cracker's count").toBe(3);
+			expect(state.decipher.error, "the base 1 and its +1").toBe(2);
+			expect(state.decipher.maker, "its holder may activate an error").toBe(hacker.uuid);
+		} finally {
+			releaseTargets();
+		}
 	}, SLOW);
 
 	it("Custom 'Ware loads only in the Intel Phase, and its computer runs security software of its Power Rating (p37–38)", async () => {

@@ -3,7 +3,7 @@ import { cardState, cardsLinkedTo, registerErrorActivators, watchLinkedChecks } 
 import { postTaskCard, registerTaskKind, taskState } from "../chat/task-card.js";
 import { checkLabel, t, warn } from "../i18n.js";
 import { cardOutcome, resultTier } from "../rules/check-card.js";
-import { CODE_ACTIVATION_DICE, CODE_BOOST, codeProgress, decipherTime, finishedCode } from "../rules/codes.js";
+import { CODE_ACTIVATION_DICE, CODE_BOOST, codeProgress, decipherTime, finishedCode, isRequestedCode, requestedCodeCrack } from "../rules/codes.js";
 import { refundRollerDice, rollRollerDice, spendRollerDice } from "./action-dice.js";
 import { cipherComputer, codePowerFor } from "../rules/gear-feats.js";
 import { codeWriteLimit } from "../rules/workbench.js";
@@ -18,6 +18,7 @@ import { postResult, sceneEpoch } from "./check-results.js";
 import { encryptedRadios, encryptionDc, runningComputers } from "./electronics.js";
 import { giveTeamGear } from "./team-gear.js";
 import { afterOptimizedUse } from "./repair.js";
+import { currentThreatLevel } from "./threat-level.js";
 import { deepEquals } from "../foundry-compat.js";
 
 /**
@@ -322,12 +323,14 @@ async function decipherSituation(actor, { complexTask, aimedAt, cardExtra }) {
 	if (complexTask || cardExtra?.encrypted) return null;
 	const codes = Object.entries(worldCodes());
 	const radios = encryptedRadios(aimedAt);
-	if (!codes.length && !radios.length) return null;
+	// The codes the character targeted requested (p288; F-280), at their Complexity, Complex Substitution's +5 on it.
+	const requested = requestedCodesOf(aimedAt);
+	if (!codes.length && !radios.length && !requested.length) return null;
 	const choice = await offerInstead({
 		title: t("spycraft.code.crackTitle"),
 		label: t("spycraft.code.offer"),
 		options: [
-			...(codes.length ? [{ value: "crack", label: t("spycraft.code.offers.crack") }] : []),
+			...(codes.length || requested.length ? [{ value: "crack", label: t("spycraft.code.offers.crack") }] : []),
 			{ value: "signal", label: t("spycraft.electronics.encrypted.offer") }
 		],
 		roll: t("spycraft.code.offers.roll")
@@ -338,14 +341,22 @@ async function decipherSituation(actor, { complexTask, aimedAt, cardExtra }) {
 	const form = await askFields({
 		title: t("spycraft.code.crackTitle"),
 		icon: "fa-solid fa-unlock-keyhole",
+		hint: requested.length ? t("spycraft.code.requestedHint") : "",
 		fields: [
-			{ name: "code", label: t("spycraft.code.which"), options: codes.map(([id, code]) => ({ value: id, label: t("spycraft.code.codeOption", { ...code }) })) },
+			{ name: "code", label: t("spycraft.code.which"), options: [
+				...codes.map(([id, code]) => ({ value: id, label: t("spycraft.code.codeOption", { ...code }) })),
+				...requested.map(({ item, crack }) => ({
+					value: `${REQUESTED}${item.id}`, label: t("spycraft.code.requestedOption", { holder: aimedAt.name, name: item.name, dc: crack.dc, power: crack.power })
+				}))
+			] },
+			...(requested.length ? [{ name: "challenges", label: t("spycraft.code.challenges"), value: 1, min: 1 }] : []),
 			computerField(computers)
 		],
 		ok: t("spycraft.code.crack")
 	});
 	if (!form) return false;
-	const code = worldCodes()[form.code];
+	const held = form.code.startsWith(REQUESTED) ? requested.find(({ item }) => `${REQUESTED}${item.id}` === form.code) : null;
+	const code = held ? requestedCodeRecord(held.item, aimedAt, form.challenges) : worldCodes()[form.code];
 	if (!code) return false;
 	const power = computers.find((option) => option.value === form.computer)?.power ?? 0;
 	// Cryptographer counts the code's Power Rating 2 lower (p210).
@@ -361,6 +372,39 @@ async function decipherSituation(actor, { complexTask, aimedAt, cardExtra }) {
 	// Its Challenges' time is the computer's Power Rating's, so an optimized one saves once for the task (p129; M141).
 	if (form.computer) await afterOptimizedUse(actor.items.get(form.computer) ?? null);
 	return false;
+}
+
+/** A Decipher form's value for a requested code, before the item's id. */
+const REQUESTED = "item:";
+
+/**
+ * The codes a character holds as requested gear (p288; F-280), each with what cracking it takes: its Complexity's DC,
+ * raised by its holder's Complex Substitution (p38), with 1 Challenge until the cracker says how many.
+ * @param {Actor|null} holder
+ * @returns {{item: Item, crack: NonNullable<ReturnType<typeof requestedCodeCrack>>}[]}
+ */
+function requestedCodesOf(holder) {
+	const dcBonus = Number(holder?.system?.featEffects?.codeDcBonus) || 0;
+	return (holder?.items ?? []).filter((item) => isRequestedCode(item, SYSTEM_ID)).flatMap((item) => {
+		const crack = requestedCodeCrack({ complexity: item.system.complexity, power: item.system.powerValue ?? item.system.powerRating, dcBonus, threatLevel: currentThreatLevel() });
+		return crack ? [{ item, crack }] : [];
+	});
+}
+
+/**
+ * A requested code as a world code's record, for its Complex Task: the cracker's count of Challenges (the book sets
+ * none), and its holder as its maker, who may activate a Decipher error against it (p156).
+ * @param {Item} item
+ * @param {Actor} holder
+ * @param {string} challenges The form's.
+ * @returns {{name: string, dc: number, error: number, power: number, challenges: number, maker: string}|null}
+ */
+function requestedCodeRecord(item, holder, challenges) {
+	const crack = requestedCodeCrack({
+		complexity: item.system.complexity, power: item.system.powerValue ?? item.system.powerRating,
+		dcBonus: Number(holder.system?.featEffects?.codeDcBonus) || 0, threatLevel: currentThreatLevel(), challenges
+	});
+	return crack ? { ...crack, name: item.name, maker: holder.uuid } : null;
 }
 
 /**
