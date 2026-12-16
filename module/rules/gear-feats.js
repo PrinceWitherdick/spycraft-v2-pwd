@@ -293,14 +293,17 @@ export function boostedPower(power, boost) {
 
 /**
  * Whether a critical failure can't destroy one of the owner's items (Signature Gear, p199): its name is one an
- * `unbreakable` effect names, as the feat's pick matches a weapon (the name holds it, in any case).
+ * `unbreakable` effect names, as the feat's pick matches a weapon (the name holds it, in any case), and it's one of the
+ * owner's Possessions, since the feat names an item gained through Favored Gear: mission gear of the same name isn't
+ * covered (F-153).
  * @param {string} name The item's.
  * @param {object} [effects] The owner's "actor" effects.
+ * @param {string} [source="possession"] The item's pick source.
  * @returns {boolean}
  */
-export function unbreakableItem(name, effects = {}) {
+export function unbreakableItem(name, effects = {}, source = "possession") {
 	const value = String(name ?? "").toLowerCase();
-	return Boolean(value) && [effects.unbreakable ?? []].flat()
+	return Boolean(value) && source === "possession" && [effects.unbreakable ?? []].flat()
 		.some((entry) => typeof entry?.name === "string" && entry.name.trim() && value.includes(entry.name.trim().toLowerCase()));
 }
 

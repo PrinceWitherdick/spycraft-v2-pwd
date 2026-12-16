@@ -335,7 +335,8 @@ async function acidOnArmor(actor, damage, types) {
 		return true;
 	}
 	const armor = actor.items.find((item) => item.type === "armor" && item.system.worn && item.system.armorType === type);
-	const save = await damageCarriedItem(armor ?? null, damage, { types, bonus: armor?.system.save ?? 0 });
+	// Its own save, or its type's, with Mother Hen's +4 for a Possession (repair.js saveBonusOf, p199).
+	const save = await damageCarriedItem(armor ?? null, damage, { types });
 	if (save.spared) {
 		await postNote(actor, t("spycraft.ownGear.itemSpared", { name: armor.name }));
 		return false;

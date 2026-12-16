@@ -118,14 +118,16 @@ export const leftForConfront = (type, source, personal) => CONFRONT_TYPES.includ
  * Dice held apart that a check card may spend (p199): those that aren't tied to an item, and those tied to the item
  * the check was made with (the card's `madeWith`: a skill check's Made with pick, an attack's weapon). On an attack
  * check a favored item's dice only activate threats, since an attack isn't a skill check, so they're marked
- * `threatOnly`.
+ * `threatOnly`. The favored item is a Possession, so an item of its name that isn't one (mission gear, say) is passed over
+ * (F-153): the card's `madeWithSource` names its pick source (a card from before it was kept has none, and counts).
  * @template {{item?: string}} T
  * @param {T[]} extra The roller's dice held apart.
- * @param {{madeWith?: string, attack?: object}} state The card's.
+ * @param {{madeWith?: string, madeWithSource?: string, attack?: object}} state The card's.
  * @returns {(T & {threatOnly?: boolean})[]}
  */
 export function cardDice(extra, state) {
-	const used = String(state?.madeWith ?? "").toLowerCase();
+	const possession = state?.madeWithSource === undefined || state.madeWithSource === "possession";
+	const used = possession ? String(state?.madeWith ?? "").toLowerCase() : "";
 	return (extra ?? []).flatMap((entry) => {
 		if (!entry.item) return [entry];
 		if (!used || String(entry.item).toLowerCase() !== used) return [];

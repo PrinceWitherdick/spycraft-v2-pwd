@@ -59,11 +59,13 @@ import { SYSTEM_ID } from "../system-id.js";
  */
 
 /**
- * An item's Damage save bonus: its own, or armor's by type (p286).
+ * An item's Damage save bonus: its own, or armor's by type (p286), with what its owner's feats add (Mother Hen's +4 to a
+ * Possession, p199; the item's derived `owned.saveBonus`).
  * @param {Item} item
  * @returns {number}
  */
-export const saveBonusOf = (item) => item.system.save ?? ARMOR_SAVES[item.system.armorType] ?? 0;
+export const saveBonusOf = (item) => (item.system.save ?? ARMOR_SAVES[item.system.armorType] ?? 0)
+	+ (Number(item.system.owned?.saveBonus) || 0);
 
 /**
  * The items a check may work on: the roller's own, and a targeted character's.
@@ -284,7 +286,7 @@ async function applyRepair(_message, state, tier) {
 		lines.push(t(save.failed ? "spycraft.repair.errorFailed" : "spycraft.repair.errorSaved", { item: item.name, dc: outcome.saveDc, result: save.total }));
 	} else if (outcome.barred) {
 		// A critical failure can't destroy a Signature Gear item (p199).
-		const spared = outcome.destroyed && unbreakableItem(item.name, item.parent?.system?.featEffects);
+		const spared = outcome.destroyed && unbreakableItem(item.name, item.parent?.system?.featEffects, item.system.pick?.source ?? "");
 		const destroyed = outcome.destroyed && !spared;
 		await item.update({ "system.repairBarred": true, ...(destroyed ? destroyedUpdate(item) : {}) });
 		lines.push(t(destroyed ? "spycraft.repair.destroyed" : "spycraft.repair.barred", { item: item.name }));

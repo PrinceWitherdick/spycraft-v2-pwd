@@ -15,7 +15,7 @@ import { cardOutcome } from "../../module/rules/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, expect, giveItems, it, makeActor, messagesSince, stage, waitFor } from "./harness.js";
 import {
-	PISTOL, SLOW, agentWithGear, attackFromSheet, cardElement, clickCard, everyDie, fight, fillNext, flagOf, newMessage, refusedWith, releaseTargets, setDc, setSetting,
+	PISTOL, SLOW, agentWithGear, attackFromSheet, cardElement, clickCard, everyDie, fight, fillNext, flagOf, giveFeats, newMessage, refusedWith, releaseTargets, setDc, setSetting,
 	tokenOf, tokensDrawn, viewScene, withDice, withSetting
 } from "./helpers.js";
 
@@ -102,6 +102,24 @@ describe("m113-costs", () => {
 		await waitFor(() => pistol.system.condition === "destroyed", { message: "the pistol destroyed" });
 		await waitFor(() => agent.system.vitality.value < vitality, { message: "the shooter hurt" });
 		expect(await readyForAttack(agent, pistol), "useless until repaired").toBe(false);
+	}, SLOW);
+
+	it("a chamber explosion leaves a Signature Gear Possession broken, never destroyed (F-152, p199, p332)", async () => {
+		const shooter = await agentWithGear([PISTOL]);
+		const gun = shooter.items.find((item) => item.type === "weapon");
+		await gun.update({ "system.pick.source": "possession" });
+		const feats = await giveFeats(shooter, ["Favored Gear", "Signature Gear"]);
+		await shooter.updateEmbeddedDocuments("Item", feats.map((feat) => ({ _id: feat.id, "system.pick": gun.name })));
+		await waitFor(() => [shooter.system.featEffects?.unbreakable ?? []].flat().length > 0, { message: "Signature Gear's pick" });
+		const { agent, pistol } = await range({ agent: shooter });
+		await pistol.update({ "system.fault": { error: 2 } });
+		const card = await missBadly(agent, pistol, 4);
+		const count = game.messages.size;
+		await applyMiss(card, "chamberExplosion");
+		// The 2d6 and the Fortitude save still come (p332).
+		await newMessage(count, (message) => cardState(message)?.save?.key === "fortitude", "the Fortitude save");
+		await waitFor(() => pistol.system.condition === "broken", { message: `the pistol broken (${pistol.system.condition})` });
+		expect(pistol.system.condition, "not destroyed").toBe("broken");
 	}, SLOW);
 
 	it("a stray hit's damage card goes to the token the GC targets (p332)", async () => {

@@ -2219,7 +2219,8 @@ async function postCheck(state) {
 		// The kit it was made with, which a Shoddy Item event may target after an error (p405).
 		...(kitItem ? { kitItem } : {}),
 		// The item it's made with, whose dice held apart may boost it (Favored Gear, p199; M92).
-		...(madeWith ? { madeWith: madeWith.name, madeWithId: madeWith.id } : {}),
+		// Its pick source too: only a Possession is the favored item, not mission gear of its name (F-153).
+		...(madeWith ? { madeWith: madeWith.name, madeWithId: madeWith.id, madeWithSource: madeWith.system.pick?.source ?? "" } : {}),
 		...(investment ? { investment: charge ? { ...investment, paid: charge } : investment } : {}),
 		...(insteadOf ? { insteadOf: { skill: insteadOf.skill, check: insteadOf.check } } : {}),
 		// A check made in place of another counts as that one for retries (p104, p166).

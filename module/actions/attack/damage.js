@@ -11,6 +11,7 @@ import {
 	unarmedDamage
 } from "../../rules/combat.js";
 import { DAMAGE_KINDS, maximizeDice, parseDamage, perDieDamage } from "../../rules/damage.js";
+import { stackModifiers } from "../../rules/modifiers.js";
 import { qualityParam, qualityValue } from "../../rules/gear-codes.js";
 import { ammoProfile, loadedQualities } from "../ammo.js";
 import { attackArea } from "../area.js";
@@ -78,7 +79,9 @@ export function damageFor(actor, {
 	if (improvised && !effects.noImprovisedPenalty) flat -= 2;
 	flat += actor.system.conditionEffects?.damage ?? 0;
 	// Feats' and abilities' damage: flat bonuses before multipliers, dice after (p331).
-	for (const modifier of featDamage) if (typeof modifier.value === "number") flat += modifier.value;
+	// Typed ones stack as any modifiers do, the best of a type counting (p98): Signature and Trademark Gear's morale
+	// bonuses make +2 in all, not +3 (p199).
+	flat += stackModifiers(featDamage.filter((modifier) => typeof modifier.value === "number")).total;
 	const featDice = featDamage.filter((modifier) => typeof modifier.value === "string" && modifier.value).map((modifier) => modifier.value);
 	// Underwater, a melee weapon's Strength damage is halved, rounded up (p351).
 	if (kind === "melee" && flat > 0 && underwaterOf(actor)) flat = Math.ceil(flat / 2);

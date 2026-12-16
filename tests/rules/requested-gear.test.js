@@ -138,5 +138,8 @@ describe("Signature Gear's item (p199)", () => {
 		expect(unbreakableItem("Colt M16", effects)).toBe(false);
 		expect(unbreakableItem("Walther PPK", { unbreakable: [{ name: "" }] }), "an unnamed pick spares nothing").toBe(false);
 		expect(unbreakableItem("Walther PPK", {})).toBe(false);
+		// F-153: mission gear of the same name isn't the item Favored Gear gave (p199).
+		expect(unbreakableItem("Walther PPK", effects, "mission"), "a mission copy").toBe(false);
+		expect(unbreakableItem("Walther PPK", effects, "possession")).toBe(true);
 	});
 });

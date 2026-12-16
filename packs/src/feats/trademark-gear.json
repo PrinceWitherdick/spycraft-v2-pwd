@@ -19,7 +19,8 @@
 				"value": 2,
 				"when": {
 					"madeWith": {
-						"name": "@pick"
+						"name": "@pick",
+						"possession": true
 					}
 				}
 			},
@@ -30,7 +31,8 @@
 				"value": true,
 				"when": {
 					"madeWith": {
-						"name": "@pick"
+						"name": "@pick",
+						"possession": true
 					}
 				}
 			},
@@ -42,7 +44,8 @@
 				"value": 2,
 				"when": {
 					"weapon": {
-						"name": "@pick"
+						"name": "@pick",
+						"possession": true
 					}
 				}
 			},
@@ -53,13 +56,14 @@
 				"value": true,
 				"when": {
 					"weapon": {
-						"name": "@pick"
+						"name": "@pick",
+						"possession": true
 					}
 				}
 			}
 		],
 		"pickKind": "possession",
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "351438c732036254",
