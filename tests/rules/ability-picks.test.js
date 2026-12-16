@@ -138,6 +138,12 @@ describe("Skill Mastery's class skill (p38–39, p44; F-199)", () => {
 		const cross = named(groups("pointman", 6, picks), "Cross-Class Ability");
 		expect(cross.optionPicks).toHaveLength(1);
 		expect(cross.optionPicks[0].pickKey).toBe("faceman: masks.skillMastery");
+		// "Your Faceman class skills" (p37): the Faceman's, not the Pointman's (rules as written, 2026-12-16).
+		const offered = cross.optionPicks[0].picks[0].options.map((option) => option.value);
+		expect(offered).toEqual([...classDoc("faceman").classSkills]);
+		expect(offered).not.toEqual([...classDoc("pointman").classSkills]);
+		const schemer = named(groups("schemer", 20, picks), "Cross-Class Ability");
+		expect(schemer.optionPicks[0].picks[0].options.map((option) => option.value)).toEqual([...classDoc("faceman").classSkills]);
 		const chosen = [...picks, { ability: "faceman: masks.skillMastery", option: "bluff" }];
 		const back = picksFromForm(classDoc("pointman").abilities, formOf(groups("pointman", 6, chosen)));
 		expect(back).toContainEqual({ ability: "faceman: masks.skillMastery", option: "bluff" });

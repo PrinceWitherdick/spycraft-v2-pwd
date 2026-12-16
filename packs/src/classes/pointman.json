@@ -2242,7 +2242,21 @@
 								}
 							}
 						],
-						"slots": "distinct"
+						"slots": "distinct",
+						"classSkills": [
+							"blend",
+							"bluff",
+							"bureaucracy",
+							"cultures",
+							"falsify",
+							"impress",
+							"manipulate",
+							"networking",
+							"notice",
+							"profession",
+							"search",
+							"senseMotive"
+						]
 					},
 					{
 						"key": "hacker: 'l337",
@@ -3501,7 +3515,7 @@
 				]
 			}
 		],
-		"rulesVersion": 32
+		"rulesVersion": 33
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

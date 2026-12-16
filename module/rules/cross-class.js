@@ -96,7 +96,10 @@ export function buildCrossClass(classes) {
 			grants: ability.grants ?? [],
 			rules: ability.rules ?? [],
 			options: ability.options ?? [],
-			slots: ability.slots ?? ""
+			slots: ability.slots ?? "",
+			// An option that picks "your <class> class skills" (Masks' Skill Mastery, p37) picks the emulated class's,
+			// not the Pointman's or Schemer's (p42; F-199).
+			...((ability.options ?? []).some((option) => option.picks?.kind === "classSkill") ? { classSkills: [...(doc.system.classSkills ?? [])] } : {})
 		};
 	});
 }

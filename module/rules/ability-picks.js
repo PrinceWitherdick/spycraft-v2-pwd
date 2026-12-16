@@ -101,10 +101,10 @@ export function abilityPickParts({ abilities, rows, classLevel, picks = [], clas
 		});
 		// A chosen option's own picks (Hard-Wired's 3 Hacker class skills, p39), and those of an option chosen for a
 		// cross-class pick (Skill Mastery's skill, p42, p44; F-199), kept under the picked ability's key and named in the form
-		// by it and the option (CROSS_OPTION).
-		const optionPick = (option, pickKey, optionKey, label) => {
+		// by it and the option (CROSS_OPTION). A cross-class option's class skills are the emulated class's (p37, p42).
+		const optionPick = (option, pickKey, optionKey, label, skills = classSkills) => {
 			const own = optionsOf(pickKey);
-			const choices = skillChoices(option.picks.kind, classSkills);
+			const choices = skillChoices(option.picks.kind, skills);
 			return { label, optionKey, pickKey, picks: Array.from({ length: option.picks.count }, (_, slot) => ({ slot, options: choices, selected: own[slot] ?? "" })) };
 		};
 		const withPicks = (options, chosenOptions) => (options ?? []).filter((option) => option.picks?.count > 0 && chosenOptions.includes(option.key));
@@ -112,7 +112,7 @@ export function abilityPickParts({ abilities, rows, classLevel, picks = [], clas
 			...withPicks(ability.options, chosen).map((option) => optionPick(option, optionPickKey(key, option.key), option.key, option.label || option.key)),
 			...(ability.crossClass ?? []).filter((entry) => times[entry.key]).flatMap((entry) => withPicks(entry.options, optionsOf(entry.key))
 				.map((option) => optionPick(option, optionPickKey(entry.key, option.key), `${entry.key}${CROSS_OPTION}${option.key}`,
-					`${entry.label}: ${option.label || option.key}`)))
+					`${entry.label}: ${option.label || option.key}`, entry.classSkills ?? classSkills)))
 		];
 		// The ability's own picks beside its options (Weapon Specialist's proficiencies, p51; M80): proficiencies the
 		// character holds (F-289), or any on a class of its own. One picked already stays listed, so the sheet shows it,

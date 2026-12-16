@@ -8,6 +8,7 @@ import { rollKnowledgeCheck, rollSkillCheck } from "../../module/actions/check.j
 import { useFeatAction, usesLeftFor } from "../../module/actions/feat-rules.js";
 import { combatantOf } from "../../module/actions/initiative.js";
 import { cardState } from "../../module/chat/check-card.js";
+import { abilityPickParts, classPickInput } from "../../module/rules/ability-picks.js";
 import { abilityKey } from "../../module/rules/classes.js";
 import { answerDialog, describe, expect, giveItems, importFromPack, it, makeActor, waitFor } from "./harness.js";
 import {
@@ -106,6 +107,20 @@ describe("B4 boxes offered where they can't apply", () => {
 		const science = await withDice(everyDie(10), () => rollSkillCheck(agent, "science"));
 		expect(seen.bluff.some((words) => words.includes("Skill Mastery")), "no box on Bluff").toBe(false);
 		expect(cardState(science).error, "Science's error range 2 lower, at least 1").toBe(Math.max(1, cardState(bluff).error - 2));
+	});
+
+	it("F-199: a Pointman's cross-class Skill Mastery picks from the Faceman's class skills, as the book says (p37, p42)", async () => {
+		const agent = await classAgent("Pointman", 6, [["Cross-Class Ability", "faceman: masks"], ["faceman: masks", "skillMastery"], ["faceman: masks.skillMastery", "bluff"]]);
+		const cls = agent.items.find((item) => item.type === "class");
+		const cross = abilityPickParts(classPickInput(cls.system, 6)).find((group) => group.key === "cross-class ability");
+		const offered = cross.optionPicks[0].picks[0].options.map((option) => option.value);
+		expect(offered, "Bluff, a Faceman class skill").toContain("bluff");
+		expect(offered, "not Drive, a Pointman class skill only").not.toContain("drive");
+		answerDialog((_dialog, element) => change(element.querySelector("[name=dc]"), "10"));
+		const bluff = await withDice(everyDie(10), () => rollSkillCheck(agent, "bluff"));
+		answerDialog((_dialog, element) => change(element.querySelector("[name=dc]"), "10"));
+		const impress = await withDice(everyDie(10), () => rollSkillCheck(agent, "impress"));
+		expect(cardState(bluff).error, "Bluff's error range 2 lower, at least 1").toBe(Math.max(1, cardState(impress).error - 2));
 	});
 
 	it("F-203: Master Thief without a DC is refused in its own name (p40)", async () => {
