@@ -3,6 +3,8 @@
  * (docs/plans/live-test-findings.md). Each test names the finding it would have caught.
  */
 import { rollQuickCheck } from "../../module/actions/check.js";
+import { applyDamage } from "../../module/actions/damage.js";
+import { cardState } from "../../module/chat/check-card.js";
 import { statusEffectsOf } from "../../module/actions/conditions.js";
 import { activeMarks, ruleButtons, useFeatAction } from "../../module/actions/feat-rules.js";
 import { effectDuration, effectStart } from "../../module/foundry-compat.js";
@@ -119,5 +121,30 @@ describe("B8 conditions, saves and rage", () => {
 		const agent = await agentWithGear([]);
 		await giveFeats(agent, ["Two-Hit Combo", "Warrior's Grace", "Combat Expertise"]);
 		for (const key of ["twoHitCombo", "warriorsGrace", "expertise"]) expect((await actionKeyed(agent, key)).duration, key).toBe("fullRound");
+	}, SLOW);
+
+	it("F-236: a raised stress or subdual threshold decides when the save is due (Iron Will, p341)", async () => {
+		/** The save cards a hit of so much stress or subdual asks of a fresh agent, by consequence. */
+		const savesAfter = async (feats, amount, type) => {
+			const agent = await agentWithGear([]);
+			if (feats.length) await giveFeats(agent, feats);
+			if (feats.length) await waitFor(() => agent.system.stressThreshold === agent.system.attributes.wis.value + 3, { message: "the raised threshold" });
+			const count = game.messages.size;
+			await applyDamage(agent, { amounts: [amount], types: [type], ignoreDr: true, reason: "smoke" });
+			return game.messages.contents.slice(count).map((message) => cardState(message)?.save?.consequence?.type).filter(Boolean);
+		};
+		// Wis and Con 12: 13 is past the threshold; Iron Will's 15 isn't.
+		expect(await savesAfter([], 13, "stress")).toContain("shaken");
+		expect(await savesAfter(["Iron Will"], 13, "stress")).not.toContain("shaken");
+		expect(await savesAfter([], 13, "subdual")).toContain("knockout");
+		expect(await savesAfter(["Iron Will"], 13, "subdual")).not.toContain("knockout");
+	}, SLOW);
+
+	it("F-251: a subdual hit from a takedown weapon asks an agent for the takedown save (p304)", async () => {
+		const agent = await agentWithGear([]);
+		const count = game.messages.size;
+		await applyDamage(agent, { amounts: [12], types: ["subdual"], qualities: ["TKD"], ignoreDr: true, reason: "smoke" });
+		const card = await newMessage(count, (message) => cardState(message)?.save?.consequence?.type === "takedown", "the takedown save");
+		expect(cardState(card).dc).toBe(12);
 	}, SLOW);
 });

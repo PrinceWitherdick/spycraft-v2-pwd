@@ -109,6 +109,8 @@ function hitTarget(actor) {
 		size: system.sizeCategory || system.size || "M",
 		stress: system.stress,
 		subdual: system.subdual,
+		// The thresholds as abilities raise them (No Fear, Iron Will, p83; F-236).
+		thresholds: { stress: system.stressThreshold, subdual: system.subdualThreshold },
 		injuries: system.injuries ?? [],
 		exposure: system.exposure,
 		sceneDamage: system.sceneDamage,

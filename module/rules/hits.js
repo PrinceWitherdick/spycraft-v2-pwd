@@ -102,6 +102,8 @@ import { hitHazards, joinAgainst } from "./known-boxes.js";
  * @property {string} [size="M"]
  * @property {number} [stress=0]
  * @property {number} [subdual=0]
+ * @property {{stress?: number, subdual?: number}} [thresholds] The stress and subdual thresholds the sheet shows, where an
+ *   ability raises them past Wisdom and Constitution (p341; F-236).
  * @property {{key: string, missions: number, attribute: string, limb?: string}[]} [injuries=[]]
  * @property {number} [sceneDamage=0]      A standard NPC's.
  * @property {number} [toughUsed=0]
@@ -382,6 +384,18 @@ export function dazzleEffect(consequence, margin) {
 }
 
 /**
+ * A special character's stress or subdual threshold (p341): their Wisdom or Constitution, as an ability that raises it
+ * leaves it (No Fear, Iron Will, Shrug It Off, Absolute Certainty; p83, p68, p88; F-236).
+ * @param {HitTarget} target
+ * @param {"stress"|"subdual"} track
+ * @returns {number}
+ */
+export function thresholdOf(target, track) {
+	const raised = Number(target.thresholds?.[track]);
+	return Number.isFinite(raised) ? raised : (track === "stress" ? target.scores.wis : target.scores.con);
+}
+
+/**
  * The Will save stress calls for, if any (p341).
  * @param {number} total
  * @param {number} wisdom
@@ -501,7 +515,7 @@ function sufferStress(state, plan, amount) {
  * @returns {HitPlan}
  */
 function finishSpecial(target, state, plan, { stress, critical = false }) {
-	plan.saves.push(...stressSaves(state.stress, target.scores.wis, stress, critical));
+	plan.saves.push(...stressSaves(state.stress, thresholdOf(target, "stress"), stress, critical));
 	for (const key of ["vitality", "wounds", "stress", "subdual"]) {
 		if (state[key] !== (target[key] ?? 0)) plan.update[key] = state[key];
 	}
@@ -594,6 +608,8 @@ export async function planSpecialHit(target, hit, dice) {
 					exposed[type] = (exposed[type] ?? 0) + reduction.amount;
 				}
 				plan.saves.push(...severeSave(target, reduction.amount, hit.keen ?? 0));
+				// Takedown and bleed follow any damage suffered from the weapon, subdual too (p303–304; F-251).
+				if (!reduction.negated) plan.saves.push(...qualitySaves(qualities, amount, false, hit.takedownDcBonus ?? 0));
 				continue;
 			}
 			if (kind.track === "stress") {
@@ -681,7 +697,7 @@ export async function planSpecialHit(target, hit, dice) {
 	// Subdual and stress thresholds, once for the hit (p341–342). Worn armor hampers the save against heat (p339).
 	if (added.subdual > 0 || subdualCritical) {
 		const threshold = thresholdSave({
-			total: state.subdual, score: target.scores.con, track: "subdual", critical: subdualCritical, dcBonus: hit.subdualDcBonus ?? 0
+			total: state.subdual, score: thresholdOf(target, "subdual"), track: "subdual", critical: subdualCritical, dcBonus: hit.subdualDcBonus ?? 0
 		});
 		const heatPenalty = subdualExtra.exposure === "heat" ? heatSavePenalty(target.combat.armorType) : 0;
 		if (threshold) {

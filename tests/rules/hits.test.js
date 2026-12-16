@@ -151,6 +151,30 @@ describe("planSpecialHit", () => {
 		expect(takedown(clothesline)).toBe(takedown(plain) + 4);
 	});
 
+	it("asks for the takedown save after subdual damage too (p304; F-251)", async () => {
+		const plan = await planSpecialHit(special(), { amounts: [12], types: ["subdual"], qualities: ["TKD"] }, dice());
+		const takedown = plan.saves.find((save) => save.consequence.type === "takedown");
+		expect(takedown?.dc, "DC the damage before DR").toBe(12);
+		// None when nothing got through.
+		const stopped = await planSpecialHit(special({ combat: combatProfile({ resistances: { subdual: 20 } }) }), { amounts: [12], types: ["subdual"], qualities: ["TKD"] }, dice());
+		expect(stopped.saves.some((save) => save.consequence.type === "takedown")).toBe(false);
+	});
+
+	it("saves against stress and subdual at the thresholds an ability raises (p341, p83; F-236)", async () => {
+		const willAt = async (stress, thresholds) => (await planSpecialHit(special({ stress, thresholds, scores: { ...SCORES, wis: 14 } }), { amounts: [4], types: ["stress"] }, dice()))
+			.saves.filter((save) => save.key === "will");
+		// Wisdom 14: 18 stress is past the first threshold.
+		expect(await willAt(14, undefined)).toHaveLength(1);
+		// No Fear's 24: none at 18 or 24, the first at 25.
+		expect(await willAt(14, { stress: 24 })).toHaveLength(0);
+		expect(await willAt(20, { stress: 24 })).toHaveLength(0);
+		expect((await willAt(21, { stress: 24 }))[0]?.dc).toBe(12);
+		const fortitude = async (thresholds) => (await planSpecialHit(special({ thresholds, scores: { ...SCORES, con: 10 } }), { amounts: [12], types: ["subdual"] }, dice()))
+			.saves.filter((save) => save.consequence.type === "knockout");
+		expect(await fortitude(undefined)).toHaveLength(1);
+		expect(await fortitude({ subdual: 13 })).toHaveLength(0);
+	});
+
 	it("marks a character dying once wounds drop below 0, and drops dying at death", async () => {
 		const dying = await planSpecialHit(special({ vitality: 0, wounds: 2 }), { amounts: [5] }, dice());
 		expect(dying.update.wounds).toBe(-3);
