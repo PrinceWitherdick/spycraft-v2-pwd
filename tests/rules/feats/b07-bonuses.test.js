@@ -10,6 +10,7 @@ import { abilitySource, heldAbilities, legacyOnce, sourceRules, weaponDescriptor
 import { abilityLevels, legacyAbilities } from "../../../module/rules/classes.js";
 import { maneuverTricks } from "../../../module/rules/maneuvers.js";
 import { headButtFlash } from "../../../module/rules/grapple.js";
+import { allowedActions, cardOutcome } from "../../../module/rules/check-card.js";
 import { dodgeApart } from "../../../module/rules/modifiers.js";
 import { attackDefense } from "../../../module/rules/combat.js";
 import { ruleProblems } from "../../../module/rules/rule-problems.js";
@@ -220,5 +221,19 @@ describe("Drivers Only's options go with any vehicle-mounted weapon, a firmpoint
 
 	it("not one carried", () => {
 		for (const rule of rules) expect(matchWhen(rule.when, { weapon: m60(""), increments: 1 }), rule.id).toBe(false);
+	});
+});
+
+describe("an attack's threat can't be activated once its damage is rolled (p68, p331; F-250)", () => {
+	const card = (attack) => ({
+		natural: 20, bonus: 5, cap: null, threat: 20, error: 1, dc: 15, take: 0, mode: "active", boostable: true, threatCost: 1, boosts: [],
+		threatDice: 0, errorDice: 0, attack: { action: "standardAttack", ...attack }
+	});
+	const user = { isGM: false, ownsRoller: true, hasOpponent: false, seesCard: true };
+	it("offers it before the damage, and not after", () => {
+		const before = card({});
+		expect(allowedActions(cardOutcome(before), user, before)).toContain("threat");
+		const after = card({ damageMessage: "abc" });
+		expect(allowedActions(cardOutcome(after), user, after)).not.toContain("threat");
 	});
 });

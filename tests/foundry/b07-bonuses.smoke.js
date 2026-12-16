@@ -262,6 +262,21 @@ describe("B7 reactions", () => {
 });
 
 describe("B7 damage", () => {
+	it("F-250: the threat's button goes once the attack's damage is rolled (p68, p331)", async () => {
+		const agent = await agentWithGear([PISTOL]);
+		await besideThug(agent, { gap: 2 });
+		const pistol = agent.items.find((item) => item.name === PISTOL);
+		const count = game.messages.size;
+		fillNext({});
+		await withDice(everyDie(20), () => rollAttack(agent, { weapon: pistol.id }));
+		const card = await newMessage(count, (message) => cardState(message)?.attack, "the attack card");
+		const threatButton = () => document.querySelector(`#chat [data-message-id="${card.id}"] [data-check-action=threat]`);
+		await rendered(card, (html) => html.querySelector("[data-check-action=threat]"));
+		await clickCard(card, "[data-check-action=damage]");
+		await waitFor(() => cardState(game.messages.get(card.id))?.attack?.damageMessage, { message: "the attack card marked rolled" });
+		await waitFor(() => !threatButton(), { message: "no threat to activate after the damage" });
+	}, SLOW);
+
 	it("F-160: Head Butt follows unarmed damage to an opponent held with twice it as flash, once (p187)", async () => {
 		const agent = await makeActor("agent", { ...linked, name: "Smoke Butter" });
 		await giveFeats(agent, ["Brawling Basics"]);
