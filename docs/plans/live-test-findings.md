@@ -1752,6 +1752,7 @@ before it was written).
 - Feats: all 15 Contacts feats (Academic, Blue Collar, Criminal, Government, Grifter, High-Tech, Local, Media, Medical,
   Military, Police, Research, Street, White Collar, Wilderness): each gates on Networking 3 + its Basic Skill feat and
   makes an associate, favored contact with its theme.
+- Fixed on claude/nifty-hopper-asl2ut (e6add67): a favored contact's Table 2.35 range comes as `errorToZero`, which the check's 1-floor for situation cuts leaves alone, so it reaches 0 (module/actions/contacts.js, check.js); smoke: b09-dice, not yet run.
 
 ### F-093 · S3 · rules · Silver Tongue — not applied to the Sense Motive that resists the holder's Taunt
 - Core and client: v14, Pat (taunter) and GC (Bodyguard)
@@ -1762,6 +1763,7 @@ before it was written).
 - Got: the resist card "Resisting Hitman Ten's Taunt" shows Error 1 (twice, two scenes); the sheet's own check at
   Carrier shows Error 1–5.
 - Evidence: c/p10-style/09d-gc-roll.js, 09i-gc-resolve.js (Error 1), 09j-sense-motive.js (Error 1–5)
+- Fixed on claude/nifty-hopper-asl2ut (e6add67): a contest's other side's `against` rules count on the quick check, as an aimed-at character's do (quickRules), so Silver Tongue widens the Taunt's resisting Sense Motive; smoke: b09-dice, not yet run.
 
 ### F-094 · S3 · rules · Venomous Dialogue — Taunted stays after the crushing remark
 - Core and client: v14, Pat
@@ -2211,6 +2213,7 @@ before it was written).
 - Evidence: .smoke/live/c/p10-chance/56-repro-fortunate-pat.js, 57-repro-endscene.js, 07-fortunate-useup.js,
   08-end-scene.js
 - Suspect: module/actions/class-dice.js answerDice adds `gc` to the GC's pool setting with no die or scene limit.
+- Fixed on claude/nifty-hopper-asl2ut (e6add67): the GC's die is of the gain's size and span, held apart (setting gcHeldDice): an NPC card's reserve may boost with it, Game Control's Bonus dice column lists it, and the scene's end (or a new session) takes it; smoke: b09-dice, m107-dice-gear, layout, not yet run.
 
 ### F-132 · S3 · text · Fortunate, Fortune's Fool — "d4" said when a d6 arrives
 - Core and client: v14, player
@@ -2275,6 +2278,7 @@ before it was written).
 - Evidence: .smoke/live/c/p10-chance/45-dice-hot-pat.js, 46-gambling-card.js
 - Suspect: the rule's `@actionDice` reads `system.actionDice.value` alone, not the dice held apart (`extra`,
   `fleeting`).
+- Fixed on claude/nifty-hopper-asl2ut (e6add67): @actionDice is the pool plus the dice held apart (data-models/agent.js actionDiceHeld); smoke: b09-dice, not yet run.
 
 ### F-138 · S2 · rules · Combat Instincts — the strike back isn't aimed at the attacker who missed
 - Core and client: v14, player (Pat) and GC
@@ -2377,6 +2381,7 @@ before it was written).
 - Got: the dialog closes, the pool stays 5, the card is unchanged, no notification. With 2: "Critical failure by GC · dice spent: 2", pool 3. Same on an attack card (Glock, Possession). The dialog's only words are "Dice to spend".
 - Evidence: .smoke/live/c/p10-gear/16-cp-activate.js, 17-cp-activate2.js · .smoke/live/s/p10-gear/out/*-16-cp-activate.json, *-17-cp-activate2.json
 - Suspect: module/rules/check-card.js:606 returns null for too few dice; the caller doesn't warn.
+- Fixed on claude/nifty-hopper-asl2ut (e6add67): askDice warns when the number is below the price or above the most (diceTooFew/diceTooMany), and the error dialog says the price and that gear or rules raise it; smoke: b09-dice, not yet run.
 
 ### F-146 · S4 · ux · Item sheet, gear feats — A Possession's sheet shows the printed numbers, not the owner's
 - Core and client: v14, GC
@@ -2834,6 +2839,7 @@ before it was written).
 - Also seen (classesG): the Skill Mastery from Mad Skillz and Huntsman too.
 - Also seen (classesI): A Sucker Born Every Minute takes a Bluff or Manipulate error range of 1 to 0.
 - Also seen (classesJ): the Inventor's Mark of a Professional (Techie) takes the Computers and Electronics error range from 1 to 0 (c/p11-classesJ/92-mark.js). Field Test and Breakdown may reach 0, by their own words.
+- Fixed on claude/nifty-hopper-asl2ut (e6add67): every book "minimum 1" cut (Mark of a Professional, the Skill Masteries, By Any Means, Bombard, Explosive, Grenade and Guided Weapon Basics) is marked `min: 1` and stops at 1 (feat-rules errorParts → checkRanges/assembleAttack errorToOne); cuts with no minimum (No Worries, One Shot, Meticulous, Breakdown, Field Test, A Sucker Born Every Minute, a favored contact) still reach 0, as p98 allows; needs npm run pack; smoke: b09-dice, not yet run.
 
 ### F-185 · S4 · ux · Check card, Re-roll — On an older card the re-roll choice still lists, first, the feat with no uses left; picked, it is refused and nothing is re-rolled
 - Core and client: v14, player
@@ -2841,6 +2847,7 @@ before it was written).
 - Expected: the choice lists only feats with a use left, as a card posted afterwards does ("Re-roll: Perfect Skill Mastery").
 - Got: the list is "Advanced Skill Mastery, Perfect Skill Mastery" with the spent one chosen; Confirm warns "No uses of Advanced Skill Mastery are left this period." and the press is wasted. Likewise the button stays on older cards when every use is gone.
 - Evidence: .smoke/live/c/p10-advancedSkill/05-pat-reroll.js, 06-pat-reroll2.js, 07-pat-reroll3.js
+- Fixed on claude/nifty-hopper-asl2ut (7b646a5): the card's Re-roll button and its choice list only rules with a use left today (rerolls.js usableRerolls; a card action's `shown`); smoke: b09-dice, not yet run.
 
 ### F-186 · S4 · text · Check dialog, taking 20 — With Attention to Detail the refusal still says an error range of 1–2 is too wide, the very range the feat allows
 - Core and client: v14, GC
@@ -3315,6 +3322,7 @@ before it was written).
 - Got: the d10 is rolled in (26 to 33) and the scene's use is spent
 - Evidence: .smoke/live/c/p11-classesD/43-iknow.js (dc15), 57-iknow2.js (DC 40)
 - Suspect: the rule in packs/src/classes/stuntman.json has only `ask: true`; nothing compares the DC
+- Fixed on claude/nifty-hopper-asl2ut (e6add67): new effect `freeBoostOver` ("@careerLevel + 20" on the Stuntman's rule): a check with the d10 ticked and its DC unknown or no higher is refused before the use is spent (sure-success.js freeBoostReaches); needs npm run pack; smoke: b09-dice, not yet run.
 
 ### F-238 · S3 · rules · Insane Stunt — "That's Impossible!" is open in any vehicle, not only a personal one
 - Core and client: v14, GC
@@ -3379,6 +3387,7 @@ before it was written).
 - Expected: the choice tells Advanced Skill Mastery's one a session from Perfect Skill Mastery's three (p201–202)
 - Got: the list reads "Field of Expertise", "Field of Expertise", "Meticulous (1 action die)". The card's modifiers also print four lines, +2, +3, +4 and +5, as if all counted (F-123's kind).
 - Evidence: .smoke/live/c/p11-classesE/08-vir-reroll.js
+- Fixed on claude/nifty-hopper-asl2ut (7b646a5): Field of Expertise's two re-rolls carry cardName "Advanced/Perfect Skill Mastery (Field of Expertise)", which the offers use; the four insight lines are F-123's (another batch); needs npm run pack; smoke: b09-dice, not yet run.
 
 ### F-246 · S3 · rules · Breakthrough, Bamboozle — The key skill's total leaves out the field's own bonus, and Breakthrough misses checks it is for
 - Core and client: v14, player
@@ -3396,6 +3405,7 @@ before it was written).
 - Expected: +2 synergy with the watcher's next identical check (p94), or with Brain Trust the tutor's bonus (p87); or no such choice in the list
 - Got: "Bra watched a directed spycraft.checks.null check and gains +2 synergy …", then Bra rolls with neither. With Analysis, Appraise it works: "Brain Trust: Vir's +16 in place of yours", once (that note still says "+2 synergy").
 - Evidence: .smoke/live/c/p11-classesE/18a-brain-comp.js, 19a.js, 18b-brain-sci.js, 19b.js, 18c.js, 19c.js
+- Fixed on claude/nifty-hopper-asl2ut (e6add67): a directed check's synergy and error penalty are kept as "skill.untyped" for an Other use, the situation counts for untyped checks, and the notes name it "Computers / Other use"; Brain Trust's note says the tutor's bonus may stand in; smoke: b09-dice, not yet run.
 
 ### F-248 · S4 · rules · Brain Trust — A key skill with focuses never stands in for a team check
 - Core and client: v14, GC
@@ -3404,6 +3414,7 @@ before it was written).
 - Got: only "Roll for Bra" (+2). With Computers as the key skill Vir rolls. A team check asks no focus, and the code leaves it to the GC, who has no way to say so.
 - Evidence: .smoke/live/c/p11-classesE/18b-brain-sci.js, 18a-brain-comp.js
 - Suspect: module/chat/group-card.js `standsIn`
+- Fixed on claude/nifty-hopper-asl2ut (e6add67): on a team check not yet rolled, the GC has "In {name}'s field" for a Brain Trust Virtuoso whose field the check may be (a focus key skill or Profession), and that member then stands in; smoke: b09-dice, not yet run.
 
 ### F-249 · S4 · ux · Versatility — It offers and takes skills that are class skills already
 - Core and client: v14, player
@@ -3704,6 +3715,7 @@ before it was written).
 - Expected: the GC offers 4 dice; the use counts as spent if the player accepts them, p43
 - Got: the dice are added at once and the use is spent as the proposal is posted ("the use is spent either way").
 - Evidence: .smoke/live/c/p11-classesG/60-ptm-lucky.js, 62-gc-refuse.js
+- Fixed on claude/nifty-hopper-asl2ut (7b646a5): the lucky break spends no use as it's asked; Grant spends it; Refuse offers the dice, which the owner takes (use spent) or turns down (use kept); smoke: b09-dice, not yet run.
 
 ### F-284 · S4 · ux · Orders — An order with no words closes without a word and nothing is given
 - Core and client: v14, player
@@ -3781,6 +3793,7 @@ before it was written).
   stays 9. Saves, attacks, damage and Master Plan's d4s replace it too.
 - Evidence: .smoke/live/c/p11-classesH/40-calc.js, 55-mp.js
 - Suspect: module/actions/action-dice.js:201 asks `calculatedGain` of each boost's own roll, without the boosts already on the card.
+- Fixed on claude/nifty-hopper-asl2ut (7b646a5): the card keeps each boost's dice (boostDice) and calculatedGain counts only the lowest of them all, so a later lower die takes the earlier one's place; smoke: b09-dice, not yet run.
 
 ### F-292 · S3 · bug · Conditions in rounds, Mental Leap — Outside a fight they end as soon as the clock moves at all
 - Core and client: v14, GC
@@ -3917,6 +3930,7 @@ before it was written).
 - Got: (2) the card says "Retry after 1 failed try(s)" with Error 1–2, no wider. (3) Error 1–2 again, "free of its Retry penalties", and a use is gone. Once the GC applies a failure both are right (1–4, then 1–2). Security/Hotwire, which keeps no record, is right from the start.
 - Evidence: .smoke/live/c/p11-talents/43-retry.js (second, third), 47-retry-applied.js, 45-retry2.js
 - Suspect: module/actions/check.js: `freeRetry` asks `refused.errorIncrease` before `retryHandled` sets it aside
+- Fixed on claude/nifty-hopper-asl2ut (7b646a5): a social check's situation marks `retryFromCards`, so a failed card the GC hasn't applied counts as a try (the larger of the two counts), widening the range and letting Persistent take it away with its use; smoke: b09-dice, not yet run.
 
 ### F-307 · S4 · ux · Caustic, Persistent, Veteran — The once-a-session rule isn't on the Talent's row
 - Core and client: v14, player
@@ -4000,6 +4014,7 @@ before it was written).
 - Got: 1 die does it. Skill checks (a teammate's too), contests and attacks rightly cost 2.
 - Evidence: .smoke/live/c/p11-classesJ/55-plan-save.js, 57-plan-know.js, 59-know-act.js; the right ones 54-plan-pat.js, 64-cost.js
 - Suspect: the rule's `errorCost` isn't read by the Knowledge check in module/actions/check.js
+- Fixed on claude/nifty-hopper-asl2ut (e6add67): the Knowledge card reads the checks' errorCost and errorCostCut effects (Plan of Action's +1) for its price; smoke: b09-dice, not yet run.
 
 ### F-317 · S3 · rules · Sum Up — Intel Phase abilities used already this mission stay used
 - Core and client: v14, player
