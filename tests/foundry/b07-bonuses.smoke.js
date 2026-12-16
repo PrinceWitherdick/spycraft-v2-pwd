@@ -447,7 +447,24 @@ describe("B7 damage", () => {
 		await waitFor(() => agent.system.rules?.some((rule) => rule.key === "damageDoubleBoost"), { message: "Trademark Gear's rules" });
 		const most = (formula) => new Roll(formula).evaluateSync({ maximize: true }).total;
 		expect(most(standardDamage(agent, agent.items.get(gun.id), { feats: true }).formula), "+2, the best morale bonus").toBe(most(plain) + 2);
-		expect(standardDamage(agent, agent.items.get(gun.id)).formula, "a swarm's or grapple's standard damage as before").toBe(plain);
+		expect(standardDamage(agent, agent.items.get(gun.id)).formula, "without feats asked, as before").toBe(plain);
+	}, SLOW);
+
+	it("F-256 (rules as written): a grapple's Injure deals the same standard damage, Signature and Trademark Gear's bonus in it (p359)", async () => {
+		const { dealTrickDamage } = await import("../../module/actions/grapple.js");
+		const agent = await agentWithGear(["Knife, survival (dagger)"]);
+		const knife = agent.items.find((item) => item.type === "weapon");
+		await knife.update({ "system.pick.source": "possession", "system.ready": "drawn" });
+		const plain = standardDamage(agent, agent.items.get(knife.id)).formula;
+		const feats = await giveFeats(agent, ["Favored Gear", "Signature Gear", "Trademark Gear"]);
+		await agent.updateEmbeddedDocuments("Item", feats.map((feat) => ({ _id: feat.id, "system.pick": knife.name })));
+		await waitFor(() => agent.system.rules?.some((rule) => rule.key === "damageDoubleBoost"), { message: "Trademark Gear's rules" });
+		const npc = await makeActor("npc", { name: "Smoke Held" });
+		const count = game.messages.size;
+		await dealTrickDamage(agent, npc, { title: "Injure", from: "weapon", weapon: agent.items.get(knife.id) });
+		const card = await newMessage(count, (message) => message.flags?.[SYSTEM_ID]?.damage, "the Injure damage card");
+		const most = (formula) => new Roll(formula).evaluateSync({ maximize: true }).total;
+		expect(most(card.flags[SYSTEM_ID].damage.formula), "+2, the best morale bonus").toBe(most(plain) + 2);
 	}, SLOW);
 
 	it("F-253: Juggernaut asks how much of the lethal damage to turn to subdual (p68)", async () => {

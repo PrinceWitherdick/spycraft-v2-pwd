@@ -349,3 +349,13 @@ describe("Safe Attack's dearer stray rows can be bought (p71, p332; F-313)", () 
 		expect(criticalMissOptions("firearm", 4, 4).map((row) => row.key)).toEqual(["hitsNearby", "chamberExplosion"]);
 	});
 });
+
+describe("standard damage is one thing wherever it's dealt (p80, p359, p453; F-256)", () => {
+	const rules = rulesOf(["signature-gear", "trademark-gear"], { picks: { "signature-gear": "Survival knife", "trademark-gear": "Survival knife" } });
+	const knife = { ...weaponDescriptor({ subCategory: "KN", hands: 1, pick: { source: "possession" } }, { name: "Survival knife", category: "edged" }), readied: true };
+	it("Signature and Trademark Gear's damage counts in a grapple's Injure as in a cyclone, neither being bound to a Standard Attack", () => {
+		const cyclone = total(rules, "damage", { action: "standardAttack", trick: "none", weapon: knife });
+		expect(cyclone).toBeGreaterThan(0);
+		expect(total(rules, "damage", { action: "grapple", trick: "none", weapon: knife })).toBe(cyclone);
+	});
+});

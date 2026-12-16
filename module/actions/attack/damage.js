@@ -263,10 +263,14 @@ function unnervingStress(actor, kind) {
  * @param {Item|null} weapon
  * @param {object} [options]
  * @param {boolean} [options.feats=false] With the damage the character's feats and abilities certainly add with the
- *   weapon, as an attack's own damage has it: Signature and Trademark Gear's in a cyclone's (p80, p199; F-256).
+ *   weapon, as an attack's own damage has it: Signature and Trademark Gear's in a cyclone's (p80, p199; F-256). The
+ *   book's "standard damage" is one thing wherever it's dealt (a cyclone, a grapple's Injure, a swarm, p80, p359, p453),
+ *   so each asks for it.
+ * @param {string} [options.action="standardAttack"] The action it's dealt in, which the feats' rules read: a grapple's
+ *   benefit isn't a Standard Attack, so a rule bound to one doesn't count there.
  * @returns {object} As damageFor.
  */
-export function standardDamage(actor, weapon, { feats = false } = {}) {
+export function standardDamage(actor, weapon, { feats = false, action = "standardAttack" } = {}) {
 	const category = weapon?.system.category ?? "unarmed";
 	const profile = ammoProfile(actor, weapon);
 	const qualities = loadedQualities(weapon, profile);
@@ -274,7 +278,7 @@ export function standardDamage(actor, weapon, { feats = false } = {}) {
 	return damageFor(actor, {
 		weapon, kind, basics: basicsFor(actor, weapon), action: "standardAttack", trick: "none", form: {},
 		twoHands: false, strength: actor.system.attributes.str.value, profile, qualities, feet: 0, increments: 1,
-		featDamage: feats ? standardFeatDamage(actor, weapon, { category, kind, qualities }) : []
+		featDamage: feats ? standardFeatDamage(actor, weapon, { category, kind, qualities, action }) : []
 	});
 }
 
@@ -282,13 +286,13 @@ export function standardDamage(actor, weapon, { feats = false } = {}) {
  * The damage modifiers a character's rules certainly add to a Standard Attack with a weapon, nothing asked (F-256).
  * @param {Actor} actor
  * @param {Item|null} weapon
- * @param {{category: string, kind: string, qualities: object[]}} input
+ * @param {{category: string, kind: string, qualities: object[], action?: string}} input
  * @returns {object[]}
  */
-function standardFeatDamage(actor, weapon, { category, kind, qualities }) {
+function standardFeatDamage(actor, weapon, { category, kind, qualities, action = "standardAttack" }) {
 	const ranged = kind !== "melee" && kind !== "unarmed";
 	const context = {
-		...rollerContext(actor), action: "standardAttack", trick: "none",
+		...rollerContext(actor), action, trick: "none",
 		weapon: { ...weaponDescriptor(weapon?.system, { name: weapon?.name ?? "", id: weapon?.id ?? null, category, qualityList: qualities }), readied: true, ranged }
 	};
 	return rollRules(actor, "damage", context).modifiers;
