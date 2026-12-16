@@ -492,7 +492,7 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			// A grant that belongs to an option counts once that option is picked (Test Subject's, p27; M112).
 			// Each carries its origin's type: a Specialty's "lowest" and "highest" read the scores after the Talent (p27).
 			grants: origins.flatMap((item) => item.system.grants.filter((grant) => !grant.option || item.system.picks.some((entry) => entry.option === grant.option))
-				.map((grant) => ({ ...grant, origin: item.type }))),
+				.map((grant) => ({ ...grant, origin: item.type, sourceName: item.name }))),
 			origins: origins.map((item) => ({
 				id: item.id, name: item.name, rules: item.system.rules,
 				options: item.system.options, optionCount: item.system.optionCount, picks: item.system.picks

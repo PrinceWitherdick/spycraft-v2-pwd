@@ -75,7 +75,7 @@ import { ownGearWarnings } from "./own-gear.js";
 import { pickFeatures } from "./gear-feats.js";
 import { longTermGearApplies } from "./long-term-gear.js";
 import { GADGET_FLIGHT, userBurrow, withGadgetFlight } from "./gadgets.js";
-import { grantedProficiencies, stageScores, totalGrants, unmetFocusLimits, unmetForteLimits } from "./grants.js";
+import { grantNames, grantedProficiencies, stageScores, totalGrants, unmetFocusLimits, unmetForteLimits } from "./grants.js";
 import { abilityClassSkills, abilityClassSkillsAt, isAbilityClassSkill } from "./ability-class-skills.js";
 import { originPickProblems } from "./origin-options.js";
 import { keyWords } from "./formula-words.js";
@@ -496,6 +496,8 @@ function skillEntries({ input, training, held, ownRanks, currentClassSkills, che
 			cost,
 			// The parts of the bonus beyond ranks, attribute and misc, which the roll dialog lists.
 			insight: skillInsight,
+			// Whose it is, named on the card and the dialog in place of "Origin" (F-167).
+			...(skillInsight && grantNames(grants, key) ? { insightName: grantNames(grants, key) } : {}),
 			appearance,
 			threatIncrease,
 			bonuses: skillBonuses({ attributes: config.attributes, flat, mod, conditions }),
@@ -1109,7 +1111,9 @@ function deriveOnce(input, lapsed) {
 			resistances, armorType: protection.armorType, helmet: protection.helmet, calledShotDr: protection.calledShotDr
 		}),
 		// The armor check penalty applies to every Reflex save (p225).
-		saves: saveParts({ base: saveBase, mod, insight: saveInsight, conditions, armor: { reflex: armorAcp } }),
+		// Each save's insight named for whose it is (Career Agent's, a Talent's; F-167).
+		saves: Object.fromEntries(Object.entries(saveParts({ base: saveBase, mod, insight: saveInsight, conditions, armor: { reflex: armorAcp } }))
+			.map(([key, save]) => [key, save.insight && grantNames(grants, key, originGrants) ? { ...save, insightName: grantNames(grants, key, originGrants) } : save])),
 		defense: defenseParts({
 			classBonus: totals.defense, dexMod: mod("dex"), origin: grants.defense + fromRules("defense"), armor: armorDefense, conditions, size: sizeMod,
 			dodge: fromRules("dodge"),
@@ -1119,10 +1123,12 @@ function deriveOnce(input, lapsed) {
 		armorCheckPenalty: armorAcp,
 		// A helmet's penalty, on checks with the Vision tag (Table 4.14 note, p235).
 		visionPenalty: protection.vision,
-		initiative: initiativeParts({ base: totals.initiative, dexMod: mod("dex"), insight: ruleInsight("initiative"), conditions }),
+		initiative: ((parts) => (parts.insight && grantNames(grants, "initiative") ? { ...parts, insightName: grantNames(grants, "initiative") } : parts))(
+			initiativeParts({ base: totals.initiative, dexMod: mod("dex"), insight: ruleInsight("initiative"), conditions })),
 		knowledge: careerLevel + mod("int") + ruleInsight("knowledge"),
 		// The origin's insight bonus, and apart from it the untyped bonuses, which stack with any insight bonus (Brainy, p20).
 		knowledgeInsight: grants.insight.knowledge ?? 0,
+		knowledgeInsightName: (grants.namesOf?.["insight.knowledge"] ?? []).join(", "),
 		knowledgeBonus: (grants.bonus.knowledge ?? 0) + fromRules("knowledge"),
 		request: careerLevel + mod("cha"),
 		gearCheck: careerLevel + mod("wis"),

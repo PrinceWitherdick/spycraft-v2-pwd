@@ -2419,6 +2419,8 @@ async function postCheck(state) {
 		triumphAt: fromCampaign.triumphAt,
 		errorLimit: fromCampaign.errorLimit,
 		...ruleCardFields(actor, featRules, { attribute, skill, check: row?.key ?? null }),
+		// A conflict's own error range, named beside the rules' (F-168).
+		...(conflict?.errorNotes?.length ? { rangeNotes: [...cardRangeNotes(actor, featRules), ...conflict.errorNotes] } : {}),
 		// The highest the cap may go, which Well-Rounded's boosts don't lift past (a recording's result, p288).
 		...(Number.isFinite(situation?.capMax) ? { capMax: situation.capMax } : {}),
 		// Related Interests add to each boosting die (p55).
@@ -2521,6 +2523,7 @@ export function knowledgeCheck(actor, { ruleContext = null, synergy = null, tick
 		careerLevel: actor.system.careerLevel,
 		intMod: actor.system.attributes.int.mod,
 		insight: actor.system.knowledgeInsight,
+		insightName: actor.system.knowledgeInsightName ?? "",
 		bonus: actor.system.knowledgeBonus ?? 0,
 		synergyRanks: synergy ? actor.system.skills[synergy]?.ranks ?? 0 : 0,
 		choices: {

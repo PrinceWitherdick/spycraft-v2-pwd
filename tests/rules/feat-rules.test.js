@@ -103,9 +103,10 @@ describe("feats and abilities as rule sources", () => {
 				{ type: "speed", value: 5, option: "moderate" }
 			]
 		})]);
+		// Each named for its feat, so a bonus it gives is named on a card (F-167).
 		expect(sourceGrants(sources)).toEqual([
-			{ type: "bonus", key: "fortitude", value: 3, source: "feat:f1" },
-			{ type: "forte", key: "rifle", value: 1, option: "", source: "feat:f1" }
+			{ type: "bonus", key: "fortitude", value: 3, source: "feat:f1", sourceName: "Smoke Feat" },
+			{ type: "forte", key: "rifle", value: 1, option: "", source: "feat:f1", sourceName: "Smoke Feat" }
 		]);
 	});
 

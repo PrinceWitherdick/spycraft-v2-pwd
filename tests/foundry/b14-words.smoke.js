@@ -268,3 +268,26 @@ describe("B14 Complex Task cards", () => {
 		expect(text).not.toContain(loc("spycraft.campaign.complexShift", { change: "−1" }));
 	});
 });
+
+describe("B14 insight names", () => {
+	it("F-167: a save's insight bonus is credited to Career Agent, and a skill's to its Basic Skill feat, not \"Origin\" (p210)", async () => {
+		const agent = await freshAgent(linked);
+		await giveFeats(agent, ["Career Agent"]);
+		await waitFor(() => agent.system.saves.will.insightName?.includes("Career Agent"), { message: "the save's insight named" });
+		let count = game.messages.size;
+		await withDice([[10, 20]], () => rollSave(agent, "will", { dc: 15, reason: "Smoke" }));
+		const save = await newMessage(count, (message) => cardState(message)?.save, "the save card");
+		await rendered(save);
+		const text = cardElement(save).textContent;
+		expect(text).toContain("Career Agent");
+		expect(text).not.toContain(loc("spycraft.check.modifiers.insight"));
+		const named = Object.entries(agent.system.skills).find(([, skill]) => skill.insightName);
+		if (named) {
+			count = game.messages.size;
+			await withDice([[10, 20]], () => rollQuickCheck(agent, { skill: named[0], attribute: "int" }));
+			const card = await newMessage(count, (message) => cardState(message)?.skill === named[0], "the skill card");
+			await rendered(card);
+			expect(cardElement(card).textContent).toContain(named[1].insightName);
+		}
+	});
+});

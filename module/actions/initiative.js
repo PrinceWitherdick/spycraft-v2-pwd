@@ -141,7 +141,8 @@ export function initiativeBonus(actor) {
 	const parts = [
 		{ label: "initiative", value: initiative.base },
 		{ label: "attribute", value: initiative.mod },
-		{ label: "insight", type: "insight", value: initiative.insight ?? 0 },
+		// Named for whose it is, not "Origin" (F-167).
+		{ label: "insight", type: "insight", value: initiative.insight ?? 0, ...(initiative.insightName ? { name: initiative.insightName } : {}) },
 		{ label: "conditions", value: initiative.conditions ?? 0 },
 		...extra
 	];

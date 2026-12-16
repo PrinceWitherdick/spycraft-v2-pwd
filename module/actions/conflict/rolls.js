@@ -186,6 +186,8 @@ export async function rollForSide(conflict, side, twist = null) {
 		attribute,
 		conflict: {
 			id: conflict.id, round: conflict.round, side, modifier: modifier - called, called, error, tags,
+			// What widened the error range, named on the card (a paced round's Breaking Points or Hold Out, F-168).
+			errorNotes: rows.filter((row) => row.error).map((row) => ({ name: t(`spycraft.conflict.modifiers.${row.label}`), part: "error", value: row.error })),
 			// A seductive NPC's +4 in a seduction (p452).
 			type: conflict.type,
 			synergy: sideHelpers(conflict, side).length ? ["tactics"] : []

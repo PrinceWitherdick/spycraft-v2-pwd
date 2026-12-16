@@ -1767,7 +1767,8 @@ export function sourceGrants(sources, context = {}) {
 			if (!chosen(grant, source.options) || !reached(grant, own)) continue;
 			const entry = substituteTokens(grant, pickSwaps(source.pick));
 			const value = entry.formula ? resolveValue(entry.formula, own) : entry.value;
-			grants.push({ ...entry, value: typeof value === "number" ? value : 0, source: source.ref });
+			// Its source's name, so a bonus it gives is named for it on a card (F-167).
+			grants.push({ ...entry, value: typeof value === "number" ? value : 0, source: source.ref, ...(source.name ? { sourceName: source.name } : {}) });
 		}
 	}
 	return grants;

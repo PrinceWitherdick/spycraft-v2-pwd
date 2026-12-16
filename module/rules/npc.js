@@ -15,7 +15,7 @@ import { sizeModifier } from "./combat.js";
 import { conditionModifiers, losesDexForRanks, vulnerableOnlyFlatFooted, withClimbingFeats } from "./conditions.js";
 import { actionDice, attributeModifier, resultCap } from "./core-tables.js";
 import { buildUpTracks, deathThreshold, itemCondition } from "./damage.js";
-import { totalGrants } from "./grants.js";
+import { grantNames, totalGrants } from "./grants.js";
 import { heldGear } from "./gear-rules.js";
 import { abilitySource, derivedContextOf, derivedModifiers, featCountByTree, expandSourceRules, heldFeats, heldOrigins, readCell, resolveSourceRules, ruleEffects, sourceGrants, withRuleResistances } from "./feat-rules.js";
 import { abilityKey, readAbility } from "./classes.js";
@@ -465,6 +465,8 @@ function npcSkills({ skilledBy, animal, ranksOf, training, lentTraining, disguis
 			classSkill: Boolean(skilled),
 			skilled: skilled?.bonus ?? null,
 			insight: skillInsight,
+			// Whose it is, for the card (F-167).
+			...(skillInsight && grantNames(grants, key) ? { insightName: grantNames(grants, key) } : {}),
 			appearance,
 			threatIncrease,
 			bonuses: skillBonuses({ attributes: config.attributes, flat, mod, conditions }),
@@ -605,7 +607,8 @@ export function deriveNpc(input) {
 	const woundsMax = special ? Math.max(1, health.wounds + woundShift) : 0;
 	const damageSave = stats.damageSave + (special ? 0 : woundShift + Math.trunc(grants.vitality / 2));
 
-	const saves = saveParts({ base: { fortitude: stats.resilience, reflex: stats.resilience, will: stats.resilience }, mod, insight, conditions });
+	const saves = Object.fromEntries(Object.entries(saveParts({ base: { fortitude: stats.resilience, reflex: stats.resilience, will: stats.resilience }, mod, insight, conditions }))
+		.map(([key, save]) => [key, save.insight && grantNames(grants, key) ? { ...save, insightName: grantNames(grants, key) } : save]));
 
 	// Its Wealth grade stands for its Lifestyle, so the Lifestyle row's Appearance modifier is its own (p445, p218; M137).
 	// Wealth "None" (grade 0) gives none; an alternate form has grade I.
@@ -672,12 +675,14 @@ export function deriveNpc(input) {
 			baseAttack: stats.attack, sizeModifier: size, naturalDr: effects.dr, resistances: resistanceMap,
 			dr: { melee: fromRules("drMelee"), ranged: fromRules("drRanged") }
 		}),
-		initiative: initiativeParts({ base: stats.initiative, dexMod: mod("dex"), insight: insight("initiative"), conditions }),
+		initiative: ((parts) => (parts.insight && grantNames(grants, "initiative") ? { ...parts, insightName: grantNames(grants, "initiative") } : parts))(
+			initiativeParts({ base: stats.initiative, dexMod: mod("dex"), insight: insight("initiative"), conditions })),
 		saves,
 		// Conditions that hurt saves hurt the Damage save too.
 		damageSaveTotal: damageSave + conditions.save,
 		knowledge: threatLevel + mod("int") + insight("knowledge"),
 		knowledgeInsight: insight("knowledge"),
+		knowledgeInsightName: grantNames(grants, "knowledge"),
 		vitality: { max: vitalityMax, value: vitalityMax - (input.vitality?.damage ?? 0) },
 		wounds: { max: woundsMax, value: woundsMax - (input.wounds?.damage ?? 0), dead: deathThreshold(effects.size) },
 		skills,

@@ -37,7 +37,8 @@ export function saveParts(actor, key) {
 	return [
 		{ label: "save", value: save.base },
 		{ label: "attribute", value: save.mod },
-		{ label: "insight", type: "insight", value: save.insight ?? 0 },
+		// Named for whose it is, not "Origin" (Career Agent's, F-167).
+		{ label: "insight", type: "insight", value: save.insight ?? 0, ...(save.insightName ? { name: save.insightName } : {}) },
 		{ label: "armor", value: save.armor ?? 0 },
 		{ label: "conditions", value: save.conditions ?? 0 }
 	];

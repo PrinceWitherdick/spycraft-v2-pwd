@@ -135,7 +135,7 @@ const CONFLICT_FIELDS = [
 	"computer", "computerItem", "trace", "probe", "covers", "goals", "history", "image", "sites", "tools"
 ];
 const CONFLICT_MODIFIERS = [
-	"strategy", "topSpeed", "approach", "outsideContact", "silhouettes", "situation", "hope", "duress", "incentive", "clues",
+	"strategy", "topSpeed", "approach", "outsideContact", "silhouettes", "situation", "hope", "duress", "incentive", "clues", "pacedHalve", "pacedDouble",
 	...Object.keys(MANHUNT_MODIFIERS)
 ];
 

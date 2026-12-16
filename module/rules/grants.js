@@ -315,6 +315,8 @@ export function keepGrantChoices(owned, theirs) {
  * @property {Record<string, number>} attributes   Adjustment per attribute.
  * @property {Record<string, number>} insight      Best insight bonus per target (a skill key or an INSIGHT_TARGETS entry).
  * @property {Record<string, number>} bonus        Untyped bonuses per target, which stack.
+ * @property {Record<string, string[]>} namesOf    By "insight.reflex", "bonus.notice" and the like, the names of the
+ *   sources whose grants count there: the best insight bonus's, every untyped bonus's (F-167).
  * @property {Set<string>} classSkills             Skills that are always class skills.
  * @property {Record<string, number>} resultCap    Result cap increase per skill.
  * @property {Record<string, number>} threat       Threat range increase per skill.
@@ -357,7 +359,8 @@ export function keepGrantChoices(owned, theirs) {
  * @returns {GrantTotals}
  */
 export function totalGrants(grants, careerLevel, { scores = {}, stages = null } = {}) {
-	const totals = { unchosen: 0, ties: 0, tiedSources: new Set(), forteLimits: {}, focusLimits: {} };
+	// `namesOf`: by "into.target", the names of the sources whose grants count there, for a card to name (F-167).
+	const totals = { unchosen: 0, ties: 0, tiedSources: new Set(), forteLimits: {}, focusLimits: {}, namesOf: {} };
 	// What each origin's or feat's choices of a kind that must differ each time have taken (F-330).
 	const chosenOnce = new Map();
 	// Each stage's "lowest" and "highest" read the scores with the stages before it applied (grantStage).
@@ -430,11 +433,34 @@ export function totalGrants(grants, careerLevel, { scores = {}, stages = null } 
 			// A rise that may not take the score past its ceiling (Test Subject's 20, p27), from the score it reads.
 			total[target] = (total[target] ?? 0) + Math.min(amount, Math.max(0, grant.max - read[target] - (read === scores ? total[target] ?? 0 : 0)));
 		}
-		else if (config.add === "best") total[target] = Math.max(total[target] ?? 0, amount);
-		else total[target] = (total[target] ?? 0) + amount;
+		else if (config.add === "best") {
+			const names = `${config.into}.${target}`;
+			if (grant.sourceName && amount > 0 && amount > (total[target] ?? 0)) totals.namesOf[names] = [grant.sourceName];
+			else if (grant.sourceName && amount > 0 && amount === total[target]) totals.namesOf[names] = [...new Set([...(totals.namesOf[names] ?? []), grant.sourceName])];
+			total[target] = Math.max(total[target] ?? 0, amount);
+		} else {
+			if (grant.sourceName && target && amount) {
+				const names = `${config.into}.${target}`;
+				totals.namesOf[names] = [...new Set([...(totals.namesOf[names] ?? []), grant.sourceName])];
+			}
+			total[target] = (total[target] ?? 0) + amount;
+		}
 		if (config.limit && target && grant.text) (totals[config.limitInto ?? "forteLimits"][target] ??= []).push(grant.text);
 	}
 	return totals;
+}
+
+/**
+ * The names of the sources whose insight and untyped bonuses count toward a target (a skill, a save, Initiative), for
+ * the card and the roll dialog to name in place of "Origin" (F-167): a Basic Skill feat, Career Agent, a Talent.
+ * @param {GrantTotals} grants The insight's.
+ * @param {string} target
+ * @param {GrantTotals} [bonuses] The untyped bonuses', when they come from other totals (a save's
+ *   are the origin's alone).
+ * @returns {string} Empty when no source is named.
+ */
+export function grantNames(grants, target, bonuses = grants) {
+	return [...new Set([...(grants.namesOf?.[`insight.${target}`] ?? []), ...(bonuses.namesOf?.[`bonus.${target}`] ?? [])])].join(", ");
 }
 
 /**

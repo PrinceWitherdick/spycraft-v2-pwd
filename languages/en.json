@@ -7820,7 +7820,8 @@
         "spentTensOfThousands": "Prey spent $10,000 to $50,000",
         "spentFiftyThousandsPlus": "Prey spent over $50,000",
         "traveled": "Prey traveled over 5 × Lead miles",
-        "paced": "Round paced (Breaking Points, Hold Out)"
+        "pacedHalve": "Round halved (Breaking Points)",
+        "pacedDouble": "Round doubled (Hold Out)"
       },
       "fields": {
         "room": "Maneuvering Room",

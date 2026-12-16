@@ -292,6 +292,7 @@ export const TAKE_REFUSALS = Object.freeze(["check", "error", "concentration", "
  * @property {number} ranks
  * @property {number} [misc=0]       The sheet's misc modifier (unnamed).
  * @property {number} [insight=0]    The origin's insight bonus with the skill.
+ * @property {string} [insightName]  Whose it is, for the card (F-167).
  * @property {number} [appearance=0] Lifestyle Appearance, for the skills it touches (p218).
  * @property {number} resultCap      The cap at full ranks, origins included.
  * @property {number} [threatIncrease=0]
@@ -377,7 +378,8 @@ export function assembleCheck({ skill, attributeMod, check = {}, ranksBySkill = 
 	const stacked = stackModifiers([
 		{ label: "ranks", value: focus.ranks },
 		{ label: "attribute", value: attributeMod },
-		{ label: "insight", type: "insight", value: skill.insight ?? 0 },
+		// Named for whose it is, a Basic Skill feat's or a Talent's, not "Origin" (F-167).
+		{ label: "insight", type: "insight", value: skill.insight ?? 0, ...(skill.insightName ? { name: skill.insightName } : {}) },
 		{ label: "misc", value: skill.misc ?? 0 },
 		{ label: "appearance", value: skill.appearance ?? 0 },
 		{ label: "forte", value: choices.forte ? FORTE_BONUS : 0 },
@@ -454,16 +456,17 @@ export function assembleCheck({ skill, attributeMod, check = {}, ranksBySkill = 
  * @param {number} input.careerLevel
  * @param {number} input.intMod
  * @param {number} [input.insight=0]      Origin insight to Knowledge checks.
+ * @param {string} [input.insightName]    Whose it is, for the card (F-167).
  * @param {number} [input.bonus=0]        Origin bonuses with no type (Brainy, Jack-of-all-Trades, p20, p25), which stack
  *   with an insight bonus such as Photographic Memory's (p202).
  * @param {number} [input.synergyRanks=0] Ranks in the skill the GC picked.
  * @param {CheckChoices} [input.choices]  Only the modifiers and the threat and error increases are used.
  */
-export function assembleKnowledgeCheck({ careerLevel, intMod, insight = 0, bonus = 0, synergyRanks = 0, choices = {} }) {
+export function assembleKnowledgeCheck({ careerLevel, intMod, insight = 0, insightName = "", bonus = 0, synergyRanks = 0, choices = {} }) {
 	const stacked = stackModifiers([
 		{ label: "careerLevel", value: careerLevel },
 		{ label: "attribute", value: intMod },
-		{ label: "insight", type: "insight", value: insight },
+		{ label: "insight", type: "insight", value: insight, ...(insightName ? { name: insightName } : {}) },
 		{ label: "originBonus", value: bonus },
 		{ label: "synergy", type: "synergy", value: synergyBonus(synergyRanks), skill: choices.synergy },
 		{ label: "discretionary", type: "discretionary", value: choices.discretionary ?? 0 },
