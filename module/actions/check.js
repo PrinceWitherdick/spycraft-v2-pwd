@@ -2251,7 +2251,9 @@ async function checkAssembled(state) {
 	// check's other result, p33, p40; F-203).
 	if (featRules.effects.declareResult && dc == null && !(conflict && !conflict.prompt) && !cardExtra?.contest) {
 		const declaring = featRules.applied.find((rule) => rule.key === "declareResult");
-		return { result: refuseRoll(declaring?.when?.opposed === true ? "spycraft.sureSuccess.declareNeedsDc" : "spycraft.sureSuccess.longConNeedsDc", { name: declaring?.name ?? "" }) };
+		// An option's rule names it before its words ("Master Thief: …"), its source being the ability it's picked under.
+		const named = String(declaring?.text ?? "").split(":")[0].trim() || declaring?.name || "";
+		return { result: refuseRoll(declaring?.when?.opposed === true ? "spycraft.sureSuccess.declareNeedsDc" : "spycraft.sureSuccess.longConNeedsDc", { name: named }) };
 	}
 	// The DC as the card holds it (composeDc), as the card puts one the GC sets later together: a build's Size, what's
 	// added, then cakewalk and comedy of errors move every DC, and bulletproof and gritty Medicine's too (p408–409), and

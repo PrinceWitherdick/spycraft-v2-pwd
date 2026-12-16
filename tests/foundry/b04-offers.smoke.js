@@ -1,0 +1,264 @@
+/**
+ * B4 of the live test's fixes: boxes, tricks and reactions offered where they can't apply
+ * (docs/plans/live-test-findings.md). The dialogs used to offer a rule by its name or kind, not by whether it applies;
+ * each test names the finding it would have caught. Page numbers are PDF pages.
+ */
+import { rollAttack } from "../../module/actions/attack.js";
+import { rollKnowledgeCheck, rollSkillCheck } from "../../module/actions/check.js";
+import { useFeatAction, usesLeftFor } from "../../module/actions/feat-rules.js";
+import { combatantOf } from "../../module/actions/initiative.js";
+import { cardState } from "../../module/chat/check-card.js";
+import { abilityKey } from "../../module/rules/classes.js";
+import { answerDialog, describe, expect, giveItems, importFromPack, it, makeActor, waitFor } from "./harness.js";
+import {
+	PISTOL, agentWithGear, change, everyDie, fight, fill, fillNext, freshAgent, giveFeats, linked, loc, makePlayer, newMessage, refusedWith, rendered,
+	tokenOf, tokensDrawn, viewScene, withDice
+} from "./helpers.js";
+
+const { FRIENDLY, HOSTILE } = CONST.TOKEN_DISPOSITIONS;
+
+/** The words of the rule boxes a dialog shows now. */
+const shownBoxes = (element) => [...element.querySelectorAll(".spycraft-feat-toggles__entry")]
+	.filter((entry) => !entry.closest("[hidden]")).map((entry) => entry.textContent.replace(/\s+/g, " ").trim());
+
+/** The tricks the attack dialog lists now, by value. */
+const shownTricks = (element) => [...element.querySelectorAll("[name=trick] option")].filter((option) => !option.hidden).map((option) => option.value);
+
+/** An agent with levels in one compendium class, and options (and their own picks) chosen. */
+async function classAgent(name, levels, picks = []) {
+	const agent = await makeActor("agent", linked);
+	const [cls] = await giveItems(agent, "classes", name);
+	if (cls.system.prerequisites) await cls.update({ "system.prerequisites": "" });
+	if (picks.length) await cls.update({ "system.picks": picks.map(([ability, option]) => ({ ability: ability.includes(".") ? ability : abilityKey(ability), option })) });
+	await agent.update({ "system.advancement": Array.from({ length: levels }, (_, index) => ({ class: cls.id, vitality: index ? 6 : 0, attribute: "" })) });
+	await waitFor(() => agent.system.careerLevel === levels, { message: `${name} ${levels}` });
+	return agent;
+}
+
+/** An agent and a Thug side by side on a viewed scene, the Thug targeted. */
+async function besideThug(agent, { gap = 1 } = {}) {
+	const npc = await importFromPack("npcs", "Thug");
+	await viewScene([{ actor: agent, x: 5, disposition: FRIENDLY }, { actor: npc, x: 5 + gap, disposition: HOSTILE }]);
+	await tokensDrawn(agent, npc);
+	tokenOf(npc).setTarget(true, { releaseOthers: true });
+	return tokenOf(npc).actor;
+}
+
+describe("B4 boxes offered where they can't apply", () => {
+	it("F-087: the chase feats' boxes stand only on a Maneuver check, and say their words once (p194–195)", async () => {
+		const agent = await freshAgent();
+		await giveFeats(agent, ["Professional Driver — Closed Course", "Get Radical!", "Need for Speed", "One Hand on the Wheel", "Lane Dancer"]);
+		const seen = {};
+		answerDialog((_dialog, element) => {
+			seen.impress = shownBoxes(element);
+			return "cancel";
+		});
+		await rollSkillCheck(agent, "impress");
+		answerDialog((_dialog, element) => {
+			seen.maneuver = shownBoxes(element);
+			return "cancel";
+		});
+		await rollSkillCheck(agent, "drive", { check: "maneuverVehicle" });
+		expect(seen.impress.filter((words) => /Get Radical|Need for Speed|One Hand|Lane Dancer/.test(words)), "no chase box on Impress").toEqual([]);
+		const oneHand = seen.maneuver.find((words) => words.includes("One Hand on the Wheel"));
+		expect(oneHand, `One Hand on the Wheel's box on a Maneuver check: ${JSON.stringify(seen.maneuver)}`).toBeTruthy();
+		expect(oneHand.split("One Hand on the Wheel").length - 1, "its name once").toBe(1);
+		expect(seen.maneuver.some((words) => /Get Radical|Need for Speed/.test(words)), "rules that apply by themselves have no box").toBe(false);
+	});
+
+	it("F-214: Booby Trap's nameless ticks are gone from a Sabotage check, which counts them by itself (p40)", async () => {
+		const agent = await classAgent("Intruder", 6, [["Criminal Mind", "boobyTrap"]]);
+		const seen = {};
+		answerDialog((_dialog, element) => {
+			seen.boxes = shownBoxes(element);
+			return "cancel";
+		});
+		await rollSkillCheck(agent, "mechanics", { check: "sabotage" });
+		expect(seen.boxes.filter((words) => words.trim() === "Criminal Mind"), JSON.stringify(seen.boxes)).toEqual([]);
+	});
+
+	it("F-187: the skill masteries' Knowledge boxes name their skills, and go once a skill of theirs lends synergy", async () => {
+		const agent = await freshAgent();
+		await giveFeats(agent, ["Actor", "Advanced Skill Mastery"]);
+		const mastery = agent.items.find((item) => item.name === "Advanced Skill Mastery");
+		await mastery.update({ "system.choice": "Actor" });
+		const seen = {};
+		answerDialog((_dialog, element) => {
+			seen.before = shownBoxes(element);
+			const synergy = element.querySelector("[name=synergy]");
+			if ([...synergy.options].some((option) => option.value === "bluff")) change(synergy, "bluff");
+			seen.after = shownBoxes(element);
+			return "cancel";
+		});
+		await rollKnowledgeCheck(agent);
+		expect(seen.before.some((words) => words.includes("Advanced Skill Mastery") && words.includes("Bluff or Impress")), JSON.stringify(seen.before)).toBe(true);
+	});
+
+	it("F-199: Skill Mastery counts for its one chosen class skill alone, and is never a box (p44)", async () => {
+		const agent = await classAgent("Scientist", 6, [["Research Project", "skillMastery"], ["research project.skillMastery", "science"]]);
+		const seen = {};
+		answerDialog((_dialog, element) => {
+			seen.bluff = shownBoxes(element);
+			change(element.querySelector("[name=dc]"), "10");
+		});
+		const bluff = await withDice(everyDie(10), () => rollSkillCheck(agent, "bluff"));
+		answerDialog((_dialog, element) => change(element.querySelector("[name=dc]"), "10"));
+		const science = await withDice(everyDie(10), () => rollSkillCheck(agent, "science"));
+		expect(seen.bluff.some((words) => words.includes("Skill Mastery")), "no box on Bluff").toBe(false);
+		expect(cardState(science).error, "Science's error range 2 lower, at least 1").toBe(Math.max(1, cardState(bluff).error - 2));
+	});
+
+	it("F-203: Master Thief without a DC is refused in its own name (p40)", async () => {
+		const agent = await classAgent("Intruder", 6, [["Criminal Mind", "masterThief"]]);
+		await agent.update({ "system.skills.sneak.ranks": 4 });
+		answerDialog((_dialog, element) => {
+			const box = [...element.querySelectorAll("input[name^='featRules']")].find((input) => input.closest("label")?.textContent.includes("Master Thief"));
+			if (box) change(box, true);
+		});
+		await refusedWith("spycraft.sureSuccess.declareNeedsDc", { name: "Master Thief" }, () => rollSkillCheck(agent, "sneak", { check: "hide" }));
+	});
+
+	it("F-259: Crusade is asked on an opposed Sneak check By Any Means made an Advocate class skill (p32–33)", async () => {
+		const agent = await classAgent("Advocate", 10, [["By Any Means", "sneak"]]);
+		const seen = {};
+		answerDialog((_dialog, element) => {
+			seen.boxes = shownBoxes(element);
+			return "cancel";
+		});
+		await rollSkillCheck(agent, "sneak", { check: "hide" });
+		expect(seen.boxes.some((words) => words.includes("Crusade")), JSON.stringify(seen.boxes)).toBe(true);
+	});
+});
+
+describe("B4 tricks offered where they can't apply", () => {
+	it("F-117: a switchblade lists Between the Ribs, never Chop! or Spear Charge (p178–182)", async () => {
+		const agent = await agentWithGear(["Knife, switchblade"]);
+		await giveFeats(agent, ["Axe Basics", "Knife Basics", "Spear Basics", "Sword Basics"]);
+		await besideThug(agent);
+		const seen = {};
+		answerDialog((_dialog, element) => {
+			seen.tricks = shownTricks(element);
+			return "cancel";
+		});
+		await rollAttack(agent, { weapon: agent.items.find((item) => item.type === "weapon").id });
+		expect(seen.tricks).toContain("betweenTheRibs");
+		for (const key of ["chop", "spearCharge", "impale"]) expect(seen.tricks, key).not.toContain(key);
+	});
+
+	it("F-107: Two-Shot Burst from a pistol, not with a thrown knife (p182)", async () => {
+		const agent = await agentWithGear([PISTOL, "Knife, throwing"]);
+		await giveFeats(agent, ["Autofire Basics"]);
+		await besideThug(agent, { gap: 3 });
+		const seen = {};
+		for (const name of [PISTOL, "Knife, throwing"]) {
+			answerDialog((_dialog, element) => {
+				seen[name] = shownTricks(element);
+				return "cancel";
+			});
+			await rollAttack(agent, { weapon: agent.items.find((item) => item.name === name).id });
+		}
+		expect(seen[PISTOL]).toContain("twoShotBurst");
+		expect(seen["Knife, throwing"]).not.toContain("twoShotBurst");
+	});
+
+	it("F-148, F-178: an unarmed trick only with its action, and Driving Punch only from its own button (p186–188)", async () => {
+		const agent = await agentWithGear([]);
+		await giveFeats(agent, ["Kicking Basics", "Kicking Moves", "Boxing Basics", "Boxing Moves", "Boxing Supremacy"]);
+		await besideThug(agent);
+		const seen = {};
+		answerDialog((_dialog, element) => {
+			seen.standard = shownTricks(element);
+			fill(element, { action: "kick" });
+			seen.kick = shownTricks(element);
+			return "cancel";
+		});
+		await rollAttack(agent);
+		expect(seen.standard).not.toContain("guillotineKick");
+		expect(seen.standard).not.toContain("sweep");
+		expect(seen.standard, "a trick that moves first").not.toContain("drivingPunch");
+		expect(seen.kick).toContain("guillotineKick");
+	});
+
+	it("F-115: Bullseye's field stands only beside a 1-shot Standard Attack (p182)", async () => {
+		const agent = await agentWithGear([PISTOL]);
+		await giveFeats(agent, ["Bullseye", "Autofire Basics"]);
+		await besideThug(agent, { gap: 3 });
+		const seen = {};
+		answerDialog((_dialog, element) => {
+			const field = () => element.querySelector("[name^='tradeoff-']");
+			seen.plain = Boolean(field()) && !field().closest("[hidden]");
+			fill(element, { trick: "twoShotBurst" });
+			seen.burst = Boolean(field()) && !field().closest("[hidden]");
+			return "cancel";
+		});
+		await rollAttack(agent, { weapon: agent.items.find((item) => item.name === PISTOL).id });
+		expect(seen.plain, "with no trick").toBe(true);
+		expect(seen.burst, "with Two-Shot Burst").toBe(false);
+	});
+});
+
+describe("B4 reactions offered where they can't apply", () => {
+	it("F-113: Snap Shot's button waits for a drop, not any hit (p184)", async () => {
+		const agent = await agentWithGear([PISTOL]);
+		await giveFeats(agent, ["Snap Shot"]);
+		await besideThug(agent, { gap: 3 });
+		const count = game.messages.size;
+		fillNext({});
+		await withDice(everyDie(19), () => rollAttack(agent, { weapon: agent.items.find((item) => item.name === PISTOL).id }));
+		const card = await newMessage(count, (message) => cardState(message)?.attack, "the attack card");
+		const element = await rendered(card);
+		const buttons = [...element.querySelectorAll("[data-card-extra]")].map((button) => button.textContent).join(" ");
+		expect(buttons, "no Snap Shot before the damage drops anyone").not.toContain("Snap");
+	});
+
+	it("F-141: Mobile Defense is refused before the round's move (p177)", async () => {
+		const agent = await agentWithGear([]);
+		await giveFeats(agent, ["Combat Mobility", "Mobile Defense"]);
+		const npc = await besideThug(agent, { gap: 3 });
+		const combat = await fight([tokenOf(agent), tokenOf(npc)], [15, 10]);
+		await combat.startCombat();
+		await waitFor(() => combatantOf(agent)?.system.moveKind === "none", { message: "no move yet" });
+		const rule = agent.system.rules.find((entry) => entry.kind === "action" && entry.key === "mobileDefense");
+		await refusedWith("spycraft.featRules.notNow", { name: rule.name, text: rule.text }, () => useFeatAction(agent, rule.ref));
+		expect(usesLeftFor(agent)(rule), "nothing spent").toBe(1);
+	});
+
+	it("F-254: Nimble's Acrobatics check closed gives back the die and the round's use (p79)", async () => {
+		const agent = await classAgent("Raptor", 1);
+		await agent.update({ "system.actionDice.value": 3 });
+		const rule = await waitFor(() => agent.system.rules.find((entry) => entry.key === "nimbleAcrobatics"), { message: "Nimble Acrobatics" });
+		answerDialog(() => "cancel");
+		await useFeatAction(agent, rule.ref);
+		await waitFor(() => agent.system.actionDice.value === 3, { message: "the die given back" });
+		expect(usesLeftFor(agent)(rule), "the round's use given back").toBe(1);
+		expect(loc("spycraft.check.timeFree")).toBeTruthy();
+	});
+
+	it("F-130: Misfortune shows no button on a standard target's card, where it can't work (p192)", async () => {
+		const agent = await agentWithGear([PISTOL]);
+		await giveFeats(agent, ["Misfortune"]);
+		await besideThug(agent, { gap: 3 });
+		const count = game.messages.size;
+		fillNext({});
+		await withDice(everyDie(20), () => rollAttack(agent, { weapon: agent.items.find((item) => item.name === PISTOL).id }));
+		const card = await newMessage(count, (message) => cardState(message)?.attack, "the attack card");
+		const element = await rendered(card);
+		const buttons = [...element.querySelectorAll("[data-card-extra]")].map((button) => button.textContent).join(" ");
+		expect(buttons, "the Thug is a standard character").not.toContain("Misfortune");
+	});
+
+	it("F-263: the GC has Convincing's button on a hidden Notice card for the agent who holds it (p36)", async () => {
+		const user = await makePlayer();
+		const faceman = await classAgent("Faceman", 6, [["Masks", "convincing"]]);
+		await faceman.update({ ownership: { [user.id]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER } });
+		await waitFor(() => faceman.system.rules?.some((rule) => rule.key === "convincing"), { message: "Convincing" });
+		const npc = await makeActor("npc", { system: { category: "special" } });
+		answerDialog((_dialog, element) => change(element.querySelector("[name=dc]"), "5"));
+		const count = game.messages.size;
+		await withDice(everyDie(15), () => rollSkillCheck(npc, "notice", { check: "awareness" }));
+		const card = await newMessage(count, (message) => cardState(message)?.skill === "notice", "the Notice card");
+		expect(card.whisper.length > 0 || card.blind, "a passive check goes to the GC alone").toBe(true);
+		const element = await rendered(card, (html) => html.querySelector("[data-card-extra]"));
+		expect(element.querySelector("[data-card-extra]").textContent).toContain(loc("spycraft.sureSuccess.convincing.buttonFor", { name: faceman.name }));
+	});
+});
