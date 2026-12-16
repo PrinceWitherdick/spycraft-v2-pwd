@@ -2214,7 +2214,8 @@ export function offeredEffects(rules, key, context, { ticked = new Set(), usesLe
  */
 export function rerollOffers(rules, context, options = {}) {
 	return offeredEffects(rules, "reroll", context, options)
-		.map((rule) => ({ ref: rule.ref, name: rule.name ?? "", dice: Math.max(0, Number(rule.value?.dice) || 0), failedOnly: Boolean(rule.value?.failedOnly) }));
+		// A rule may name itself apart from its source: Field of Expertise's Advanced and Perfect Skill Mastery (F-245).
+		.map((rule) => ({ ref: rule.ref, name: rule.cardName ?? rule.name ?? "", dice: Math.max(0, Number(rule.value?.dice) || 0), failedOnly: Boolean(rule.value?.failedOnly) }));
 }
 
 /**

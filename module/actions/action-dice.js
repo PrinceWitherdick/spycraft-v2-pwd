@@ -3,7 +3,7 @@ import { t, warn } from "../i18n.js";
 import {
 	DEFENSE_BOOST, GC_DICE, GC_GAINS, actionDiceFormula, adjustedThreatLevel, defaultThreatLevel, gcSessionDice, sessionDice
 } from "../rules/action-dice.js";
-import { calculatedGain } from "../rules/check-feats.js";
+import { calculatedGain, dieTotals } from "../rules/check-feats.js";
 import { addExtra, fleetingTaken, fortuneDice, gainedDice, refundFleeting } from "../rules/bonus-dice.js";
 import { actionDice as careerDice } from "../rules/core-tables.js";
 import { DOPPELGANGER_FLAG, isDoppelgangerCopy } from "../rules/doppelganger.js";
@@ -194,11 +194,14 @@ export function rollRollerDice(actor, count, { bonus = 0, perDie = 1, die } = {}
  * @param {Actor} actor
  * @param {number} count
  * @param {object} [options] As for rollRollerDice.
- * @returns {Promise<{roll: Roll, total: number}>} The roll, and what it adds.
+ * @param {number[]} [before=[]] The dice already boosting the same roll, of which with these only the lowest counts as
+ *   Calculating's value (F-291).
+ * @returns {Promise<{roll: Roll, total: number, dice: number[]}>} The roll, what it adds, and each die it shows.
  */
-export async function rollBoost(actor, count, options) {
+export async function rollBoost(actor, count, options, before = []) {
 	const roll = await rollRollerDice(actor, count, options);
-	return { roll, total: roll.total + calculatedGain(roll.dice[0]?.results, actor.system?.featEffects?.lowDieValue) };
+	const results = roll.dice[0]?.results;
+	return { roll, total: roll.total + calculatedGain(results, actor.system?.featEffects?.lowDieValue, before), dice: dieTotals(results) };
 }
 
 /**

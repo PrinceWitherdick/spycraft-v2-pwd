@@ -114,6 +114,8 @@ const GROUP_SYNERGY_ROLES = Object.freeze(["leader", "helper", "tutor", "watcher
  * @property {boolean} [retryHandled] The situation counts the check's retries itself (a social check's, Therapy's).
  * @property {number} [retryError] What those retries add to the error range, kept apart from `error` because Persistent
  *   takes it away (p22).
+ * @property {boolean} [retryFromCards] Its count waits for the GC to apply a failure, so the scene's failed cards at the
+ *   same target count too, the larger of the two standing (a social check's, p136; F-306).
  * @property {ChatMessage|null} [rolledInstead] The card of a check made in place of this one (a StandIn), which
  *   ends the roll: rollSkillCheck returns it, and no later situation runs.
  * @property {() => Promise<boolean>} [commit] What to do once nothing can call the roll off any more, such as paying a
@@ -255,6 +257,7 @@ function mergeSituations(parts) {
 		multitasking: parts.some((part) => part.multitasking),
 		retryHandled: parts.some((part) => part.retryHandled),
 		retryError: sum("retryError"),
+		retryFromCards: parts.some((part) => part.retryFromCards),
 		commits: parts.filter((part) => part.commit).map((part) => ({ commit: part.commit, undo: part.undo ?? null })),
 		// An earlier critical success's result, kept without rolling (module/actions/kept-results.js, M116).
 		kept: parts.find((part) => part.kept)?.kept ?? null,
@@ -2124,7 +2127,8 @@ async function checkChosen(state) {
 	const keptRoll = situation?.kept ?? null;
 	// A situation that counts the check's retries itself (a social check's, Therapy's) gives their error range apart.
 	// Persistent retries with none of the Retry entry's penalties, and spends its use only when there were some (p22).
-	const situationRetry = situation?.retryError ?? 0;
+	// A social check's count waits for the GC's Apply, so a failed card not yet applied counts too (p136; F-306).
+	const situationRetry = Math.max(situation?.retryError ?? 0, situation?.retryFromCards ? refused.errorIncrease : 0);
 	const freeRetry = Boolean(featRules.effects.freeRetry) && (refused.errorIncrease > 0 || refused.payAgain || situationRetry > 0);
 	if (featRules.effects.freeRetry && !freeRetry) withoutApplied(featRules, "freeRetry");
 	const retry = freeRetry ? { ...refused, errorIncrease: 0, payAgain: false, free: true }

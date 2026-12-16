@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculatedGain, keptNatural, ruleCardNumbers, taskChallengesWith } from "../../module/rules/check-feats.js";
+import { calculatedGain, dieTotals, keptNatural, ruleCardNumbers, taskChallengesWith } from "../../module/rules/check-feats.js";
 import { SUCCEED_OVER } from "../../module/rules/sure-success.js";
 
 describe("keptNatural (p73-77)", () => {
@@ -38,6 +38,18 @@ describe("calculatedGain (p80)", () => {
 
 	it("still counts a die whose last roll is marked exploded", () => {
 		expect(calculatedGain([{ result: 4, exploded: true }], 6)).toBe(2);
+	});
+
+	it("counts only the single lowest die of all a roll's boosts as the value (F-291)", () => {
+		// Int +4: boosts of 2, 1 and 9 come to 2 + 4 + 9, not 4 + 4 + 9.
+		const first = calculatedGain([{ result: 2 }], 4);
+		const second = calculatedGain([{ result: 1 }], 4, [2]);
+		const third = calculatedGain([{ result: 9 }], 4, [2, 1]);
+		expect([first, second, third]).toEqual([2, 1, 0]);
+		expect(2 + first + 1 + second + 9 + third).toBe(15);
+		// A higher die later gains nothing; the earlier lowest keeps its value.
+		expect(calculatedGain([{ result: 3 }], 4, [1])).toBe(0);
+		expect(dieTotals([{ result: 4, exploded: true }, { result: 2 }, { result: 3 }])).toEqual([6, 3]);
 	});
 
 	it("skips inactive and discarded results", () => {

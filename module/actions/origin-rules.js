@@ -52,7 +52,21 @@ async function askHint(actor, rule) {
 	// What's asked for: a hint, or a lucky break (Serendipity, p43; M106).
 	const kind = HINT_KINDS.includes(rule.hintAs) ? rule.hintAs : "";
 	const content = await renderCard("dice-note", { text: t(hintKey(kind, "asked"), { name: actor.name, source: rule.name, dice }) });
-	return postCard(actor, content, { flags: { [HINT_FLAG]: { actor: actor.uuid, dice, source: rule.name, answer: "", kind } } });
+	// A lucky break's use is spent only once it's granted or its dice are taken (p43; F-283), so the card keeps the rule.
+	return postCard(actor, content, { flags: { [HINT_FLAG]: { actor: actor.uuid, dice, source: rule.name, answer: "", kind, ...(kind ? { rule: rule.ref } : {}) } } });
+}
+
+/**
+ * Spend the use of the rule a lucky break's card was asked with (Serendipity, p43; F-283): once it's granted, or its
+ * dice are taken.
+ * @param {Actor|null} actor
+ * @param {string} [ref]
+ */
+async function spendHintUse(actor, ref) {
+	if (!actor || !ref) return;
+	const { actorRules, spendRuleUses } = await import("./feat-rules.js");
+	const rule = actorRules(actor).find((entry) => entry.ref === ref);
+	if (rule) await spendRuleUses(actor, [rule]);
 }
 
 /**
@@ -66,7 +80,14 @@ async function answerHint(message, answer) {
 	const state = flagState(message, HINT_FLAG);
 	if (!game.user.isGM || !state || state.answer) return false;
 	const actor = fromUuidSync(state.actor);
+	// A lucky break the GC refuses is offered as dice, which the player may turn down and keep the use (p43; F-283).
+	if (state.rule && answer === "refuse") {
+		await message.setFlag(SYSTEM_ID, HINT_FLAG, { ...state, answer: "offered" });
+		await postNote(actor ?? null, t(hintKey(state.kind, "offered"), { name: actor?.name ?? "—", dice: state.dice }));
+		return true;
+	}
 	await message.setFlag(SYSTEM_ID, HINT_FLAG, { ...state, answer });
+	if (state.rule && answer === "give") await spendHintUse(actor, state.rule);
 	if (answer === "refuse" && actor) {
 		const { giveRollerDice } = await import("./action-dice.js");
 		await giveRollerDice(actor, state.dice);
@@ -77,12 +98,40 @@ async function answerHint(message, answer) {
 }
 
 /**
- * The GC's buttons on a hint card not yet answered.
+ * The player's answer to the dice a refused lucky break offers (Serendipity, p43; F-283): take them, which spends the
+ * use, or turn them down and keep it. The agent's owner's.
+ * @param {ChatMessage} message
+ * @param {"take"|"decline"} answer
+ * @returns {Promise<boolean>}
+ */
+async function answerOffer(message, answer) {
+	const state = flagState(message, HINT_FLAG);
+	const actor = fromUuidSync(state?.actor ?? "");
+	if (!state || state.answer !== "offered" || !actor?.isOwner) return false;
+	await message.setFlag(SYSTEM_ID, HINT_FLAG, { ...state, answer: answer === "take" ? "refuse" : "declined" });
+	if (answer === "take") {
+		await spendHintUse(actor, state.rule);
+		const { giveRollerDice } = await import("./action-dice.js");
+		await giveRollerDice(actor, state.dice);
+	}
+	await postNote(actor, t(hintKey(state.kind, answer === "take" ? "refused" : "declined"), { name: actor.name, dice: state.dice }));
+	return true;
+}
+
+/**
+ * The GC's buttons on a hint card not yet answered, and the owner's on a lucky break's offered dice.
  * @param {ChatMessage} message
  * @param {HTMLElement} html
  */
 function activateHint(message, html) {
 	const state = flagState(message, HINT_FLAG);
+	if (state?.answer === "offered" && fromUuidSync(state.actor ?? "")?.isOwner) {
+		appendControls(html, [
+			{ action: "take", icon: "fa-solid fa-dice", label: t("spycraft.origins.hint.luckyBreak.take", { dice: state.dice }) },
+			{ action: "decline", icon: "fa-solid fa-hand", label: t("spycraft.origins.hint.luckyBreak.decline") }
+		], "offerAction", (button) => answerOffer(game.messages.get(message.id) ?? message, button.dataset.offerAction));
+		return;
+	}
 	if (!state || state.answer || !game.user.isGM) return;
 	appendControls(html, [
 		{ action: "give", icon: "fa-solid fa-lightbulb", label: t(hintKey(state.kind, "give")) },
@@ -221,8 +270,16 @@ export function registerOriginRules() {
 	// A hint from the GC that earns the GC no action dice.
 	registerActionPart({
 		field: "hint",
-		applies: (rule) => rule.hint !== undefined,
+		applies: (rule) => rule.hint !== undefined && !HINT_KINDS.includes(rule.hintAs),
 		posts: true,
+		run: (actor, rule) => askHint(actor, rule)
+	});
+	// A lucky break spends its use only once it's granted or its dice are taken (Serendipity, p43; F-283).
+	registerActionPart({
+		field: "hintAs",
+		applies: (rule) => rule.hint !== undefined && HINT_KINDS.includes(rule.hintAs),
+		posts: true,
+		spendsUse: true,
 		run: (actor, rule) => askHint(actor, rule)
 	});
 }

@@ -14826,10 +14826,14 @@
         "given": "The GC gives {name} the hint.",
         "refused": "The GC keeps the hint. {name} gains {dice} bonus action die(s).",
         "luckyBreak": {
-          "asked": "{name} proposes a lucky break ({source}). Granting it earns the GC no action dice; refusing gives {name} {dice} bonus action die(s), and the use is spent either way.",
+          "asked": "{name} proposes a lucky break ({source}). Granting it earns the GC no action dice; refusing offers {name} {dice} bonus action die(s). The use is spent if it's granted or the dice are taken.",
           "give": "Grant the lucky break",
           "given": "The GC grants {name} the lucky break.",
-          "refused": "The GC refuses the lucky break. {name} gains {dice} bonus action die(s)."
+          "offered": "The GC refuses the lucky break and offers {name} {dice} action die(s) instead. Taking them spends the use; turning them down keeps it.",
+          "take": "Take the {dice} dice",
+          "decline": "Turn them down",
+          "refused": "{name} takes the {dice} action die(s) in place of the lucky break, and the use is spent.",
+          "declined": "{name} turns the dice down and keeps the lucky break's use."
         }
       },
       "pick": {

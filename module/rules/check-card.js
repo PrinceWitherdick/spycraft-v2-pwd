@@ -588,7 +588,11 @@ export function changeCard(state, change) {
 			if (!outcome.canBoost || !Number.isFinite(change.total)) return null;
 			// A teammate's own die boosts a roll only once, however many Pointmen are on the team (Generous, p41; M148).
 			if (change.helper && (state.helpers ?? []).length) return null;
-			return { ...state, boosts: [...state.boosts, change.total], ...(change.helper ? { helpers: [...(state.helpers ?? []), change.helper] } : {}) };
+			return {
+				...state, boosts: [...state.boosts, change.total], ...(change.helper ? { helpers: [...(state.helpers ?? []), change.helper] } : {}),
+				// The roller's own dice, for Calculating's single lowest die across the roll's boosts (p80; F-291).
+				...(Array.isArray(change.dice) ? { boostDice: [...(state.boostDice ?? []), ...change.dice] } : {})
+			};
 		case "threat": {
 			if (!outcome.canActivateThreat || !Number.isInteger(change.dice)) return null;
 			// A cheaper first activation, once (Shill, p70; M106).
