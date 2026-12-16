@@ -126,6 +126,7 @@ export function gadgetBuild(mechanisms, threatLevel = 1) {
  * @property {number} multiplier  What Size and more investment multiply the time and money by.
  * @property {string} level       Table 2.8's column.
  * @property {number} tableDc     The DC Table 2.8 is read at.
+ * @property {number} [powerCut] How much lower Master Key counted software's Power Rating for the DC, when it lowered it (p38).
  */
 
 /**
@@ -142,9 +143,13 @@ export function gadgetBuild(mechanisms, threatLevel = 1) {
  * @param {string} [input.size="M"]   A SIZES letter.
  * @param {number} [input.steps=0]    Super-Science's extra investment.
  * @param {number} [input.threatLevel=1] For a Complexity that reads it.
+ * @param {number|null} [input.power=null] Software's Power Rating, its lowest where the pick spans a range.
+ * @param {number} [input.powerCut=0] How much lower the programmer counts software's Power Rating for the DC (Master Key,
+ *   p38; F-278): each Challenge is at the DC of software that much lower (softwareDc), never above its own. Only the DC:
+ *   Table 2.8's time is read at the printed one, and the error range stays.
  * @returns {BuildTask|{refused: "check"|"noComplexity"|"tooMany"}}
  */
-export function buildTask({ check, complexity, caliber = 0, challenges, size = "M", steps = 0, threatLevel = 1 }) {
+export function buildTask({ check, complexity, caliber = 0, challenges, size = "M", steps = 0, threatLevel = 1, power = null, powerCut = 0 }) {
 	const rules = BUILD_CHECKS[check];
 	if (!rules) return { refused: "check" };
 	const parts = complexityOf(complexity, threatLevel);
@@ -163,7 +168,26 @@ export function buildTask({ check, complexity, caliber = 0, challenges, size = "
 		dc = Math.max(Math.min(dc, SUPER_SCIENCE_DC), dc + extra * INVESTMENT_STEP.dc);
 		return withInvestment({ rules, dc, tableDc, error, count, size, factor });
 	}
-	return withInvestment({ rules, dc, tableDc: dc, error, count, size, factor });
+	const cut = check === "science.programming" && Number.isFinite(power) && powerCut > 0 ? Math.min(dc, softwareDc(power - powerCut)) : dc;
+	return { ...withInvestment({ rules, dc: cut, tableDc: dc, error, count, size, factor }), ...(cut < dc ? { powerCut } : {}) };
+}
+
+/**
+ * Software's DC by its Power Rating, as the gear tables give computer software's Complexity (p228): 5 + 5 a Power
+ * Rating (Power Rating 1, DC 10; 8, DC 45), at least DC 5.
+ * @param {number} power
+ * @returns {number}
+ */
+export const softwareDc = (power) => 5 + 5 * Math.max(0, Math.trunc(Number(power)) || 0);
+
+/**
+ * The lowest Power Rating a printed one names ("1–2" is 1), or null for none.
+ * @param {string|number} rating
+ * @returns {number|null}
+ */
+export function lowestPower(rating) {
+	const found = String(rating ?? "").match(/\d+/);
+	return found ? Number(found[0]) : null;
 }
 
 /**

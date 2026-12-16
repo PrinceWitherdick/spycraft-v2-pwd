@@ -8,7 +8,9 @@ import {
 	buildRefund,
 	buildTask,
 	fabricationMishap,
-	gadgetBuild
+	gadgetBuild,
+	lowestPower,
+	softwareDc
 } from "../../module/rules/building.js";
 import { itemSize } from "../../module/rules/gear-codes.js";
 import { findCheck } from "../../module/rules/checks-table.js";
@@ -82,6 +84,18 @@ describe("a build's Complex Task (p101, p103–104)", () => {
 		expect(buildTask({ check: "science.programming", complexity: "15/+0", caliber: 1 })).toMatchObject({
 			dc: 15, cost: 0, time: { formula: "1", unit: "hour" }
 		});
+	});
+
+	it("counts software's Power Rating lower for the DC with Master Key, not its time or error range (F-278, p38, p157, p228)", () => {
+		expect([softwareDc(1), softwareDc(5), softwareDc(8), softwareDc(-2)]).toEqual([10, 30, 45, 5]);
+		expect([lowestPower("1–2"), lowestPower("8"), lowestPower("")]).toEqual([1, 8, null]);
+		const plain = buildTask({ check: "science.programming", complexity: "45/+3", caliber: 5, power: 8 });
+		const keyed = buildTask({ check: "science.programming", complexity: "45/+3", caliber: 5, power: 8, powerCut: 3 });
+		expect(keyed).toMatchObject({ dc: 30, error: 3, tableDc: 45, powerCut: 3, time: plain.time });
+		expect(plain.powerCut).toBeUndefined();
+		// Another build check, or no Power Rating to count from, is left alone.
+		expect(buildTask({ check: "electronics.build", complexity: "45/+3", caliber: 5, power: 8, powerCut: 3 }).dc).toBe(45);
+		expect(buildTask({ check: "science.programming", complexity: "45/+3", caliber: 5, power: null, powerCut: 3 }).dc).toBe(45);
 	});
 
 	it("refuses an item with no Complexity, or more than 10 Challenges", () => {

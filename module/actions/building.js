@@ -10,8 +10,11 @@ import {
 	chemistryMishap,
 	fabricationMishap,
 	gadgetBuild,
-	investmentSize
+	investmentSize,
+	lowestPower
 } from "../rules/building.js";
+import { ruleEffects } from "../rules/feat-rules.js";
+import { requestFeatures } from "../rules/gear-feats.js";
 import { itemSize } from "../rules/gear-codes.js";
 import { blastIncrement } from "../rules/areas.js";
 import { INVESTMENT_SIZE_MULTIPLIERS } from "../rules/check-fields.js";
@@ -54,7 +57,7 @@ const BUILD_PACKS = Object.freeze({
 /** What the catalog reads of each item; a vehicle weapon's type (`subCategory`) sets its Weapon Focus proficiency. */
 const FIELDS = Object.freeze([
 	"system.caliber", "system.category", "system.subCategory", "system.complexity", "system.target", "system.gearKind", "system.size",
-	"system.sizeHands"
+	"system.sizeHands", "system.powerRating"
 ]);
 
 /** A gadget has at most 5 Mechanisms: each takes 2 Challenges or more, and a build has 10 at most (p157). */
@@ -105,7 +108,8 @@ function summaryLine(task) {
 	const line = t(task.cost ? "spycraft.building.summary" : "spycraft.building.summaryFree", {
 		challenges: task.challenges, dc: task.dc, error: signed(task.error), time: investmentTimeText(task.time), cost: money(task.cost)
 	});
-	return task.focused ? `${line} ${t("spycraft.workshop.weaponFocus", { dc: task.dc })}` : line;
+	const cut = task.powerCut ? ` ${t("spycraft.building.softwareCut", { cut: task.powerCut, dc: task.dc })}` : "";
+	return task.focused ? `${line} ${t("spycraft.workshop.weaponFocus", { dc: task.dc })}` : `${line}${cut}`;
 }
 
 /**
@@ -136,6 +140,17 @@ function wireDialog(root, plan) {
 }
 
 /**
+ * How much lower a programmer counts the Power Rating of software they create for its DC (Master Key, p38; F-278): the
+ * same cut as their software Requests (module/rules/gear-feats.js requestFeatures).
+ * @param {Actor} actor
+ * @returns {Promise<number>}
+ */
+async function softwarePowerCut(actor) {
+	const { actorRules } = await import("./feat-rules.js");
+	return requestFeatures(ruleEffects(actorRules(actor), ["request"], { gearCategory: "E" }).effects).softwareCut;
+}
+
+/**
  * Ask what to build, and work its task out.
  * @param {Actor} actor
  * @param {string} key A BUILD_CHECKS key.
@@ -147,6 +162,8 @@ async function planBuild(actor, key) {
 	const gadget = Boolean(BUILD_CHECKS[key].gadget);
 	const byUuid = new Map(entries.map((entry) => [entry.uuid, entry]));
 	const threatLevel = currentThreatLevel();
+	// Master Key counts software's Power Rating lower for the DC of software the Hacker creates (p38; F-278).
+	const powerCut = key === "science.programming" ? await softwarePowerCut(actor) : 0;
 	const plan = (values) => {
 		const size = values.size || "M";
 		if (gadget) {
@@ -157,7 +174,9 @@ async function planBuild(actor, key) {
 		}
 		const entry = byUuid.get(values.item);
 		if (!entry) return { refused: "noItem" };
-		const task = buildTask({ check: key, complexity: values.complexity, caliber: entry.system.caliber, size, threatLevel });
+		const task = buildTask({
+			check: key, complexity: values.complexity, caliber: entry.system.caliber, size, threatLevel, power: lowestPower(entry.system.powerRating), powerCut
+		});
 		// Weapon Focus makes each Challenge on a weapon it covers 10 easier, never under DC 5 (p178; M84).
 		const focus = task.refused ? null : weaponFocusDc(actor, entry, task.dc);
 		return { picked: [entry], ...task, ...(focus?.focused ? { dc: focus.dc, focused: true } : {}) };

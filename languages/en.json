@@ -15677,6 +15677,7 @@
       "start": "Start building",
       "summary": "{challenges} Challenges at DC {dc}, {error} error range. Each takes {time} and {cost}.",
       "summaryFree": "{challenges} Challenges at DC {dc}, {error} error range. Each takes {time} and no money.",
+      "softwareCut": "Master Key counts its Power Rating {cut} lower: DC {dc}.",
       "refused": {
         "check": "This check doesn't build items.",
         "noItem": "Pick something to build.",
