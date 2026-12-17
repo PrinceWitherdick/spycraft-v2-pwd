@@ -176,7 +176,9 @@ export const sceneCharacters = (keep = () => true) => (canvas.scene?.tokens ?? [
 function centreOf(place) {
 	const doc = [place.document, place].find((entry) => entry?.documentName === "Token") ?? null;
 	const size = doc?.parent?.grid?.size;
-	if (size) return { x: doc.x + ((doc.width ?? 1) * size) / 2, y: doc.y + ((doc.height ?? 1) * size) / 2 };
+	// The source's, which a move sets at once; on Foundry 14 the document's own x and y follow the slide.
+	const source = doc?._source;
+	if (size) return { x: source.x + ((source.width ?? 1) * size) / 2, y: source.y + ((source.height ?? 1) * size) / 2 };
 	return place.center ?? { x: place.x, y: place.y };
 }
 
