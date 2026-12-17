@@ -620,8 +620,22 @@ async function postBenefitDamage({ winner, loser, winnerName, loserName, source 
 /** The damage cards whose Head Butt is under way on this client. */
 const HEAD_BUTTING = new Set();
 
+/** What ends the source a Head Butt's flash card keeps. */
+const HEAD_BUTT_SOURCE = "-headButt";
+
 /** The source a Head Butt's flash card keeps, by the card it follows, so it comes once. */
-const headButtSource = (message) => `${message.id}-headButt`;
+const headButtSource = (message) => `${message.id}${HEAD_BUTT_SOURCE}`;
+
+/**
+ * A Head Butt's flash card posted: the card it follows is drawn again on every client, so its button goes (F-160).
+ * @param {ChatMessage} message
+ */
+function onHeadButtPosted(message) {
+	const source = damageCardState(message)?.source ?? "";
+	if (!source.endsWith(HEAD_BUTT_SOURCE)) return;
+	const followed = game.messages.get(source.slice(0, -HEAD_BUTT_SOURCE.length));
+	if (followed) ui.chat?.updateMessage?.(followed);
+}
 
 /**
  * Head Butt's button on a card of unarmed damage to an opponent its attacker holds or pins, for the attacker's owners,
@@ -1477,5 +1491,6 @@ export function registerGrapples() {
 	Hooks.on("deleteActiveEffect", onEffectDeleted);
 	Hooks.on("deleteToken", (token) => onTokenDeleted(token).catch((error) => console.error(error)));
 	registerDamageControls(headButtControls);
+	Hooks.on("createChatMessage", onHeadButtPosted);
 	registerGrappleGear();
 }
