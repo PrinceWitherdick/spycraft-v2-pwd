@@ -32,6 +32,8 @@ async function agentsTurn(npcName = "Thug") {
 	await combat.startCombat();
 	const combatant = combat.combatants.find((entry) => entry.actor === agentToken.actor);
 	await waitFor(() => combat.combatant?.id === combatant.id, { message: "the agent's turn" });
+	// The turn's start done: the fight's opening flat-footed gone, as the count comes round (module/documents/combat.js).
+	await waitFor(() => combatant.system.turnStarted === combat.round, { message: "the agent's turn started" });
 	return {
 		agent: agentToken.actor, npc: npcToken.actor, agentToken, npcToken, combat, combatant,
 		rifle: agentToken.actor.items.find((item) => item.name === RIFLE),
@@ -241,8 +243,9 @@ describe("m153-turn", () => {
 			const app = await FluidInitiativeApp.open(combatant);
 			await waitFor(() => app.element?.querySelector("details[data-fold=initiative]"), { message: "the folds" });
 			await frames();
+			// The Soldier's class abilities give the Feats and abilities fold (F-104).
 			const folds = [...app.element.querySelectorAll("details.spycraft-turn-fold")];
-			expect(folds.map((fold) => [fold.dataset.fold, fold.open]), "every fold open").toEqual([["move", true], ["prepare", true], ["initiative", true]]);
+			expect(folds.map((fold) => [fold.dataset.fold, fold.open]), "every fold open").toEqual([["move", true], ["prepare", true], ["abilities", true], ["initiative", true]]);
 			const tops = () => new Set([...app.element.querySelectorAll(".spycraft-turn-column")].map((column) => Math.round(column.getBoundingClientRect().top)));
 			expect(app.element.querySelectorAll(".spycraft-turn-column").length, "three columns").toBe(3);
 			expect(tops().size, "side by side").toBe(1);

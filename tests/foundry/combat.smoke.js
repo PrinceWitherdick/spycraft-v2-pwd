@@ -411,6 +411,8 @@ describe("combat", () => {
 	it("a hit on cover rolls damage the cover saves against (p347)", async () => {
 		await setSetting("threatLevel", 10);
 		const { agent, npc, rifle } = await battlefield();
+		// Trained with the rifle and Dex 16, +6, so a 19 makes 25, the Thug's Defense with total cover's +8 on it.
+		await agent.update({ "system.proficiencies": ["rifle"], "system.attributes.dex.base": 16 });
 		// Total cover: even a hit has to get through it first.
 		const card = await withDice(everyDie(19), () => attackFromSheet(agent, rifle, { cover: 4 }));
 		const state = cardState(card);

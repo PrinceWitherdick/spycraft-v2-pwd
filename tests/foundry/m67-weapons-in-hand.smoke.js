@@ -10,6 +10,7 @@ import { addStatus } from "../../module/actions/conditions.js";
 import { armedOf, rollerContext, rollRules } from "../../module/actions/feat-rules.js";
 import { drawWeapon } from "../../module/actions/readiness.js";
 import { cardState } from "../../module/chat/check-card.js";
+import { weaponDescriptor } from "../../module/rules/feat-rules.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, fromPack, giveItems, it, makeActor, renderSheet, waitFor } from "./harness.js";
 import {
@@ -177,9 +178,10 @@ describe("m67-weapons-in-hand", () => {
 		const wheelman = await fromPackRule("Wheelman", "Drivers Only", "gunnery");
 		await ownFeat(agent, "Smoke Gunnery", [wheelman]);
 		await scene(agent, { combat: true });
-		const cannon = { kind: "ranged", category: "vehicle", sub: "cannon", qualities: [] };
+		// As the attack describes its weapon: a vehicle weapon is vehicle-mounted, which Gunnery reads (F-217).
+		const cannon = weaponDescriptor({ category: "vehicle", subCategory: "cannon" });
 		expect(await actionTimeFor(agent, "standardAttack", "full", { weapon: cannon })).toBe("half");
-		expect(await actionTimeFor(agent, "standardAttack", "full", { weapon: { ...cannon, category: "rocketLauncher" } })).toBe("full");
+		expect(await actionTimeFor(agent, "standardAttack", "full", { weapon: weaponDescriptor({ category: "rocketLauncher" }) })).toBe("full");
 	});
 
 	it("Whatever's Handy: +1 Defense holding an improvised weapon ready (p67)", async () => {

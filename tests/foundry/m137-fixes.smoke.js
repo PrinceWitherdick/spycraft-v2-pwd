@@ -49,9 +49,10 @@ describe("m137-fixes", () => {
 		const sniper = await classAgent("Sniper", 9, [["Perfect Killer", "oneShot"]]);
 		const [axe, pistol] = await giveItems(sniper, "weapons", ["Axe, throwing", PISTOL]);
 		const ids = ["threat", "dice", "more", "oneShot", "attack"];
+		// By the abilities' own names: a rule's name carries the option chosen, "Perfect Killer (One Shot)" (F-155).
 		const abilities = ["Surprise Shot", "Ranged Sneak Attack", "Perfect Killer", "Magic Touch"];
 		const rules = await waitFor(() => {
-			const found = ids.map((id) => sniper.system.rules?.find((rule) => rule.id === id && rule.when?.weapon && abilities.includes(rule.name)));
+			const found = ids.map((id) => sniper.system.rules?.find((rule) => rule.id === id && rule.when?.weapon && abilities.includes(rule.baseName ?? rule.name)));
 			return found.every(Boolean) ? found : null;
 		}, { timeout: 20_000, message: `the Sniper's five rules (${(sniper.system.rules ?? []).filter((rule) => ids.includes(rule.id)).map((rule) => `${rule.id}/${rule.name}`).join(", ")})` });
 		const descriptor = (item) => weaponDescriptor(item.system, { name: item.name, id: item.id });

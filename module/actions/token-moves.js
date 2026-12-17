@@ -93,7 +93,9 @@ export function feetBetween(scene, from, to) {
  */
 export async function placeTokens(scene, moves, reason) {
 	const size = scene.grid.size;
-	const there = ({ token, square }) => token.x === square.x * size && token.y === square.y * size;
+	// By the document's source, which takes the new square at once: on Foundry 14 the document's own x and y follow the
+	// token as it slides there, and still read the old square when the update returns (F-121).
+	const there = ({ token, square }) => token._source.x === square.x * size && token._source.y === square.y * size;
 	const updates = moves.filter((move) => move.token.parent === scene && !there(move))
 		.map(({ token, square }) => ({ _id: token.id, x: square.x * size, y: square.y * size }));
 	if (updates.length) await scene.updateEmbeddedDocuments("Token", updates, { [FORCED_MOVE]: reason });

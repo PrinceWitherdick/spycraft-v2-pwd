@@ -4,6 +4,7 @@
  */
 import { rollAttack } from "../../module/actions/attack.js";
 import { actionRefusal, mayTakeAction } from "../../module/actions/combat-actions.js";
+import { removeStatuses } from "../../module/actions/conditions.js";
 import { firstRound, useFeatAction, usesLeftFor } from "../../module/actions/feat-rules.js";
 import { CARGO_FLAG } from "../../module/actions/guarding.js";
 import { startManeuver } from "../../module/actions/maneuvers.js";
@@ -163,7 +164,11 @@ describe("B6 the start of a round", () => {
 		});
 		await combat.nextRound();
 		await waitFor(() => combat.round === 2, { message: "round 2" });
-		await refusedWith("spycraft.featRules.openingOnly", { name: overrun.text }, () => useFeatAction(scout, overrun.ref));
+		// The session's use given back, so the round is all that bars it: the uses are counted first.
+		await scout.update({ "system.featUses": [] });
+		await withSetting("mapReadingTerrain", true, async () => {
+			await refusedWith("spycraft.featRules.openingOnly", { name: overrun.text }, () => useFeatAction(scout, overrun.ref));
+		});
 		await combat.delete();
 	}, SLOW);
 
@@ -237,6 +242,9 @@ describe("B6 what answers an attack card", () => {
 		const tokens = await tokensDrawn(agent, npc);
 		const combat = await fight(tokens, [10, 20]);
 		await combat.startCombat();
+		// Not flat-footed, as the fight's start leaves everyone, since Combat Instincts needs that (p174).
+		await removeStatuses(agent, ["flatFooted"]);
+		await waitFor(() => !agent.statuses.has("flatFooted"), { message: "the agent not flat-footed" });
 		tokenOf(agent).setTarget(true, { releaseOthers: true });
 		const missed = await attack(npc, 2);
 		await rendered(missed, (element) => element.querySelector(REACTION));
@@ -257,6 +265,9 @@ describe("B6 what answers an attack card", () => {
 		const tokens = await tokensDrawn(agent, npc);
 		const combat = await fight(tokens, [10, 20]);
 		await combat.startCombat();
+		// Not flat-footed, as the fight's start leaves everyone, since Combat Instincts needs that (p174).
+		await removeStatuses(agent, ["flatFooted"]);
+		await waitFor(() => !agent.statuses.has("flatFooted"), { message: "the agent not flat-footed" });
 		tokenOf(agent).setTarget(true, { releaseOthers: true });
 		const missed = await attack(npc, 2);
 		await rendered(missed, (element) => element.querySelector(REACTION));

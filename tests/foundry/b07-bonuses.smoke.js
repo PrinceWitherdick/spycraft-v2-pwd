@@ -372,7 +372,7 @@ describe("B7 secret weapon", () => {
 
 describe("B7 critical misses", () => {
 	it("F-313: with Safe Attack, 4 dice on a firearm's error buy the hit beside the target (p71, p332)", async () => {
-		const agent = await classAgent("Counter-Terrorist", 3);
+		const agent = await classAgent("Counter-Terrorist", 4);
 		await giveItems(agent, "weapons", PISTOL);
 		await waitFor(() => agent.system.rules?.some((rule) => rule.key === "strayCost"), { message: "Safe Attack" });
 		const pistol = agent.items.find((item) => item.name === PISTOL);
@@ -513,7 +513,8 @@ describe("B7 damage", () => {
 		const state = flash.flags[SYSTEM_ID].damage;
 		expect(state.hits[0].total).toBe(14);
 		expect(state.target).toBe(npc.uuid);
-		await rendered(game.messages.get(card.id));
+		// Once: the card is drawn again without its button.
+		await rendered(game.messages.get(card.id), (element) => !element.querySelector("[data-damage-extra=headButt]"));
 		expect(document.querySelector(`#chat [data-message-id="${card.id}"] [data-damage-extra=headButt]`), "once").toBe(null);
 		// A weapon's damage brings none.
 		const knife = await postDamageCard(agent, {
