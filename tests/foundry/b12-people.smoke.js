@@ -10,10 +10,10 @@ import { endScene } from "../../module/actions/scene.js";
 import { applyShifts } from "../../module/actions/social.js";
 import { socialEffect } from "../../module/rules/social.js";
 import { coverItemsOf } from "../../module/actions/conflict/changes.js";
-import { epochs, useFeatAction, usesLeftFor } from "../../module/actions/feat-rules.js";
+import { actorRules, epochs, useFeatAction, usesLeftFor } from "../../module/actions/feat-rules.js";
 import { abilityKey } from "../../module/rules/classes.js";
 import { CROWD_FLAG } from "../../module/rules/class-extras.js";
-import { cardState } from "../../module/chat/check-card.js";
+import { cardState, commitCheckChange } from "../../module/chat/check-card.js";
 import { heldPowerOf } from "../../module/sheets/item-facts.js";
 import { gearPlayContext, runGearPlay } from "../../module/sheets/gear-play.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
@@ -514,6 +514,44 @@ describe("B12 identities, disguise and dealing with people", () => {
 			await pause(1500);
 			expect(messagesSince(count).filter((message) => message.flags?.[SYSTEM_ID]?.contest?.maneuver === "threaten").length, "one Threaten").toBe(1);
 			await waitFor(() => (cardState(game.messages.get(attack.id)).attack.reactionsUsed ?? []).length === 1, { message: "the reaction marked used" });
+		} finally {
+			await combat.delete();
+			releaseTargets();
+		}
+	}, SLOW);
+
+	it("F-095: a free Threaten whose reaction is taken elsewhere while it's set up is withdrawn (p205)", async () => {
+		releaseTargets();
+		const agent = await makeActor("agent", { ...linked, system: { attributes: { cha: { base: 14 } } } });
+		// Spirit Moves' One Warning is a Threaten trick, so the Threaten stops at its picker (module/actions/maneuvers.js).
+		await giveFeats(agent, ["Glint of Madness", "Spirit Moves"]);
+		const glint = await waitFor(() => actorRules(agent).find((rule) => rule.kind === "reaction" && rule.trigger === "drop"), { message: "the reaction" });
+		const dropped = await makeActor("npc", { ...linked, name: "Smoke Dropped" });
+		const next = await makeActor("npc", { ...linked, name: "Smoke Next" });
+		await viewScene([{ actor: agent, x: 5, y: 5 }, { actor: dropped, x: 6, y: 5 }, { actor: next, x: 6, y: 6 }]);
+		await tokensDrawn(agent, dropped, next);
+		const combat = await fight([tokenOf(agent), tokenOf(dropped), tokenOf(next)], [20, 10, 5]);
+		await combat.startCombat();
+		try {
+			tokenOf(dropped).setTarget(true, { releaseOthers: true });
+			let count = game.messages.size;
+			fillNext({ action: "standardAttack" });
+			await withDice(everyDie(18), () => rollAttack(agent, { weapon: null }));
+			const attack = await newMessage(count, (message) => cardState(message)?.attack, "the attack card");
+			await attack.setFlag(SYSTEM_ID, "dropped", true);
+			await rendered(attack, (element) => element.querySelector("[data-card-extra^=reaction-]"));
+			tokenOf(next).setTarget(true, { releaseOthers: true });
+			count = game.messages.size;
+			// Another client takes the reaction while this one's trick picker is open; then no trick.
+			answerDialog(async () => {
+				await commitCheckChange(game.messages.get(attack.id), { type: "featReaction", ref: glint.ref });
+			});
+			const button = [...cardElement(attack).querySelectorAll("[data-card-extra^=reaction-]")].find((entry) => entry.textContent.includes(glint.name));
+			const shown = await warnedBy(() => button.click(), "the reaction taken");
+			expect(shown).toContain(game.i18n.format("spycraft.featRules.reactionTaken", { name: glint.name }));
+			const threatens = () => messagesSince(count).filter((message) => message.flags?.[SYSTEM_ID]?.contest?.maneuver === "threaten");
+			await waitFor(() => !threatens().length, { message: "the Threaten withdrawn" });
+			expect(cardState(game.messages.get(attack.id)).attack.reactionsUsed, "marked once").toEqual([glint.ref]);
 		} finally {
 			await combat.delete();
 			releaseTargets();

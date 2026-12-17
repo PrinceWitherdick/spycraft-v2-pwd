@@ -6,12 +6,12 @@
 import { rollAttack } from "../../module/actions/attack.js";
 import { addStatus } from "../../module/actions/conditions.js";
 import { useFeatAction } from "../../module/actions/feat-rules.js";
-import { hazardsOf } from "../../module/actions/hazards.js";
+import { contagionName, hazardsOf } from "../../module/actions/hazards.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { dialogLog, describe, expect, giveItems, it, makeActor, waitFor } from "./harness.js";
 import {
-	PISTOL, SLOW, clickCard, everyDie, fight, fillNext, giveFeats, newMessage, releaseTargets, tokenOf, tokensDrawn, viewScene, withDice
+	PISTOL, SLOW, clickCard, everyDie, fight, fillNext, giveFeats, loc, newMessage, releaseTargets, tokenOf, tokensDrawn, viewScene, withDice
 } from "./helpers.js";
 
 const { FRIENDLY, HOSTILE } = CONST.TOKEN_DISPOSITIONS;
@@ -240,6 +240,28 @@ describe("M74 final attacks and special strikes", () => {
 		await warningsDuring(() => clickCard(again, "[data-card-extra^=reaction]"));
 		expect(agent.system.actionDice.value, "no die for an immune target").toBe(dice - 1);
 		expect(hazardsOf(target).contagions.filter((entry) => entry.contagion === "exotic.blackPalm").length).toBe(1);
+	}, SLOW);
+
+	it("F-182: Black Palm shrugged off by its save says the save's total against its DC", async () => {
+		const { agent } = await armedAgent({ feats: ["Vital Points Supremacy"] });
+		const npc = await npcOf();
+		await face(agent, [{ actor: npc, x: 6, y: 5 }]);
+		const card = await attack(agent, 19, { action: "standardAttack", trick: "blackPalm" });
+		const count = game.messages.size;
+		// Every d20 a 20 until the save's card is posted, so the Fortitude save is made.
+		const save = await withDice(everyDie(20), async () => {
+			await clickCard(card, "[data-card-extra^=reaction]");
+			return newMessage(count, (message) => cardState(message)?.save, "the Fortitude save");
+		});
+		expect(cardOutcome(cardState(save)).success).toBe(true);
+		const target = tokenOf(npc).actor;
+		const after = game.messages.size;
+		await clickCard(save, "[data-check-action=resolve]");
+		await waitFor(() => !hazardsOf(target).contagions.some((entry) => entry.contagion === "exotic.blackPalm"), { message: "the poison shrugged off" });
+		const line = loc("spycraft.area.curedSaved", {
+			name: target.name, contagion: contagionName("exotic.blackPalm"), result: cardOutcome(cardState(save)).result, dc: cardState(save).dc
+		});
+		await newMessage(after, (message) => message.content.includes(line), "the shrug-off line with the save and its DC");
 	}, SLOW);
 
 	it("Shatter Weapon answers an adjacent attacker under Total Defense with a Smash at their weapon (p189)", async () => {

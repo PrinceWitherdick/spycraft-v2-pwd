@@ -186,6 +186,19 @@ export function limitFluid(values) {
 }
 
 /**
+ * What moved a count at a round's end, for the round-end card's line (p326; F-125): each source once, its entries
+ * summed, in the order first met, leaving out any that came to nothing. Furious Stance's +1 for each of two attacks
+ * reads as Furious Stance +2.
+ * @param {{name: string, value: number}[]} entries
+ * @returns {{name: string, value: number}[]}
+ */
+export function roundSources(entries) {
+	const sums = new Map();
+	for (const { name, value } of entries ?? []) if (value) sums.set(name, (sums.get(name) ?? 0) + value);
+	return [...sums].filter(([, value]) => value).map(([name, value]) => ({ name, value }));
+}
+
+/**
  * @typedef {object} RoundEnd
  * @property {number} count       The count for next round.
  * @property {number} change      What the round's modifiers came to, after the limit.

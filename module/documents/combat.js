@@ -5,7 +5,7 @@ import { applyDamage } from "../actions/damage.js";
 import { registerExertion } from "../actions/exertion.js";
 import { advanceHazards, hazardsAtCount } from "../actions/hazards.js";
 import { offerRefresh, rollDying, rollGroupInitiativeCheck, spendForfeitedHalves } from "../actions/combat-actions.js";
-import { JOINED_OPTION, NOTICE_OPTION, QUIET_OPTION, inCombat, initiativeBonus, initiativeMode, postInitiativeCheck, rollInitiativeCheck, startRound } from "../actions/initiative.js";
+import { JOINED_OPTION, NOTICE_OPTION, QUIET_OPTION, fluidLabel, fluidList, inCombat, initiativeBonus, initiativeMode, postInitiativeCheck, rollInitiativeCheck, startRound } from "../actions/initiative.js";
 import { expireSmashDefense } from "../actions/vehicles.js";
 import { expireTumble } from "../actions/body-outcomes.js";
 import { idleStanceMarks } from "../actions/opponent-facts.js";
@@ -22,7 +22,7 @@ import { ROUNDS_PER_MINUTE } from "../rules/areas.js";
 import { BLEED, bleedDamage } from "../rules/bleeding.js";
 import { FIGHT_END_STATUSES, ROUND_END_STATUSES, costsInitiative, roundConditionFluid } from "../rules/conditions.js";
 import { initiativeRolls, nextActingTurn } from "../rules/crowd.js";
-import { alreadyRun, compareInitiative, endRound, roundEndReset, turnStartReset } from "../rules/initiative.js";
+import { alreadyRun, compareInitiative, endRound, limitFluid, roundEndReset, roundSources, turnStartReset } from "../rules/initiative.js";
 import { firstStandardRound } from "../rules/fight-timing.js";
 import { lapseSurgeGifts } from "../actions/fight-timing.js";
 import { FLIGHT } from "../rules/movement.js";
@@ -30,7 +30,7 @@ import { fullRoundMarksKept } from "../rules/strikes.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { spycraftDialog, styleCoreDialog } from "../dialogs.js";
 import { systemFields } from "../data-models/fields.js";
-import { askerUnheard, deletionEntry, optionsChatMode } from "../foundry-compat.js";
+import { askerUnheard, deletionEntry, optionsChatMode, statusConfig } from "../foundry-compat.js";
 import { expireAtTurnStart } from "../actions/effect-expiry.js";
 
 /** GM query that ends a round for a player whose turn was the last. */
@@ -566,15 +566,16 @@ export class SpycraftCombat extends foundry.documents.Combat {
 		const statuses = [...(actor?.statuses ?? [])];
 		const seen = [...new Set([...system.seen, ...statuses])];
 		// Guts shrugs off fatigued's −3 (p176).
-		const conditionModifiers = mode === "static" ? []
-			: roundConditionFluid(seen, { shrugFatigue: Boolean(actor?.system?.featEffects?.shrugFatigue) }).map((entry) => entry.value);
+		const conditionEntries = mode === "static" ? []
+			: roundConditionFluid(seen, { shrugFatigue: Boolean(actor?.system?.featEffects?.shrugFatigue) });
+		const modifiers = [...system.pendingEntries.map((entry) => entry.value), ...conditionEntries.map((entry) => entry.value)];
 		// A readied action's trigger at a lower count sets where the count starts from (p361); the static variant moves
 		// no count but by Regroup and character options (p327). A rise that lasted only the round goes (Synchronized, p39).
 		const start = combatant.initiative - system.roundRise;
 		const count = system.readyAt === null || mode === "static" ? start : Math.min(start, system.readyAt);
 		const result = endRound({
 			count,
-			modifiers: [...system.pendingEntries.map((entry) => entry.value), ...conditionModifiers],
+			modifiers,
 			bonus: initiativeBonus(actor).total,
 			electrical: system.pendingEntries.some((entry) => entry.event === "electrical"),
 			mode
@@ -583,7 +584,8 @@ export class SpycraftCombat extends foundry.documents.Combat {
 			.map((key) => deletionEntry(`system.pending.${key}`)));
 		// The side's bonus is noted on its own below, but the lines give the count the tracker shows. An opponent's Horde
 		// Supremacy halves a rise while they see the character with a 2-to-1 advantage (p176).
-		const sight = countInSight(combatant, result.count + (bonuses.get(combatant.id)?.value ?? 0));
+		const side = bonuses.get(combatant.id);
+		const sight = countInSight(combatant, result.count + (side?.value ?? 0));
 		const to = sight.count;
 		updates.push({
 			_id: combatant.id,
@@ -608,12 +610,25 @@ export class SpycraftCombat extends foundry.documents.Combat {
 				result.mustPress ? t("spycraft.combat.roundMustPress") : "",
 				sight.sources.length ? t("spycraft.senses.riseHalved", { names: sight.sources.join(", ") }) : ""
 			].filter(Boolean).join(" ");
+			// Each source named with what it came to, not only the count's total change (F-125).
+			const sources = roundSources([
+				...(system.roundRise ? [{ name: t("spycraft.combat.sourceRise"), value: -system.roundRise }] : []),
+				...(count < start ? [{ name: t("spycraft.combat.sourceReady"), value: count - start }] : []),
+				...system.pendingEntries.map((entry) => ({ name: fluidLabel(entry), value: entry.value })),
+				...conditionEntries.map((entry) => ({ name: t(statusConfig(entry.id)?.name ?? entry.id), value: entry.value })),
+				...(side?.value ? [{ name: t("spycraft.combat.sourceSide", { name: this.combatants.get(side.from)?.name ?? "" }), value: side.value }] : [])
+			]);
+			const raw = modifiers.reduce((sum, value) => sum + value, 0);
+			const named = [
+				sources.length ? t("spycraft.combat.roundSources", { list: fluidList(sources.map(({ name, value }) => ({ label: name, value }))) }) : "",
+				raw !== limitFluid(modifiers) ? t("spycraft.combat.roundLimited", { change: signed(limitFluid(modifiers)) }) : ""
+			].filter(Boolean).join(" ");
 			// A count sent to 0 or below rises by 20 as it reels (p326), so the change says so rather than reading as a bonus (F-042).
 			const low = count + result.change;
 			const shown = result.reeling
 				? t("spycraft.combat.roundReelingChange", { change: signed(result.change), low, rise: signed(result.count - low) })
 				: signed(change);
-			const data = { name: combatant.name, from: combatant.initiative, to, change: shown, notes, round };
+			const data = { name: combatant.name, from: combatant.initiative, to, change: shown, notes: [named, notes].filter(Boolean).join(" "), round };
 			lines.push(t("spycraft.combat.roundLine", data));
 			countLine = t("spycraft.combat.roundOwnLine", data).trim();
 		}

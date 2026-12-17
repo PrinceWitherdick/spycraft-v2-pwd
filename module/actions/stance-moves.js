@@ -298,7 +298,7 @@ function shiftChoices(actor, rule, state) {
  */
 export async function reactWith(message, state, actor, rule, commit) {
 	if (rule.shift) return shiftAfter(state, actor, rule, commit);
-	if (rule.maneuver) return freeManeuver(state, actor, rule, commit);
+	if (rule.maneuver) return freeManeuver(message, state, actor, rule, commit);
 	if (rule.turnDamage) return turnBack(message, state, actor, rule, commit);
 	return false;
 }
@@ -349,13 +349,14 @@ async function shiftAfter(state, actor, rule, commit) {
  * A free maneuver from a reaction: Thrust Kick's Bull Rush against the target it hit, Weather the Storm's Tire against
  * whoever attacked (p187), Tricky's Tire with Acrobatics (p41) and Open Stance's after drawing the attacker in (p191).
  * It takes no action.
+ * @param {ChatMessage} message The attack card it answers.
  * @param {object} state
  * @param {Actor} actor
  * @param {object} rule
- * @param {() => Promise<unknown>} commit
+ * @param {() => Promise<boolean>} commit
  * @returns {Promise<boolean>}
  */
-async function freeManeuver(state, actor, rule, commit) {
+async function freeManeuver(message, state, actor, rule, commit) {
 	// Glint of Madness' free Threaten goes at an opponent the player targets, not the one just dropped (p205; M138).
 	const chosen = rule.against === "chosen"
 		? [...game.user.targets].map((entry) => entry.actor).find((entry) => entry && entry !== actor && entry.uuid !== state.attack.target?.uuid)
@@ -387,8 +388,16 @@ async function freeManeuver(state, actor, rule, commit) {
 	const { startManeuver } = await import("./maneuvers.js");
 	// Its own skill in place of the maneuver's, such as Tricky's Acrobatics (Dex) for a Tire (p41).
 	const posted = await startManeuver(actor, rule.maneuver, { free: true, against: { actor: other, token }, swap: rule.swap ?? null });
-	if (posted) await commit();
-	return Boolean(posted);
+	if (!posted) return false;
+	if (await commit()) return true;
+	// The card wouldn't mark it used: taken from another client while this one was set up, or no GC answered for a
+	// player. The maneuver is withdrawn, so one drop never leaves two Threatens standing, nor one beside a button still
+	// live to start another (Glint of Madness, p205; F-095).
+	if (posted.isOwner) await posted.delete();
+	const { cardState } = await import("../chat/check-card.js");
+	const taken = (cardState(game.messages.get(message.id))?.attack?.reactionsUsed ?? []).includes(rule.ref);
+	if (taken) warn("spycraft.featRules.reactionTaken", { name: rule.name ?? rule.text });
+	return false;
 }
 
 /**

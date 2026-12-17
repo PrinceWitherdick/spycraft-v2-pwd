@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import { campaignStress } from "../../../module/rules/campaign-qualities.js";
 import { allowedActions, cardOutcome, changeCard } from "../../../module/rules/check-card.js";
 import {
-	abortDue, absorbAmount, absorbedHits, battleCryDc, crushedNow, dauntedTypes, firstStrikeRefusal, firstStrikeRise, lieSaveDc, lieSaveDue,
+	abortDue, absorbAmount, absorbedHits, battleCryDc, crushedNow, dauntedTypes, firstStrikeRefusal, firstStrikeRise, lieNoteKey, lieSaveDc, lieSaveDue,
 	maximumDamage, stressScale
 } from "../../../module/rules/class-abilities.js";
 import {
@@ -205,6 +205,14 @@ describe("Bald-Faced Lie and 1,000 Faces (Faceman p36–37)", () => {
 		expect(lieSaveDue({ special: true, targetLevel: 11, level: 12 })).toBe(false);
 		expect(lieSaveDue({ special: false, targetLevel: 20, level: 12 })).toBe(false);
 		expect(lieSaveDc(12)).toBe(22);
+	});
+
+	it("says the lie is seen through once the save is made, and believed once it's failed (p37; F-266)", () => {
+		expect(lieNoteKey({ clock: true })).toBe("told");
+		expect(lieNoteKey({ saving: true })).toBe("toldUnlessSavedNoClock");
+		expect(lieNoteKey({ saving: true, saved: true, clock: true })).toBe("toldSaved");
+		expect(lieNoteKey({ saving: true, saved: false, clock: true })).toBe("toldFailed");
+		expect(lieNoteKey({ saving: true, saved: false })).toBe("toldFailedNoClock");
 	});
 
 	it("believes the lie for minutes equal to the class level, once a session or twice at Level 20", () => {

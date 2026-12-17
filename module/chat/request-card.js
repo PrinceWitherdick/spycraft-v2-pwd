@@ -46,6 +46,9 @@ const PENDING = new Set();
  * @property {{actor: string, name: string}[]} participants
  * @property {string[]} [rolled]    Agents who have rolled, kept by the GC's client for players who can't see a blind roll.
  * @property {string[]} [dcApplied] Check cards that have had the hidden DC set.
+ * @property {{message: string, saved: string, failed: string, data: object}} [outcomeNote] A one-line note the GC's
+ *   client rewrites with the first participant's outcome once it's rolled: `saved`'s or `failed`'s localization key,
+ *   given `data` and the roll's `result` (Bald-Faced Lie, F-266). A roll kept from the players leaves the note as it is.
  */
 
 /**
@@ -286,6 +289,22 @@ function settlePopup(message, rolled) {
 }
 
 /**
+ * Rewrite a request's outcome note (RequestState.outcomeNote) with its roll's outcome, as boosts and changes move it.
+ * @param {RequestState} state
+ * @param {Map<string, ChatMessage>} cards Each participant's roll.
+ */
+async function rewriteOutcomeNote(state, cards) {
+	const follow = state.outcomeNote;
+	const note = game.messages.get(follow?.message);
+	const card = cards.get(state.participants[0]?.actor);
+	if (!note || !card || privateCard(card)) return;
+	const { result, success } = cardOutcome(cardState(card));
+	if (typeof success !== "boolean") return;
+	const content = await renderCard("dice-note", { text: t(success ? follow.saved : follow.failed, { ...follow.data, result }) });
+	if (content !== note.content) await note.update({ content });
+}
+
+/**
  * Bring a request card up to date with its rolls, and set a hidden DC on
  * each new roll. Runs on the active GC's client.
  * @param {ChatMessage} message The request card.
@@ -302,6 +321,7 @@ async function syncRequest(message) {
 		await Promise.all(unset.map((card) => commitCheckChange(card, { type: "dc", dc: state.dc })));
 		dcApplied.push(...unset.map((card) => card.id));
 	}
+	await rewriteOutcomeNote(state, cards);
 	// The GC sees every roll, blind ones included, so this list is whole; a deleted roll may be made again.
 	const rolled = [...cards.keys()];
 	const content = await renderRequestCard({ ...state, rolled }, cards);

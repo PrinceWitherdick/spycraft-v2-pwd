@@ -629,6 +629,8 @@ async function resolvePresence(message, actor, consequence, success, lines) {
  * @typedef {object} SaveContext
  * @property {boolean} success Whether the save was made: a handler runs on a success only for `consequence.onSuccess`.
  * @property {number} margin How far it fell short, at least 1.
+ * @property {number|null} [result] The save's total, for a line that gives it against the DC (F-182).
+ * @property {number|null} [dc] The save's DC.
  * @property {ChatMessage|null} message The save's card; null for a save rolled on the spot.
  * @property {string[]} lines For the report.
  * @property {Roll[]} rolls Rolls the handler makes, for the report.
@@ -766,7 +768,7 @@ async function resolveSave(message, state) {
 		}
 		default:
 			// Consequences other modules add, such as area effects' (module/actions/area.js, hazards.js).
-			await SAVE_CONSEQUENCES.get(consequence.type)?.(actor, consequence, { success: outcome.success === true, margin, message, lines, rolls });
+			await SAVE_CONSEQUENCES.get(consequence.type)?.(actor, consequence, { success: outcome.success === true, margin, result: outcome.result, dc: state.dc ?? null, message, lines, rolls });
 	}
 	await commitCheckChange(message, { type: "resolve" });
 	await postHitReport(actor, { title: actor.name, lines, rolls });
