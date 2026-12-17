@@ -18,6 +18,8 @@ import { contactsAdded, contactsOwed, ruleContactCount } from "../rules/contacts
 import { ruleContactItem } from "./lent-feats.js";
 import { mergedContact, originFeatTree } from "../rules/creation.js";
 import { PERSONAL_SOURCES, possessionFit } from "../rules/gear.js";
+import { gearKindOf } from "../rules/gear-kinds.js";
+import { takeSingly } from "../rules/requested-gear.js";
 import { toolLimit } from "../rules/organizations.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { pickCatalog } from "../apps/pack-entries.js";
@@ -421,8 +423,13 @@ async function fillPersonalGear(archetype, context, { creation }) {
 		draft.items.push(data);
 		added.push(data);
 	};
-	// Fetched together, kept in the order chosen.
-	for (const data of await Promise.all(chosen.map((entry) => context.sourceItem(entry.uuid)))) keep(data, "possession");
+	// Fetched together, kept in the order chosen. One that fills a feat's slot given singly comes as that many: Bug
+	// Basics' 1 bug, as planPossessions counted it (p210; F-276).
+	const slots = agent.loadout.possessions.slots.map((slot) => ({ ...slot }));
+	for (const data of await Promise.all(chosen.map((entry) => context.sourceItem(entry.uuid)))) {
+		if (data) takeSingly(data, slots, gearKindOf(data.system.gearKind ?? "", data.name).itemKind);
+		keep(data, "possession");
+	}
 	if (chosen.length) leaveAtHome(added, context);
 
 	const { vehicles } = agent.loadout;
