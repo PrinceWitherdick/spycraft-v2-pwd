@@ -4,7 +4,7 @@
 
 	<nav class="spycraft-respec__levels" aria-label="{{localize 'spycraft.respec.levels'}}">
 		{{#each levels}}
-		<button type="button" class="spycraft-respec__level{{#if current}} is-current{{/if}}{{#if bad}} spycraft-hint--bad{{/if}}"
+		<button type="button" class="spycraft-text-button spycraft-respec__level{{#if current}} is-current{{/if}}{{#if bad}} spycraft-hint--bad{{/if}}"
 			data-action="goToLevel" data-index="{{index}}" data-tooltip="{{tooltip}}" {{#if current}}aria-current="step"{{/if}}>{{label}}</button>
 		{{/each}}
 	</nav>
