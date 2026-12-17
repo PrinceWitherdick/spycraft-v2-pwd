@@ -9,13 +9,16 @@ The branch is `claude/nifty-hopper-asl2ut`. Each batch is worked on a local bran
 (`/home/user/wt/bNN`), then merged into it. Don't merge into `develop`, push a tag or release anything: Alex reviews the
 branch and runs the Foundry checks on his machine.
 
-## Status (2026-12-16)
+## Status (2026-12-17)
 
-All 14 batches are built and merged into `claude/nifty-hopper-asl2ut`. Of the 252 findings, 243 are fixed, 8 are
-partly fixed (F-003, F-095, F-125, F-155, F-156, F-169, F-182, F-266; each entry says what's left), and
-F-008 still waits for the warning's stack trace on Foundry. `npm test`, `npm run lint`, `npm run build` and
-`npm run cross-class -- --check` pass on the merged branch. No smoke test has run: every batch's table below names its
-batches, and 11 new smoke files (`tests/foundry/b02-use` … `b14-words`) hold one test per finding.
+All 14 batches are built and merged into `claude/nifty-hopper-asl2ut`. Of the 252 findings, 249 are fixed. F-003's
+last part is local (`npm run premades`), F-095 is fixed as far as the code shows but its live repro's cause is
+unconfirmed (see its entry), and F-008 still waits for the warning's stack trace on Foundry. On 2026-12-17 the partly
+fixed F-125, F-155, F-156, F-169, F-182 and F-266 were finished, and F-095 closed one more gap (each entry's "Finished
+on" line). `npm test`, `npm run lint`, `npm run build` and `npm run cross-class -- --check` pass on the merged branch.
+No smoke test has run: every batch's table below names its batches, and 11 new smoke files (`tests/foundry/b02-use` …
+`b14-words`) hold one test per finding. The 18 core-rulebook checks in `docs/plans/book-checks.md` §2 were done the same
+day; their smoke batches are named there.
 
 On Alex's machine, in this order:
 
@@ -26,6 +29,14 @@ On Alex's machine, in this order:
 4. `npm run premades` (B4, B7, B10 changed the classes and gear the premades copy), then the `premades` batch.
 5. The Questions under each batch were answered on 2026-12-16: Alex wants the clock to move in fights, and the rest go by
    the rules as written. Each has an "Answered" line saying what the book says and what changed.
+6. The `layout` batch, and the `text-centring` skill at 1.25× and 1.5× for the safe houses' "held" note (F-169).
+7. Questions left on 2026-12-17 for Alex:
+   - F-079: New Mission without End Scene carries the last scene's once-a-scene uses into the new Intel Phase. Should New
+     Mission run End Scene itself?
+   - F-046 (e): a personal vehicle is driven with Acrobatics and its focuses come from Drive (Table 4.71's footnote).
+     Without the Drive focus we add only the table's penalty; should p100's half ranks and wider error range apply too?
+   - F-075: a GC-requested opposed check against a mastermind or henchman can't narrow the threat range, as the request
+     names no target. Add a target to the request?
 
 ## Order
 

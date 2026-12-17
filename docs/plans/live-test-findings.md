@@ -1811,6 +1811,7 @@ before it was written).
   another Threaten contest from the same drop.
 - Evidence: c/p10-style/11h-drop3.js, 11i-pat-glint.js, 11j-pat-glint2.js
 - Fixed on claude/nifty-hopper-asl2ut (a3e70d9): partly: a reaction is taken once a press on a client (in-flight guard, checks the card's used list), and a player may mark one used on a card they didn't post (onChangeQuery); the cause of the live repro isn't confirmed; smoke: b12-people, not yet run.
+- Finished on claude/nifty-hopper-asl2ut (9185cc1), 2026-12-17: partly: a free Threaten whose used mark the card refuses (taken on another client, or no GC answered) is withdrawn with a warning, so a second press can't start one; two clients marking in the same instant can still both pass (a card change is read, then written); the live repro's cause is still unconfirmed; smoke: b12-people, not yet run.
 
 ### F-096 · S3 · rules · Hard Core and Charmer — the feat's time multiplies the disposition's
 - Core and client: v14, GC
@@ -2177,6 +2178,7 @@ before it was written).
   Stance's entries do carry their names.
 - Evidence: .smoke/live/c/p10-melee/12-stance-effects.js (13-diag.js), 15-furious.js
 - Fixed on claude/nifty-hopper-asl2ut (590a824): attackFluid's entry carries the stance's name (or the rule's); the round-end line still gives the total only; smoke: b14-words, not yet run.
+- Finished on claude/nifty-hopper-asl2ut (6949d0f), 2026-12-17: the round-end line names each source of the change, summed by source (roundSources), and says when ±10 held it; smoke: b14-words, not yet run.
 
 ### F-126 · S4 · rules · Polearm Basics — its +1 Defense isn't typed as a gear bonus
 - Desk check: p181 gives a +1 gear bonus to Defense with a readied polearm; packs/src/feats/polearm-basics.json's `defense`
@@ -2565,6 +2567,7 @@ before it was written).
 - Also seen (classesI): the Cleaner's Skill Mastery rows don't name the feat they're for.
 - Also seen (specialties): Test Subject's row doesn't name the two NPC qualities chosen.
 - Fixed on claude/nifty-hopper-asl2ut (79caabc): partly: a feat's row names its option and pick (featChosenLabel), a class ability's its options, cross-class picks, option picks and own picks (chosenChoices), a Talent's or Specialty's its options; chat cards still credit the ability, not the option (see PLAN-live-test-batches.md); smoke: b02-use, layout, not yet run.
+- Finished on claude/nifty-hopper-asl2ut (6d97fe0), 2026-12-17: cards and the Field tab's action groups name the chosen option, "Research Project (Electronics Familiarity)" (expandSourceRules, sourceGrants, chosenName; ruleBaseName for lookups); left: Master's Art's "(same)" option, and an ability picked through Cross-Class Ability on its own cards; smoke: b02-use, layout, not yet run.
 
 ### F-156 · S4 · rules · Clean and Polished, Tool Shed — their hour doesn't move the game clock, though other timed abilities' time does
 - Core and client: v14, GC and player
@@ -2578,6 +2581,7 @@ before it was written).
 - Also seen (classesF): Behind the Scenes' hour, Cover-Up's 4 hours and Connected's 1d6 move no clock either.
 - Also seen (classesJ): Sum Up's hour doesn't move the game clock either (c/p11-classesJ/72-sum-pat.js).
 - Fixed on claude/nifty-hopper-asl2ut (3dce7c0): Clean and Polished's, Tool Shed's and Sum Up's hour move the game clock and their cards say so; the other abilities in "Also seen" (Sources, Global Search, Soup Her Up, Behind the Scenes, Cover-Up, Connected) are left; smoke: m92-own-gear, m127-intel-phase, not yet run.
+- Finished on claude/nifty-hopper-asl2ut (f960c47), 2026-12-17: Sources (1 hour, p47), Global Search (8 hours a level of the target, 4 from Sleuth 20, p48), Soup Her Up (30 minutes an improvement, p54), Behind the Scenes (1 hour, p32), Cover-Up (4 hours, p33) and Connected (1d6 hours, p34) move the clock out of a fight and their cards say so; Behind the Scenes' rule gains `hours` (rulesVersion up; needs npm run pack); smoke: m109-abilities, m91-back-channels, m44-vehicles, m79-sure-success, b12-people, m138-feats, not yet run.
 
 ### F-157 · S4 · text · Gear Check, Tool Shed and Favored Gear dialogs — a box with no amount and a stray colon, a cut-off title, a doubled Caliber
 - Core and client: v14, player (Pat)
@@ -2738,6 +2742,7 @@ before it was written).
 - Suspect: module/actions/scenery-stash.js `runSafeHouse` keeps the scene in its flag but never reads it.
 - Fixed on claude/nifty-hopper-asl2ut (faef196): partly: a second safe house in one scene is refused before a use is spent; it asks where the agent is, and the card says which case and counts those held this mission; the sheet still shows only the uses left; smoke: b12-people, m126-long-tail, not yet run.
 - Answered 2026-12-16 (rules as written), f275f21: declared at the start of a scene (p211), as a `sceneStart` action; still partly: the sheet shows only the uses left; needs npm run pack; smoke: b12-people, m126-long-tail, not yet run.
+- Finished on claude/nifty-hopper-asl2ut (9c54b89), 2026-12-17: the safe houses held this mission show beside Safe House's uses on the Field and Abilities tabs and the Classic sheet (safeHousesHeld, a `held` hook on action parts); smoke: b12-people, layout, not yet run.
 
 ### F-170 · S4 · ux · Candidate — A tie is settled by itself, with no warning, and the feat always says "not chosen yet"
 - Core and client: v14, GC
@@ -2886,6 +2891,7 @@ before it was written).
   (exotic)." Neither card shows the save or its DC.
 - Evidence: .smoke/live/c/p10-unarmed3/52-palm-save.js
 - Fixed on claude/nifty-hopper-asl2ut (590a824): Black Palm's note says the target is exposed, before the save, which settles it; the shrug-off line still doesn't give the save's DC; smoke: m74-strikes, not yet run.
+- Finished on claude/nifty-hopper-asl2ut (d226a21), 2026-12-17: the shrug-off line gives the save's result and DC, rolled on the spot or applied from a save card; smoke: m74-strikes, not yet run.
 
 ### F-183 · S2 · rules · Political Clout, Favors, Immunity — Each gives any item of its category, never the one thing it is for
 - Core and client: v14, GC
@@ -3684,6 +3690,7 @@ before it was written).
 - Evidence: .smoke/live/c/p11-classesF/55-lie.js, 56-liesave.js
 - Suspect: module/actions/class-play.js `runLie`
 - Fixed on claude/nifty-hopper-asl2ut (590a824): where a Will save is due, the note says the lie holds unless the save sees through it, with its DC; the note doesn't change after the save; smoke: b14-words, not yet run.
+- Finished on claude/nifty-hopper-asl2ut (053893f), 2026-12-17: once the Will save is rolled, the note is rewritten to say the lie is seen through or believed, with the save and DC, and follows boosts; a private GC roll leaves it as it was (lieNoteKey, request card `outcomeNote`); smoke: m109-abilities, not yet run.
 
 ### F-267 · S4 · rules · Smooth Operator — Its feats go on working after End mission, until New mission
 - Core and client: v14, player and GC
