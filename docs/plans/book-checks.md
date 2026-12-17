@@ -67,41 +67,92 @@ To get the text into `.extract/` on the PDF machine: `npm run extract -- --book 
 
 ## 2. Core rulebook: choices made where the rule was unclear or not read in full
 
-- [ ] **F-050, the check dialog's odds** (p90, p96). p90 says "The result cap is lifted with a threat (see page 96)".
+All checked on 2026-12-17 on `claude/nifty-hopper-asl2ut`; none of the smoke tests named has run.
+
+- [x] **F-050, the check dialog's odds** (p90, p96). p90 says "The result cap is lifted with a threat (see page 96)".
   We read that as: a threat can still succeed past the cap, so an untrained Acrobatics roll at DC 16 shows 5%, not the
   0% the finding expected. Read p96 to confirm a natural threat beats a cap that's below the DC.
   Code: `module/rules/check-readout.js` `checkChance`.
-- [ ] **F-021, healing and conditions** (p335). We don't remove conditions when vitality or wounds are healed. Check
+  Checked 2026-12-17, fixed (0fc7147): p90, p98 (the cite's p96 is the printed page). p98 grants a threat only on a
+  check that succeeds, then lifts the cap, so success is judged under the cap: a cap below the DC can't be beaten, and
+  the odds read 0%. `resolveCheck` changed; smoke: rolls.
+- [x] **F-021, healing and conditions** (p335). We don't remove conditions when vitality or wounds are healed. Check
   whether any condition (staggered, unconscious, dying) ends as health returns.
-- [ ] **F-033, stress from a hit**. The stress a hit brings is its own save, after the hit's Damage save. Find the rule
+  Checked 2026-12-17, fixed (8032833, 34874c4): p333, p343–344. Dying is −1 to −9 wounds, so healing to 0 or more by
+  any means ends it, as stabilizing does; unconscious (2d4 hours' sleep) and fatigued (8 hours' inactive rest) stay.
+  `dyingHealedOut`, and an `updateActor` hook in recovery.js whispers the GC; smoke: body. Keeping fatigue while
+  vitality is 0 or wounds are down (`recoveryLocks`) is still our reading.
+- [x] **F-033, stress from a hit**. The stress a hit brings is its own save, after the hit's Damage save. Find the rule
   for the weapon or effect involved and confirm the order.
-- [ ] **F-035, out-of-sight Vision checks** (p342, blinded). Any Vision-tagged check at a token out of sight is made as
+  Checked 2026-12-17, confirmed (7d798c3): p334–341. Damage of two types is applied type by type (p335), each type's
+  stress with its own Damage save, and a failed stress save knocks out (p334). Only a comment that quoted the book was
+  reworded.
+- [x] **F-035, out-of-sight Vision checks** (p342, blinded). Any Vision-tagged check at a token out of sight is made as
   if blinded. Check that the book means this beyond attacks.
-- [ ] **F-036, holds and Cheat Fate** (p400). Holds end when an NPC cheats fate. Confirm.
-- [ ] **F-039, attacks past maximum range**. The GC may still attack past maximum range (warned), a player can't.
+  Checked 2026-12-17, confirmed (0005d01): p103 (the Vision tag), p342, p356. The tag needs sight and brings the
+  blinded modifiers to any Vision check, not only attacks. The tag's cite moved from p101 to p103.
+- [x] **F-036, holds and Cheat Fate** (p400). Holds end when an NPC cheats fate. Confirm.
+  Checked 2026-12-17, confirmed (ed5b236): p400, p359. Cheating fate escapes capture or death, and escaping ends a
+  hold. Comment cites p400.
+- [x] **F-039, attacks past maximum range**. The GC may still attack past maximum range (warned), a player can't.
   Check whether the book forbids it outright.
-- [ ] **F-041, NPC building**. Uncounted grades go to 1; a special NPC is never a group. Check the NPC chapter.
-- [ ] **F-049, the Lead nudge** (p365). A GC nudge to 0 or 10 ends the conflict only once it's under way.
-- [ ] **F-054, Twists**. The leader's player rolls a Twist, as they roll the side's check. Find the Twist rule.
-- [ ] **F-059, liquidating Wealth** (p219). Points granted (Silver Spoon and the like) can't be sold, and the cash
+  Checked 2026-12-17, fixed (f54af03): p349 (p227 has the increments). A weapon can't be used effectively past maximum
+  range: a player is refused, the GC warned, as with the other refusals. A Strafe past maximum range was rolled after
+  a warning, even for a player; now it's refused before anything is spent. Cites corrected; smoke: queries.
+- [x] **F-041, NPC building**. Uncounted grades go to 1; a special NPC is never a group. Check the NPC chapter.
+  Checked 2026-12-17, confirmed (7715526): p445, p447, p454, p457. Groups are of standard NPCs (p445), so a special
+  NPC is never one; grades the book leaves out (a special NPC's Damage save, an animal's Competence) are stored low,
+  our choice. The XP reward cites moved from p452 (the book's printed reference) to p454.
+- [x] **F-049, the Lead nudge** (p365). A GC nudge to 0 or 10 ends the conflict only once it's under way.
+  Checked 2026-12-17, confirmed: p365, p370. The Lead is checked in Step 3 (0 or lower, 10 or higher); the book has no
+  GC nudge, so the same thresholds once under way are consistent.
+- [x] **F-054, Twists**. The leader's player rolls a Twist, as they roll the side's check. Find the Twist rule.
+  Checked 2026-12-17, confirmed: p93, p369, p372, p388, p390. A Twist is an Advantage on the side's next opposed
+  check; in a cooperative check the leader rolls (p93), helpers the same skill untagged. Interrogation, hacking and
+  infiltration have none.
+- [x] **F-059, liquidating Wealth** (p219). Points granted (Silver Spoon and the like) can't be sold, and the cash
   follows the current score. Check both.
-- [ ] **F-062, untrained reach** (p304, RCH; p351). An untrained wielder takes no reach penalty. Check whether reach
+  Checked 2026-12-17, fixed (9942325): p222 (p219 only points to it), p224, p199. Any Wealth point may be liquidated,
+  granted ones included, at $10,000 × the current score, never below 1. Bought points go first, then granted
+  (`system.wealth.grantedSold`). Also fixed: at the cap of 10 with granted points over it, a sale paid but left the
+  score at 10. Smoke: wealth.
+- [x] **F-062, untrained reach** (p304, RCH; p351). An untrained wielder takes no reach penalty. Check whether reach
   needs the proficiency.
-- [ ] **F-064, Finesse** (p303). The box starts ticked only when Dexterity gives more damage, compared one-handed.
+  Checked 2026-12-17, confirmed: p304, p329. The −5 against an adjacent target comes with the extra Reach a trained
+  attack gets; untrained takes neither.
+- [x] **F-064, Finesse** (p303). The box starts ticked only when Dexterity gives more damage, compared one-handed.
   Check whether a two-handed Strength bonus should count in that comparison.
-- [ ] **F-066, the Healing Mechanism** (p281). "1 person": we offer the user first, then targets and the scene's
+  Checked 2026-12-17, confirmed: p303, p349. The two-hands +4 Strength is only for a 1-handed weapon held in both,
+  which Finesse gives up; the dialog starts one-handed, so comparing one-handed is right.
+- [x] **F-066, the Healing Mechanism** (p281). "1 person": we offer the user first, then targets and the scene's
   agents. Also: `module/actions/gadgets.js` cites the Healing and Regeneration rules as p282–283, but Healing is on
   PDF p281; fix the cites if they're off.
-- [ ] **F-067, vehicle stat lines**. The read view shows Acceleration/Turning and MPH with upgrades, before harm and a
+  Checked 2026-12-17, confirmed (6c5d8d3): p280–283. Any 1 person; offering the user first is fine. Cites put right:
+  Attack, Attribute Boost and lost Mechanisms p280; Healing, Incinerator, miniature gear p281; Regeneration,
+  Invisibility, Sensor mask, Silence, Skill boost p282.
+- [x] **F-067, vehicle stat lines**. The read view shows Acceleration/Turning and MPH with upgrades, before harm and a
   boost. Check the vehicle chapter's order.
-- [ ] **F-073, resting together** (p335; sleep p116–119). The team's rest shares the time, light activity and sleep; a
+  Checked 2026-12-17, confirmed: p292–293, p298–299. Upgrades change the Ratings and MPH for good, harm until
+  repaired, a boost falls back to standard: upgrades, then harm, then the boost.
+- [x] **F-073, resting together** (p335; sleep p116–119). The team's rest shares the time, light activity and sleep; a
   Treatment check and an Interest stay per agent. Confirm nothing in the rest rules is per character.
-- [ ] **F-075, mastermind and henchman rules** (p449–450). A check the GC requested aims at no one, so the villain's
+  Checked 2026-12-17, confirmed: p335, p143–145, p55, p116–119. Nothing in the rest rules is asked per character;
+  amounts, a Treatment check's doubling, an Interest's stress and sleep's subdual stay per agent.
+- [x] **F-075, mastermind and henchman rules** (p449–450). A check the GC requested aims at no one, so the villain's
   narrower threat range and dearer criticals don't apply. Check those rules cover only checks targeting the villain.
-- [ ] **F-079, a dramatic scene** (p426). New Mission ends a dramatic scene; the scene count keeps running. Check
+  Checked 2026-12-17, confirmed: p449–450. The narrower threat range and dearer criticals apply only to checks aimed
+  at the villain (p450's "henchman" there reads as a slip for mastermind). Left: a GC-requested opposed check against
+  a mastermind can't apply them, as the request has no target.
+- [x] **F-079, a dramatic scene** (p426). New Mission ends a dramatic scene; the scene count keeps running. Check
   whether a new mission should also start the scene count again.
-- [ ] **F-046 (e), Table 4.71** (p291). A driver's Maneuver check uses their vehicle's focus, or none if they lack it.
+  Checked 2026-12-17, confirmed: p426. The dramatic rules last the scene; the book has no scene count, and
+  `sceneCount` keys once-a-scene uses, so it keeps running. See the question on New Mission without End Scene.
+- [x] **F-046 (e), Table 4.71** (p291). A driver's Maneuver check uses their vehicle's focus, or none if they lack it.
   Check whether a focus they hold in another vehicle category does anything.
+  Checked 2026-12-17, fixed (f4856c4): p291, p100. Each category has its own Drive focus and only that one counts; the
+  dialog offered any focus held, and checks without it counted any. Now only the vehicle's (`focusesThatCount`).
+  Smoke: m44-vehicles. Question left: a personal vehicle (driven with Acrobatics) without the Drive focus takes only
+  Table 4.71's penalty; whether p100's half ranks also apply isn't settled.
 
 ## 3. Already read against the book (no need to redo)
 

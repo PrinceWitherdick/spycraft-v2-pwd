@@ -811,6 +811,7 @@ before it was written).
 - Evidence: `.smoke/live/s/p4-sheets/out/*-21-rail.json`, `*-22-meter-over.json`, `*-24-meter-zero2.json`;
   `shots/s01-meter-negative.png`.
 - Fixed on claude/zealous-bohr-xgb60d (cacc173): typedHealth: vitality floors at 0, overflow to wounds; typedHealthConditions after a sheet submit; smoke: agent, not yet run.
+- Book check 2026-12-17 (8032833, 34874c4): fixed; see docs/plans/book-checks.md §2.
 
 ### F-022 · S3 · bug · Weapons — off the map a dropped weapon can't be picked up, yet it attacks
 - Core and client: v14, player (owner); the agent has no token on any scene
@@ -993,6 +994,7 @@ before it was written).
   rolled, "+17" for 16, with no word of stress (the covert tree saw it on five knife hits; `.smoke/live/c/p10-basic/`,
   see its ledger).
 - Fixed on claude/zealous-bohr-xgb60d (6c95082): stress saved separately after the hit's own Damage save; smoke: combat, not yet run.
+- Book check 2026-12-17 (7d798c3): confirmed; see docs/plans/book-checks.md §2.
 ### F-034 · S3 · bug · Stand off — offered to an unconscious agent's player
 - Core and client: v14, player (Casey, Tumbler unconscious) and GC
 - Steps: 1. An agent is unconscious (0 wounds, or the status). 2. An NPC adjacent to them attacks them.
@@ -1015,6 +1017,7 @@ before it was written).
   Diversion needs you and Thug 8 to see each other."). Twice (Flint at the Hitman, Tumbler at Thug 8).
 - Evidence: `.smoke/live/s/p5b-combat/out/*-05-riley-prepare.json`, `*-146-casey-repros.json`
 - Fixed on claude/zealous-bohr-xgb60d (9f3dd54): effectsAiming blinds an aimed check at someone outOfSight on the map; Anticipate passes aimedAt; smoke: map-reading, not yet run.
+- Book check 2026-12-17 (0005d01): confirmed; see docs/plans/book-checks.md §2.
 
 ### F-036 · S3 · bug · Cheat fate — the NPC escapes but stays in the grapple
 - Core and client: v14, GC
@@ -1026,6 +1029,7 @@ before it was written).
   never runs. Seen once (it needs 4 of the GC's dice); the cause is plain in the state.
 - Evidence: `.smoke/live/s/p5b-combat/out/*-132-gc-npc-play.json`, `*-133-after-cheat.json`, `*-142-gc-endscene.json`
 - Fixed on claude/zealous-bohr-xgb60d (fadef12): endHoldsOf on Cheat fate; smoke: grapples, not yet run.
+- Book check 2026-12-17 (ed5b236): confirmed; see docs/plans/book-checks.md §2.
 
 ### F-037 · S3 · rules · Vehicles — Speed up works with no driver, or a dying one
 - Core and client: v14, GC
@@ -1059,6 +1063,7 @@ before it was written).
   warns and carries on.
 - Evidence: `.smoke/live/s/p5b-combat/out/*-50-casey-bounce.json`, `*-52-casey-move-throw.json`, `*-61-gc-grenade.json`
 - Fixed on claude/zealous-bohr-xgb60d (298a5dc): out of max range: player refused, GC warned and may go on; smoke: queries, not yet run.
+- Book check 2026-12-17 (f54af03): fixed; see docs/plans/book-checks.md §2.
 
 ### F-040 · S4 · ux · Turn panel — stale after changes: new weapons missing, a dead target still aimed at, open after the combat is deleted
 - Core and client: v14, player and GC
@@ -1080,6 +1085,7 @@ before it was written).
   Damage save grade is the default 5 (the special NPC's stat block has none), and its source is empty.
 - Evidence: `.smoke/live/s/p5b-combat/out/*-134-gc-promote-statblock.json`, `*-135-diff-import.json`, `*-136-statblock-text.json`
 - Fixed on claude/zealous-bohr-xgb60d (656cab7): group/adjustment fitted to printed XP; uncounted grades to 1; source left empty (block has none); smoke: npc, not yet run.
+- Book check 2026-12-17 (7715526): confirmed; see docs/plans/book-checks.md §2.
 
 ### F-042 · S4 · text · Cards — three lines that don't say why
 - Core and client: v14, GC
@@ -1195,6 +1201,7 @@ before it was written).
 - Also seen (classesF): "0000-01-01" on the Bald-Faced Lie card.
 - Fixed on claude/zealous-bohr-xgb60d (01336d8): (a)-(d), (f), (h), (j) fixed; (e), (g), (i), (k), (l), (m) left open; smoke: conflict, m161-start, m50-conflicts, layout, not yet run.
 - Fixed on claude/zealous-bohr-xgb60d (318b44d, 8681e9a, 00b4e56, 273a292, 99c6e4e, 2b2a874): (e) the vehicle's focus and a named untrained penalty; (g) each round's picks apart, Keep tabs' reset recorded; (i) the quick version's check called its own, on its own card; (k) a personal shift named for a player character or villain Prey; (l) a drone isn't its pilot's ride, and Strategies open on the agent's vehicle; (m) chase-check lines in words; smoke: m44-vehicles, m123-endings, m60-closing, m162-record, layout, not yet run.
+- Book check 2026-12-17 (f4856c4) (e): fixed; see docs/plans/book-checks.md §2.
 
 ### F-049 · S3 · bug · Conflicts, the GC's Lead buttons — the Lead set to the goal ends nothing
 - Core and client: v14, GC
@@ -1204,6 +1211,7 @@ before it was written).
   from. Only the drawer's End finishes it. The same holds for the seduction nudged to 1 and 9.
 - Evidence: `.smoke/live/s/p6-conflicts/out/*-96-gc-nudge.json`, `*-41-gc-ending.json`, `*-35-gc-next.json` (D-05)
 - Fixed on claude/zealous-bohr-xgb60d (723a5ed): the GC's Lead nudge to 0 or 10 ends the conflict for that side (p365); smoke: conflict, not yet run.
+- Book check 2026-12-17: confirmed; see docs/plans/book-checks.md §2.
 
 ### F-050 · S4 · bug · Check dialog — the odds ignore the result cap
 - Core and client: v14, player
@@ -1213,6 +1221,7 @@ before it was written).
 - Got: "Roll 1d20 + 1 Attribute +1 5% against DC 21".
 - Evidence: `.smoke/live/s/p6-conflicts/out/*-102-riley-prompt.json`
 - Fixed on claude/zealous-bohr-xgb60d (63f268e): the dialog's odds and a taken result hold to the result cap; a threat still lifts it, so Nadia's natural 20 reads 5% (see Questions); smoke: rolls, not yet run.
+- Book check 2026-12-17 (0fc7147): fixed; see docs/plans/book-checks.md §2.
 
 ### F-051 · S3 · text · Conflicts, mismatched chase — the card shows a raw localization key
 - Core and client: v14, GC and players
@@ -1253,6 +1262,7 @@ before it was written).
   Gideon's) and counts as the side's roll. Jordan is then told "Your helpers can roll to help the leader."
 - Evidence: `.smoke/live/s/p6-conflicts/out/*-196-jordan-help.json` (round 1 buttons), `*-202-jordan-leader-roll.json`
 - Fixed on claude/zealous-bohr-xgb60d (0198428): the side's Roll and Twists only for the GC and the leader's owner; rollForSide refuses others; smoke: queries, not yet run.
+- Book check 2026-12-17: confirmed; see docs/plans/book-checks.md §2.
 
 ### F-055 · S4 · ux · Conflicts, two players on a side — teammates can't see the side's pick
 - Core and client: v14, players
@@ -1313,6 +1323,7 @@ before it was written).
 - Suspect: `module/actions/wealth.js` `liquidateAgentWealth` reads `system._source.wealth`, leaving out the granted
   points that `module/rules/agent.js` `wealthStat` adds.
 - Fixed on claude/zealous-bohr-xgb60d (de2db81): Cash in offers and pays on the current score (granted points included), taking a bought point; smoke: wealth, not yet run.
+- Book check 2026-12-17 (9942325): fixed; see docs/plans/book-checks.md §2.
 
 ### F-060 · S2 · rules · Wealth — the Net Worth scale doesn't reach the price of a pick
 - Core and client: v14, GC
@@ -1344,6 +1355,7 @@ before it was written).
   long spear) also takes it, though untrained he gets no extra Reach.
 - Evidence: `.smoke/live/c/p7/57-gc-qd.js`, `58-gc-reach-dbg.js`, `56-gc-qc.js`
 - Fixed on claude/zealous-bohr-xgb60d (fcf3f2a): The reach quality's −5 reads the target in the next square (not anywhere in Reach), and only on a trained attack; smoke: m142-combat, not yet run.
+- Book check 2026-12-17: confirmed; see docs/plans/book-checks.md §2.
 
 ### F-063 · S3 · rules · Weapons — the Bag Full of Guns qualities are named but have no rules
 - Core and client: v14, GC
@@ -1367,6 +1379,7 @@ before it was written).
 - Evidence: `.smoke/live/c/p7/55-gc-qb.js`, `56-gc-qc.js`
 - Suspect: `templates/dialogs/attack.hbs` line 181 (`checked` always).
 - Fixed on claude/zealous-bohr-xgb60d (10bd57f): Finesse starts ticked only when Dexterity beats Strength for damage; smoke: m105-fixes, layout, not yet run.
+- Book check 2026-12-17: confirmed; see docs/plans/book-checks.md §2.
 
 ### F-065 · S3 · ux · Ammunition — new ammunition isn't offered for any weapon until it's tied to one in its edit form
 - Core and client: v14, GC (as a player would with their own agent)
@@ -1391,6 +1404,7 @@ before it was written).
   "2 of 3 uses left".
 - Evidence: `.smoke/live/c/p7/73-gc-gadget-use.js`, `76-gc-invent.js`
 - Fixed on claude/zealous-bohr-xgb60d (02cf3d0): Heal asks its patient (user first); lost/destroyed items drop Use/Recharge and warn; smoke: gadgets, not yet run.
+- Book check 2026-12-17 (6c5d8d3): confirmed; see docs/plans/book-checks.md §2.
 
 ### F-067 · S4 · ux · Vehicle sheet — the stat line keeps the printed numbers after upgrades
 - Core and client: v14, GC
@@ -1400,6 +1414,7 @@ before it was written).
   header's stat line still reads 5/3 and 65/110.
 - Evidence: `.smoke/live/c/p7/79-gc-vupgrades.js`, `82-gc-topspeed.js`; `.smoke/live/s/p7-gear/shots/78-sedan.png`
 - Fixed on claude/zealous-bohr-xgb60d (0e083a6): the read stat line shows the upgraded Acc/Turn and MPH (before harm and boost); edit keeps the typed text; smoke: vehicle-upgrades, layout, not yet run.
+- Book check 2026-12-17: confirmed; see docs/plans/book-checks.md §2.
 
 ### F-068 · S3 · bug · Intel files, briefings — times are "milliseconds since the world launched", shown as dates
 - Core and client: v14, GC (the cause is the same on v13)
@@ -1470,6 +1485,7 @@ before it was written).
   several times.
 - Evidence: `.smoke/live/s/p8-session/out/*-63-gc-wrapup.json`, `*-64-gc-rest-gideon.json`
 - Fixed on claude/zealous-bohr-xgb60d (711c44c): one team Rest dialog (restTeam); clock advanced once; smoke: m156-bookends, layout, not yet run.
+- Book check 2026-12-17: confirmed; see docs/plans/book-checks.md §2.
 
 ### F-074 · S4 · text · Initiative, dramatic scene — the doubled count isn't on the card
 - Core and client: v14, GC
@@ -1490,6 +1506,7 @@ before it was written).
   activate a critical success (p449–450)".
 - Evidence: `.smoke/live/s/p8-session/out/*-59-jordan-attack.json`
 - Fixed on claude/zealous-bohr-xgb60d (1f5dc39): requested skill/Knowledge checks ignore the current target; smoke: rolls, not yet run.
+- Book check 2026-12-17: confirmed; see docs/plans/book-checks.md §2.
 
 ### F-076 · S4 · text · Game Control and its cards — "1 GC dice", "1 square(s)" and the like
 - Core and client: v14, GC
@@ -1525,6 +1542,7 @@ before it was written).
   scene count carries on at 2.
 - Evidence: `.smoke/live/s/p8-session/out/*-68-gc-resolve-endscene.json`, `*-90-gc-end-new.json`
 - Fixed on claude/zealous-bohr-xgb60d (a3af266): New Mission ends a dramatic scene (mission-start step); scene count left running; smoke: gc-dice, not yet run.
+- Book check 2026-12-17: confirmed; see docs/plans/book-checks.md §2.
 
 ### F-080 · S4 · text · Agent file, Dossier — "1 of 1 active" for a Subplot that isn't
 - Core and client: v14, player (Sam)
