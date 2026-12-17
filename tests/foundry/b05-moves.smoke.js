@@ -20,11 +20,19 @@ import { asPlayer, givePlayer } from "./player.js";
 
 const { FRIENDLY, HOSTILE } = CONST.TOKEN_DISPOSITIONS;
 
-/** A token's square, read fresh from the viewed scene. */
+/**
+ * A token's square, read fresh from the viewed scene's source: on Foundry 14 the document's own x and y follow the token
+ * as it slides there.
+ */
 const squareAt = (token) => {
-	const doc = canvas.scene.tokens.get(token.id);
-	return { x: Math.round(doc.x / canvas.grid.size), y: Math.round(doc.y / canvas.grid.size) };
+	const { x, y } = canvas.scene.tokens.get(token.id)._source;
+	return { x: Math.round(x / canvas.grid.size), y: Math.round(y / canvas.grid.size) };
 };
+
+/** Wait for a move made on the player's page to reach this one. */
+const reaches = (token, square) => waitFor(() => squareAt(token).x === square.x && squareAt(token).y === square.y, {
+	message: `the token at ${square.x},${square.y} on the GC's page`
+});
 
 /**
  * Run a move on the player's page and note the warnings it shows: a drag of their own (`forced` false) or a move the
@@ -54,7 +62,7 @@ const playerMoveTo = (token, square, { forced = false } = {}) => asPlayer(async 
 	} finally {
 		ui.notifications.warn = warn;
 	}
-	return { x: Math.round(doc.x / size), y: Math.round(doc.y / size), warned, placed };
+	return { x: Math.round(doc._source.x / size), y: Math.round(doc._source.y / size), warned, placed };
 }, { sceneId: token.parent.id, tokenId: token.id, to: square, forced });
 
 /** The player's agent and a hostile NPC beside it, on a scene the player's page shows. */
@@ -84,7 +92,7 @@ describe("B5 moves and reactions on a player's page", () => {
 		expect(squareAt(agentToken)).toEqual({ x: 5, y: 5 });
 		const past = await playerMoveTo(agentToken.document, { x: 7, y: 5 });
 		expect(past.warned, "passing through allowed").toEqual([]);
-		expect(squareAt(agentToken)).toEqual({ x: 7, y: 5 });
+		await reaches(agentToken, { x: 7, y: 5 });
 	}, SLOW);
 
 	it("F-120, F-158: a trick's move through an opponent's square goes on a player's page; their own drag is refused as passing through", async () => {
@@ -98,7 +106,7 @@ describe("B5 moves and reactions on a player's page", () => {
 		const shifted = await playerMoveTo(agentToken.document, { x: 7, y: 5 }, { forced: true });
 		expect(shifted.warned, "no veto").toEqual([]);
 		expect(shifted.placed, "placeTokens says it moved").toBe(true);
-		expect(squareAt(agentToken)).toEqual({ x: 7, y: 5 });
+		await reaches(agentToken, { x: 7, y: 5 });
 	}, SLOW);
 
 	it("F-121: the distance read right after a system move is from where the token went", async () => {
