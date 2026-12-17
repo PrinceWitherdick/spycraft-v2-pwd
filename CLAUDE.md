@@ -42,10 +42,10 @@ smoke-tested.
 M203–M207 (the NPC file: the Modern NPC/Animal sheet rebuilt in the agent file's look, sharing its CSS scope
 `spycraft-file-sheet`; Modern the default sheet for NPCs and agents, Classic a choice in Configure Sheet) are built.
 M208 (a player's build written at once with no GC approval, the GC's client creating it for a player who may not create
-actors, and a whisper telling the GC) is built; its smoke batches aren't run yet.
-M209 (fixes from the Level 20 live test, `PLAN-level-20-fixes.md`) is built, phase 6 included; its smoke tests are
-written but not yet run. M211 (Foundry 13 as well as 14, `docs/plans/m211-foundry-13.md`) is built and unit-tested; its
-smoke runs on both cores are still to do.
+actors, and a whisper telling the GC) is built and smoke-tested.
+M209 (fixes from the Level 20 live test, `PLAN-level-20-fixes.md` in git history at `6f6075a9`) is built and
+smoke-tested, phase 6 included. M211 (Foundry 13 as well as 14, `docs/plans/m211-foundry-13.md`) is built, and
+smoke-tested on 14 (full run, 2026-12-16); on 13 only a few batches have run, and the full run is still to do.
 Nothing has been released yet. M54's release tooling is in place, but the rename the Spycraft name needs waits on the
 IP owners, and Alex handles that.
 

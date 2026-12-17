@@ -8532,7 +8532,7 @@ same partial on its own, for an agent or for none: `FeatTreeApp.open({actor, tre
 ## Fixes from the Level 20 live test (M209)
 
 An agent built to Level 20 by hand (Soldier 5 / Sniper 10 / Scout 5) and played turned up fourteen issues
-(`PLAN-level-20-fixes.md` on `develop`). What changed, by where it lives:
+(`PLAN-level-20-fixes.md`, in git history at `6f6075a9`). What changed, by where it lives:
 
 - **Pack rules.** Magic Touch's attack rule reads `@gained`, the table entries naming it so far, since p82's table
   prints it with no numeral; `tests/rules/class-numerals.test.js` guards every class ability that reads its stage

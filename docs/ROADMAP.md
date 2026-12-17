@@ -7069,7 +7069,7 @@ passes), and m115's diving test failed once in its group and passed on the retry
 tabs at 1, 1.25 and 1.5 in both looks. Not done: the by-hand pass in Foundry (§4.4 of the plan) and the wiki's pictures,
 which still show the Classic sheets, pinned to them.
 
-## M208: A player's build needs no approval (built, 2026-12-06; smoke not run)
+## M208: A player's build needs no approval (built, 2026-12-06; smoke-tested on Foundry 14, 2026-12-16)
 Alex (2026-12-06): a player's finished build shouldn't wait for the GC. They start play at once, and the GC looks the
 sheet over whenever they like.
 
@@ -7094,15 +7094,15 @@ sheet over whenever they like.
   starting level 2, and the GC's notice and its button; and a build on a player's own agent written at once.
   `file-stamp.test.js` drops the pending stamp.
 
-Smoke not run (no Foundry where this was built). To run: `npm run smoke -- --batch
-builder-launch,builder,archetypes,agent,layout`.
+Built where there was no Foundry. Its batches (`builder-launch`, `builder`, `archetypes`, `agent`, `layout`) ran in the
+full run on Foundry 14 on 2026-12-16.
 
-## M209: Fixes from the Level 20 live test (built 2026-12-06; unit-tested, smoke tests written but not yet run)
+## M209: Fixes from the Level 20 live test (built 2026-12-06; smoke-tested on Foundry 14, 2026-12-16)
 
 On 2026-12-05 an agent was built to Level 20 by hand (Daring, Soldier of Fortune; Soldier 5 / Sniper 10 / Scout 5)
-and played. The plan is `PLAN-level-20-fixes.md`; the design notes are under "Fixes from the Level 20 live test
-(M209)" in `docs/design/architecture.md`. Built in a cloud session, which has no Foundry: `npm test`, `npm run lint`
-and `npm run build` pass; the smoke tests below are written and still to run.
+and played. The plan was `PLAN-level-20-fixes.md` (in git history at `6f6075a9`); the design notes are under
+"Fixes from the Level 20 live test (M209)" in `docs/design/architecture.md`. Built in a cloud session, which has no Foundry: `npm test`, `npm run lint`
+and `npm run build` passed there; the smoke tests below ran in the full run on Foundry 14 on 2026-12-16.
 
 | # | Issue | Done |
 |---|---|---|
@@ -7126,13 +7126,12 @@ and `npm run build` pass; the smoke tests below are written and still to run.
   `weapon-rule-parts.test.js`, and
   new cases in `feats/m137-fixes.test.js`, `agent.test.js`, `creation.test.js`, `classes.test.js` and
   `modifiers.test.js`.
-- **Smoke tests written, to run on the Foundry machine:** `feats` (Combat Instincts adjacent and at 20 ft., Great
+- **Smoke tests:** `feats` (Combat Instincts adjacent and at 20 ft., Great
   Fortitude's card, Weapon Focus's list), `builder` (Fight On's choice at creation and Soldier 3, the Specialty's tree,
   Weapon Focus's pick, the Scout's line without Trailblazer), `agent` (Undo asks), `archetypes` (Level 11 past the plan)
   and `layout` (the Class step's choices at creation and Soldier 6, the Feats step with Weapon Focus owned, the attack
   dialog's note for another action); phase 6's in `m137-fixes` (a Sniper 9's rifle row, the bolt-action dialog's boxes)
-  and `combat` (the read-out with Aim and a distance typed). Then
-  `npm run premades -- --check` and `npm run smoke:all`.
+  and `combat` (the read-out with Aim and a distance typed).
 - **Checked by script instead of `premades --check`:** no premade or archetype plan gains `abilityPicksOpen` or
   `originFeatTree`.
 - **Decisions on the plan's open questions** (the plan's defaults): existing agents may gain the new warnings, and the
@@ -7141,7 +7140,7 @@ and `npm run build` pass; the smoke tests below are written and still to run.
   its own options only once picked, so a Pointman who never took it isn't warned. Small words in ability names stay
   lower case unless first or last, which matches the packs' own names ("Fight On", "All According to Plan").
 
-## M210: The Bag Full of Guns supplements (built 2026-12-06; unit-tested, smoke tests to run)
+## M210: The Bag Full of Guns supplements (built 2026-12-06; smoke-tested on Foundry 14, 2026-12-16)
 
 Alex asked for four Spycraft 2.0 supplements to be supported, the "Bag Full of Guns" PDFs by Crafty Games (*This Is
 My Rifle* and *Red Heat*, 2006; *This Is My Gun* and *Dragon's Fury*, 2008; `Q:\TTRPGs\TTRPG Books\Spycraft\Full\`),
@@ -7159,8 +7158,7 @@ Content but for the Spycraft marks and product names (`docs/LEGAL.md`, `LICENSE-
 | Importer | `importBookText(key)`: each book its own file (`book-text-<key>.json`) and setting (`bookTexts`), merged by `mergeBookTexts`; `module/rules/book-aliases.js` names what a book writes an entry up under; the Rulebook Importer window has a row per book; `bookPdfs` keeps a copy of each PDF, the Rulebook PDF window points the world at each, the reader opens any. `node scripts/book-items.js --book <key>` and `book-audit.js --book <key>` run the read in node: every entry found but six Dragon's Fury rounds the book never describes. |
 | Tests | `tests/rules/books.test.js`, new cases in `tests/parse/gear.test.js` and `tests/packs.test.js`; `tests/foundry/layout.smoke.js` draws the importer's rows per book. |
 
-- **Smoke tests to run on the Foundry machine:** `layout` (the importer and setup windows), `apps` (the importer's empty
-  state), then `npm run smoke:all`.
+- **Smoke tests:** `layout` (the importer and setup windows), `apps` (the importer's empty state).
 - **Open:** the supplements' PUN differs between *Dragon's Fury* (4 subdual unless Strength 16+) and *This Is My Gun* (4
   less the Strength bonus); the hint follows the later book. Dragon's Fury's Chylevsky device has no upgrade row, so it's
   described on the pistols that carry it and skipped as a factory upgrade. The *Print* PDFs have more pages than the
@@ -7173,15 +7171,16 @@ Content but for the Spycraft marks and product names (`docs/LEGAL.md`, `LICENSE-
   (`nonStandardCategory`). Read from our hints: the supplements' text isn't in the book repo, so check them against the
   books on the PDF machine.
 
-## M211: Foundry 13 as well as 14 (built 2026-12-11; unit-tested, smoke not run)
+## M211: Foundry 13 as well as 14 (built 2026-12-11; smoke-tested on Foundry 14, the full run on 13 to do)
 
 Alex asked for the system to run on Foundry VTT 13 as well as 14, from one codebase, the way Stonetop does: everything
 the two cores spell differently goes through one module gated on `game.release.generation`. The brief is
 `docs/plans/m211-foundry-13.md`; the design is in `docs/design/architecture.md` "Core versions (M211)". Two rules
 corrections ride along on both cores: a length in rounds ends at the start of the **prompting** character's Initiative
 Count (p348), and cones are drawn as grid squares (p345–347). Built in a cloud session: steps 1–7 and 10 are done, `npm
-test` (344 files, 19,314 tests), `npm run lint`, `npm run build` and `npm run wiki` are clean; **no smoke test has run
-on either core**, and steps 8–9 (v13 triage, v14 regression) wait for the Foundry machine.
+test` (344 files, 19,314 tests), `npm run lint`, `npm run build` and `npm run wiki` were clean. On 2026-12-16
+`npm run smoke:all` ran on Foundry 14, and `boot`, `m155-conditions`, `org` and `queries` passed on 13. **The full run on 13
+and its triage (step 8) are still to do.**
 
 | Piece | Done |
 |---|---|
@@ -7215,7 +7214,8 @@ on either core**, and steps 8–9 (v13 triage, v14 regression) wait for the Foun
   passed this round; whether v13's `updateSource` keeps the timing's `flags.<id>.start` beside the other flags; the
   v13 picker; a cone polygon's `testPoint`. On v13 a second, non-active GC's queries come with no user and are refused,
   since a claimed GM is never believed.
-- **To run on the Foundry machine** (commands in the plan's §4): V14 and V13 `--batch boot` (V13 7/7, 0 page errors, 0
+- **To run on the Foundry machine** (as written when built; the paragraph at the top says what has run since; commands in
+  the plan's §4): V14 and V13 `--batch boot` (V13 7/7, 0 page errors, 0
   invalid documents), then V13 `--batch layout`; the new smoke tests on both cores; V13 full (read `docs/testing.md` on
   `--changed` first, so the v13 run doesn't replace v14's baseline) and triage each failure as step 8 says; V14 full,
   with no new failures and no deprecation warnings; the bundle boot on both (`npm run smoke -- --bundle --batch boot`,

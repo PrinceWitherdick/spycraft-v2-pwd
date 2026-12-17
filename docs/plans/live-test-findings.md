@@ -1,6 +1,6 @@
 # Live test findings (2026-12)
 
-The live test of `PLAN-live-test.md`: the system played through the UI as a GC and players would, in a real Foundry
+The live test of `PLAN-live-test.md` (in git history at `1ced05bb`): the system played through the UI as a GC and players would, in a real Foundry
 sandbox on the real default settings. Record only: the test changed no code. Started 2026-12-11 on `develop` at `828ef0bf`,
 closed 2026-12-13. Start with "Fix batches"; each finding's steps are in its own section.
 
@@ -221,7 +221,7 @@ By severity, then number. "Fixed, not re-tested" is the pull request of 2026-12-
 | F-329 | S3 | rules | Test Subject, Seductive | The +4 counts on checks that don't shift disposition, and not on Slander | fixed, not re-tested |
 | F-006 | S4 | compat | Core API, v14 | 12 calls to `foundry.utils.objectsEqual` log v14's deprecation warning, on every page as it loads | fixed, not re-tested |
 | F-007 | S4 | ux | Builder, Gear Picker | With "Only what still fits" off, the Gear Picker takes a Possession too high for the picks without a word | fixed, not re-tested |
-| F-008 | S4 | compat | Builder, archetypes | Building Impossible Operative, Digital Ghost or Jungle Commando logs core's `flags.exportSource` deprecation 3 times | open (local: needs a stack trace) |
+| F-008 | S4 | compat | Builder, archetypes | Building Impossible Operative, Digital Ghost or Jungle Commando logs core's `flags.exportSource` deprecation 3 times | fixed, smoke test passes on 14 |
 | F-013 | S4 | text | Level window, Level 20 | The Level 20 window's Review ends "The next level needs — XP." | fixed, not re-tested |
 | F-016 | S4 | ux | Mission Ledger | An agent made while the Mission Ledger is open isn't on it until the ledger is closed and reopened | fixed, not re-tested |
 | F-018 | S4 | bug | Test macros | The "(TEST ONLY) Level 5 Agents" macro's 12 agents all start with sheet warnings (mission picks over, open class choices, missing feats) | fixed, not re-tested |
@@ -405,6 +405,12 @@ came into develop at 17:40 that day; 80 findings are fixed there and 252 are ope
 Status 2026-12-16: the 14 fix batches are built on `claude/nifty-hopper-asl2ut` (`PLAN-live-test-batches.md`, which holds each
 batch's smoke batches and questions). Of the 252: 243 fixed and 8 partly fixed, none re-tested on Foundry yet; F-008 waits for
 a stack trace on Alex's machine.
+
+Status 2026-12-16 (after the local run): the batches are merged into `develop`, and their smoke tests ran in the full run on
+Foundry 14; `PLAN-live-test-batches.md`, "Local run", has the results. F-008 is fixed (`49582670`) and the premades are
+rebuilt (F-003, `b2ae59b9`). In the Summary, "not re-tested" means not played again by hand, and six of the "partly fixed"
+(F-125, F-155, F-156, F-169, F-182, F-266) have since been finished: see each one's "Finished on" line. F-095's live cause is
+still unconfirmed.
 
 Which code was tested: everything up to F-320 on `04462d7a` or earlier, before those fixes (the last repeats for F-310…F-320 on
 `d5f8e1da`); phase 12 (F-321…F-324) and the Specialties (F-325…F-333) on `d5f8e1da`. F-085 on are unfixed in both. Open rules
