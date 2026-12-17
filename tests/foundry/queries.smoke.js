@@ -860,7 +860,7 @@ describe("queries", () => {
 		expect(messagesSince(before).some((message) => flagOf(message, "contest")), "no stand off").toBe(false);
 	});
 
-	playerTest("the player's attack past the weapon's maximum range is refused (p347; F-039)", async () => {
+	playerTest("the player's attack past the weapon's maximum range is refused (p349; F-039)", async () => {
 		const { agent, npcToken } = await battlefield("Thug");
 		const [knife] = await giveItems(agent, "weapons", "Knife, throwing");
 		// 15 ft. × 4: 60 ft. at most. The Thug stands 75 ft. off.
@@ -872,6 +872,19 @@ describe("queries", () => {
 		expect(posted, "nothing rolled").toBe(null);
 		expect(messagesSince(before).some((message) => cardState(message)?.attack), "no attack card").toBe(false);
 		expect((await playerLog()).warnings, "told why").toContain(loc("spycraft.attack.outOfRange"));
+	});
+
+	playerTest("the player's Strafe with a target past the weapon's maximum range is refused (p349; F-039)", async () => {
+		const { agent, npcToken, rifle } = await battlefield("Thug");
+		expect(await playerTargets(npcToken)).toBe(1);
+		const loaded = rifle.system.ammoState.loaded;
+		const before = game.messages.size;
+		// The rifle's 100 ft. increment reaches 10 increments, 1,000 ft.; the Thug's distance typed past it.
+		const posted = await playerAttack(agent, rifle, { action: "strafe", squares: 1, [`square-${npcToken.id}`]: 1, [`distance-${npcToken.id}`]: 1200 });
+		expect(posted, "nothing rolled").toBe(null);
+		expect(messagesSince(before).some((message) => cardState(message)?.attack), "no attack card").toBe(false);
+		expect(rifle.system.ammoState.loaded, "no shots spent").toBe(loaded);
+		expect((await playerLog()).warnings, "told why").toContain(loc("spycraft.attack.strafeOutOfRange", { name: npcToken.name }));
 	});
 
 	playerTest("the player's Cover Fire makes the NPC save, and the GM applies suppressed", async () => {
