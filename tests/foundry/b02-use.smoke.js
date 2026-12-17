@@ -145,7 +145,8 @@ describe("B2 things an agent has but can't use", () => {
 		expect(faculty.baseName).toBe("Research Project");
 		// The check's card names the bonus's source with its option, as the ability's row does.
 		answerDialog(() => {});
-		const card = await withDice(everyDie(10), () => rollSkillCheck(scientist, "electronics"));
+		// An Electronics check of no listed kind (its "other use"), which the dialog would otherwise ask for.
+		const card = await withDice(everyDie(10), () => rollSkillCheck(scientist, "electronics", { check: "" }));
 		const modifiers = cardState(card).modifiers;
 		expect(modifiers.find((entry) => entry.label === "feat" && String(entry.name).startsWith("Research Project"))?.name, JSON.stringify(modifiers)).toBe(named);
 		// The Field tab's action is from the ability with its options.
@@ -222,10 +223,13 @@ describe("B2 things an agent has but can't use", () => {
 		await setIntelPhase(true);
 		try {
 			const intruder = await classAgent("Intruder", 1);
+			// Charisma 10: a lower score's negative modifier takes a pick off the total (p221), leaving none.
+			await intruder.update({ "system.attributes.cha.base": 10 });
 			await waitFor(() => intruder.system.loadout?.raised?.allowed.length, { message: "Gear Prep's allowance" });
 			const catalog = await gearPickerCatalog();
-			const entry = catalog.find((row) => row.type === "weapon" && Number(row.caliber) === 4 && row.category);
-			expect(entry, "a Caliber IV weapon").toBeTruthy();
+			// The Intruder's one pick at Level 1 is a Gear pick (its class table), so the raised pick is a Caliber IV gear entry.
+			const entry = catalog.find((row) => row.category === "G" && Number(row.caliber) === 4);
+			expect(entry, "a Caliber IV gear entry").toBeTruthy();
 			const raised = missionPickState(intruder).stateOf(entry).buttons.find((button) => button.source === "up");
 			expect(raised, "the button a Caliber higher").toBeTruthy();
 			await chooseMissionGear(intruder, entry, raised);
@@ -234,7 +238,7 @@ describe("B2 things an agent has but can't use", () => {
 			expect(warningKeys(intruder)).not.toContain("spycraft.warnings.raisedPicksOver");
 			expect(warningKeys(intruder)).not.toContain("spycraft.warnings.caliberOver");
 			// Its one allowance is spent: a second Caliber IV entry has no such button.
-			const other = catalog.find((row) => row !== entry && row.type === "weapon" && Number(row.caliber) === 4 && row.category);
+			const other = catalog.find((row) => row !== entry && row.category === "G" && Number(row.caliber) === 4);
 			expect(missionPickState(intruder).stateOf(other).buttons.some((button) => button.source === "up" && !button.pressed)).toBe(false);
 		} finally {
 			await setIntelPhase(false);
