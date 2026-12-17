@@ -2,6 +2,7 @@
  * B2 of the live test's fixes: things an agent has but can't use (docs/plans/live-test-findings.md). Each test names
  * the finding it would have caught.
  */
+import { rollSkillCheck } from "../../module/actions/check.js";
 import { useFeatAction } from "../../module/actions/feat-rules.js";
 import { setIntelPhase } from "../../module/actions/mission.js";
 import { FluidInitiativeApp } from "../../module/apps/FluidInitiativeApp.js";
@@ -131,6 +132,30 @@ describe("B2 things an agent has but can't use", () => {
 		try {
 			const named = (feat) => tab.querySelector(`li[data-item-id="${feat.id}"] .spycraft-file-row__chosen`)?.textContent ?? "";
 			expect([named(feats[0]), named(feats[1])]).toEqual(["Smoke P239", "Smoke Glock"]);
+		} finally {
+			await sheet.close();
+		}
+	}, SLOW);
+
+	it("F-155: a card and the Field tab credit Research Project with the abilities picked for it (p44)", async () => {
+		const scientist = await classAgent("Scientist", 9, [["Research Project", "electronicsFamiliarity"], ["Research Project", "faculty"]]);
+		const named = "Research Project (Electronics Familiarity, Faculty)";
+		const faculty = await ruleWhere(scientist, (entry) => entry.kind === "action" && entry.key === "faculty", "Faculty's action");
+		expect(faculty.name).toBe(named);
+		expect(faculty.baseName).toBe("Research Project");
+		// The check's card names the bonus's source with its option, as the ability's row does.
+		answerDialog(() => {});
+		const card = await withDice(everyDie(10), () => rollSkillCheck(scientist, "electronics"));
+		const modifiers = cardState(card).modifiers;
+		expect(modifiers.find((entry) => entry.label === "feat" && String(entry.name).startsWith("Research Project"))?.name, JSON.stringify(modifiers)).toBe(named);
+		// The Field tab's action is from the ability with its options.
+		await onModern(scientist);
+		const sheet = await renderSheet(scientist);
+		try {
+			const tab = await openTab(sheet, "main");
+			const row = await waitFor(() => tab.querySelector(`.spycraft-file-actions [data-ref="${CSS.escape(faculty.ref)}"]`)?.closest(".spycraft-file-actions__item"),
+				{ message: "Faculty's row" });
+			expect(row.querySelector(".spycraft-file-actions__source").textContent).toContain("(Electronics Familiarity, Faculty)");
 		} finally {
 			await sheet.close();
 		}

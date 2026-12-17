@@ -15,7 +15,7 @@ import { canonical } from "./canonical.js";
  * @returns {string}
  */
 export function sameActionKey(rule) {
-	const { ref: _ref, name: _name, source: _source, id: _id, ...what } = rule ?? {};
+	const { ref: _ref, name: _name, baseName: _baseName, source: _source, id: _id, ...what } = rule ?? {};
 	return canonical(what);
 }
 

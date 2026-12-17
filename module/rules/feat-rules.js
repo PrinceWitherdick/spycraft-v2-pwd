@@ -1299,7 +1299,7 @@ export function doubledDiceOf(rules) {
 	const held = effectRules(rules, "doubledDice");
 	const each = (key) => [...new Set(held.flatMap((rule) => rule.value?.[key] ?? []))];
 	return {
-		abilities: [...new Set(held.map((rule) => abilityKey(rule.name)))], attack: held.some((rule) => Boolean(rule.value?.attack)),
+		abilities: [...new Set(held.map((rule) => abilityKey(ruleBaseName(rule))))], attack: held.some((rule) => Boolean(rule.value?.attack)),
 		attributes: each("attributes"), checks: each("checks"), damage: each("damage"), firstRound: held.some((rule) => Boolean(rule.value?.firstRound))
 	};
 }
@@ -1549,7 +1549,26 @@ export function readCell(text) {
  * @property {Record<string, string[]>} [optionPicks] An ability's options' own picks, by option key (Hard-Wired's skills).
  * @property {string[]} [abilityPicks] An ability's own picks beside its options (Weapon Specialist's proficiencies, M80).
  * @property {object} context   Its own part of the formula context: numeral, classLevel, cell.
+ * @property {string} [chosen]  What's chosen for it, in words, which its cards name it by (chosenName; F-155).
  */
+
+/**
+ * A source's name as a card or the Field tab credits it: with what's chosen for it, as its row names it ("Research
+ * Project (Chemistry)", "Favored Gear (Glock 17)"; F-155), so two copies read apart.
+ * @param {string} name
+ * @param {string} [chosen] What's chosen, in words; "" or none for the name alone.
+ * @returns {string}
+ */
+export const chosenName = (name, chosen) => (chosen ? `${name} (${chosen})` : name);
+
+/**
+ * The name a rule's source goes by, whatever was chosen for it: what a feat or ability is told by (a greater feat's
+ * `withoutFeat`, a teammate's copy, a Terrain feat's insight). expandSourceRules keeps it as `baseName` when the rule's
+ * `name` carries the choice.
+ * @param {{name?: string, baseName?: string}} rule
+ * @returns {string}
+ */
+export const ruleBaseName = (rule) => rule?.baseName ?? rule?.name ?? "";
 
 /**
  * A class ability as a rule source.
@@ -1564,8 +1583,11 @@ export function readCell(text) {
  * @param {Record<string, number>} held.optionCount
  * @returns {RuleSource}
  */
-export function abilitySource(ref, definition, { options = [], optionPicks = {}, abilityPicks = null, ...context }) {
-	return { ref, name: definition.name, source: "ability", grants: definition.grants ?? [], rules: definition.rules ?? [], options, optionPicks, abilityPicks, context };
+export function abilitySource(ref, definition, { options = [], optionPicks = {}, abilityPicks = null, chosen = "", ...context }) {
+	return {
+		ref, name: definition.name, source: "ability", grants: definition.grants ?? [], rules: definition.rules ?? [], options, optionPicks, abilityPicks, context,
+		...(chosen ? { chosen } : {})
+	};
 }
 
 /**
@@ -1640,9 +1662,11 @@ function optionPickSwaps(entry, optionPicks, abilityPicks) {
  *   that ability's stage instead (module/rules/cross-class.js foldedCrossClass; p31, M112).
  * @param {Iterable<string>|null} [input.proficiencies] The proficiencies the character holds: an ability's own
  *   proficiency picks count only among them (Weapon Specialist, p51); null for any.
+ * @param {Record<string, Record<string, string>>} [input.chosen] What's chosen for each ability, in words, by class id
+ *   and ability key, for its cards to name (F-155).
  * @returns {RuleSource[]}
  */
-export function heldAbilities({ classes, sources, legacy = {}, picks = {}, native = new Set(), folded = new Set(), proficiencies = null }) {
+export function heldAbilities({ classes, sources, legacy = {}, picks = {}, native = new Set(), folded = new Set(), proficiencies = null, chosen: named = {} }) {
 	const holds = proficiencies ? new Set(proficiencies) : null;
 	const held = [];
 	for (const cls of classes ?? []) {
@@ -1664,7 +1688,8 @@ export function heldAbilities({ classes, sources, legacy = {}, picks = {}, nativ
 			const own = definition.picks?.count > 0 ? optionsOf(optionPickKey(ability.key, OWN_PICKS)).slice(0, ownPickCount(definition, chosen)) : null;
 			const abilityPicks = own && holds && definition.picks.kind === "proficiency" ? own.filter((pick) => holds.has(pick)) : own;
 			held.push(abilitySource(`ability:${cls.id}:${ability.key}`, definition, {
-				options: chosen, optionPicks, abilityPicks, numeral: stage, classLevel: cls.level, gained: ability.levels.length, cell: readCell(ability.text), optionCount: counts
+				options: chosen, optionPicks, abilityPicks, numeral: stage, classLevel: cls.level, gained: ability.levels.length, cell: readCell(ability.text), optionCount: counts,
+				chosen: named[cls.id]?.[ability.key] ?? ""
 			}));
 			// The Cross-Class Ability's picks: each another class's ability at the lowest class level that grants it, its
 			// stage and uses as the list gives them, gained as often as it was picked (p42). Its own options are picked
@@ -1707,7 +1732,7 @@ export function legacyOnce(sources, legacy) {
 
 /**
  * The feats a character holds as rule sources.
- * @param {{id: string, name: string, grants?: object[], rules?: object[], choice?: string, pick?: string, pickItem?: string}[]} feats
+ * @param {{id: string, name: string, grants?: object[], rules?: object[], choice?: string, pick?: string, pickItem?: string, chosen?: string}[]} feats
  * @returns {RuleSource[]}
  */
 export function heldFeats(feats) {
@@ -1720,7 +1745,9 @@ export function heldFeats(feats) {
 		options: feat.choice ? [feat.choice] : [],
 		pick: feat.pick ?? "",
 		pickItem: feat.pickItem ?? "",
-		context: {}
+		context: {},
+		// Its option and pick in words, for its cards (F-155).
+		...(feat.chosen ? { chosen: feat.chosen } : {})
 	}));
 }
 
@@ -1801,8 +1828,8 @@ export function sourceGrants(sources, context = {}) {
 			if (!chosen(grant, source.options) || !reached(grant, own)) continue;
 			const entry = substituteTokens(grant, pickSwaps(source.pick, source.pickItem));
 			const value = entry.formula ? resolveValue(entry.formula, own) : entry.value;
-			// Its source's name, so a bonus it gives is named for it on a card (F-167).
-			grants.push({ ...entry, value: typeof value === "number" ? value : 0, source: source.ref, ...(source.name ? { sourceName: source.name } : {}) });
+			// Its source's name, so a bonus it gives is named for it on a card (F-167), with what's chosen for it (F-155).
+			grants.push({ ...entry, value: typeof value === "number" ? value : 0, source: source.ref, ...(source.name ? { sourceName: chosenName(source.name, source.chosen) } : {}) });
 		}
 	}
 	return grants;
@@ -1930,7 +1957,9 @@ export function expandSourceRules(sources) {
 				if (!chosen(copy, source.options) || superseded(copy)) continue;
 				const entry = substituteTokens(withoutSettled(copy), [...optionPickSwaps(copy, source.optionPicks, source.abilityPicks), ...pickSwaps(source.pick, source.pickItem)]);
 				const suffix = option === null ? "" : `:${option}`;
-				rules.push({ ...entry, ref: `${source.ref}/${entry.id ?? index}${suffix}`, name: source.name, source: source.source });
+				// Named with what's chosen for its source, as its row is, keeping the source's own name to tell it by (F-155).
+				const named = source.chosen ? { name: chosenName(source.name, source.chosen), baseName: source.name } : { name: source.name };
+				rules.push({ ...entry, ref: `${source.ref}/${entry.id ?? index}${suffix}`, ...named, source: source.source });
 			}
 		}
 		return { context: source.context, rules };
@@ -1989,7 +2018,7 @@ export const sourceRules = (sources, context = {}) => resolveSourceRules(expandS
 export function raiseTreeInsight(rules, names, by = 0) {
 	const raised = new Set(names);
 	if (!(by > 0) || !raised.size) return rules;
-	return rules.map((rule) => (rule.kind === "modifier" && rule.type === "insight" && raised.has(rule.name)
+	return rules.map((rule) => (rule.kind === "modifier" && rule.type === "insight" && raised.has(ruleBaseName(rule))
 		&& typeof rule.value === "number" && rule.value > 0 ? { ...rule, value: rule.value + by } : rule));
 }
 

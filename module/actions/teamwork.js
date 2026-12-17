@@ -12,6 +12,7 @@ import { chooseMany, chooseOption } from "./check.js";
 import { refuse } from "./check-results.js";
 import { takeAction } from "./combat-actions.js";
 import { activeMarks, perRun, registerActionPart } from "./feat-rules.js";
+import { ruleBaseName } from "../rules/feat-rules.js";
 import { playerAgents } from "./action-dice.js";
 import { combatantOf } from "./initiative.js";
 import { roundActed } from "./fight-timing.js";
@@ -102,7 +103,7 @@ function sideRules(actor, held) {
 	const holders = sideOf(token).filter((member) => member !== token && member.actor && member.actor !== actor && held.has(member.actor))
 		.map((member) => ({ name: member.name, id: member.id, rules: held.get(member.actor) }));
 	if (!holders.length) return [];
-	const own = (actor.system?.rules ?? []).map((rule) => rule.name);
+	const own = (actor.system?.rules ?? []).map(ruleBaseName);
 	return teamCopies(holders, own).map(({ rule, holder }) => ({
 		...teamCopy(rule, holder.id), name: t("spycraft.teamwork.teammates", { name: rule.name, holder: holder.name })
 	}));
@@ -146,10 +147,10 @@ function sceneTeamRules(actor) {
 	if (actor.type !== "agent" || !actor.hasPlayerOwner) return [];
 	const holders = sceneTeamHolders().filter(([holder]) => holder !== actor);
 	if (!holders.length) return [];
-	const own = new Set((actor.system?.rules ?? []).map((rule) => String(rule.name ?? "").toLowerCase()));
+	const own = new Set((actor.system?.rules ?? []).map((rule) => ruleBaseName(rule).toLowerCase()));
 	return holders.flatMap(([holder, rules]) => {
 		const marks = activeMarks(holder);
-		return rules.filter((rule) => !own.has(String(rule.name ?? "").toLowerCase()) && [rule.when?.mark ?? []].flat().every((mark) => marks.includes(mark)))
+		return rules.filter((rule) => !own.has(ruleBaseName(rule).toLowerCase()) && [rule.when?.mark ?? []].flat().every((mark) => marks.includes(mark)))
 			.map((rule) => {
 				// The holder's marks are read here; the copy's other conditions are the teammate's own.
 				const { when: _when, ...copy } = teamCopy(rule, holder.id, "teamScene");

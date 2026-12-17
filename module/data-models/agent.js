@@ -40,6 +40,8 @@ import { prepareOwnedGear } from "./gear.js";
 import { TAKEN_AT_FLAG, partnerKind, lieutenantLevel, lieutenantTiesWarnings } from "../rules/partners.js";
 import { fieldWarnings } from "../rules/expertise.js";
 import { PIN_KINDS } from "../rules/pins.js";
+import { chosenLabel } from "../sheets/ability-pick-labels.js";
+import { featChosenLabel } from "../sheets/feat-pick-options.js";
 
 const fields = foundry.data.fields;
 
@@ -483,6 +485,8 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			attributes: this.attributes,
 			advancement: this.advancement,
 			drained: this.drained,
+			// What's chosen for a class ability, in words, for its rules' cards to name it by, as its row does (F-155).
+			chosenLabel,
 			classes: Object.fromEntries(ofType("class").map((item) => [item.id, {
 				name: item.name,
 				tier: item.system.tier,
@@ -708,6 +712,8 @@ export function featEntry(item) {
 		choice: system.choice,
 		pick: system.pick,
 		pickItem: system.pickItem ?? "",
+		// Its option and pick in words, which its rules' cards name it by, as its row does (F-155).
+		chosen: featChosenLabel(item),
 		unchosen: system.unchosen,
 		repeatable: system.repeatable,
 		maxTimes: system.maxTimes ?? null,

@@ -121,6 +121,9 @@ describe("M94 Horde Mastery and Horde Supremacy for teammates (p176)", () => {
 		expect(teamCopies(holders, ["Horde Mastery"]).map(({ rule }) => rule.name)).toEqual(["Horde Supremacy"]);
 		// Bo's copy comes when Ana has none.
 		expect(teamCopies([{ name: "Ana", id: "a", rules: [] }, holders[1]], []).map(({ holder }) => holder.name)).toEqual(["Bo", "Bo"]);
+		// A feat named with its holder's choice is told by its own name (F-155).
+		const chosen = mastery.map((rule) => ({ ...rule, name: "Horde Mastery (Smoke)", baseName: "Horde Mastery" }));
+		expect(teamCopies([{ name: "Ana", id: "a", rules: chosen }], ["Horde Mastery"])).toEqual([]);
 	});
 
 	it("gives the copy its own ref and no team mark, and keeps the 2-to-1 condition", () => {
