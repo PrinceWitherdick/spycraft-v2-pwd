@@ -9,6 +9,7 @@ import { teachWatchers } from "../../module/actions/directed.js";
 import { startManeuver } from "../../module/actions/maneuvers.js";
 import { useFeatAction, usesLeftFor } from "../../module/actions/feat-rules.js";
 import { endScene } from "../../module/actions/scene.js";
+import { currentThreatLevel } from "../../module/actions/threat-level.js";
 import { boost, cardState } from "../../module/chat/check-card.js";
 import { postGroupCard } from "../../module/chat/group-card.js";
 import { abilityKey } from "../../module/rules/classes.js";
@@ -58,7 +59,9 @@ const ruleOf = (actor, key, kind = null) => waitFor(() => actor.system.rules?.fi
 
 describe("B9 error ranges, retries and dice", () => {
 	it("F-184: Mark of a Professional takes a trained Bluff's error range to 1, not 0, so a natural 1 is still an error (p202)", async () => {
-		const agent = await freshAgent({ system: { skills: { bluff: { bought: [4] } } } });
+		// Ranks count from Career Level 1: a Level 0 agent's wait for it, so their Bluff is untrained.
+		await freshAgent();
+		const agent = await classAgent("Soldier", 1, { data: { system: { skills: { bluff: { bought: [4] } } } } });
 		const [mark] = await giveFeats(agent, ["Mark of a Professional"]);
 		await mark.update({ "system.choice": "actor" });
 		await waitFor(() => agent.system.rules?.some((rule) => rule.id === "actorError" && rule.min === 1), { message: "the Actor cut, min 1" });
@@ -72,12 +75,16 @@ describe("B9 error ranges, retries and dice", () => {
 	}, SLOW);
 
 	it("F-092: a Contacts feat's favored contact takes 2 off the error range, to 0 (p203)", async () => {
-		const agent = await freshAgent();
+		// Trained, so the card's range is Table 2.35's alone (an untrained check's is 2 wider, p94).
+		await freshAgent();
+		const agent = await classAgent("Soldier", 1, { data: { system: { skills: { networking: { bought: [4] } } } } });
+		// A contact's grade is derived from the one it entered play at (`base`).
 		const [contact] = await agent.createEmbeddedDocuments("Item", [{
 			name: "Smoke favorite", type: "contact",
-			system: { grade: "partner", favored: true, people: [{ kind: "consultant", grade: "partner", name: "Doc", skill: "analysis" }] }
+			system: { base: "partner", favored: true, people: [{ kind: "consultant", grade: "partner", name: "Doc", skill: "analysis" }] }
 		}]);
-		const expected = contactCheck({ grade: "partner", threatLevel: setting("threatLevel") || 1, careerLevel: agent.system.careerLevel, favored: true });
+		expect(contact.system.grade).toBe("partner");
+		const expected = contactCheck({ grade: "partner", threatLevel: currentThreatLevel(), careerLevel: agent.system.careerLevel, favored: true });
 		fillNext({});
 		const card = await withDice([[1, 20]], () => callContact(agent, contact, 0));
 		expect(cardState(card).error, "Table 2.35's range with the favored cut").toBe(expected.error);
@@ -126,6 +133,8 @@ describe("B9 error ranges, retries and dice", () => {
 		const held = await waitFor(() => setting("gcHeldDice")?.entries?.find((entry) => entry.die === 4 && entry.count === 1), { message: "the GC's d4" });
 		const card = await withDice([[1, 20]], () => rollQuickCheck(agent, { skill: "electronics", attribute: "int", dc: 15 }));
 		let offered = [];
+		// How many dice first (1, the price), then what pays for them.
+		answerDialog((_dialog, element) => change(element.querySelector("[name=value]"), "1"));
 		answerDialog((_dialog, element) => {
 			offered = [...element.querySelectorAll("[data-action]")].map((button) => button.dataset.action);
 			return `reserve.gcHeld.${held.id}`;
@@ -250,8 +259,9 @@ describe("B9 error ranges, retries and dice", () => {
 		const vir = await classAgent("Virtuoso", 9, { picks: [["Field of Expertise", "computers"]] });
 		await vir.update({ "system.skills.computers.bought": [6] });
 		const fail = async () => {
-			fillNext({ dc: "60" });
-			return withDice([[5, 20]], () => rollSkillCheck(vir, "computers", { check: "hack" }));
+			// An Other use: a typed Computers check needs a kit (p124).
+			fillNext({ check: "|int", dc: "60" });
+			return withDice([[5, 20]], () => rollSkillCheck(vir, "computers", {}));
 		};
 		const first = await fail();
 		const second = await fail();
