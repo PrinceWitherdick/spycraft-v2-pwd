@@ -11,7 +11,7 @@ import { actorRules, useFeatAction } from "../../module/actions/feat-rules.js";
 import { ConflictTracker } from "../../module/apps/ConflictTracker.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { answerDialog, describe, expect, it, makeActor, stage, waitFor } from "./harness.js";
+import { answerDialog, describe, expect, giveItems, it, makeActor, stage, waitFor } from "./harness.js";
 import { previewCheck, rollSkillCheck } from "../../module/actions/check.js";
 import { SLOW, cardWith, fillNext, loc, newMessage, operatedFor, rollGcCheck, setSetting, setting, withDice } from "./helpers.js";
 
@@ -274,9 +274,17 @@ describe("m44 vehicles", () => {
 
 	// F-046 (e), book check (p100, Table 4.71 p291): only the vehicle's category's focus counts; another does nothing.
 	it("a focus in another vehicle category does nothing for a driver's Maneuver check (Table 4.71)", async () => {
-		const boats = await makeActor("agent", { system: { skills: { drive: { bought: [4], focuses: ["Standard Watercraft"] } } } });
-		const none = await makeActor("agent", { system: { skills: { drive: { bought: [4], focuses: [] } } } });
-		const cars = await makeActor("agent", { system: { skills: { drive: { bought: [4], focuses: ["Standard Watercraft", "Standard Ground Vehicles"] } } } });
+		// Ranks count from Career Level 1 (a Level 0 agent's wait for it), so each driver takes a Soldier level.
+		const driver = async (focuses) => {
+			const actor = await makeActor("agent", { system: { skills: { drive: { bought: [4], focuses } } } });
+			const [soldier] = await giveItems(actor, "classes", "Soldier");
+			await actor.update({ "system.advancement": [{ class: soldier.id, vitality: 12, attribute: "" }] });
+			await waitFor(() => actor.system.skills.drive.ranks === 4, { message: "4 ranks of Drive" });
+			return actor;
+		};
+		const boats = await driver(["Standard Watercraft"]);
+		const none = await driver([]);
+		const cars = await driver(["Standard Watercraft", "Standard Ground Vehicles"]);
 		for (const driver of [boats, none, cars]) await sedan(driver);
 		// The roll dialog offers only the car's focus, if held, and none.
 		let offered = [];

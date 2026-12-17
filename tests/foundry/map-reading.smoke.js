@@ -11,7 +11,7 @@ import { outOfSight } from "../../module/actions/senses.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, expect, it, makeActor, sceneWithTokens, stage, waitFor } from "./harness.js";
-import { everyDie, fight, loc, newMessage, setSetting, tokenOf, withDice } from "./helpers.js";
+import { everyDie, fight, loc, newMessage, refusedWith, setSetting, tokenOf, withDice } from "./helpers.js";
 
 /** A wall that blocks movement, sight, light and sound, from one point to another (in pixels). */
 const wall = (c) => ({
@@ -63,8 +63,10 @@ describe("reading the map", () => {
 		const seen = cardState(await anticipate());
 		await canvas.scene.createEmbeddedDocuments("Wall", [wall([450, 0, 450, 1000])]);
 		await waitFor(() => outOfSight(agent, foe), { message: "out of sight behind the wall" });
-		const unseen = cardState(await anticipate());
-		expect(unseen.cap, `cap ${seen.cap} in sight, ${unseen.cap} behind the wall`).toBe(Math.max(0, seen.cap - 20));
+		// Blinded's −20 leaves an untrained cap of 15 at 0, and a cap below 5 bars the check (p90).
+		const behind = Math.max(0, seen.cap - 20);
+		expect(behind, `cap ${seen.cap} in sight`).toBeLessThan(5);
+		await refusedWith("spycraft.check.capTooLow", { cap: behind }, anticipate);
 	});
 
 	it("rolls read the scene's terrain, its light and the odds (p174, p208, p353)", async () => {

@@ -13,7 +13,7 @@ import { initiativeBonus } from "../../module/actions/initiative.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { answerDialog, describe, expect, it, makeActor, messagesSince, stage, waitFor } from "./harness.js";
+import { answerDialog, describe, expect, giveItems, it, makeActor, messagesSince, stage, waitFor } from "./harness.js";
 import {
 	applyResult, cardElement, cardWith, change, clickCard, everyDie, fight, fill, fillNext, flagOf, giveFeats, linked, loc, newMessage, rollGcCheck, setDc,
 	tokenOf, viewScene, withDice
@@ -145,17 +145,27 @@ describe("M70 climbing, footing and the outdoors", () => {
 
 	it("F-100: Swamp Training's hearing synergy adds nothing to a passive Notice check, and its +3 to an active one (p94)", async () => {
 		const agent = await agentWith(["Swamp Training"], (actor) => actor.system.rules?.some((rule) => rule.id === "hearing"));
-		await agent.update({ "system.skills.survival.ranks": 15 });
+		// 15 ranks of Survival for its +3 (one per 5): a Career Level 12 agent's most (p89).
+		const [soldier] = await giveItems(agent, "classes", "Soldier");
+		await agent.update({
+			"system.advancement": Array.from({ length: 12 }, (_, index) => ({ class: soldier.id, vitality: index ? 6 : 0, attribute: "" })),
+			"system.skills.survival.bought": [4, ...Array(11).fill(1)]
+		});
+		await waitFor(() => agent.system.skills.survival.ranks === 15, { message: "15 ranks of Survival" });
+		// Awareness is passive (p148); the dialog asks no mode.
 		const notice = async (mode, tick) => {
 			const count = game.messages.size;
-			if (tick) fillWithBox({ mode }, "A Notice check by hearing");
-			else fillNext({ mode });
+			if (tick) fillWithBox({}, "A Notice check by hearing");
+			else fillNext({});
 			await withDice([[10, 20]], () => rollSkillCheck(agent, "notice", { check: "awareness" }));
 			const card = await newMessage(count, (message) => cardState(message)?.skill === "notice", "the Notice card");
 			expect(cardState(card).mode).toBe(mode);
 			return cardState(card).bonus;
 		};
 		expect(await notice("passive", true), "passive: the box adds nothing").toBe(await notice("passive", false));
+		// Every Notice check active, as the Guide's Cultured makes them (p72).
+		await agent.createEmbeddedDocuments("Item", [{ name: "Smoke Cultured", type: "feat", system: { rules: [{ id: "active", kind: "effect", key: "activeMode", value: true, when: { skill: "notice" } }] } }]);
+		await waitFor(() => agent.system.rules?.some((rule) => rule.key === "activeMode"), { message: "every Notice check active" });
 		expect(await notice("active", true) - await notice("active", false), "active: +3 synergy").toBe(3);
 	});
 
