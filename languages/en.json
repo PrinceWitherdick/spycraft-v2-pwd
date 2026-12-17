@@ -6065,6 +6065,7 @@
       "acidItemFails": "{name} fails its Damage save against the acid ({result} against DC {dc}).",
       "exposedTo": "{name} is exposed to {contagion}.",
       "cured": "{name} shrugs off {contagion}.",
+      "curedSaved": "{name} shrugs off {contagion} ({result} against DC {dc}).",
       "contagionStrikes": "{contagion} strikes {name}: {effect}",
       "contagionReason": "{contagion}, {stage} phase",
       "contagionTitle": "Contagions",

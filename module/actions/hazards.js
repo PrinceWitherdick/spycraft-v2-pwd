@@ -221,7 +221,7 @@ export async function hazardSave(actor, key, { dc, reason = "", against = "", co
 	const save = await flatSave(actor, key, dc, modifiers.unnamed ?? 0, { against, consequence });
 	const lines = [];
 	const rolls = [];
-	await runSaveConsequence(actor, consequence, { ...context, success: save.success, margin: Math.max(1, save.margin), lines, rolls });
+	await runSaveConsequence(actor, consequence, { ...context, success: save.success, margin: Math.max(1, save.margin), result: save.result, dc, lines, rolls });
 	return { onCard: false, card: null, success: save.success, result: save.result, roll: save.roll, lines, rolls };
 }
 
@@ -682,6 +682,18 @@ async function saveAgainstContagion(actor, hazards, entry, { stage, reason }) {
 }
 
 /**
+ * The line that a save shrugged a contagion off, with the save's total against its DC where they're known (F-182).
+ * @param {Actor} actor
+ * @param {string} contagion Its name.
+ * @param {{result?: number|null, dc?: number|null}} save
+ * @returns {string}
+ */
+function curedLine(actor, contagion, { result = null, dc = null } = {}) {
+	const known = Number.isFinite(result) && Number.isFinite(dc);
+	return t(known ? "spycraft.area.curedSaved" : "spycraft.area.cured", { name: actor.name, contagion, result, dc });
+}
+
+/**
  * Roll the saves contagions call for once their onset has passed.
  * @param {{inPlay: () => Actor[]}} tick
  */
@@ -701,7 +713,7 @@ async function tickContagions({ inPlay }) {
 				if (!state) entry.pending = null;
 				else if (cardOutcome(state).success === true && !state.save?.applied) {
 					hazards.contagions = hazards.contagions.filter((other) => other.id !== entry.id);
-					lines.push(t("spycraft.area.cured", { name: actor.name, contagion: contagionName(entry.contagion) }));
+					lines.push(curedLine(actor, contagionName(entry.contagion), { result: cardOutcome(state).result, dc: state.dc }));
 					changed = true;
 				}
 				continue;
@@ -731,9 +743,10 @@ export async function settleContagions(actors) {
  * @param {object} hazards Changed in place.
  * @param {object} entry
  * @param {boolean} saved
+ * @param {{result?: number|null, dc?: number|null}} [save] The save's total and DC, for the line that it's shrugged off.
  * @returns {Promise<string[]>}
  */
-async function stepContagion(actor, hazards, entry, saved) {
+async function stepContagion(actor, hazards, entry, saved, save = {}) {
 	const table = contagion(entry.contagion);
 	const name = contagionName(entry.contagion);
 	// An Impending Doom's contagion (p57; M139): a save holds it off for the mission, a failure brings its secondary
@@ -751,7 +764,7 @@ async function stepContagion(actor, hazards, entry, saved) {
 	const step = contagionStep(entry.stage, saved);
 	if (step.cured) {
 		hazards.contagions = hazards.contagions.filter((other) => other.id !== entry.id);
-		return [t("spycraft.area.cured", { name: actor.name, contagion: name })];
+		return [curedLine(actor, name, save)];
 	}
 	const lines = [t("spycraft.area.contagionStrikes", { name: actor.name, contagion: name, effect: table[step.effect].text })];
 	lines.push(...(await contagionEffect(actor, table[step.effect].effect, name)));
@@ -814,11 +827,11 @@ export async function contagionEffect(actor, effect, reason, tally = null) {
  * @param {import("./damage.js").SaveContext & {hazards?: object}} context `hazards`: the caller's, changed in place
  *   for it to write (tickContagions); otherwise they're read and written here.
  */
-async function resolveContagion(actor, consequence, { success, lines, hazards: held = null }) {
+async function resolveContagion(actor, consequence, { success, result = null, dc = null, lines, hazards: held = null }) {
 	const hazards = held ?? hazardsOf(actor);
 	const entry = hazards.contagions.find((other) => other.id === consequence.id);
 	if (!entry) return;
-	lines.push(...(await stepContagion(actor, hazards, entry, success)));
+	lines.push(...(await stepContagion(actor, hazards, entry, success, { result, dc })));
 	if (!held) await saveHazards(actor, hazards);
 }
 
