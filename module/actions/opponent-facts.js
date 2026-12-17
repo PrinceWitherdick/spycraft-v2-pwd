@@ -8,7 +8,7 @@ import {
 import { SYSTEM_ID } from "../system-id.js";
 import { tokenSquares } from "./area.js";
 import { actorRules, epochs, missionNow, rollerContext, workingFeatNames } from "./feat-rules.js";
-import { ruleEffects } from "../rules/feat-rules.js";
+import { ruleBaseName, ruleEffects } from "../rules/feat-rules.js";
 import { actorToken } from "./scene.js";
 import { meleeHurtBy } from "./standing.js";
 import { currentThreatLevel } from "./threat-level.js";
@@ -54,11 +54,13 @@ export function targetTypeOf(actor) {
 }
 
 /**
- * The names of the class abilities a character holds: those their rules come from (Old School, p211).
+ * The names of the class abilities a character holds: those their rules come from (Old School, p211). Each by its own
+ * name, not with what was chosen for it ("Weapon Specialist", not "Weapon Specialist (Handguns)"), so two holders who
+ * chose differently, or a stat block that names no choice, still share it.
  * @param {Actor} actor
  * @returns {string[]}
  */
-const abilityNames = (actor) => [...new Set(actorRules(actor).filter((rule) => rule.source === "ability").map((rule) => rule.name))];
+const abilityNames = (actor) => [...new Set(actorRules(actor).filter((rule) => rule.source === "ability").map(ruleBaseName))];
 
 /**
  * A character's career level (p211). An NPC's is the Threat Level its statistics are read at, its Tier's shift

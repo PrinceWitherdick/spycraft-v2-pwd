@@ -479,14 +479,26 @@ function claimControls(message, state) {
  * @param {Actor} holder
  */
 async function claimBait(message, holder, { whisper = false } = {}) {
-	const state = cardState(message);
-	if (claimsOf(holder).bait.includes(message.id) || !baitEarned(state, cardOutcome(state), holder.uuid, { allied: baitAllied(state, holder) })) return;
-	const { gained, dice } = withGain(holder, storedDice(holder), { die: BAIT_DIE, count: 1, lasts: "scene", source: t("spycraft.bonusDice.baitSource") });
-	await claim(holder, "bait", message.id, dice);
-	// From a card the holder's player can't see, the note goes to them and the GC alone, so the check stays hidden.
-	await postNote(holder, t("spycraft.bonusDice.baitNote", { name: holder.name, count: gained.count, die: gained.die }),
-		whisper ? { whisper: whisperTo({ owners: holder }) } : {});
+	// One claim of a card at a time on this client: the card's create and update hooks (baitUnseen) and a button press may
+	// all come before the first claim is saved, and each would give the die again.
+	const key = `${holder.uuid}/${message.id}`;
+	if (CLAIMING.has(key)) return;
+	CLAIMING.add(key);
+	try {
+		const state = cardState(message);
+		if (claimsOf(holder).bait.includes(message.id) || !baitEarned(state, cardOutcome(state), holder.uuid, { allied: baitAllied(state, holder) })) return;
+		const { gained, dice } = withGain(holder, storedDice(holder), { die: BAIT_DIE, count: 1, lasts: "scene", source: t("spycraft.bonusDice.baitSource") });
+		await claim(holder, "bait", message.id, dice);
+		// From a card the holder's player can't see, the note goes to them and the GC alone, so the check stays hidden.
+		await postNote(holder, t("spycraft.bonusDice.baitNote", { name: holder.name, count: gained.count, die: gained.die }),
+			whisper ? { whisper: whisperTo({ owners: holder }) } : {});
+	} finally {
+		CLAIMING.delete(key);
+	}
 }
+
+/** The Bait and Switch claims under way on this client, by holder and card (claimBait). */
+const CLAIMING = new Set();
 
 /**
  * Whether a player who owns a character sees a card: it isn't blind, and isn't whispered past them.

@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 import { assembleCheck } from "../../../module/rules/checks.js";
 import { abilityLevels, legacyAbilities } from "../../../module/rules/classes.js";
 import { CONDITION_KEYS, CONDITION_READERS, matchWhen } from "../../../module/rules/feat-conditions.js";
-import { EFFECTS, heldAbilities, rollModifiers, ruleEffects, sourceRules } from "../../../module/rules/feat-rules.js";
+import { EFFECTS, expandSourceRules, heldAbilities, rollModifiers, ruleBaseName, ruleEffects, sourceRules } from "../../../module/rules/feat-rules.js";
 import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import {
 	CERTAINTY_SKILL, HOME_TURF_OPPOSED, OLD_SCHOOL, certaintyWin, feintState, feintsAfterAttack, idleRoundReady, isKept, keptIn,
@@ -97,6 +97,19 @@ describe("M111 the facts kept about others (module/rules/opponent-facts.js)", ()
 		expect(withinThreat(5, 5)).toBe(true);
 		expect(withinThreat(6, 5)).toBe(false);
 		expect(withinThreat(undefined, 5)).toBeUndefined();
+	});
+
+	it("shares a class ability whatever was chosen for it (Old School, p211)", () => {
+		// A rule is named with its source's choice ("Weapon Specialist (Handguns)"), so Old School reads its base name.
+		const source = (ref, chosen) => ({
+			ref, name: "Weapon Specialist", source: "ability", grants: [], rules: [{ id: "r", kind: "effect", key: "x", value: 1 }], options: [], context: {},
+			...(chosen ? { chosen } : {})
+		});
+		const names = (src) => expandSourceRules([src]).flatMap((entry) => entry.rules).map(ruleBaseName);
+		const agent = names(source("ability:a:weaponSpecialist", "Handguns"));
+		expect(agent).toEqual(["Weapon Specialist"]);
+		expect(sharesTraining({ abilities: agent, feats: [] }, { abilities: names(source("ability:b:weaponSpecialist", "")), feats: [] })).toBe(true);
+		expect(sharesTraining({ abilities: agent, feats: [] }, { abilities: names(source("ability:c:weaponSpecialist", "Rifles")), feats: [] })).toBe(true);
 	});
 
 	it("readies Intense Stance after a round in it with no attack check (p182)", () => {
