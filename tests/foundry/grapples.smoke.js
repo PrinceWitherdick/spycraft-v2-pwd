@@ -228,4 +228,14 @@ describe("grapples on the map", () => {
 		expect(moved, "the token stays").toBe(500);
 		expect(squareOf(agent)).toEqual({ x: 6, y: 5 });
 	});
+
+	it("a new square pick cancels one still waiting, which would otherwise swallow its click", async () => {
+		await onSquares([{ who: "agent", x: 5, y: 5 }]);
+		const { pickSquare } = await import("../../module/actions/suppression.js");
+		const stale = pickSquare("Smoke stale pick");
+		const fresh = pickSquare("Smoke fresh pick");
+		expect(await stale, "the first pick ends, cancelled").toBe(null);
+		await clickSquare("Smoke fresh pick", { x: 7, y: 4 });
+		expect(await fresh, "the second takes the click").toEqual({ i: 4, j: 7 });
+	});
 });

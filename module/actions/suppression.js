@@ -29,22 +29,30 @@ const COLOR = 0xcc3333;
 /** What makes the final attack: rollAttack, handed in by registerSuppression to keep the imports one way. */
 let finalAttack = null;
 
+/** Ends the pick still waiting for a click, if any, as cancelled. */
+let cancelPick = null;
+
 /**
  * Wait for the user to click a grid space on the canvas; Escape or a right
- * click cancels.
+ * click cancels. A new pick cancels one still waiting, whose listener would otherwise take the click and stop this
+ * one's from hearing it.
  * @param {string} prompt Shown while waiting.
  * @returns {Promise<{i: number, j: number}|null>}
  */
 export function pickSquare(prompt) {
 	if (!canvas.ready || canvas.grid.isGridless) return Promise.resolve(null);
+	cancelPick?.();
 	ui.notifications.info(prompt);
 	return new Promise((resolve) => {
 		const view = canvas.app.view;
 		const finish = (value) => {
 			view.removeEventListener("pointerdown", onDown, true);
 			document.removeEventListener("keydown", onKey, true);
+			if (cancelPick === cancel) cancelPick = null;
 			resolve(value);
 		};
+		const cancel = () => finish(null);
+		cancelPick = cancel;
 		const onDown = (event) => {
 			event.preventDefault();
 			event.stopImmediatePropagation();
