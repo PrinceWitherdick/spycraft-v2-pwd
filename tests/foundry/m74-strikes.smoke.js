@@ -117,17 +117,29 @@ describe("M74 final attacks and special strikes", () => {
 		const { agent, weapons: [club, pistol] } = await armedAgent({ feats: ["Two-Weapon Basics"], weapons: [CLUB, PISTOL] });
 		const offHand = await actionKeyed(agent, "twoWeapon");
 		expect(agent.system.featEffects.handsOnPenalty).toBe(-2);
-		await face(agent, [{ actor: await npcOf(), x: 6, y: 5 }], { combat: true });
-		await attack(agent, 15, { action: "standardAttack" }, club.id);
-		const combatant = game.combat.combatants.find((entry) => entry.actorId === agent.id);
-		await waitFor(() => combatant.system.weaponAttacks.includes(club.id), { message: "the club's attack counted" });
+		const combat = await face(agent, [{ actor: await npcOf(), x: 6, y: 5 }], { combat: true });
+		const combatant = combat.combatants.find((entry) => entry.actorId === agent.id);
+		// It's taken at the start of the count (F-111), so the club's attack this round came before it, on another count
+		// (a reaction's, say): written into the round's record once the count has started.
+		await waitFor(() => combatant.system.turnStarted === combat.round, { message: "the agent's count started" });
+		await combatant.update({ "system.weaponAttacks": [club.id] });
 		const count = game.messages.size;
 		expect(await finalFrom(agent, offHand.ref)).toBe(true);
 		const card = await newMessage(count, isAttack, "the off-hand attack");
 		expect(cardState(card).attack.weapon.id).toBe(pistol.id);
-		// With one weapon stowed there's no pair.
+		// With one weapon stowed there's no pair, at the start of the next count.
 		await pistol.update({ "system.ready": "stowed" });
-		expect(await useFeatAction(agent, offHand.ref)).toBe(false);
+		await combat.nextRound();
+		// The round's modifiers may have put the agent's count below the NPC's: on to it.
+		await waitFor(() => combat.round === 2 && combat.combatant, { message: "the next round" });
+		if (combat.combatant.id !== combatant.id) await combat.nextTurn();
+		await waitFor(() => combat.combatant?.id === combatant.id && combatant.system.turnStarted === combat.round, { message: "the agent's next count" });
+		let refused = null;
+		const shown = await warningsDuring(async () => {
+			refused = await useFeatAction(agent, offHand.ref);
+		});
+		expect(refused, "refused").toBe(false);
+		expect(shown, "for want of a pair").toContain(game.i18n.format("spycraft.strikes.twoWeapons", { name: agent.name }));
 	}, SLOW);
 
 	it("Contempt's free final attack is only at a standard character, once a round (p176)", async () => {

@@ -147,7 +147,11 @@ describe("m52", () => {
 	it("a modular rifle is rebuilt into another configuration with a Modify check (MOD; F-063)", async () => {
 		const { runGearPlay } = await import("../../module/sheets/gear-play.js");
 		const { everyDie, withDice } = await import("./helpers.js");
-		const agent = await makeActor("agent");
+		// A Wheelman 3 trained in Mechanics, 6 ranks and Wis 14, so a 20 beats the rifle's DC 22 without a kit's −4 (an
+		// untrained check stops at 15).
+		const agent = await makeActor("agent", { system: { attributes: { wis: { base: 14 } }, skills: { mechanics: { bought: [4, 1, 1] } } } });
+		const [wheelman] = await giveItems(agent, "classes", "Wheelman");
+		await agent.update({ "system.advancement": [1, 2, 3].map(() => ({ class: wheelman.id, vitality: 6 })) });
 		const [scar] = await giveItems(agent, "weapons", "FN S.C.A.R.-L (Mk. 16), 5.56×45mm NATO, Standard");
 		// Choose the Sniper configuration, then the check's dialog.
 		answerDialog((_dialog, element) => {

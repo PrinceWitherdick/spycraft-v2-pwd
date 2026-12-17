@@ -178,6 +178,9 @@ describe("M62 stances and tricks", () => {
 		await giveFeats(agent, ["Mobile Defense"]);
 		const action = await waitFor(() => agent.system.rules.find((rule) => rule.key === "mobileDefense"), { message: "the action" });
 		const { npc, combatant } = await face({ combat: true, agent });
+		// It goes with a Standard Move or Run (F-141): a 10-ft. step back first.
+		await tokenOf(agent).document.update({ x: 300 });
+		await waitFor(() => combatant.system.moveKind === "half", { message: "the Standard Move" });
 		expect(await useFeatAction(agent, action.ref)).toBe(true);
 		await waitFor(() => roundDodge(agent, npc) === 2, { message: "the dodge" });
 		await waitFor(() => combatant.system.pendingEntries.some((entry) => entry.value === -2), { message: "the count's −2" });
