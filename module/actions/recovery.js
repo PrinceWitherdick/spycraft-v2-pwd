@@ -150,7 +150,7 @@ async function healedOutOfDying(actor, changes, options) {
 	const awake = Boolean(actor.system.featEffects?.consciousAtZero);
 	if (!awake) await addStatus(actor, "unconscious");
 	await removeStatuses(actor, ["dying"]);
-	await postNote(actor, t("spycraft.recovery.outOfDying", { name: actor.name, wounds: actor.system.wounds.value }), { mode: "gm" });
+	await postNote(actor, t(awake ? "spycraft.recovery.outOfDyingAwake" : "spycraft.recovery.outOfDying", { name: actor.name, wounds: actor.system.wounds.value }), { mode: "gm" });
 }
 
 /** Called during init. */
