@@ -10,9 +10,9 @@ import { FeatTreeApp } from "../../module/apps/FeatTreeApp.js";
 import { TAKEN_AT_FLAG } from "../../module/rules/partners.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { abilityKey } from "../../module/rules/classes.js";
-import { answerDialog, describe, expect, flagOf, giveItems, it, makeActor, renderSheet, waitFor } from "./harness.js";
+import { answerDialog, describe, expect, giveItems, it, makeActor, renderSheet, waitFor } from "./harness.js";
 import {
-	BUILDING, boughtAttributes, builderWindow, change, click, everyDie, fill, fillNext, giveFeats, newMessage, redraw, SLOW, tokenOf, tokensDrawn,
+	BUILDING, boughtAttributes, builderWindow, change, click, everyDie, fill, fillNext, flagOf, giveFeats, newMessage, redraw, SLOW, tokenOf, tokensDrawn,
 	viewScene, warningKeys, withDice
 } from "./helpers.js";
 
@@ -415,7 +415,9 @@ describe("B10 attributes, skills and picks", () => {
 		expect(agent.items.get(masters.id).system.choice, "the option taken on adding it").toBe("dex");
 		await agent.items.get(masters.id).update({ "system.choice": "" });
 		await waitFor(() => !agent.system.warnings.some((entry) => entry.key === "spycraft.warnings.featChoice"), { message: "no choice asked" });
-		expect(agent.system.featChecks[masters.id].met, "Martial Arts (same) met").toBe(true);
+		// Its other prerequisite, 2 Unarmed Combat feats, isn't held: the (same) term is the one read here.
+		const same = agent.system.featChecks[masters.id].terms.find((term) => term.text === "Martial Arts (same)");
+		expect(same?.status, "Martial Arts (same) met").toBe("met");
 	}, SLOW);
 
 	it("F-304: a Notice, Search or Tactics check may be made to decide surprise, and takes the surprise bonus (p20, p170)", async () => {
