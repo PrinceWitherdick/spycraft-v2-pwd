@@ -45,7 +45,7 @@ describe("gadgets", () => {
 		await sheet.close();
 	}, SLOW);
 
-	it("a † Mechanism does nothing while off; switching it on takes its battery and boosts the skill chosen (p280, p283)", async () => {
+	it("a † Mechanism does nothing while off; switching it on takes its battery and boosts the skill chosen (p280, p282)", async () => {
 		const agent = await makeActor("agent");
 		const boost = await mechanism(agent, "Skill boost", { housing: "Pen", choice: "athletics" });
 		const before = previewCheck(agent, "athletics", null, "str").bonus;
@@ -69,7 +69,7 @@ describe("gadgets", () => {
 		expect(after - before).toBe(boost.system.powerValue);
 	}, SLOW);
 
-	it("a failed Damage save loses a random Mechanism, and the last takes the Housing with it (p281)", async () => {
+	it("a failed Damage save loses a random Mechanism, and the last takes the Housing with it (p280)", async () => {
 		const agent = await makeActor("agent");
 		const watch = await housing(agent);
 		const first = await mechanism(agent, "Hidden compartment", { housing: watch.id });
@@ -84,7 +84,7 @@ describe("gadgets", () => {
 		await waitFor(() => watch.system.condition === "destroyed", { message: "the Housing destroyed with the last" });
 	}, SLOW);
 
-	it("the Attack Mechanism fires as a gadget weapon of the type chosen, spending its use (p281)", async () => {
+	it("the Attack Mechanism fires as a gadget weapon of the type chosen, spending its use (p280)", async () => {
 		const agent = await makeActor("agent");
 		const attack = await mechanism(agent, "Attack", { housing: "Pen", choice: "fire", caliber: 3, powerRating: "4", range: "20 ft./10 ft." });
 		const count = game.messages.size;
@@ -98,7 +98,7 @@ describe("gadgets", () => {
 		expect(attack.system.power.used, "its 1 use spent").toBe(1);
 	}, SLOW);
 
-	it("Healing heals the user's wounds and vitality; Self-destruct wrecks the gadget (p282–283)", async () => {
+	it("Healing heals the user's wounds and vitality; Self-destruct wrecks the gadget (p281–282)", async () => {
 		const agent = await makeActor("agent");
 		await agent.update(agent.system.healthUpdate("vitality", 1));
 		const healing = await mechanism(agent, "Healing", { housing: "Pen", powerRating: "2" });
@@ -168,7 +168,7 @@ describe("gadgets", () => {
 		expect(cardState(card).cap).toBe(null);
 	}, SLOW);
 
-	it("Invisibility makes its wearer invisible while it's on (p283)", async () => {
+	it("Invisibility makes its wearer invisible while it's on (p282)", async () => {
 		const agent = await makeActor("agent");
 		const cloak = await mechanism(agent, "Invisibility", { housing: "Coat" });
 		await runGearPlay(cloak, "power");
@@ -177,7 +177,7 @@ describe("gadgets", () => {
 		await waitFor(() => !agent.statuses.has("invisible"), { message: "visible again" });
 	}, SLOW);
 
-	it("a miniature gear pick has +15/+2 Complexity, half its weight, and the Power Rating boost beside it (p281–282)", async () => {
+	it("a miniature gear pick has +15/+2 Complexity, half its weight, and the Power Rating boost beside it (p281)", async () => {
 		const agent = await makeActor("agent");
 		const pen = await housing(agent, "Fountain pen", { sizeHands: "F/1h" });
 		const scanner = await own(agent, { name: "Bug scanner", type: "gear", system: { category: "E", caliber: 2, weight: 4, complexity: "20/+1", powerRating: "3", sizeHands: "D/1h" } });

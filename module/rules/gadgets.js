@@ -23,7 +23,7 @@ import { miniatureOversize } from "./workbench.js";
  *   other † Mechanism does nothing while it's off;
  * - `choice`: what's chosen when the gadget is requested (an attribute, a skill, a damage type, a check, the item
  *   it shields or miniaturizes), kept on the owned Mechanism;
- * - `option`: one of the options a miniature gear pick opens (p282), which works on the pick in the same Housing.
+ * - `option`: one of the options a miniature gear pick opens (p281), which works on the pick in the same Housing.
  * - `noOverrun`: it can't be used past its battery life until it's recharged (Table 4.10's ††: the EMP, p230–231; M137).
  * Longer names come first, so "EMP hardening" isn't read as "EMP".
  */
@@ -84,7 +84,7 @@ const MECHANISMS = [
  * @property {boolean} use        Used, not left on.
  * @property {boolean} standing   A † Mechanism left on, which does nothing while it's off.
  * @property {string} choice      What's chosen when it's requested, or "".
- * @property {boolean} option     A miniature gear pick's option (p282).
+ * @property {boolean} option     A miniature gear pick's option (p281).
  */
 
 /**
@@ -117,7 +117,7 @@ export const MINIATURES = Object.freeze(["commonItemMiniature", "gearPickMiniatu
  * @property {string} key       Its MechanismKind key.
  * @property {number|null} power Its Power Rating as worked on.
  * @property {number|null} save  Its Damage save column, e.g. 4 for "+4" (Damage save boost).
- * @property {boolean} lost      Lost to a failed Damage save (p281).
+ * @property {boolean} lost      Lost to a failed Damage save (p280).
  */
 
 /**
@@ -147,7 +147,7 @@ export function gadgetNumbers({ size, listedSave = null, parts, readied = false 
 }
 
 /**
- * The Mechanisms a gadget loses to failed Damage saves (p281): 1 random Mechanism a failure, from those it still has.
+ * The Mechanisms a gadget loses to failed Damage saves (p280): 1 random Mechanism a failure, from those it still has.
  * The Housing is destroyed with the last.
  * @param {string[]} intact The ids of the Mechanisms it still has.
  * @param {number} failures
@@ -165,17 +165,17 @@ export function loseMechanisms(intact, failures, random = Math.random) {
 }
 
 /* -------------------------------------------- */
-/*  Attack (p281)                                */
+/*  Attack (p280)                                */
 /* -------------------------------------------- */
 
-/** The damage types an Attack Mechanism may deal: any but stress and subdual (p281). */
+/** The damage types an Attack Mechanism may deal: any but stress and subdual (p280). */
 export const ATTACK_TYPES = Object.freeze(["lethal", "acid", "bang", "cold", "electric", "explosive", "fire", "flash", "heat", "laser", "vacuum"]);
 
-/** What a cone or radius blast costs the Attack Mechanism's Power Rating (p281). */
+/** What a cone or radius blast costs the Attack Mechanism's Power Rating (p280). */
 export const BLAST_COST = Object.freeze({ cone: 1, radius: 2 });
 
 /**
- * The Attack Mechanism's attack (p281): 1d6 a Power Rating of the type chosen, as a ranged attack with the left
+ * The Attack Mechanism's attack (p280): 1d6 a Power Rating of the type chosen, as a ranged attack with the left
  * number of its Rng column as its range increment; or, chosen when the gadget is requested, a cone or radius blast
  * with the right number as its blast increment, at 1 or 2 less Power Rating, which destroys the gadget.
  * @param {object} input
@@ -210,7 +210,7 @@ export const attackModes = (power, range) => ["direct", "cone", "radius"].filter
 /* -------------------------------------------- */
 
 /**
- * What Healing gives 1 person (p282): wound points equal to its Power Rating, and 1d8 vitality points a Power Rating.
+ * What Healing gives 1 person (p281): wound points equal to its Power Rating, and 1d8 vitality points a Power Rating.
  * @param {number|null} power
  * @returns {{wounds: number, vitality: string}|null}
  */
@@ -255,7 +255,7 @@ export function empShorts({ power, roll, hardened = false }) {
 export const skillCheckBonus = (power) => 4 * (Math.trunc(Number(power)) || 0);
 
 /**
- * An Incinerator's grades (p282): objects destroyed and broken by their Damage save bonus, the Fortitude save a
+ * An Incinerator's grades (p281): objects destroyed and broken by their Damage save bonus, the Fortitude save a
  * character or animal inside makes, and the fire damage they take on a success.
  */
 export const INCINERATORS = Object.freeze({
@@ -264,7 +264,7 @@ export const INCINERATORS = Object.freeze({
 });
 
 /**
- * What an Incinerator does to an object (p282).
+ * What an Incinerator does to an object (p281).
  * @param {"low"|"high"} grade
  * @param {number} save The object's Damage save bonus.
  * @returns {"destroyed"|"broken"|"intact"}
@@ -380,7 +380,7 @@ export const remoteWalk = (caliber) => (Number(caliber) >= REMOTE_WALK.caliber ?
 /* -------------------------------------------- */
 
 /**
- * The security sensors a Sensor mask may name (p283, p437), and the Table 7.9 sensor each is. The book's "electric
+ * The security sensors a Sensor mask may name (p282, p437), and the Table 7.9 sensor each is. The book's "electric
  * eye" is read as the laser tripwire, its beam.
  */
 export const MASKED_SENSORS = Object.freeze({
@@ -396,7 +396,7 @@ export const MASKED_SENSORS = Object.freeze({
 });
 
 /**
- * A security sensor's Power Rating against a masked character (p283): less the mask's Power Rating, at least 0.
+ * A security sensor's Power Rating against a masked character (p282): less the mask's Power Rating, at least 0.
  * @param {number} device
  * @param {number} mask
  * @returns {number}
@@ -404,7 +404,7 @@ export const MASKED_SENSORS = Object.freeze({
 export const maskedPower = (device, mask) => Math.max(0, (Number(device) || 0) - (Number(mask) || 0));
 
 /**
- * Silence against an observer who can't see the character (p283): a penalty to Notice and Search checks of twice the
+ * Silence against an observer who can't see the character (p282): a penalty to Notice and Search checks of twice the
  * Power Rating, and that much error range.
  * @param {number|null} power
  * @returns {{modifier: number, error: number}}

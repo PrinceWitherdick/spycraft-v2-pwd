@@ -11,6 +11,7 @@ import {
 	DAMAGE_KINDS,
 	damageSaveDc,
 	deathThreshold,
+	dyingHealedOut,
 	failedSaves,
 	healthConditions,
 	injuredAttribute,
@@ -314,6 +315,19 @@ describe("woundConditions (p69, p342)", () => {
 		expect(woundConditions(["fatigued", "unconscious"], { held: ["exhausted"] })).toEqual(["unconscious"]);
 		expect(woundConditions(["fatigued", "unconscious"], { held: ["fatigued"], consciousAtZero: true })).toEqual([]);
 		expect(woundConditions(["fatigued", "dying"], { consciousAtZero: true })).toEqual(["fatigued", "dying"]);
+	});
+});
+
+describe("dyingHealedOut (p343; F-021)", () => {
+	it("ends dying once wounds are back to 0 or more, by any healing", () => {
+		expect(dyingHealedOut(0, ["dying"])).toBe(true);
+		expect(dyingHealedOut(4, new Set(["dying", "fatigued"]))).toBe(true);
+	});
+	it("leaves it while wounds are still below 0, and does nothing for one who isn't dying", () => {
+		expect(dyingHealedOut(-1, ["dying"])).toBe(false);
+		expect(dyingHealedOut(-6, ["dying"])).toBe(false);
+		expect(dyingHealedOut(3, ["unconscious"])).toBe(false);
+		expect(dyingHealedOut(Number.NaN, ["dying"])).toBe(false);
 	});
 });
 

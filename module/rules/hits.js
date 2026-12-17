@@ -938,9 +938,9 @@ export async function planStandardHit(target, hit, { roll }) {
 			if (added > 0) await damageSave(added, injuryType, { criticalDice, blast: hit.blast });
 			else if (!stress) plan.lines.push(message("spycraft.damage.noEffect", { raw: amount }));
 			// The stress that comes with it is a damage total of its own, saved against after the hit's own save (p335:
-			// "each damage total and its effects are applied separately"; p336, a standard character takes it each time
-			// they save against the type; p341, a sneak attack's): it lingers with the rest, and failing knocks out
-			// (p334). Folded into the hit's save, it raised that DC and killed (F-033).
+			// damage of two types at once is applied type by type, each with its effects; p336–340, a standard character
+			// takes a type's stress with each save against that type; p341, a sneak attack's): it lingers with the rest,
+			// and failing knocks out (p334). Folded into the hit's save, it raised that DC and killed (F-033).
 			if (stress > 0 && !finished()) await damageSave(stress, "stress");
 			if (!reduction.negated) for (const request of qualitySaves(qualities, amount, false, hit.takedownDcBonus ?? 0)) await settle(request);
 			if (type === "explosive" && amount > BLAST_TAKEDOWN) await settle(takedownSave(amount));

@@ -339,6 +339,9 @@ export async function removeStatuses(actor, ids) {
 	});
 }
 
+/** Update options for stabilize's wounds, so healing's own end to dying (module/actions/recovery.js) leaves it be. */
+export const STABILIZING_OPTIONS = Object.freeze({ [SYSTEM_ID]: { stabilizing: true } });
+
 /**
  * Stabilize a dying character at some wounds (p343): no longer dying, and unconscious unless the stabilizing keeps
  * them awake or Must Complete the Mission does (p69). Every way of stabilizing goes through here.
@@ -348,7 +351,7 @@ export async function removeStatuses(actor, ids) {
  * @returns {Promise<boolean>} Whether they're awake.
  */
 export async function stabilize(actor, wounds, { conscious = false } = {}) {
-	await actor.update(actor.system.healthUpdate("wounds", wounds));
+	await actor.update(actor.system.healthUpdate("wounds", wounds), STABILIZING_OPTIONS);
 	const awake = conscious || Boolean(actor.system.featEffects?.consciousAtZero);
 	await removeStatuses(actor, ["dying", ...(awake ? ["unconscious"] : [])]);
 	if (!awake) await addStatus(actor, "unconscious");

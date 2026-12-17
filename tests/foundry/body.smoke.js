@@ -13,7 +13,7 @@ import { resultTier } from "../../module/rules/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, expect, it, makeActor, sceneWithTokens, waitFor } from "./harness.js";
 import {
-	advanceClock, applyResult, cardWith, clickCard, fight, fillNext, flagOf, linked, loc, newMessage, rollGcCheck, setDc, tokenOf, tokensDrawn, withDice
+	advanceClock, applyResult, cardWith, clickCard, fight, fillNext, flagOf, linked, loc, newMessage, pause, rollGcCheck, setDc, tokenOf, tokensDrawn, withDice
 } from "./helpers.js";
 
 describe("body", () => {
@@ -61,6 +61,22 @@ describe("body", () => {
 		await applyResult(card);
 		await waitFor(() => !patient.statuses.has("dying") && patient.statuses.has("unconscious"), { message: "stable and unconscious" });
 		expect(patient.system.wounds.value).toBe(0);
+		await pause(300);
+		expect(patient.effects.filter((effect) => effect.statuses.has("unconscious")).length, "one knockout, not one from healing's hook too").toBe(1);
+	});
+
+	it("healing a dying character back to 0 wounds or more ends dying, not unconscious or fatigued (p343–344; F-021)", async () => {
+		const patient = await makeActor("agent", { name: "Smoke Healed Dying", ...linked });
+		await patient.update(patient.system.healthUpdate("wounds", -3));
+		await patient.toggleStatusEffect("dying", { active: true });
+		await patient.toggleStatusEffect("fatigued", { active: true });
+		await patient.update(patient.system.healthUpdate("wounds", -1));
+		await pause(300);
+		expect(patient.statuses.has("dying"), "still dying at −1").toBe(true);
+		await patient.update(patient.system.healthUpdate("wounds", 4));
+		await waitFor(() => !patient.statuses.has("dying") && patient.statuses.has("unconscious"), { message: "no longer dying, still out" });
+		expect(patient.statuses.has("fatigued"), "the fatigue stays for a rest to end").toBe(true);
+		await cardWith(loc("spycraft.recovery.outOfDying", { name: patient.name, wounds: 4 }));
 	});
 
 	it("Surgery heals temporary attribute damage and leaves the patient sickened (p144–145)", async () => {

@@ -68,7 +68,7 @@ describe("a gadget's numbers (Table 4.66, p280–281)", () => {
 	});
 });
 
-describe("the Attack Mechanism (p281)", () => {
+describe("the Attack Mechanism (p280)", () => {
 	it("deals 1d6 a Power Rating at the left range increment", () => {
 		expect(gadgetAttack({ power: 4, range: "20 ft./10 ft.", type: "fire" })).toEqual({
 			dice: 4, damage: "4d6 fire", increment: 20, blastFeet: null, destroys: false
@@ -84,7 +84,7 @@ describe("the Attack Mechanism (p281)", () => {
 	});
 });
 
-describe("Healing, EMP, Skill check and Incinerator (p281–283)", () => {
+describe("Healing, EMP, Skill check and Incinerator (p281, p283)", () => {
 	it("heals Power Rating wounds and 1d8 vitality a Power Rating", () => {
 		expect(healingAmount(3)).toEqual({ wounds: 3, vitality: "3d8" });
 		expect(healingAmount(null)).toBeNull();
@@ -110,7 +110,7 @@ describe("Healing, EMP, Skill check and Incinerator (p281–283)", () => {
 	});
 });
 
-describe("Sensor mask and Silence (p283)", () => {
+describe("Sensor mask and Silence (p282)", () => {
 	it("takes the mask's Power Rating off a sensor's, to 0", () => {
 		expect(maskedPower(5, 4)).toBe(1);
 		expect(maskedPower(3, 8)).toBe(0);
