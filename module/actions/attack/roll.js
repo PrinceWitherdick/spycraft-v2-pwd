@@ -872,7 +872,7 @@ async function attackRuled(state) {
 		lentEarly, qualityList, weaponContext, attackContext, action, trick, band, indirect, preset, finalFrom, feet,
 		ranged, target, adjacent, gapAt, distance, featTrick, command, tradeoffs, has, stepContext, kind, missile, ranges,
 		guidance, standing, basics, volleys, nextTo, guide, lockCheck, lock, chase, mode, underwater, adjustedMorale, ammo,
-		disarmContest } = state;
+		disarmContest, strafed } = state;
 	let { effects } = state;
 	// What the check is for, now any Disarm's contest has started: a Disarm's and a charge's meet no Defense, offer no
 	// stand off, and their cards say so (module/actions/exposure-flags.js).
@@ -995,10 +995,15 @@ async function attackRuled(state) {
 	const { increment, unloaded, limit: reachLimit, step } = weaponRange(system, category, { thrown, strMod, effects, load, mph, submerged });
 	const incrementsTo = (distance) => (ranged && distance > 0 ? rangePenalty(distance, increment, step) : { penalty: 0, increments: 1 });
 	const reachRange = incrementsTo(feet);
-	// Past its maximum range a weapon can't be used effectively (p347): a player's attack is refused, and the GC, warned,
-	// may go ahead, as the map may be wrong (F-039), as with a maneuver out of reach.
+	// Past its maximum range a weapon can't be used effectively (p349): a player's attack is refused, and the GC, warned,
+	// may go ahead, as the map may be wrong (F-039), as with a maneuver out of reach. So is a Strafe with a target past it.
 	if (ranged && outOfRange(reachRange.increments, increment, reachLimit)) {
 		warn("spycraft.attack.outOfRange");
+		if (!game.user.isGM) return { result: null };
+	}
+	for (const entry of strafed) {
+		if (!outOfRange(incrementsTo(entry.distance).increments, increment, reachLimit)) continue;
+		warn("spycraft.attack.strafeOutOfRange", { name: entry.token.name });
 		if (!game.user.isGM) return { result: null };
 	}
 	// A telescopic sight's increments an aimed shot ignores (p321); its rule holds only when the shot is aimed.
@@ -1118,7 +1123,7 @@ async function attackRuled(state) {
 async function attackCard(state) {
 	const { actor, weapon, kind, basics, action, trick, form, twoHands, strength, profile, effects, qualityList,
 		incrementsTo, command, thrown, damageRules, sneakGiven, feet, coverTargets, target, indirect, has, weaponContext,
-		ranged, band, unaware, assembled, campaign, strafed, scoped, increment, reachLimit, purpose, missile, lockCheck,
+		ranged, band, unaware, assembled, campaign, strafed, scoped, increment, purpose, missile, lockCheck,
 		guide, guidance, chase, fluidFor, stepContext, distance, finalFrom, attackRules, fired, overheats, system, heatNow,
 		mode, finalContext, observer, owned, opposed, category, volleys, ammo, adjacent, situation, aimSpot, rules, lock,
 		onHit, featTrick, coup, step, multitask, charge } = state;
@@ -1179,7 +1184,6 @@ async function attackCard(state) {
 	const strafeTargets = strafed.map((entry) => {
 		const own = perTargetDamage && entry.distance > 0 ? damageAt(entry.distance) : null;
 		const range = scoped(incrementsTo(entry.distance));
-		if (outOfRange(range.increments, increment, reachLimit)) warn("spycraft.attack.strafeOutOfRange", { name: entry.token.name });
 		return {
 			uuid: entry.actor.uuid, name: entry.token.name, square: entry.square, defense: defenseOf(entry.actor), cover: coverAgainst(entry, entry.cover),
 			range: sightedRange(actor, range.penalty),

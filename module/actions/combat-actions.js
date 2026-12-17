@@ -1133,7 +1133,7 @@ export async function anticipateCombatant(combatant) {
 	if (!(await beginAction(combatant, "anticipate"))) return;
 	const numbers = anticipate(actor.system.attributes?.wis?.mod ?? 0, target.actor.system.combat?.baseAttack ?? 0);
 	await rollQuickCheck(actor, {
-		// Aimed at the opponent, so its Vision tag counts the blinded penalties when they're out of sight (p101, p356; F-035).
+		// Aimed at the opponent, so its Vision tag counts the blinded penalties when they're out of sight (p103, p356; F-035).
 		skill: "senseMotive", attribute: "wis", tags: ["VIS"], dc: numbers.dc, aimedAt: target.actor,
 		reason: t("spycraft.combat.anticipateReason", { name: target.token.name }),
 		extra: {
