@@ -401,7 +401,7 @@ export function effectsToward(actor, other) {
 /**
  * A character's conditions on a skill check aimed at someone (p343–344): as effectsToward, and blinded as well when
  * the one aimed at is invisible, or out of their sight on the map, since a Vision-tagged check needs the character to
- * see what they're doing (p101; F-035: Anticipate at an opponent behind a wall).
+ * see what they're doing (p103; F-035: Anticipate at an opponent behind a wall).
  * @param {Actor|null} actor
  * @param {Actor|null} other
  * @returns {import("../rules/conditions.js").ConditionModifiers|null}
