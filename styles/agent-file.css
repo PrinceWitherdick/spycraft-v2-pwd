@@ -1487,6 +1487,15 @@ on the panel and can be read, in both looks (F-020). */
 	font-variant-numeric: tabular-nums;
 }
 
+/* What an action keeps on the character, before its dots (Safe House's safe houses held; F-169): kept whole, at the
+mockup's note size, as the row's source is. */
+.spycraft-file-sheet.spycraft-ops .spycraft-file-held {
+	flex: none;
+	font-size: 0.75rem;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
 /* A segmented choice beside a search (Trained / All): one bordered box the field's height, the chosen one raised. Its
 padding is 1px, so each choice inside the 28px box is a full 24px press. */
 .spycraft-file-sheet.spycraft-ops .spycraft-file-seg {

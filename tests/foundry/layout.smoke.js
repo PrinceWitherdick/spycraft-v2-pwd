@@ -1130,6 +1130,39 @@ describe("layout", () => {
 		expect((measured.get("main") ?? 0) + (measured.get("gear") ?? 0), "pieces measured").toBeGreaterThan(20);
 	}, BUILDING);
 
+	// Safe House's safe houses held this mission (F-169): a note before the action's dots on the Field tab's row and the
+	// Abilities tab's feat row, and words after the uses in the Classic record's Feat Abilities button.
+	it("Safe House's safe houses held, on the agent file's rows and the Classic record's button", async () => {
+		const { onModern, giveFeats } = await import("./helpers.js");
+		const { epochs } = await import("../../module/actions/feat-rules.js");
+		const actor = await onModern(await makeActor("agent", { system: { wealth: { lifestyle: 5 } } }));
+		await giveFeats(actor, ["Safe House"]);
+		const rule = await waitFor(() => actor.system.rules?.find((entry) => entry.kind === "action" && entry.safeHouse), { message: "Safe House" });
+		const { mission, scene } = epochs();
+		await actor.setFlag(SYSTEM_ID, "safeHouses", [{ mission, scene, lifestyle: 3, city: true }]);
+		const held = game.i18n.format("spycraft.safeHouse.held", { count: 1 });
+		const { findings, measured } = await sweepAgentFile(actor, {
+			tabs: ["main", "abilities"],
+			prepare: (tab) => {
+				const row = tab.querySelector(`[data-action=featAction][data-ref="${rule.ref}"]`)?.closest(".spycraft-list__row, .spycraft-file-row");
+				expect(row?.querySelector(".spycraft-file-held")?.textContent.trim(), "the row says the safe houses held").toBe(held);
+			}
+		});
+		expect(findings, listed(findings)).toEqual([]);
+		expect((measured.get("main") ?? 0) + (measured.get("abilities") ?? 0), "pieces measured").toBeGreaterThan(20);
+
+		await actor.update({ "flags.core.sheetClass": `${SYSTEM_ID}.ClassicAgentSheet` });
+		const sheet = await renderSheet(actor);
+		await openTab(sheet, "back");
+		const button = sheet.element.querySelector(`[data-action=featAction][data-ref="${rule.ref}"]`);
+		expect(button?.textContent, "the Classic button says them").toContain(held);
+		const classic = auditLayout(button.parentElement).map((finding) => ({ ...finding, path: `back: ${finding.path}` }));
+		const counted = auditLayout(button.parentElement, { all: true }).length;
+		await sheet.close({ animate: false });
+		expect(classic, listed(classic)).toEqual([]);
+		expect(counted, "the Classic button measured").toBeGreaterThan(0);
+	}, BUILDING);
+
 	// An overloaded agent's note: not a thing to fix, so an amber line of its own, not a fold, with its link to the Gear
 	// tab in reach, and the link turns to that tab.
 	it("the agent file's overloaded note and its Gear tab link", async () => {

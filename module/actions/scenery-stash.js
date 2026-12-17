@@ -5,7 +5,7 @@ import { GEAR_TYPES } from "../config.js";
 import { t, warn } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { stashFinds } from "../rules/detection.js";
-import { STASH_FINDERS, stashesReached } from "../rules/scenery-stash.js";
+import { STASH_FINDERS, safeHousesHeld, stashesReached } from "../rules/scenery-stash.js";
 import { lifestyleBenefits } from "../rules/wealth.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { createSquareRegion, flaggedSquares, pickPoint, tokenCenter } from "./area.js";
@@ -173,6 +173,16 @@ async function runSafeHouse(actor, _rule, { city = true } = {}) {
 }
 
 /**
+ * The sheets' words beside Safe House's uses left: the safe houses held this mission, as its card counts them (F-169).
+ * @param {Actor} actor
+ * @returns {{text: string, hint: string}|null} Null with none held.
+ */
+function safeHousesLine(actor) {
+	const count = safeHousesHeld(actor.getFlag(SYSTEM_ID, SAFE_HOUSE_FLAG), epochs().mission);
+	return count ? { text: t("spycraft.safeHouse.held", { count }), hint: t("spycraft.safeHouse.heldHint", { count }) } : null;
+}
+
+/**
  * End Mission's update for an agent's safe houses: every one is gone (p211).
  * @param {Actor} actor
  * @returns {object|null}
@@ -181,7 +191,7 @@ const clearSafeHouses = (actor) => (actor.getFlag(SYSTEM_ID, SAFE_HOUSE_FLAG)?.l
 
 /** Called during init. */
 export function registerSceneryStash() {
-	registerActionPart({ field: "safeHouse", posts: true, prepare: prepareSafeHouse, run: runSafeHouse });
+	registerActionPart({ field: "safeHouse", posts: true, prepare: prepareSafeHouse, run: runSafeHouse, held: safeHousesLine });
 	// Every safe house is gone once the mission ends (Safe House, p211; M126).
 	registerMissionEnd(async ({ agents }) => {
 		const updates = agents.flatMap((actor) => {

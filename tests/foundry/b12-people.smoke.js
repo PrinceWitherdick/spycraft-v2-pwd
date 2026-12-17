@@ -17,10 +17,10 @@ import { cardState } from "../../module/chat/check-card.js";
 import { heldPowerOf } from "../../module/sheets/item-facts.js";
 import { gearPlayContext, runGearPlay } from "../../module/sheets/gear-play.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { answerDialog, describe, expect, giveItems, it, makeActor, messagesSince, waitFor } from "./harness.js";
+import { answerDialog, describe, expect, giveItems, it, makeActor, messagesSince, renderSheet, waitFor } from "./harness.js";
 import {
-	SLOW, advanceClock, cardElement, change, clickCard, everyDie, fight, fill, fillNext, flagOf, giveFeats, linked, makePlayer, newMessage, pause,
-	releaseTargets, rendered, setDc, tokenOf, tokensDrawn, viewScene, warnedBy, withDice
+	SLOW, advanceClock, cardElement, change, clickCard, everyDie, fight, fill, fillNext, flagOf, giveFeats, linked, makePlayer, newMessage, onModern,
+	openTab, pause, releaseTargets, rendered, setDc, tokenOf, tokensDrawn, viewScene, warnedBy, withDice
 } from "./helpers.js";
 
 /** An agent holding a homebrew feat with these rules, once they're worked out. */
@@ -371,6 +371,26 @@ describe("B12 identities, disguise and dealing with people", () => {
 		answerDialog(() => "yes");
 		expect(await useFeatAction(agent, rule.ref), "a second this scene").toBe(false);
 		expect(agent.getFlag(SYSTEM_ID, "safeHouses").length).toBe(1);
+
+		// The sheets say the safe houses held this mission beside the uses left (F-169): the agent file's Field and
+		// Abilities tabs, and the Classic sheet's Feat Abilities.
+		const held = game.i18n.format("spycraft.safeHouse.held", { count: 1 });
+		await onModern(agent);
+		let sheet = await renderSheet(agent);
+		for (const tab of ["main", "abilities"]) {
+			const panel = await openTab(sheet, tab);
+			const button = await waitFor(() => panel.querySelector(`[data-action=featAction][data-ref="${rule.ref}"]`), { message: `Safe House on the ${tab} tab` });
+			const row = button.closest(".spycraft-file-actions__item, .spycraft-file-row");
+			expect(row.querySelector(".spycraft-file-held")?.textContent.trim(), `held, on the ${tab} tab`).toBe(held);
+		}
+		await sheet.close({ animate: false });
+		await agent.update({ "flags.core.sheetClass": `${SYSTEM_ID}.ClassicAgentSheet` });
+		sheet = await renderSheet(agent);
+		const back = await openTab(sheet, "back");
+		const classic = await waitFor(() => back.querySelector(`[data-action=featAction][data-ref="${rule.ref}"]`), { message: "Safe House on the Classic sheet" });
+		expect(classic.textContent, "held, on the Classic sheet").toContain(held);
+		await sheet.close({ animate: false });
+		await agent.unsetFlag("core", "sheetClass");
 	}, SLOW);
 
 	it("F-293: a teammate's successful Sense Motive at the Con Artist gives no d4 (p70)", async () => {

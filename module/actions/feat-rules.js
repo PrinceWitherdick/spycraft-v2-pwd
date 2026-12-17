@@ -745,6 +745,8 @@ export function ruleButtons(actor, rules) {
 			action: "featAction", ref: rule.ref, ...words(rule), icon: "fa-solid fa-bolt",
 			// The period's uses, while one spent this round alone holds it back (Contempt's once a round, p176; M74).
 			uses: rule.uses ? `${periodLeft(rule)}/${rule.uses.max}` : "", disabled: rule.uses ? left(rule) <= 0 : false,
+			// What it keeps on the character, beside its uses (Safe House's safe houses held, p211; F-169).
+			held: heldBy(actor, rule),
 			// Its count as numbers, for two sources' copies to add up.
 			...(rule.uses ? { left: periodLeft(rule), max: rule.uses.max } : {})
 		}, "same", {
@@ -758,6 +760,17 @@ export function ruleButtons(actor, rules) {
 			action: "featMove", ref: rule.ref, ...words(rule), icon: "fa-solid fa-person-running"
 		}))
 	];
+}
+
+/**
+ * What an action keeps on the character, as its part says (ActionPart's `held`), or null.
+ * @param {Actor} actor
+ * @param {object} rule
+ * @returns {{text: string, hint: string}|null}
+ */
+function heldBy(actor, rule) {
+	const part = ACTION_PARTS.find((entry) => entry.held && (entry.applies ?? ((r) => Boolean(r[entry.field])))(rule));
+	return part?.held(actor, rule) ?? null;
 }
 
 /**
@@ -1053,6 +1066,8 @@ export async function finalWeapon(actor, rule) {
  * @property {boolean} [undoneOnClose] Its `run` opens a dialog, and nothing it gives back (closed) gives back the use and
  *   what was paid (Nimble's Acrobatics check, p79; F-254). Only a posting part with no status or mark to undo.
  * @property {UntargetedPart} [untargeted] What it does with nothing targeted, when it acts on the targeted character.
+ * @property {(actor: Actor, rule: object) => ({text: string, hint: string}|null)} [held] What the action keeps on the
+ *   character, said beside its uses on the sheets (ruleButtons): Safe House's safe houses held this mission (F-169).
  */
 
 /**

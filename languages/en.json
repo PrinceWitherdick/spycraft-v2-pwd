@@ -9177,6 +9177,8 @@
       "card": "{name} has a safe house within 10 miles, a home at Lifestyle {lifestyle} (housing {housing}). It's gone once the mission ends (Safe House, p211). Safe houses held this mission: {count}.",
       "cardFar": "{name} has a safe house in the nearest city of 10,000 or more, where the GC places it: a home at Lifestyle {lifestyle} (housing {housing}). It's gone once the mission ends (Safe House, p211). Safe houses held this mission: {count}.",
       "thisScene": "{name} has declared a safe house this scene already. One is declared as a scene begins (Safe House, p211).",
+      "held": "{count} held",
+      "heldHint": "Safe houses held this mission: {count}. Each is gone once the mission ends (p211).",
       "where": "Where the agent is",
       "whereHint": "Declared as the scene begins (p211).",
       "places": {

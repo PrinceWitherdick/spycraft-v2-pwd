@@ -1,6 +1,7 @@
-{{!-- A feat's or class ability's stances and actions (module/actions/feat-rules.js ruleButtons). --}}
+{{!-- A feat's or class ability's stances and actions (module/actions/feat-rules.js ruleButtons), an action's uses
+left, and what it keeps on the character (Safe House's safe houses held; F-169). --}}
 {{#if buttons.length}}
 <p class="spycraft-feat-buttons">
-	{{#each buttons}}<button type="button" data-action="{{action}}" data-ref="{{ref}}" class="{{#if active}}spycraft-active{{/if}}" {{#if hint}}data-tooltip="{{hint}}"{{/if}} {{#if disabled}}disabled{{/if}}><i class="{{icon}}" inert></i> <span class="spycraft-feat-buttons__label">{{label}}</span>{{#if uses}} <span class="spycraft-feat-buttons__uses spycraft-muted">{{uses}}</span>{{/if}}</button>{{/each}}
+	{{#each buttons}}<button type="button" data-action="{{action}}" data-ref="{{ref}}" class="{{#if active}}spycraft-active{{/if}}" {{#if hint}}data-tooltip="{{hint}}"{{/if}} {{#if disabled}}disabled{{/if}}><i class="{{icon}}" inert></i> <span class="spycraft-feat-buttons__label">{{label}}</span>{{#if uses}} <span class="spycraft-feat-buttons__uses spycraft-muted">{{uses}}</span>{{/if}}{{#if held}} <span class="spycraft-feat-buttons__uses spycraft-muted">· {{held.text}}</span>{{/if}}</button>{{/each}}
 </p>
 {{/if}}

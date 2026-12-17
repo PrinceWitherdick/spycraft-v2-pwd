@@ -20,3 +20,12 @@ export const STASH_FINDERS = Object.freeze({ "notice.awareness": "sight", "searc
 export function stashesReached(how, stashes) {
 	return (stashes ?? []).filter((stash) => (how === "search" ? stash.distance <= STASH_SEARCH_REACH : stash.seen));
 }
+
+/**
+ * How many safe houses an agent holds this mission (Safe House, p211; F-169): each declared this mission stands until
+ * the mission ends, so the sheet says them beside the feat's uses left, as the card counts them.
+ * @param {{mission: number}[]} entries The agent's `safeHouses` flag.
+ * @param {number} mission The mission's epoch.
+ * @returns {number}
+ */
+export const safeHousesHeld = (entries, mission) => (Array.isArray(entries) ? entries.filter((entry) => entry?.mission === mission).length : 0);

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { cardOutcome, changeCard, errorDiscount } from "../../module/rules/check-card.js";
 import { COVER_UP_SKILLS, backsIntoDue } from "../../module/rules/class-abilities.js";
 import { EXAMINE_CHECKS, RED_HERRING_DC, nearestSpoil } from "../../module/rules/red-herrings.js";
-import { STASH_FINDERS, stashesReached } from "../../module/rules/scenery-stash.js";
+import { STASH_FINDERS, safeHousesHeld, stashesReached } from "../../module/rules/scenery-stash.js";
 import { homeRegionOf, homelandWarning } from "../../module/rules/talk.js";
 import { longCheckDays } from "../../module/rules/check-time.js";
 import { challengeRefusal } from "../../module/rules/subplots.js";
@@ -75,6 +75,15 @@ describe("scenery stashes (p163)", () => {
 		const stashes = [{ name: "near", distance: 20, seen: false }, { name: "far", distance: 50, seen: true }];
 		expect(stashesReached(STASH_FINDERS["search.perception"], stashes).map((entry) => entry.name)).toEqual(["near"]);
 		expect(stashesReached(STASH_FINDERS["notice.awareness"], stashes).map((entry) => entry.name)).toEqual(["far"]);
+	});
+});
+
+describe("Safe House (p211; F-169)", () => {
+	it("counts the safe houses declared this mission, which last until it ends", () => {
+		const entries = [{ mission: 2, scene: 1 }, { mission: 3, scene: 4 }, { mission: 3, scene: 6 }];
+		expect(safeHousesHeld(entries, 3)).toBe(2);
+		expect(safeHousesHeld(entries, 4)).toBe(0);
+		expect(safeHousesHeld(undefined, 3)).toBe(0);
 	});
 });
 describe("an agent's home region (p100, p125)", () => {
