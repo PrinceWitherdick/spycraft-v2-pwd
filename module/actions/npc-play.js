@@ -417,7 +417,8 @@ export async function cheatFate(npc) {
 				leaving.map((combatant) => ({ _id: combatant.id, defeated: true, hidden: true })), { turnEvents: false }));
 		}
 	}
-	// Its token is hidden, not deleted, so the holds it was in end here, as a deleted token's would (p359; F-036).
+	// Cheating fate is an escape (p400), but its token is hidden, not deleted, so the holds it was in end here, as a
+	// deleted token's would, and its holder is no longer vulnerable (p359; F-036).
 	const { endHoldsOf } = await import("./grapple.js");
 	await endHoldsOf(npc);
 	await markNpcDefeated(npc);
