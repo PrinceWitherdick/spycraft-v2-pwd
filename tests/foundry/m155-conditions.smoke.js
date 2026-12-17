@@ -238,7 +238,10 @@ describe("m155-conditions", () => {
 		await addStatus(agentToken.actor, "entangled", { rounds: 2 });
 		const combatant = combat.combatants.find((entry) => entry.actor === agentToken.actor);
 		const app = await FluidInitiativeApp.open(combatant);
-		const tag = await waitFor(() => app.element?.querySelector(".spycraft-turn__condition [data-tooltip-html]"), { message: "the condition's tooltip" });
+		// Entangled's own tag: the panel may list flat-footed too, held until the agent's first turn starts (p344).
+		const name = loc("spycraft.conditions.entangled");
+		const tag = await waitFor(() => [...(app.element?.querySelectorAll(".spycraft-turn__condition [data-tooltip-html]") ?? [])]
+			.find((entry) => entry.textContent.trim() === name), { message: "the condition's tooltip" });
 		expect(tag.dataset.tooltipHtml, "entangled's Dex").toContain(loc("spycraft.conditionTips.lines.skillAttributes", { value: "−4", attribute: loc("spycraft.attributesAbbr.dex") }));
 		await app.close({ animate: false });
 	}, SLOW);

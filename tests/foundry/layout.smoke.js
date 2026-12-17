@@ -4250,13 +4250,14 @@ describe("layout", () => {
 		await refreshTargeting();
 		const readout = await waitFor(() => document.querySelector("#hud .spycraft-target-readout__row[role=button]")?.closest(".spycraft-target-readout"), { message: "the readout" });
 		audit("readout", readout);
-		// Its special attacks (M197): Cover Fire and a greyed Disarm at 10 ft., then all four beside the agent, the two
-		// not being opposed here, with a greyed Coup de Grace.
+		// Its special attacks (M197): Cover Fire and a greyed Disarm at 10 ft., then beside the agent Grapple, Disarm and a
+		// greyed Coup de Grace; not Cover Fire, since the agent stands Friendly (F-027), so the Hostile Thug is engaged in
+		// melee with them, which bars it (p358).
 		const shown = () => [...document.querySelectorAll("#hud .spycraft-target-readout__action")].map((button) => button.dataset.targetAction);
 		expect(shown(), "the special attacks at 10 ft.").toEqual(["disarm", "coverFire"]);
 		await thugToken.document.update({ x: 600, y: 500 }, { animate: false });
 		await refreshTargeting();
-		await waitFor(() => shown().join() === "grapple,disarm,coverFire,coupDeGrace", { message: "the special attacks beside the agent" });
+		await waitFor(() => shown().join() === "grapple,disarm,coupDeGrace", { message: "the special attacks beside the agent" });
 		expect(document.querySelector("#hud [data-target-action=coupDeGrace].spycraft-barred"), "Coup de Grace greyed").toBeTruthy();
 		audit("readout, beside the agent", document.querySelector("#hud .spycraft-target-readout"));
 		expect(findings, listed(findings)).toEqual([]);

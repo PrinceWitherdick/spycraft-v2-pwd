@@ -11,7 +11,7 @@ import { cardOutcome } from "../../module/rules/check-card.js";
 import { fallDamage } from "../../module/rules/falling.js";
 import { resultTier } from "../../module/rules/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { describe, expect, it, makeActor, sceneWithTokens, waitFor } from "./harness.js";
+import { describe, expect, giveItems, it, makeActor, sceneWithTokens, waitFor } from "./harness.js";
 import {
 	advanceClock, applyResult, cardWith, clickCard, fight, fillNext, flagOf, linked, loc, newMessage, pause, rollGcCheck, setDc, tokenOf, tokensDrawn, withDice
 } from "./helpers.js";
@@ -22,12 +22,14 @@ describe("body", () => {
 		const patient = await makeActor("npc", { name: "Smoke Patient", system: { category: "special" }, ...linked });
 		await sceneWithTokens([{ actor: healer, x: 2, y: 2 }, { actor: patient, x: 3, y: 2 }]);
 		const max = patient.system.vitality.max;
-		await patient.update({ ...patient.system.healthUpdate("vitality", max - 6), "system.subdual": 5 });
+		// 4 of its vitality (a plain special NPC has 5): more would cut into its wounds, and add 10 to the DC (p143).
+		expect(max, "vitality to lose").toBeGreaterThanOrEqual(5);
+		await patient.update({ ...patient.system.healthUpdate("vitality", max - 4), "system.subdual": 5 });
 		await tokensDrawn(healer, patient);
 		tokenOf(patient).setTarget(true, { releaseOthers: true });
 		const card = await rollGcCheck(healer, "medicine", "firstAid", { values: { gearGrade: "1" } });
-		// 15 + half the 6 vitality lost.
-		expect(cardState(card).dc).toBe(18);
+		// 15 + half the 4 vitality lost.
+		expect(cardState(card).dc).toBe(17);
 		expect(cardState(card).apply.kind).toBe("firstAid");
 		expect(cardState(card).apply.patient.uuid).toBe(patient.uuid);
 		await setDc(card, 1);
@@ -37,7 +39,7 @@ describe("body", () => {
 			await applyResult(card);
 			await waitFor(() => patient.system.subdual === 1, { message: "the subdual healed" });
 		});
-		expect(patient.system.vitality.value).toBe(Math.min(max, max - 6 + level));
+		expect(patient.system.vitality.value).toBe(Math.min(max, max - 4 + level));
 		expect(cardState(game.messages.get(card.id)).apply.applied).toBe(true);
 		await waitFor(() => patient.getFlag(SYSTEM_ID, "medicine")?.firstAid, { message: "First Aid noted for the scene" });
 		await cardWith(loc("spycraft.medicine.titles.firstAid", { name: patient.name }));
@@ -187,7 +189,13 @@ describe("body", () => {
 		await patient.update(patient.system.healthUpdate("vitality", patient.system.vitality.max - 4));
 		await tokensDrawn(healer, patient);
 		tokenOf(patient).setTarget(true, { releaseOthers: true });
-		const card = await rollGcCheck(healer, "medicine", "firstAid", { values: { gearGrade: "1" } });
+		// Trained, so the First Aid can succeed: a failed one starts no work (F-038), and untrained its result cap of 15 holds
+		// under the DC of 17 (p90). 3 ranks, as a Level 1 Soldier, lift the cap to 20 (a Level 0 agent may hold none).
+		const [soldier] = await giveItems(healer, "classes", "Soldier");
+		await healer.update({ "system.advancement": [{ class: soldier.id, vitality: 0, attribute: "" }], "system.skills.medicine.bought": [3] });
+		await waitFor(() => healer.system.skills.medicine.ranks === 3, { message: "3 Medicine ranks" });
+		const card = await rollGcCheck(healer, "medicine", "firstAid", { values: { gearGrade: "1" }, natural: 18 });
+		expect(cardOutcome(cardState(card)).success, "the First Aid succeeds").toBe(true);
 		await waitFor(() => healer.statuses.has("concentrating"), { message: "concentrating on First Aid" });
 		expect(cardState(card).error, "First Aid in combat errs more").toBeGreaterThan(2);
 		const count = game.messages.size;

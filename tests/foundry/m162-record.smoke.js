@@ -10,7 +10,7 @@ import { conflictAction, getConflict, sideAdvantages, sideStrategies, undoFor } 
 import { ConflictTracker } from "../../module/apps/ConflictTracker.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, it, makeActor, stage, waitFor } from "./harness.js";
-import { click, setSetting } from "./helpers.js";
+import { click, setSetting, setting } from "./helpers.js";
 
 const TRACKER_ID = `${SYSTEM_ID}-conflicts`;
 
@@ -161,7 +161,8 @@ describe("m162-record", () => {
 	// F-053: a step that deals stress is one the GC can take back, as a Lead Advantage is.
 	it("Undo last step is offered after Stress Advantages (F-053)", async () => {
 		await setSetting("conflictAutoAdvance", false);
-		const prisoner = await makeActor("npc", { name: "M162 prisoner" });
+		// Special, so the stress lands on its track: a standard NPC makes a Damage save against it instead (p334).
+		const prisoner = await makeActor("npc", { name: "M162 prisoner", system: { category: "special" } });
 		const answer = await game.system.api.startConflict({
 			type: "interrogation", name: "M162 stress undo", sides: { a: { actors: [], label: "M162 cop" }, b: { actors: [prisoner.uuid] } }
 		});
@@ -171,7 +172,8 @@ describe("m162-record", () => {
 		await conflictAction("reveal", { id });
 		await until(id, (conflict) => conflict.step === "roll", "the reveal");
 		// The round's winner, as a resolve would set it: the cop by 4, with 1 Advantage.
-		const all = foundry.utils.deepClone(game.settings.get(SYSTEM_ID, "conflicts"));
+		// Conflicts live in the world store (module/world-store.js), read through the settings helper.
+		const all = foundry.utils.deepClone(setting("conflicts"));
 		all[id] = { ...all[id], step: "advantages", outcome: { winner: "a", margin: 4, advantages: 1, shift: 0, ruined: [] } };
 		await setSetting("conflicts", all);
 		const ready = await until(id, (conflict) => conflict.step === "advantages", "the Advantages step");

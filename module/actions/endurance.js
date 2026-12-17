@@ -50,7 +50,7 @@ function heldFor(effect) {
 
 /**
  * What follows a status that ended: its `after` flag's condition for the rounds it was held times `per`. Runs on the
- * client that took it off. A duplicate effect taken away while the status stays held (REPLACED_OPTIONS) isn't an end.
+ * client that took it off. A duplicate effect taken away while the status stays held (replacedOptions) isn't an end.
  * @param {ActiveEffect} effect
  * @param {object} options
  * @param {string} userId

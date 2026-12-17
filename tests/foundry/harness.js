@@ -287,7 +287,11 @@ export function makeActor(type, data = {}) {
  * @param {{ timeout?: number }} [options]
  */
 export async function sceneWithTokens(entries, { timeout = 10_000 } = {}) {
-	const scene = await CONFIG.Scene.documentClass.create({ name: `Smoke scene ${++counter}`, width: 3000, height: 2000, grid: { size: 100 } });
+	// Without token vision, so every token is seen: an agent's token sees (F-027), and a GC controlling it would see only
+	// what it sees, in an unlit scene no one, nor would the targeting readout (module/actions/targeting.js) show them.
+	const scene = await CONFIG.Scene.documentClass.create({
+		name: `Smoke scene ${++counter}`, width: 3000, height: 2000, grid: { size: 100 }, tokenVision: false
+	});
 	await scene.view();
 	const tokens = await Promise.all(entries.map(async (entry, index) => {
 		const { actor, x = 5 + index * 2, y = 5, disposition } = entry.documentName === "Actor" ? { actor: entry } : entry;

@@ -3,7 +3,7 @@
  * the finding it would have caught.
  */
 import { addStatus } from "../../module/actions/conditions.js";
-import { rollQuickCheck, rollSkillCheck } from "../../module/actions/check.js";
+import { bonusAndRanks, previewCheck, rollQuickCheck, rollSkillCheck } from "../../module/actions/check.js";
 import { addFluid, fluidList } from "../../module/actions/initiative.js";
 import { startExposure } from "../../module/actions/environment.js";
 import { forceHitSaves, useFeatAction } from "../../module/actions/feat-rules.js";
@@ -317,7 +317,8 @@ describe("B14 more words", () => {
 		const pistol = agent.items.find((item) => item.name === PISTOL);
 		await pistol.update({ "system.ready": "drawn" });
 		const card = await withDice([[12, 20]], () => attackFromSheet(agent, pistol));
-		expect(cardState(card).attack.fluid).toContainEqual(expect.objectContaining({ event: "other", value: 1, label: "Smoke Knack" }));
+		const named = (cardState(card).attack.fluid ?? []).find((entry) => entry.event === "other" && entry.label === "Smoke Knack");
+		expect(named?.value, "the count's +1 named for the feat").toBe(1);
 	}, SLOW);
 
 	it("F-125: the round-end line names each source of the count's change, summed", async () => {
@@ -328,13 +329,13 @@ describe("B14 more words", () => {
 		const combat = await fight(tokens, [40, 10]);
 		await combat.startCombat();
 		const combatant = combat.combatants.find((entry) => entry.actorId === agent.id);
-		// Two attacks in Furious Stance and a Kick, as the round's entries carry them.
-		await addFluid(agent, "other", 1, "Furious Stance", { combatant });
-		await addFluid(agent, "other", 1, "Furious Stance", { combatant });
+		// Three attacks in Furious Stance and a Kick, as the round's entries carry them: +1 in all, as a count that
+		// doesn't move gets no line.
+		for (let attack = 0; attack < 3; attack++) await addFluid(agent, "other", 1, "Furious Stance", { combatant });
 		await addFluid(agent, "kick", -2, "", { combatant });
 		const count = game.messages.size;
 		await combat.nextRound();
-		const list = fluidList([{ label: "Furious Stance", value: 2 }, { event: "kick", value: -2 }]);
+		const list = fluidList([{ label: "Furious Stance", value: 3 }, { event: "kick", value: -2 }]);
 		const card = await newMessage(count, (message) => message.content.includes(loc("spycraft.combat.roundEnds", { round: 1 })), "the round's summary");
 		expect(card.content).toContain(loc("spycraft.combat.roundSources", { list }));
 		await combat.delete();
@@ -378,13 +379,17 @@ describe("B14 more words", () => {
 	});
 
 	it("F-235: the team card names the one whose bonus stands in as the roller from the start (p75, p93)", async () => {
-		const guide = await makeActor("agent", { ...linked, name: "Smoke Guide" });
+		// The guide's Wis makes their Survival bonus the team's best, so standing in matters when everyone must succeed.
+		const guide = await makeActor("agent", { ...linked, name: "Smoke Guide", system: { attributes: { wis: { base: 18 } } } });
 		await ruleFeat(guide, [{ id: "stand", kind: "effect", key: "teamStandIn", value: ["survival"] }], (actor) => (actor.system.featEffects?.teamStandIn ?? []).includes("survival"));
 		const others = [await makeActor("agent", { ...linked, name: "Smoke Stu" }), await makeActor("agent", { ...linked, name: "Smoke Tac" })];
-		const message = await postGroupCard({
-			mode: "team", need: "worst", skill: "survival", check: null, dc: 15,
-			participants: [guide, ...others].map((actor) => ({ actor: actor.uuid, name: actor.name, skill: "survival", check: null, attribute: "wis" }))
-		});
+		// Each participant as the Group Check window posts them: a role and the bonus the check would have.
+		const participants = [guide, ...others].map((actor) => ({
+			actor: actor.uuid, name: actor.name, role: "member", skill: "survival", check: null, attribute: "wis",
+			...bonusAndRanks(previewCheck(actor, "survival", null, "wis"))
+		}));
+		expect(participants[0].bonus, "the guide's bonus the best").toBeGreaterThan(participants[1].bonus);
+		const message = await postGroupCard({ mode: "team", need: "worst", skill: "survival", check: null, dc: 15, participants });
 		expect(message.content).toContain(loc("spycraft.group.teamRoller.worst", { names: guide.name }));
 	});
 
@@ -396,7 +401,15 @@ describe("B14 more words", () => {
 	it("F-284: an order left empty is warned of, not given in silence", async () => {
 		const { askText } = await import("../../module/actions/check.js");
 		answerDialog((_dialog, element) => fill(element, { text: "" }));
-		answerDialog(() => "cancel");
-		await refusedWith("spycraft.classOptions.orders.empty", undefined, () => askText({ title: "Smoke order", required: "spycraft.classOptions.orders.empty" }));
+		// Asked again: closed with its ✕, as the input dialog has no Cancel (its OK alone would ask once more, and on).
+		answerDialog(async (dialog, element) => {
+			for (const button of element.querySelectorAll("footer button")) button.remove();
+			await dialog.close();
+		});
+		let given;
+		await refusedWith("spycraft.classOptions.orders.empty", undefined, async () => {
+			given = await askText({ title: "Smoke order", required: "spycraft.classOptions.orders.empty" });
+		});
+		expect(given, "nothing given once closed").toBe("");
 	});
 });

@@ -13,6 +13,7 @@ import { refreshCombatant } from "../../module/actions/combat-actions.js";
 import { addStatus } from "../../module/actions/conditions.js";
 import { startGrapple } from "../../module/actions/grapple.js";
 import { conflictAction, getConflict, readRoll, undoFor } from "../../module/actions/conflict.js";
+import { fluidList } from "../../module/actions/initiative.js";
 import { ConflictTracker } from "../../module/apps/ConflictTracker.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { postRequestCard } from "../../module/chat/request-card.js";
@@ -366,8 +367,13 @@ describe("queries", () => {
 		expect(after.applied?.choices).toEqual({ lead: earned });
 		// Lead taken n times moves 1, and 1 more for every 2 beyond the first (p369), within 0–10.
 		expect(after.lead, "the Predator drives the Lead down").toBe(Math.max(0, resolved.lead - (1 + Math.floor((earned - 1) / 2))));
-		// The player's step is one the GC can take back (F-053).
-		expect(undoFor(id).refusal, "the GC's Undo after the player's Advantages").toBe("");
+		// The Stragglers' −100 earns the Predator so many that the Lead reaches 0, which ends the chase (p369). A step that
+		// ends a conflict isn't kept for Undo (M162): the GC takes back a player's step that doesn't, as the Stress test
+		// below shows (F-053).
+		expect(after.lead, "the Lead at 0").toBe(0);
+		await until((conflict) => conflict.status === "ended", "the chase over");
+		// The resolve's Undo goes too, once the GC's client has run the step.
+		await waitFor(() => undoFor(id).entry === null, { message: "no Undo across the ending" });
 	});
 
 	// F-054: on a side two players share, the leader's player rolls its check; the other helps or sits out (p93).
@@ -437,7 +443,8 @@ describe("queries", () => {
 	playerTest("the GC can undo a player's Stress Advantages (F-053)", async () => {
 		await setSetting("conflictAutoAdvance", false);
 		const agent = await playerAgent();
-		const prisoner = await makeActor("npc", { name: "Smoke prisoner" });
+		// Special, so the stress lands on its track: a standard NPC makes a Damage save against it instead (p334).
+		const prisoner = await makeActor("npc", { name: "Smoke prisoner", system: { category: "special" } });
 		const answer = await game.system.api.startConflict({
 			type: "interrogation", name: "Smoke stress undo", sides: { a: { actors: [agent.uuid] }, b: { actors: [prisoner.uuid] } }
 		});
@@ -616,7 +623,9 @@ describe("queries", () => {
 		expect(combatant.system.pendingEntries).toHaveLength(0);
 		expect(messagesSince(before).some((message) => message.content.includes(loc("spycraft.combat.roundEnds", { round: 1 }))), "the GM's summary").toBe(true);
 		// The player gets their own line, as a notice and a whisper.
-		const ownLine = loc("spycraft.combat.roundOwnLine", { name: combatant.name, from: 18, to: 18 + gain, change: `+${gain}`, notes: "", round: 1 }).trim();
+		// It names what moved the count: Regroup's gain (F-125).
+		const notes = loc("spycraft.combat.roundSources", { list: fluidList([{ event: "regroup", value: gain }]) });
+		const ownLine = loc("spycraft.combat.roundOwnLine", { name: combatant.name, from: 18, to: 18 + gain, change: `+${gain}`, notes, round: 1 }).trim();
 		await told(ownLine, "the player told of their new count");
 		const whisper = await waitFor(() => messagesSince(before).find((message) => message.content.includes(ownLine)), { message: "the player's whisper" });
 		expect(whisper.whisper, "whispered to the player").toEqual([PLAYER_ID]);
@@ -699,7 +708,8 @@ describe("queries", () => {
 		expect(agent.system.actionDice.value, "one die").toBe(dice - 1);
 		const healed = agent.system.vitality.damage;
 		await waitFor(async () => !(await playerHas(card(offer, "[data-refresh-action]"))), { message: "the card's buttons to go" });
-		const again = await asPlayer(({ id, system }) => game.users.activeGM.query(`${system}.refresh`, { messageId: id }), { id: offer.id, system: SYSTEM_ID });
+		// Asked as the system asks (askerData): Foundry 13 names no asker, so the sender's id goes in the data.
+		const again = await asPlayer(({ id, system }) => game.users.activeGM.query(`${system}.refresh`, { messageId: id, userId: game.user.id }), { id: offer.id, system: SYSTEM_ID });
 		expect(again, "a second claim").toBe(false);
 		expect(agent.system.vitality.damage, "no second heal").toBe(healed);
 	});
@@ -786,7 +796,8 @@ describe("queries", () => {
 
 		stage("the GM's part, refused");
 		expect(await playerHas(card(contest, "[data-contest-action=\"kind:round\"]")), "the GM's round button").toBe(false);
-		const round = await asPlayer(({ id, system }) => game.users.activeGM.query(`${system}.contest`, { messageId: id, action: "round", data: {} }), {
+		// Asked as the system asks (askerData): Foundry 13 names no asker, so the sender's id goes in the data.
+		const round = await asPlayer(({ id, system }) => game.users.activeGM.query(`${system}.contest`, { messageId: id, action: "round", data: {}, userId: game.user.id }), {
 			id: contest.id, system: SYSTEM_ID
 		});
 		expect(round, "a player starting the round").toBe(false);
@@ -863,9 +874,10 @@ describe("queries", () => {
 	playerTest("the player's attack past the weapon's maximum range is refused (p349; F-039)", async () => {
 		const { agent, npcToken } = await battlefield("Thug");
 		const [knife] = await giveItems(agent, "weapons", "Knife, throwing");
-		// 15 ft. × 4: 60 ft. at most. The Thug stands 75 ft. off.
-		await npcToken.document.update({ x: 2000 });
-		await waitFor(() => asPlayer((id) => canvas.tokens.get(id)?.document.x === 2000, npcToken.id), { message: "the player's canvas to see the move" });
+		// 15 ft. × 4, and one more increment for the agent's Str 12 (+1, p227): 75 ft. at most. The Thug stands 90 ft. off.
+		expect(agent.system.attributes.str.mod, "Str's +1").toBe(1);
+		await npcToken.document.update({ x: 2300 });
+		await waitFor(() => asPlayer((id) => canvas.tokens.get(id)?.document.x === 2300, npcToken.id), { message: "the player's canvas to see the move" });
 		expect(await playerTargets(npcToken)).toBe(1);
 		const before = game.messages.size;
 		const posted = await playerAttack(agent, knife);
@@ -915,7 +927,8 @@ describe("queries", () => {
 		await waitFor(() => npc.statuses.has("suppressed"), { message: "the GM to suppress the Thug" });
 		await waitFor(() => flagOf(game.messages.get(id), "suppressed"), { message: "the card marked" });
 		// Each card suppresses once.
-		const again = await asPlayer(({ messageId, system }) => game.users.activeGM.query(`${system}.suppress`, { messageId }), { messageId: id, system: SYSTEM_ID });
+		// Asked as the system asks (askerData): Foundry 13 names no asker, so the sender's id goes in the data.
+		const again = await asPlayer(({ messageId, system }) => game.users.activeGM.query(`${system}.suppress`, { messageId, userId: game.user.id }), { messageId: id, system: SYSTEM_ID });
 		expect(again, "a second ask").toBe(false);
 		expect(messagesSince(before).filter((entry) => cardState(entry)?.attack)).toHaveLength(1);
 	});
@@ -1096,7 +1109,8 @@ describe("queries", () => {
 			mode: "", participants: [{ actor: first.uuid, name: first.name }, { actor: second.uuid, name: second.name }]
 		});
 		await newMessage(before, (message) => cardState(message)?.rollRequest?.message === request.id, "the first agent's roll");
-		await waitFor(async () => (await playerLog()).dialogs.length >= 3, { message: "the pop-up asking again" });
+		// Logged as it opens, and answered a moment later.
+		await waitFor(async () => (await playerLog()).dialogs[2]?.answered, { message: "the pop-up asking again" });
 		const popups = (await playerLog()).dialogs.filter((entry) => entry.title === loc("spycraft.rollRequest.cardTitle"));
 		expect(popups.map((entry) => entry.answered), "one pop-up, then one for the agent left").toEqual(["roll0", "later"]);
 		expect(messagesSince(before).filter((message) => cardState(message)?.rollRequest).length, "one roll made").toBe(1);

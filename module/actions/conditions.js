@@ -123,9 +123,11 @@ function outlasts(held, rounds) {
 
 /**
  * Options for deleting the duplicate effects of a status that stays held: the status hasn't ended, so nothing that
- * follows its end runs (module/actions/endurance.js).
+ * follows its end runs (module/actions/endurance.js). A new object each time: core writes into the options it's given
+ * (their `parent`), so a frozen or shared one throws.
+ * @returns {object}
  */
-export const REPLACED_OPTIONS = Object.freeze({ [SYSTEM_ID]: { replaced: true } });
+export const replacedOptions = () => ({ [SYSTEM_ID]: { replaced: true } });
 
 /**
  * When a held status began: the start its effect had before any lengthening (the `began` flag), else its start.
@@ -232,7 +234,7 @@ export async function addStatuses(actor, ids, { rounds, flags = null, swap = tru
 	await Promise.all([
 		created.length ? actor.createEmbeddedDocuments("ActiveEffect", created) : null,
 		updated.length ? actor.updateEmbeddedDocuments("ActiveEffect", updated) : null,
-		removed.length ? actor.deleteEmbeddedDocuments("ActiveEffect", removed, REPLACED_OPTIONS) : null
+		removed.length ? actor.deleteEmbeddedDocuments("ActiveEffect", removed, replacedOptions()) : null
 	]);
 	return unique.filter((_, index) => changes[index]);
 }
@@ -284,7 +286,7 @@ export async function addStatusWithAdds(actor, id, adds, { rounds, sum = false, 
 			...(addsChanged ? (next != null ? { [`flags.${SYSTEM_ID}.adds`]: next } : deletionUpdate(`flags.${SYSTEM_ID}.adds`)) : {})
 		}]);
 	}
-	if (change?.remove?.length) await actor.deleteEmbeddedDocuments("ActiveEffect", change.remove, REPLACED_OPTIONS);
+	if (change?.remove?.length) await actor.deleteEmbeddedDocuments("ActiveEffect", change.remove, replacedOptions());
 	return true;
 }
 
@@ -339,8 +341,12 @@ export async function removeStatuses(actor, ids) {
 	});
 }
 
-/** Update options for stabilize's wounds, so healing's own end to dying (module/actions/recovery.js) leaves it be. */
-export const STABILIZING_OPTIONS = Object.freeze({ [SYSTEM_ID]: { stabilizing: true } });
+/**
+ * Update options for stabilize's wounds, so healing's own end to dying (module/actions/recovery.js) leaves it be. A new
+ * object each time: core writes into the options it's given (their `parent`), so a frozen or shared one throws.
+ * @returns {object}
+ */
+const stabilizingOptions = () => ({ [SYSTEM_ID]: { stabilizing: true } });
 
 /**
  * Stabilize a dying character at some wounds (p343): no longer dying, and unconscious unless the stabilizing keeps
@@ -351,7 +357,7 @@ export const STABILIZING_OPTIONS = Object.freeze({ [SYSTEM_ID]: { stabilizing: t
  * @returns {Promise<boolean>} Whether they're awake.
  */
 export async function stabilize(actor, wounds, { conscious = false } = {}) {
-	await actor.update(actor.system.healthUpdate("wounds", wounds), STABILIZING_OPTIONS);
+	await actor.update(actor.system.healthUpdate("wounds", wounds), stabilizingOptions());
 	const awake = conscious || Boolean(actor.system.featEffects?.consciousAtZero);
 	await removeStatuses(actor, ["dying", ...(awake ? ["unconscious"] : [])]);
 	if (!awake) await addStatus(actor, "unconscious");
