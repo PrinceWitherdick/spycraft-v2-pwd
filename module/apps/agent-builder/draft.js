@@ -77,7 +77,7 @@ export async function loadDraft(app) {
 /**
  * Level mode: remember the agent as it stands before the level, and add the
  * level itself to a new draft, in the class of the last level when it has
- * room (p29). Its vitality die is rolled in the window.
+ * room (p29), or at Level 0 the one class held. Its vitality die is rolled in the window.
  * @param {number} level The Career Level being gained.
  * @param {boolean} kept Whether the draft already holds it.
  */
@@ -95,7 +95,9 @@ function startLevel(app, level, kept) {
 	app.draft.level = level;
 	if (kept) return;
 	const advancement = app.draft.system.advancement;
-	const last = app.draft.items.find((item) => item._id === advancement.at(-1)?.class);
+	// A Level 0 agent has no last level: the one class it holds is the level's (F-011).
+	const held = app.draft.items.filter((item) => item.type === "class");
+	const last = advancement.length ? app.draft.items.find((item) => item._id === advancement.at(-1)?.class) : held.length === 1 ? held[0] : null;
 	const room = last && canGainLevel(advancement, last._id, last.system.tier).allowed;
 	// Kept with the first change, so a level only looked at leaves nothing behind.
 	advancement.push({ class: room ? last._id : "", vitality: 0, attribute: "" });
