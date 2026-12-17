@@ -402,15 +402,20 @@ fix them in: what stops play first, then shared causes, then single rules, then 
 Status 2026-12-13 (closed): every phase is done, with 332 findings: 3 S1, 46 S2, 156 S3 and 127 S4. The fixes for F-001…F-084
 came into develop at 17:40 that day; 80 findings are fixed there and 252 are open: 1 S1, 36 S2, 120 S3 and 95 S4.
 
-Status 2026-12-16: the 14 fix batches are built on `claude/nifty-hopper-asl2ut` (`PLAN-live-test-batches.md`, which holds each
-batch's smoke batches and questions). Of the 252: 243 fixed and 8 partly fixed, none re-tested on Foundry yet; F-008 waits for
+Status 2026-12-16: the 14 fix batches are built on `claude/nifty-hopper-asl2ut` (`PLAN-live-test-batches.md`, in git history
+at `5ff23352`, which holds each batch's smoke batches and questions). Of the 252: 243 fixed and 8 partly fixed, none re-tested on Foundry yet; F-008 waits for
 a stack trace on Alex's machine.
 
 Status 2026-12-16 (after the local run): the batches are merged into `develop`, and their smoke tests ran in the full run on
-Foundry 14; `PLAN-live-test-batches.md`, "Local run", has the results. F-008 is fixed (`49582670`) and the premades are
+Foundry 14; `PLAN-live-test-batches.md` at `5ff23352`, "Local run", has the results. F-008 is fixed (`49582670`) and the premades are
 rebuilt (F-003, `b2ae59b9`). In the Summary, "not re-tested" means not played again by hand, and six of the "partly fixed"
 (F-125, F-155, F-156, F-169, F-182, F-266) have since been finished: see each one's "Finished on" line. F-095's live cause is
 still unconfirmed.
+
+Both plans for the fixes are done and deleted: `PLAN-live-test-fixes.md` (F-001…F-084) is in git history at `5e88bedc`, and
+`PLAN-live-test-batches.md` (the 14 batches) at `5ff23352`. Left over from them: the supplements' nine weapon qualities to
+check against the books (`docs/plans/book-checks.md` §1); the wiki's agent sheet pictures to retake (F-083); and in the `layout` batch, the safe houses' "held" note on the
+Field tab's row isn't measured (F-169) and the turn panel's "Feats and abilities" fold isn't drawn (F-104).
 
 Which code was tested: everything up to F-320 on `04462d7a` or earlier, before those fixes (the last repeats for F-310…F-320 on
 `d5f8e1da`); phase 12 (F-321…F-324) and the Specialties (F-325…F-333) on `d5f8e1da`. F-085 on are unfixed in both. Open rules
@@ -648,7 +653,7 @@ before it was written).
 - Not fixed on claude/zealous-bohr-xgb60d: not traced: needs a stack trace on Foundry; includedData/ownedCopy and fromCompendium pass plain data.
 - Also seen (classesJ): the `flags.exportSource` deprecation is logged three times for each item the Gear Picker and Assembly give too, on v14 (c/p11-classesJ/77-pick.js, 81-swap.js).
 - Also seen (v13): doesn't show there; Impossible Operative and the Level 5 agents macro log nothing.
-- Not fixed: re-checked in code: includedData/ownedCopy build plain data, while archetypes.js, npc.js, organization.js, origin-rules.js and the builder hand game.items.fromCompendium the compendium Document, which its API allows; the three archetypes share the racing motorcycle's included helmet (gear-arrivals.js), so which call reads the shimmed flags needs the warning's stack trace on v14 (local); see PLAN-live-test-batches.md.
+- Not fixed: re-checked in code: includedData/ownedCopy build plain data, while archetypes.js, npc.js, organization.js, origin-rules.js and the builder hand game.items.fromCompendium the compendium Document, which its API allows; the three archetypes share the racing motorcycle's included helmet (gear-arrivals.js), so which call reads the shimmed flags needs the warning's stack trace on v14 (local); see PLAN-live-test-batches.md at 5ff23352.
 - Fixed on develop (49582670): traced on v14 (giveArrivals → createEmbeddedDocuments). Foundry 14's toObject shims `flags.exportSource`, and core migrates it only where the data has no `_stats.exportSource`; our copies (ownedCopy, includedData, the dart poison, called-in NPCs and their gear, training feats, a recovered weapon) replaced `_stats` with `{ compendiumSource }`, so core read the shim. They keep `_stats` now and set its source; smoke: gear (passes; fails with the fix removed).
 
 ### F-009 · S3 · bug · Archetypes — 6 of 14 finish with steps open; one starts with a warning
@@ -1659,7 +1664,7 @@ before it was written).
   24-pat-call-right.js, 25-gc-reveal-roll.js; shots/08-pat-picked.png
 - Suspect: `module/actions/conflict/actions-table.js` autoFacts/stepDue (no account of a side that holds a call move);
   `module/rules/conflict-table.js:8` AUTO_COUNT
-- Fixed on claude/nifty-hopper-asl2ut (5c1d20f): the auto-reveal waits while a side holds a call it hasn't made (sidesToCall, autoStep's `calling`), and runs once it's made or the GC reveals; the rail offers the call to its side and tells the GC who may still call. The check card still lumps the call's penalty into "Dramatic Conflict" (see PLAN-live-test-batches.md); smoke: m44-vehicles, not yet run.
+- Fixed on claude/nifty-hopper-asl2ut (5c1d20f): the auto-reveal waits while a side holds a call it hasn't made (sidesToCall, autoStep's `calling`), and runs once it's made or the GC reveals; the rail offers the call to its side and tells the GC who may still call. The check card still lumps the call's penalty into "Dramatic Conflict" (see PLAN-live-test-batches.md at 5ff23352); smoke: m44-vehicles, not yet run.
 - Fixed on claude/nifty-hopper-asl2ut (99de0e8): the called Strategy's penalty goes to the check apart from the round's other modifiers (rolls.js calledOf) and the card names it on its own line ("Strategy called (Driving Instincts)"); smoke: b03-totals, not yet run.
 
 ### F-086 · S3 · bug · Check dialog — the DC and read-out disagree with the card when chase feats change a Maneuver check
@@ -1768,7 +1773,7 @@ before it was written).
 - Suspect: the rule is `roll: "derived"` with `when: {ask: true}`; `derivedBy` (module/rules/feat-rules.js ~l.2227)
   counts only `matchWhen === true`, and `ask` is always undefined (module/rules/feat-conditions.js `ask: () => undefined`).
   module/actions/feat-rules.js ~l.371 says a target's Defense is never asked.
-- Fixed on claude/nifty-hopper-asl2ut (0fb2880): the rule is `likely` and counts in the derived Defense unless worn armor's Notice/Search DC is obvious (`obviousArmor`, from the gear's concealment); derived rules now count a likely rule. Dressing down isn't asked (see PLAN-live-test-batches.md); needs npm run pack; smoke: b07-bonuses, not yet run.
+- Fixed on claude/nifty-hopper-asl2ut (0fb2880): the rule is `likely` and counts in the derived Defense unless worn armor's Notice/Search DC is obvious (`obviousArmor`, from the gear's concealment); derived rules now count a likely rule. Dressing down isn't asked (see PLAN-live-test-batches.md at 5ff23352); needs npm run pack; smoke: b07-bonuses, not yet run.
 
 ### F-092 · S2 · rules · Contacts feats — the favored contact's error range stays 1
 - Core and client: v14, GC (the contact added on Pat's page too)
@@ -2573,7 +2578,7 @@ before it was written).
 - Also seen (classesH): Fight On's and Weapon Specialist's rows don't show what was chosen.
 - Also seen (classesI): the Cleaner's Skill Mastery rows don't name the feat they're for.
 - Also seen (specialties): Test Subject's row doesn't name the two NPC qualities chosen.
-- Fixed on claude/nifty-hopper-asl2ut (79caabc): partly: a feat's row names its option and pick (featChosenLabel), a class ability's its options, cross-class picks, option picks and own picks (chosenChoices), a Talent's or Specialty's its options; chat cards still credit the ability, not the option (see PLAN-live-test-batches.md); smoke: b02-use, layout, not yet run.
+- Fixed on claude/nifty-hopper-asl2ut (79caabc): partly: a feat's row names its option and pick (featChosenLabel), a class ability's its options, cross-class picks, option picks and own picks (chosenChoices), a Talent's or Specialty's its options; chat cards still credit the ability, not the option (see PLAN-live-test-batches.md at 5ff23352); smoke: b02-use, layout, not yet run.
 - Finished on claude/nifty-hopper-asl2ut (6d97fe0), 2026-12-17: cards and the Field tab's action groups name the chosen option, "Research Project (Electronics Familiarity)" (expandSourceRules, sourceGrants, chosenName; ruleBaseName for lookups); left: Master's Art's "(same)" option, and an ability picked through Cross-Class Ability on its own cards; smoke: b02-use, layout, not yet run.
 
 ### F-156 · S4 · rules · Clean and Polished, Tool Shed — their hour doesn't move the game clock, though other timed abilities' time does
@@ -3453,7 +3458,7 @@ before it was written).
 - Got: 7 (17 less 10) before his DR, both types. The Fall tool does it by the die: 1+4+1 = 6, where the total's way would give 3. A crash takes the total's way too.
 - Evidence: .smoke/live/c/p11-classesD/59-coll.js, 31-stu-fall.js, 61-crash2.js
 - Suspect: module/rules/falling.js `cutTotal`, meant for a hit whose dice aren't known; Deal damage's card does know them
-- Fixed on claude/nifty-hopper-asl2ut (474e411): the GC's Deal damage keeps each hit's dice on the card, and a cut a die comes off each of them (cutRolled); a crash's or a collision's half of the vehicle's damage still comes off the total (see PLAN-live-test-batches.md); smoke: b07-bonuses, not yet run.
+- Fixed on claude/nifty-hopper-asl2ut (474e411): the GC's Deal damage keeps each hit's dice on the card, and a cut a die comes off each of them (cutRolled); a crash's or a collision's half of the vehicle's damage still comes off the total (see PLAN-live-test-batches.md at 5ff23352); smoke: b07-bonuses, not yet run.
 
 ### F-240 · S4 · text · Crash save card — It says the full damage was taken after Fall Guy cut it
 - Core and client: v14, GC
