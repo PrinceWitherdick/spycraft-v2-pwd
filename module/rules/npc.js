@@ -269,10 +269,10 @@ export function equipmentXp(equipment, category, group = false, squad = {}) {
 }
 
 /* -------------------------------------------- */
-/*  XP (p452)                                   */
+/*  XP (p454)                                   */
 /* -------------------------------------------- */
 
-/** A special NPC's reward counts 4 times toward the mission (p452). */
+/** A special NPC's reward counts 4 times toward the mission (p454). */
 export const SPECIAL_XP_MULTIPLIER = 4;
 
 /** The GC may nudge any NPC's reward by up to 10 either way (p457). */
@@ -295,7 +295,7 @@ export const reputationXp = (cost) => Math.ceil(Math.max(0, Math.trunc(Number(co
 
 /**
  * The grades that count toward the base reward: every graded statistic the
- * NPC has, Wealth included (p452). An animal has no Competence (p447).
+ * NPC has, Wealth included (p454). An animal has no Competence (p447).
  * @param {"standard"|"special"|"animal"} category
  * @returns {string[]}
  */
@@ -326,7 +326,7 @@ export function countedGrades(category) {
  */
 
 /**
- * An NPC's XP reward (p448, p452): the sum of its grades, then gear and
+ * An NPC's XP reward (p448, p454): the sum of its grades, then gear and
  * qualities. Qualities can't take it below half the grades' sum (rounded
  * up), and no reward is negative. A special NPC's reward counts ×4 toward
  * the mission; each NPC type counts once however many turn up. Reputation

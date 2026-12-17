@@ -649,7 +649,7 @@ export class NpcSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(Hand
 		return t(shift > 0 ? "spycraft.npc.carriedUp" : "spycraft.npc.carriedDown", { items: kinds.join("; ") });
 	}
 
-	/** The XP reward, part by part (p448, p452). */
+	/** The XP reward, part by part (p448, p454). */
 	#rewardRows() {
 		const { xp, special } = this.actor.system;
 		const label = (key) => t(`spycraft.npc.rewardParts.${key}`);

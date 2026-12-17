@@ -15,7 +15,7 @@ const GUARD = {
 	equipment: START
 };
 
-describe("npcXp (p452)", () => {
+describe("npcXp (p454)", () => {
 	it("adds up the grades, Wealth included", () => {
 		expect(npcXp({ category: "standard", grades: EXAMPLE, equipment: START }).total).toBe(37);
 	});

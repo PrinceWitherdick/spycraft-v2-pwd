@@ -291,7 +291,7 @@ export async function startScriptedScene() {
 export const isFullSpecialNpc = (actor) => actor?.type === "agent" && !actor.hasPlayerOwner;
 
 /**
- * An NPC's XP for the mission: a special NPC's counts ×4 (p452); a 'full'
+ * An NPC's XP for the mission: a special NPC's counts ×4 (p454); a 'full'
  * special NPC, or a standard one the GC promoted, adds 300 for each scene it
  * appears in, one ledger row a scene (p400, p454).
  * @param {Actor} actor
