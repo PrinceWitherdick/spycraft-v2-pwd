@@ -13709,6 +13709,7 @@
       "reasons": {
         "bribe": "Bribe to {name}",
         "liquidated": "Liquidated {stat}",
+        "startKept": "This mission's Spending Cash, kept as it began",
         "request": "Request for money",
         "carried": "Carried over from the last mission (Long-Term Gear)",
         "reputation": "Reputation cashed in",
