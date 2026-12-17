@@ -314,7 +314,11 @@ describe("npc", () => {
 			// The block prints the XP, so the import sets the group and the GC's adjustment that bring it back (F-041).
 			expect(copy.system.xp.total, "the printed XP").toBe(original.system.xp.total);
 			expect(copy.system.xp.mission, "the mission's XP").toBe(original.system.xp.mission);
-			expect(copy.system.xpAdjustment, "the adjustment").toBe(original.system.xpAdjustment);
+			// A block doesn't say whether the NPC comes as a group: the setting that matches the printed XP with no
+			// adjustment is taken first (importedXpFit), so a group whose adjustment stands in for its own vehicle comes
+			// back as one person with none, the reward the same (the Special Forces Trooper).
+			if (copy.system._source.group === original.system._source.group) expect(copy.system.xpAdjustment, "the adjustment").toBe(original.system.xpAdjustment);
+			else expect(copy.system.xpAdjustment, "an exact match with the other group setting").toBe(0);
 			if (original.system.category === "special") expect(copy.system._source.group, "a special NPC isn't a group").toBe(false);
 			expect(npcStatBlock(copy).trim().length, "the copy's stat block").toBeGreaterThan(0);
 		});

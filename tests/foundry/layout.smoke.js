@@ -430,14 +430,17 @@ describe("layout", () => {
 		const findings = [];
 		for (const name of ["Reliable", "Clergyman"]) {
 			const list = await waitFor(() => builder.element.querySelector(`[data-name="${name}"] .spycraft-builder__grants`), { message: `${name}'s benefits` });
-			expect(measure(findings, `origin ${name}`, list).length, `${name}'s rows measured`).toBeGreaterThan(0);
+			// A row of a benefit and its select holds nothing the audit measures (a select's words can't be read), as Fight
+			// On's above: the whole card is audited, its rows among it, and its header counted.
+			expect(measure(findings, `origin ${name}`, list.closest("[data-origin-card]")).length, `${name}'s card measured`).toBeGreaterThan(0);
 		}
 		await builder.close();
 		const [clergyman] = await giveItems(actor, "specialties", "Clergyman");
 		const form = await renderSheet(actor.items.get(clergyman.id));
 		const read = await waitFor(() => form.element.querySelector(".spycraft-item-read__lines"), { message: "the Specialty's benefits" });
 		expect(read.querySelector("input[type=text]"), "the answer's field").toBeTruthy();
-		expect(measure(findings, "Clergyman sheet", read).length, "the sheet's rows measured").toBeGreaterThan(0);
+		// The answer's row holds words and a field, which no check measures: the whole sheet is audited, its rows among it.
+		expect(measure(findings, "Clergyman sheet", form.element).length, "the sheet measured").toBeGreaterThan(0);
 		await form.close();
 		expect(findings, listed(findings)).toEqual([]);
 	}, BUILDING);
@@ -458,6 +461,9 @@ describe("layout", () => {
 		const findings = [];
 		const heading = await waitFor(() => [...tab.querySelectorAll(".spycraft-heading")].find((entry) => entry.textContent.includes(game.i18n.format("spycraft.agent.fortePool", { remaining: 2, total: 2 }))),
 			{ message: "the fortes line" });
+		// The panel is drawn in edit mode alone (focuses are chosen at level-up), once the file has powered up.
+		await setEditMode(sheet, true);
+		await waitFor(() => !sheet.element.classList.contains("spycraft-ops--boot"), { message: "the sheet powered up" });
 		expect(measure(findings, "focuses heading", heading.parentElement).length, "the heading measured").toBeGreaterThan(0);
 		await sheet.close();
 		expect(findings, listed(findings)).toEqual([]);
@@ -569,7 +575,9 @@ describe("layout", () => {
 	it("the Interests given up, a hidden Subplot's tags and the builder's Discredited row (M139)", async () => {
 		const actor = await premadeAgent();
 		await actor.update({ "system.interestsGivenUp": 1 });
-		const [amnesia, hidden, kept] = await actor.createEmbeddedDocuments("Item", [
+		const { createInOrder } = await import("./harness.js");
+		// In order: the server makes a multi-create's documents in any order.
+		const [amnesia, hidden, kept] = await createInOrder(actor, "Item", [
 			{ type: "subplot", name: "Lost Week", system: { kind: "amnesia" } },
 			{ type: "subplot", name: "Old Enemy", system: { kind: "nemesis" } },
 			{ type: "subplot", name: "Later", system: { kind: "wanted", hidden: true } }
@@ -1156,6 +1164,10 @@ describe("layout", () => {
 		await openTab(sheet, "back");
 		const button = sheet.element.querySelector(`[data-action=featAction][data-ref="${rule.ref}"]`);
 		expect(button?.textContent, "the Classic button says them").toContain(held);
+		// The feat's buttons are in its fold, under its description.
+		const fold = button.closest("details");
+		if (fold) fold.open = true;
+		await frames();
 		const classic = auditLayout(button.parentElement).map((finding) => ({ ...finding, path: `back: ${finding.path}` }));
 		const counted = auditLayout(button.parentElement, { all: true }).length;
 		await sheet.close({ animate: false });
@@ -1639,8 +1651,10 @@ describe("layout", () => {
 	// Bloodstain Resistant asks whether the agent is dressed according to their Lifestyle (p203; F-091): a tick beside the
 	// appearance modifier on the Classic Wealth panel and in the agent file's Lifestyle row.
 	it("the Wealth panel's and tab's dressed tick (F-091)", async () => {
+		const { giveFeats } = await import("./helpers.js");
 		const actor = await makeActor("agent");
-		await giveItems(actor, "feats", "Bloodstain Resistant");
+		// Granted, so its Impress 3 doesn't make it lapse on an agent with no ranks.
+		await giveFeats(actor, ["Bloodstain Resistant"]);
 		await waitFor(() => actor.system.rules?.some((rule) => rule.when?.dressed !== undefined), { message: "Bloodstain Resistant's rule" });
 		const findings = [];
 		const ticked = [];

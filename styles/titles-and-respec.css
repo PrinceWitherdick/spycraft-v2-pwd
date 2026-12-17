@@ -122,7 +122,10 @@
 	min-height: 0;
 }
 
+/* The levels' buttons are text buttons (spycraft.css), blocks whose number is trimmed to its capitals and centred in
+their height, not core's flex buttons, which left it high. */
 .spycraft-respec .spycraft-respec__levels {
+	--spycraft-text-button-height: 1.6rem;
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0.25rem;
@@ -131,8 +134,8 @@
 .spycraft-respec .spycraft-respec__level {
 	flex: 0 0 2rem;
 	min-width: 2rem;
-	line-height: 1.6;
 	padding: 0;
+	text-align: center;
 }
 
 /* The level shown is ink with paper words; classic.css gives the respec window its ink pair, without which the button

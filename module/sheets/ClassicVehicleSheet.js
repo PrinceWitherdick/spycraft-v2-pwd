@@ -43,9 +43,11 @@ export class ClassicVehicleSheet extends RailSheetMixin(VehicleSheet) {
 	async _prepareContext(options) {
 		const context = await super._prepareContext(options);
 		const system = this.actor.system;
-		// The columns as typed, as the Modern sheet reads them.
-		const typed = new Map(context.columns.map((column) => [column.key, column.value]));
-		const [head, band] = [VEHICLE_RECORD_HEADS.head, VEHICLE_RECORD_HEADS.band].map((columns) => columns.map((column) => ({ ...column, value: typed.get(column.key) ?? "" })));
+		// The columns as typed, to edit, and read as the vehicle's upgrades leave them (F-067), as the Modern sheet has them.
+		const byKey = new Map(context.columns.map((column) => [column.key, column]));
+		const [head, band] = [VEHICLE_RECORD_HEADS.head, VEHICLE_RECORD_HEADS.band].map((columns) => columns.map((column) => ({
+			...column, value: byKey.get(column.key)?.value ?? "", shown: byKey.get(column.key)?.shown ?? ""
+		})));
 		return Object.assign(context, {
 			vehicleHead: head,
 			vehicleBand: band,

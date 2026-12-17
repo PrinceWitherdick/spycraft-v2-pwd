@@ -11,6 +11,7 @@ import { damageCarriedItem } from "../../module/actions/item-damage.js";
 import { ASIDE_FLAG, shieldPossession } from "../../module/actions/own-gear.js";
 import { saveBonusOf } from "../../module/actions/repair.js";
 import { cardState } from "../../module/chat/check-card.js";
+import { parseDamage } from "../../module/rules/damage.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, giveItems, it, waitFor } from "./harness.js";
 import {
@@ -169,11 +170,13 @@ describe("m92-own-gear", () => {
 			await withDice(everyDie(10), () => rollAttack(agent, { weapon: weapon.id }));
 			return cardState(await newMessage(count, (message) => cardState(message)?.attack, "the attack card"));
 		};
+		// The pistol's own damage, 1d10+1, before any feat's bonus.
+		const base = parseDamage(pistol.system.damage).formula;
 		const own = await attackWith(pistol);
-		expect(own.attack.damage.formula, "the Possession's morale bonus").toMatch(/\+ 2$/);
+		expect(own.attack.damage.formula, "the Possession's morale bonus").toBe(`${base} + 2`);
 		expect(own.madeWithSource).toBe("possession");
 		const copy = await attackWith(twin);
-		expect(copy.attack.damage.formula, "the mission copy's damage: no bonus").not.toMatch(/\+ \d+$/);
+		expect(copy.attack.damage.formula, "the mission copy's damage: no bonus").toBe(base);
 		expect(copy.madeWithSource).toBe("mission");
 		const { cardDice } = await import("../../module/rules/own-gear.js");
 		expect(cardDice([{ id: "a", item: PISTOL, count: 1 }], copy), "the favored dice aren't the copy's").toEqual([]);
@@ -208,9 +211,11 @@ describe("m92-own-gear", () => {
 			await withDice(everyDie(10), () => rollAttack(agent, { weapon: weapon.id }));
 			return cardState(await newMessage(count, (message) => cardState(message)?.attack, "the attack card"));
 		};
-		expect((await attackWith(second)).attack.damage.formula, "Signature Gear's item: +1 morale").toMatch(/\+ 1$/);
+		// The pistol's own damage, 1d10+1, before any feat's bonus.
+		const base = parseDamage(first.system.damage).formula;
+		expect((await attackWith(second)).attack.damage.formula, "Signature Gear's item: +1 morale").toBe(`${base} + 1`);
 		const other = await attackWith(first);
-		expect(other.attack.damage.formula, "the other pistol of its name: none").not.toMatch(/\+ \d+$/);
+		expect(other.attack.damage.formula, "the other pistol of its name: none").toBe(base);
 		expect(other.madeWithId).toBe(first.id);
 		const { unbreakableItem } = await import("../../module/rules/gear-feats.js");
 		expect(unbreakableItem(second.name, agent.system.featEffects, "possession", second.id)).toBe(true);

@@ -3,7 +3,8 @@ import { money, t, unitText, warn } from "../i18n.js";
 import { LIQUIDATION, liquidateWealth, saleLoss } from "../rules/gear.js";
 import { standingKey } from "../rules/mission.js";
 import {
-	SALES, SALE_HASTE, WEALTH_STATS, WEALTH_STAT_MIN, redistributeWealth, reserveItemCash, saleStartingPrice, saleWealthLoss, withBonus
+	SALES, SALE_HASTE, WEALTH_STATS, WEALTH_STAT_MIN, missionCash, redistributeWealth, reserveItemCash, saleStartingPrice, saleWealthLoss,
+	withBonus
 } from "../rules/wealth.js";
 import { cashUpdate } from "./cash.js";
 import { formDialog, rollSkillCheck } from "./check.js";
@@ -113,12 +114,17 @@ async function cashInWealth(actor, key, points) {
 	const wealth = { ...actor.system._source.wealth };
 	const result = liquidateWealth(wealth[key], points, grantedWealth(actor, key));
 	if (!result.points) return null;
+	const cash = cashUpdate(actor, result.cash, t("spycraft.cash.reasons.liquidated", { stat: t(`spycraft.wealth.${key}`) }));
+	// The mission began with $100 × Spending Cash² (p219), so a Spending Cash point sold now leaves that sum as it was;
+	// the lower score counts from the next mission.
+	const kept = key === "spendingCash" ? missionCash(result.before) - missionCash(result.after) : 0;
+	if (cash && kept > 0) cash["system.cashLedger"].push({ mission: missionEpoch(), amount: kept, reason: t("spycraft.cash.reasons.startKept") });
 	await actor.update({
 		[`system.wealth.${key}`]: result.score,
 		// Bought points count as given up; granted ones stop raising the statistic (p222; F-059).
 		"system.wealth.liquidated": wealth.liquidated + result.bought,
 		[`system.wealth.grantedSold.${key}`]: (wealth.grantedSold?.[key] ?? 0) + result.granted,
-		...cashUpdate(actor, result.cash, t("spycraft.cash.reasons.liquidated", { stat: t(`spycraft.wealth.${key}`) }))
+		...cash
 	});
 	return postNote(actor, t("spycraft.liquidate.card", {
 		name: actor.name,

@@ -2191,8 +2191,9 @@ field keeps the 24px to press; past its figures it reaches back over the space b
 }
 
 /* A list that ends its section, of rows, weapons or lines, leaves no rule under its last, over the next section's head.
-Cleared, not removed: the rule is inside the mockup's row heights. */
-.spycraft-file-sheet.spycraft-ops :is(.spycraft-abilities, .spycraft-list, .spycraft-injuries):last-child > li:last-child {
+Cleared, not removed: the rule is inside the mockup's row heights. A list followed only by hidden parts (the Gear tab's
+"no mission gear" line, shown by its filter) ends it too. */
+.spycraft-file-sheet.spycraft-ops :is(.spycraft-abilities, .spycraft-list, .spycraft-injuries):not(:has(~ :not([hidden]))) > li:last-child {
 	border-bottom-color: transparent;
 }
 

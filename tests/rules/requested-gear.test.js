@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import {
 	POSSESSION_KINDS, REQUESTED_SOURCES, bugIncrement, kindPossessions, kindSlotQuantity, possessionKindOf, requestedChanges,
-	requestedContext
+	requestedContext, takeSingly
 } from "../../module/rules/requested-gear.js";
 import { MAX_POWER_RATING } from "../../module/rules/check-dcs.js";
 import { fitPossessions, possessionFit, possessionRoom, withFavoredGear } from "../../module/rules/gear.js";
@@ -88,6 +88,18 @@ describe("the feats' Possessions of one kind (p210–211)", () => {
 		expect(kindSlotQuantity(open, "bug", 3), "above the slot's Caliber").toBeNull();
 		expect(kindSlotQuantity(fitPossessions(slots, [{ caliber: 1, gearKind: "bug", quantity: 1 }]).slots, "bug", 1), "filled").toBeNull();
 		expect(kindSlotQuantity(open, "coverIdentity", 1)).toBeNull();
+	});
+
+	it("take a pack of bugs as the 1 bug Bug Basics' slot holds, once (F-276, p210)", () => {
+		const slots = fitPossessions([{ count: 1, caliber: 2, kind: "bug", quantity: 1 }, { count: 2, caliber: 1 }], []).slots;
+		const pack = () => ({ name: "Bug, audio (×4)", system: { caliber: 1, quantity: 4 } });
+		const first = pack();
+		expect(takeSingly(first, slots, "bug")).toBe(true);
+		expect(first).toEqual({ name: "Bug, audio", system: { caliber: 1, quantity: 1 } });
+		const second = pack();
+		expect(takeSingly(second, slots, "bug"), "the slot is used").toBe(false);
+		expect(second.system.quantity).toBe(4);
+		expect(takeSingly({ name: "Lockpicking Kit", system: { caliber: 1 } }, slots, "")).toBe(false);
 	});
 
 	it("join Table 4.2's slots after Favored Gear's", () => {

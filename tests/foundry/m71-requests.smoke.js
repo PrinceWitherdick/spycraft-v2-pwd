@@ -57,13 +57,15 @@ describe("M71 requested gear and Possessions", () => {
 	it("Bug Basics: a bug Possession of its own, requested bugs doubled, and twice the range (p210)", async () => {
 		const agent = await agentWith(["Bug Basics"], "kindPossession");
 		await waitFor(() => agent.system.loadout.possessions.slots.some((slot) => slot.kind === "bug"), { message: "the bug Possession" });
-		// The Caliber I bug prints no range, so this one is given the Caliber II bug's 200 ft.
+		// The Caliber I bug prints no range, so this one is given the Caliber II bug's 200 ft. The feat's Possession is
+		// 1 bug, not the table's pack of 4 (F-276), as the builder takes it.
 		const possession = await packData("gear", "Bug, audio (×4)", "possession");
 		possession.system.range = "200 ft.";
+		possession.system.quantity = 1;
 		// The same bug twice, told apart by where it came from.
 		const [requested, own] = await createInOrder(agent, "Item", [await packData("gear", "Bug, audio (×4)", "request"), possession]);
 		await waitFor(() => agent.items.get(requested.id).system.quantity === 8, { message: "8 bugs" });
-		expect(agent.items.get(own.id).system.quantity, "a Possession isn't requested").toBe(4);
+		expect(agent.items.get(own.id).system.quantity, "a Possession isn't requested").toBe(1);
 		expect(agent.items.get(own.id).system.owned.signal.increment, "the range doubled").toBe(400);
 		const slot = agent.system.loadout.possessions.slots.find((entry) => entry.kind === "bug");
 		expect(slot.used, "the bug sits in the bug Possession").toBe(1);

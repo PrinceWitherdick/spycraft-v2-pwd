@@ -10,7 +10,7 @@ import { tierRules } from "../../rules/classes.js";
 import { HEIGHT_DICE, WEIGHT_DICE, heightAndWeight, mergedContact, sizeForAge } from "../../rules/creation.js";
 import { PERSONAL_SOURCES, PICKED_TYPES } from "../../rules/gear.js";
 import { gearKindOf } from "../../rules/gear-kinds.js";
-import { kindSlotQuantity } from "../../rules/requested-gear.js";
+import { takeSingly } from "../../rules/requested-gear.js";
 import { namedFocus } from "../../rules/grants.js";
 import { markChips, openEntry } from "../catalog-filters.js";
 import { internals } from "./internals.js";
@@ -310,11 +310,9 @@ export async function toggleGear(app, { uuid, source, itemId, pressed: on = fals
 	data.system.pick = { ...data.system.pick, source };
 	// A Possession that fills a feat's slot of one kind given singly comes as that many: Bug Basics' 1 bug, not the
 	// table's pack of 4 (p210; F-276).
-	const single = source === "possession"
-		? kindSlotQuantity(app.preview?.system?.loadout?.possessions?.slots, gearKindOf(data.system.gearKind ?? "", data.name).itemKind, Number(data.system.caliber) || 1) : null;
-	if (single && (Number(data.system.quantity) || 1) > single) {
-		data.system.quantity = single;
-		data.name = data.name.replace(/\s*\(×\d+\)/, "");
+	if (source === "possession") {
+		const slots = (app.preview?.system?.loadout?.possessions?.slots ?? []).map((slot) => ({ ...slot }));
+		takeSingly(data, slots, gearKindOf(data.system.gearKind ?? "", data.name).itemKind);
 	}
 	await kit.change((draft) => {
 		draft.items.push(data);

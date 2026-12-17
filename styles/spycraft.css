@@ -1221,7 +1221,14 @@ draws tooltips outside every sheet, so this isn't scoped to one. */
 }
 
 /* What a player with Limited ownership sees of an agent or NPC (templates/actor/limited.hbs; F-023, F-024): the name,
-   picture and looks, centred in the window. */
+   picture and looks, centred in the window. It stands alone in the window, whatever the sheet's own layout (the agent
+   file's grid, the rail sheets' padding), and fills it to the foot and right edge, padding itself (CLAUDE.md, Scrollers). */
+.application.spycraft > .window-content:has(> [data-application-part="limited"]) {
+	display: flex;
+	flex-direction: column;
+	padding: 0;
+}
+
 .spycraft .spycraft-limited-view {
 	flex: 1;
 	display: flex;

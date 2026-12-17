@@ -835,6 +835,9 @@ describe("level mode", () => {
 
 	it("asks in the skills step for the class skill Reliable picks at Career Level 4, which prices the level (p22)", async () => {
 		const { actor } = await soldierAt(3);
+		// One lowest and one highest score, so Reliable's attribute grants wait on no tie before the level (F-170, F-301)
+		// and its Level 4 pick is the one choice the level opens.
+		await actor.update({ "system.attributes": { str: { base: 12 }, con: { base: 11 }, int: { base: 13 }, wis: { base: 15 }, cha: { base: 9 } } });
 		const [reliable] = await giveItems(actor, "talents", "Reliable");
 		// Level 1's pick is made already; Level 4's comes with the level.
 		const grants = reliable.system.toObject().grants;

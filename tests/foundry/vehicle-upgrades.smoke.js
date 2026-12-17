@@ -105,14 +105,19 @@ describe("the vehicle sheet's stat line", () => {
 		expect(upgrade, "the upgrade").toBeTruthy();
 		await waitFor(() => car.system.printed?.top > 100, { message: "the top speed raised" });
 		const { cruise, top } = car.system.printed;
-		const sheet = await renderSheet(car);
-		const strong = [...sheet.element.querySelectorAll("strong")].map((node) => node.textContent.trim());
-		expect(strong, "the stat line's MPH").toContain(`${cruise}/${top}`);
-		expect(strong, "not the printed MPH").not.toContain("50/100");
-		await setEditMode(sheet, true);
-		await waitFor(() => sheet.element.querySelector("input[name='system.mph']"), { message: "the edit fields" });
-		expect(sheet.element.querySelector("input[name='system.mph']").value, "the typed MPH to edit").toBe("50/100");
-		await sheet.close();
+		// Both sheets: the Modern stat line's figures, the Classic record's cells.
+		for (const sheetClass of Object.keys(CONFIG.Actor.sheetClasses.vehicle)) {
+			await car.update({ "flags.core.sheetClass": sheetClass });
+			const sheet = await renderSheet(car);
+			await setEditMode(sheet, false);
+			const shown = [...sheet.element.querySelectorAll("strong, td")].map((node) => node.textContent.trim());
+			expect(shown, `${sheetClass}: the stat line's MPH`).toContain(`${cruise}/${top}`);
+			expect(shown, `${sheetClass}: not the printed MPH`).not.toContain("50/100");
+			await setEditMode(sheet, true);
+			await waitFor(() => sheet.element.querySelector("input[name='system.mph']"), { message: "the edit fields" });
+			expect(sheet.element.querySelector("input[name='system.mph']").value, `${sheetClass}: the typed MPH to edit`).toBe("50/100");
+			await sheet.close({ animate: false });
+		}
 	});
 });
 

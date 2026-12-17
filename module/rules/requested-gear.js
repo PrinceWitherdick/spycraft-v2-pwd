@@ -120,8 +120,30 @@ export function kindPossessions(entries, caliber = 1) {
  * @returns {number|null}
  */
 export function kindSlotQuantity(slots, kind, caliber) {
-	const slot = (slots ?? []).find((entry) => entry.kind === kind && entry.quantity && entry.used < entry.count && entry.caliber >= caliber);
-	return slot?.quantity ?? null;
+	return openKindSlot(slots, kind, caliber)?.quantity ?? null;
+}
+
+/** fitPossessions's open slot of a kind given singly that an item of the kind and Caliber goes in, if any. */
+const openKindSlot = (slots, kind, caliber) => (slots ?? []).find((entry) => entry.kind === kind && entry.quantity && entry.used < entry.count && entry.caliber >= caliber);
+
+/**
+ * A new Possession's data as it comes when it fills one of the feats' slots of one kind given singly (kindSlotQuantity):
+ * that many, its pack's "(×4)" off its name, and the slot marked used, so the next of its kind goes elsewhere. The
+ * builder's picker and an archetype's Possessions both take Bug Basics' bug so (p210; F-276).
+ * @param {{name: string, system: {quantity?: number, caliber?: number}}} data Changed in place.
+ * @param {object[]} slots fitPossessions's, changed in place.
+ * @param {string} kind The item's gear kind (module/rules/gear-kinds.js gearKindOf).
+ * @returns {boolean} Whether it fills such a slot.
+ */
+export function takeSingly(data, slots, kind) {
+	const slot = openKindSlot(slots, kind, Number(data.system.caliber) || 1);
+	if (!slot) return false;
+	slot.used += 1;
+	if ((Number(data.system.quantity) || 1) > slot.quantity) {
+		data.system.quantity = slot.quantity;
+		data.name = data.name.replace(/\s*\(×\d+\)/, "");
+	}
+	return true;
 }
 
 /**
