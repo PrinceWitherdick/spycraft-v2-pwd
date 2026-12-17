@@ -207,7 +207,8 @@ describe("B3 one total", () => {
 		});
 		await withDice(everyDie(5), () => rollSkillCheck(agent, "search"));
 		expect(odds, odds).not.toContain("0%");
-		expect(odds, odds).toMatch(/9\d%/);
+		// Every roll but an error: a Level 0 agent's Search is untrained, so its range is 1–3 (p94), 17 rolls in 20.
+		expect(odds, odds).toContain("85%");
 	});
 
 	it("F-085: a called Strategy's penalty names itself on the card, apart from the conflict's", async () => {
