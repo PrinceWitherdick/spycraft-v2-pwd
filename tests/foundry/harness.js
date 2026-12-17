@@ -177,7 +177,8 @@ export const dialogLog = [];
 
 /**
  * Queue an answer for the next dialog. The function gets the dialog and its element, and may fill
- * fields; return the data-action of the button to press, or nothing for the default button.
+ * fields; return the data-action of the button to press, "close" for the title bar's ✕ (the dialogs have no Cancel),
+ * or nothing for the default button.
  * @param {(dialog: object, element: HTMLElement) => (string|void|Promise<string|void>)} answer
  */
 export function answerDialog(answer) {
@@ -193,7 +194,7 @@ Hooks.on("renderDialogV2", (dialog) => {
 		dialogLog.push(entry);
 		const answer = dialogAnswers.shift();
 		const action = answer ? await answer(dialog, element) : undefined;
-		const button = dialogButton(element, action);
+		const button = action === "close" ? element.querySelector(".window-header [data-action=close]") : dialogButton(element, action);
 		entry.answered = button?.dataset.action ?? null;
 		button?.click();
 	}, 50);

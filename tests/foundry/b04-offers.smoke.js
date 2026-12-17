@@ -25,12 +25,15 @@ const shownBoxes = (element) => [...element.querySelectorAll(".spycraft-feat-tog
 /** The tricks the attack dialog lists now, by value. */
 const shownTricks = (element) => [...element.querySelectorAll("[name=trick] option")].filter((option) => !option.hidden).map((option) => option.value);
 
-/** An agent with levels in one compendium class, and options (and their own picks) chosen. */
+/**
+ * An agent with levels in one compendium class, and options (and their own picks) chosen. An ability is named as
+ * written; a cross-class pick's key ("faceman: masks") and an option's own picks' key (with a ".") go as they are.
+ */
 async function classAgent(name, levels, picks = []) {
 	const agent = await makeActor("agent", linked);
 	const [cls] = await giveItems(agent, "classes", name);
 	if (cls.system.prerequisites) await cls.update({ "system.prerequisites": "" });
-	if (picks.length) await cls.update({ "system.picks": picks.map(([ability, option]) => ({ ability: ability.includes(".") ? ability : abilityKey(ability), option })) });
+	if (picks.length) await cls.update({ "system.picks": picks.map(([ability, option]) => ({ ability: /[.:]/.test(ability) ? ability : abilityKey(ability), option })) });
 	await agent.update({ "system.advancement": Array.from({ length: levels }, (_, index) => ({ class: cls.id, vitality: index ? 6 : 0, attribute: "" })) });
 	await waitFor(() => agent.system.careerLevel === levels, { message: `${name} ${levels}` });
 	return agent;
@@ -82,7 +85,8 @@ describe("B4 boxes offered where they can't apply", () => {
 		const agent = await freshAgent();
 		await giveFeats(agent, ["Actor", "Advanced Skill Mastery"]);
 		const mastery = agent.items.find((item) => item.name === "Advanced Skill Mastery");
-		await mastery.update({ "system.choice": "Actor" });
+		// A choice is the option's key, as Mark of a Professional's is.
+		await mastery.update({ "system.choice": "actor" });
 		const seen = {};
 		answerDialog((_dialog, element) => {
 			seen.before = shownBoxes(element);
@@ -103,7 +107,8 @@ describe("B4 boxes offered where they can't apply", () => {
 			change(element.querySelector("[name=dc]"), "10");
 		});
 		const bluff = await withDice(everyDie(10), () => rollSkillCheck(agent, "bluff"));
-		answerDialog((_dialog, element) => change(element.querySelector("[name=dc]"), "10"));
+		// An Other use: Science's first typed check builds something, and asks what.
+		fillNext({ check: "|int", dc: "10" });
 		const science = await withDice(everyDie(10), () => rollSkillCheck(agent, "science"));
 		expect(seen.bluff.some((words) => words.includes("Skill Mastery")), "no box on Bluff").toBe(false);
 		expect(cardState(science).error, "Science's error range 2 lower, at least 1").toBe(Math.max(1, cardState(bluff).error - 2));
@@ -274,7 +279,7 @@ describe("B4 reactions offered where they can't apply", () => {
 		const agent = await classAgent("Raptor", 1);
 		await agent.update({ "system.actionDice.value": 3 });
 		const rule = await waitFor(() => agent.system.rules.find((entry) => entry.key === "nimbleAcrobatics"), { message: "Nimble Acrobatics" });
-		answerDialog(() => "cancel");
+		answerDialog(() => "close");
 		await useFeatAction(agent, rule.ref);
 		await waitFor(() => agent.system.actionDice.value === 3, { message: "the die given back" });
 		expect(usesLeftFor(agent)(rule), "the round's use given back").toBe(1);
