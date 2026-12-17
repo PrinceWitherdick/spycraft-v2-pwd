@@ -173,7 +173,7 @@ export function housingReach(item) {
 
 /**
  * What saves when harm makes a character's carried items save (p224): each intact item at its own Damage save, and a
- * gadget once, as its Housing or, in a Common Item, as its first Mechanism, at the gadget's save (p281).
+ * gadget once, as its Housing or, in a Common Item, as its first Mechanism, at the gadget's save (p280).
  * @param {Actor} actor
  * @returns {{item: Item, name: string, save: number}[]}
  */
@@ -442,7 +442,7 @@ async function restoreMechanism(item) {
 }
 
 /* -------------------------------------------- */
-/*  Attack (p281)                                */
+/*  Attack (p280)                                */
 /* -------------------------------------------- */
 
 /**
@@ -475,7 +475,7 @@ async function attackWeapon(item, mode) {
 }
 
 /**
- * Fire an Attack Mechanism (p281): the damage type must be chosen, its use is spent (and given back if the attack is
+ * Fire an Attack Mechanism (p280): the damage type must be chosen, its use is spent (and given back if the attack is
  * called off), and a blast destroys the gadget.
  * @param {Item} item The Mechanism.
  * @param {string} [mode="direct"]
@@ -513,7 +513,7 @@ export async function fireGadgetWeapon(actor, weapon, rollAttack) {
 }
 
 /* -------------------------------------------- */
-/*  Healing and Regeneration (p282–283)          */
+/*  Healing and Regeneration (p281–282)          */
 /* -------------------------------------------- */
 
 /**
@@ -540,7 +540,7 @@ async function patientFor(item) {
 }
 
 /**
- * Heal 1 person, the user or someone they pick (p282): wound points equal to the Power Rating and 1d8 vitality points a
+ * Heal 1 person, the user or someone they pick (p281): wound points equal to the Power Rating and 1d8 vitality points a
  * Power Rating. It takes 1 minute and has the Concentration tag.
  * @param {Item} item
  */
@@ -558,7 +558,7 @@ async function healGadget(item) {
 }
 
 /**
- * Cure 1 of a character's critical injuries, the user's or someone they pick (p283). It takes 1 minute and concentration.
+ * Cure 1 of a character's critical injuries, the user's or someone they pick (p282). It takes 1 minute and concentration.
  * @param {Item} item
  */
 async function regenerateGadget(item) {
@@ -819,7 +819,7 @@ async function transformHousing(item) {
 /* -------------------------------------------- */
 
 /**
- * Destroy a gadget: every Mechanism lost and the Housing destroyed (p281, p283).
+ * Destroy a gadget: every Mechanism lost and the Housing destroyed (p280, p282).
  * @param {Item} item One of its Mechanisms.
  * @param {string} [why]
  */
@@ -937,7 +937,7 @@ function activeMechanisms(actor, key) {
 }
 
 /**
- * Keep a wearer's invisible status in step with their Invisibility Mechanism (p283, p344): on while one aimed at
+ * Keep a wearer's invisible status in step with their Invisibility Mechanism (p282, p344): on while one aimed at
  * themselves is on, off once none is. Run on the client that changed the Mechanism.
  * @param {Item} item
  */
