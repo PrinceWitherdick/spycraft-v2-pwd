@@ -4,7 +4,7 @@
  */
 import { addStatus } from "../../module/actions/conditions.js";
 import { rollQuickCheck, rollSkillCheck } from "../../module/actions/check.js";
-import { fluidList } from "../../module/actions/initiative.js";
+import { addFluid, fluidList } from "../../module/actions/initiative.js";
 import { startExposure } from "../../module/actions/environment.js";
 import { forceHitSaves, useFeatAction } from "../../module/actions/feat-rules.js";
 import { drawWeapon, dropWeapon } from "../../module/actions/readiness.js";
@@ -318,6 +318,26 @@ describe("B14 more words", () => {
 		await pistol.update({ "system.ready": "drawn" });
 		const card = await withDice([[12, 20]], () => attackFromSheet(agent, pistol));
 		expect(cardState(card).attack.fluid).toContainEqual(expect.objectContaining({ event: "other", value: 1, label: "Smoke Knack" }));
+	}, SLOW);
+
+	it("F-125: the round-end line names each source of the count's change, summed", async () => {
+		const agent = await makeActor("agent", { name: "Smoke Hitman" });
+		const other = await makeActor("agent");
+		await viewScene([{ actor: agent, x: 5, y: 5 }, { actor: other, x: 7, y: 5 }]);
+		const tokens = await tokensDrawn(agent, other);
+		const combat = await fight(tokens, [40, 10]);
+		await combat.startCombat();
+		const combatant = combat.combatants.find((entry) => entry.actorId === agent.id);
+		// Two attacks in Furious Stance and a Kick, as the round's entries carry them.
+		await addFluid(agent, "other", 1, "Furious Stance", { combatant });
+		await addFluid(agent, "other", 1, "Furious Stance", { combatant });
+		await addFluid(agent, "kick", -2, "", { combatant });
+		const count = game.messages.size;
+		await combat.nextRound();
+		const list = fluidList([{ label: "Furious Stance", value: 2 }, { event: "kick", value: -2 }]);
+		const card = await newMessage(count, (message) => message.content.includes(loc("spycraft.combat.roundEnds", { round: 1 })), "the round's summary");
+		expect(card.content).toContain(loc("spycraft.combat.roundSources", { list }));
+		await combat.delete();
 	}, SLOW);
 
 	it("F-165: Atemi's question names whose trick it is (p190)", async () => {

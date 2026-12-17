@@ -25,6 +25,7 @@ import {
 	refundCharge,
 	regroupGain,
 	roundEndReset,
+	roundSources,
 	spendAction,
 	staleFight,
 	staticCount,
@@ -347,5 +348,17 @@ describe("fluidChanges", () => {
 
 	it("finds what a source no longer gives", () => {
 		expect(fluidChanges([aim, aim], [aim])).toEqual({ added: [], removed: [aim] });
+	});
+});
+
+describe("roundSources (p326, F-125)", () => {
+	it("names each source once with what its entries came to", () => {
+		const entries = [{ name: "Furious Stance", value: 1 }, { name: "Kick", value: -2 }, { name: "Furious Stance", value: 1 }];
+		expect(roundSources(entries)).toEqual([{ name: "Furious Stance", value: 2 }, { name: "Kick", value: -2 }]);
+	});
+
+	it("leaves out a source that came to nothing", () => {
+		expect(roundSources([{ name: "Aim", value: 2 }, { name: "Aim", value: -2 }, { name: "Regroup", value: 0 }])).toEqual([]);
+		expect(roundSources(undefined)).toEqual([]);
 	});
 });
