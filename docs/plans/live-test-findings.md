@@ -643,6 +643,7 @@ before it was written).
 - Also seen (classesJ): the `flags.exportSource` deprecation is logged three times for each item the Gear Picker and Assembly give too, on v14 (c/p11-classesJ/77-pick.js, 81-swap.js).
 - Also seen (v13): doesn't show there; Impossible Operative and the Level 5 agents macro log nothing.
 - Not fixed: re-checked in code: includedData/ownedCopy build plain data, while archetypes.js, npc.js, organization.js, origin-rules.js and the builder hand game.items.fromCompendium the compendium Document, which its API allows; the three archetypes share the racing motorcycle's included helmet (gear-arrivals.js), so which call reads the shimmed flags needs the warning's stack trace on v14 (local); see PLAN-live-test-batches.md.
+- Fixed on develop (49582670): traced on v14 (giveArrivals → createEmbeddedDocuments). Foundry 14's toObject shims `flags.exportSource`, and core migrates it only where the data has no `_stats.exportSource`; our copies (ownedCopy, includedData, the dart poison, called-in NPCs and their gear, training feats, a recovered weapon) replaced `_stats` with `{ compendiumSource }`, so core read the shim. They keep `_stats` now and set its source; smoke: gear (passes; fails with the fix removed).
 
 ### F-009 · S3 · bug · Archetypes — 6 of 14 finish with steps open; one starts with a warning
 - Core and client: v14, GC

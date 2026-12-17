@@ -650,7 +650,7 @@ Questions:
 | Finding | Commit | Smoke batch(es) to run | Notes |
 |---|---|---|---|
 | F-003 | 1c164c2 | premades | armor and racing helmets worn in packs/src/agents; local: npm run premades for the rest of the drift |
-| F-008 | local | - | not traced: needs the v14 warning's stack trace (common factor: the racing motorcycle's included helmet) |
+| F-008 | 49582670 (develop) | gear | traced locally: copies replaced `_stats`, so v14 migrated the shimmed flags.exportSource; they keep `_stats` now |
 | F-126 | 8abe459 | b10-picks | gear-typed; typed derived modifiers keep the best of each type |
 | F-128 | bc750e5 | b10-picks | sneak attack prerequisite reads the agent's dice, class abilities' included |
 | F-134 | bc750e5 | b10-picks | feats record takenAt; Career Level 1 only checked against it |
