@@ -93,7 +93,8 @@ describe("B8 conditions, saves and rage", () => {
 		expect(ruleButtons(agent, agent.system.rules).some((button) => button.ref === calm.ref), "End the rage offered").toBe(true);
 		expect(await useFeatAction(agent, calm.ref)).toBe(true);
 		await waitFor(() => !agent.statuses.has("enraged") && agent.statuses.has("exhausted"), { message: "the rage's end and exhaustion" });
-		expect(agent.system.attributes.str.value).toBe(str);
+		// The rage's +3 gone, and exhaustion's −6 Str in its place (p343).
+		expect(agent.system.attributes.str.value).toBe(str - 6);
 	}, SLOW);
 
 	it("F-272: raging again while enraged makes the agent frenzied (p343)", async () => {

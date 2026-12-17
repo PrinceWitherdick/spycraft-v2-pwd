@@ -7,7 +7,7 @@ import { rollSubplot } from "../../module/actions/dossier.js";
 import { postTaskCard } from "../../module/chat/task-card.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { describe, expect, it, makeActor, waitFor } from "./harness.js";
+import { describe, expect, giveItems, it, makeActor, waitFor } from "./harness.js";
 import { clickCard, everyDie, newMessage, rendered, withDice } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 
@@ -54,6 +54,12 @@ describe("complex", () => {
 
 	it("moves a Subplot's count by its Challenge card, and back when the card goes", async () => {
 		const agent = await makeActor("agent");
+		// Trained in Resolve: untrained, its result cap of 15 holds under the Challenge's DC 16, and a threat lifts a cap only
+		// on a check that succeeds under it (p90, p98; F-050). 3 ranks, as a Level 1 Soldier, lift the cap to 20 (a Level 0
+		// agent may hold none).
+		const [soldier] = await giveItems(agent, "classes", "Soldier");
+		await agent.update({ "system.advancement": [{ class: soldier.id, vitality: 0, attribute: "" }], "system.skills.resolve.bought": [3] });
+		await waitFor(() => agent.system.skills.resolve.ranks === 3, { message: "3 Resolve ranks" });
 		const [subplot] = await agent.createEmbeddedDocuments("Item", [{ name: "Smoke amnesia", type: "subplot", system: { kind: "amnesia", challenges: 4 } }]);
 		const count = game.messages.size;
 		const card = await withDice(everyDie(20), async () => {

@@ -38,7 +38,7 @@ describe("m85 action dice that come and go", () => {
 		await agent.update({ "system.actionDice.value": 3 });
 		await giveRollerDice(agent, 1, { lasts: "scene", source: "Smoke Rush" });
 		expect(agent.system.actionDice.value).toBe(4);
-		expect(agent.system.actionDice.fleeting).toEqual([{ count: 1, lasts: "scene", source: "Smoke Rush" }]);
+		expect(agent.system.actionDice.fleeting).toEqual([{ count: 1, lasts: "scene", source: "Smoke Rush", vehicle: "" }]);
 		// Spent first: the scene's end then takes nothing.
 		expect(await spendAgentDice(agent, 1)).toBe(true);
 		expect(agent.system.actionDice.fleeting).toEqual([]);
@@ -71,7 +71,7 @@ describe("m85 action dice that come and go", () => {
 		fillNext({}, mate.uuid);
 		await combat.startCombat();
 		await waitFor(() => mate.system.actionDice.value === 3, { message: "the passed die" });
-		expect(mate.system.actionDice.fleeting).toEqual([{ count: 1, lasts: "combat", source: "Hot-Blooded" }]);
+		expect(mate.system.actionDice.fleeting).toEqual([{ count: 1, lasts: "combat", source: "Hot-Blooded", vehicle: "" }]);
 		await waitFor(() => grunt.system.actionDice.value === 2, { message: "the Grunt's die passed" });
 		expect(grunt.system.actionDice.fleeting, "the Grunt's fight die went").toEqual([]);
 		await combat.delete();
