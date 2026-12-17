@@ -488,8 +488,8 @@ describe("rolls", () => {
 		await app.close({ animate: false });
 	}, { timeout: 30_000 });
 
-	// F-050: the odds hold to the result cap. Untrained, cap 15, against DC 16: only a threat (a natural 20) lifts the cap
-	// to reach it (p90, p98), whatever the bonus; taken 20, the cap still holds (p100).
+	// F-050: the odds hold to the result cap. Untrained, cap 15, against DC 16: a threat lifts the cap only on a check
+	// that succeeds under it (book check, p98), so no roll reaches it, whatever the bonus; taken 20, the cap still holds (p100).
 	it("the roll dialog's odds hold to the result cap (F-050)", async () => {
 		releaseTargets();
 		const actor = await roller();
@@ -506,7 +506,7 @@ describe("rolls", () => {
 		});
 		// Balance can be taken 20 (p108).
 		await withDice([[11, 20]], () => rollSkillCheck(actor, "acrobatics", { check: "balance" }));
-		expect(seen.rolled).toBe(loc("spycraft.check.readout.odds", { chance: 5, dc: 16 }));
+		expect(seen.rolled).toBe(loc("spycraft.check.readout.odds", { chance: 0, dc: 16 }));
 		expect(seen.taken).toBe(loc("spycraft.check.readout.short", { dc: 16 }));
 	}, { timeout: 30_000 });
 

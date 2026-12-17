@@ -526,8 +526,8 @@ export function assembleKnowledgeCheck({ careerLevel, intMod, insight = 0, insig
 /**
  * Work out a check's outcome (p91, p98–99).
  *
- * - A roll in the threat range lifts the cap (p98), so it counts toward
- *   success uncapped.
+ * - A roll in the threat range lifts the cap only once the check succeeds
+ *   under it (p98), so a cap below the DC can't be beaten.
  * - Action dice go on after the cap. The book says so for a result that
  *   started above the cap (p91); we read it as true for every boosted result,
  *   so boosting never lowers the total.
@@ -539,10 +539,12 @@ export function resolveCheck({ natural, bonus, cap, threat, error, dc = null, bo
 	// A feat may count a low roll as higher, but never an error, and it never makes a threat (Practice Makes Perfect, p202).
 	const raw = (naturalFloor && !take && natural > error ? Math.max(natural, naturalFloor) : natural) + bonus;
 	const threatRolled = !take && natural >= threat;
-	const capApplies = cap != null && !noCap && !threatRolled;
-	const capped = capApplies && raw > cap;
+	// Success is judged under the cap; a threat lifts it only on a check that succeeds (p98; F-050). While the DC is
+	// unknown, a rolled threat shows the uncapped result and the GC judges it.
+	const cut = cap != null && !noCap && raw > cap;
+	const success = dc == null ? null : (cut ? cap : raw) + boost >= dc;
+	const capped = cut && !(threatRolled && success !== false);
 	const result = (capped ? cap : raw) + boost;
-	const success = dc == null ? null : result >= dc;
 	return {
 		raw,
 		capped,

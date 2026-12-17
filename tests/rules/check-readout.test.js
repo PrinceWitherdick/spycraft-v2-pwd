@@ -75,18 +75,18 @@ describe("takeOutcome", () => {
 	});
 });
 
-// F-050: the odds hold to the result cap, which only a threat lifts (p90, p98).
+// F-050: the odds hold to the result cap. A threat lifts it only on a check that already succeeds under it (p90, p98).
 describe("checkChance", () => {
 	it("is Table 7.1's with no cap", () => {
 		for (const [dc, bonus] of [[15, 3], [21, 1], [10, 12], [30, 2]]) expect(checkChance({ dc, bonus })).toBe(chanceOfSuccess(dc, bonus));
 	});
 	it("is Table 7.1's when the cap is out of reach", () => expect(checkChance({ dc: 16, bonus: 10, cap: 40 })).toBe(75));
-	it("counts only the threats past the cap", () => {
-		// Untrained, cap 15, +10 against DC 16: every roll short of 20 is held to 15.
-		expect(checkChance({ dc: 16, bonus: 10, cap: 15 })).toBe(5);
-		// A wider threat range lifts the cap more often.
-		expect(checkChance({ dc: 16, bonus: 10, cap: 15, threat: 18 })).toBe(15);
+	it("is 0 when the cap is below the DC, even with a threat (book check, p98)", () => {
+		// Untrained, cap 15, +10 against DC 16: every roll is held to 15, and a natural 20 fails too, so it can't threaten.
+		expect(checkChance({ dc: 16, bonus: 10, cap: 15 })).toBe(0);
+		expect(checkChance({ dc: 16, bonus: 10, cap: 15, threat: 18 })).toBe(0);
 	});
+	it("is Table 7.1's when the cap reaches the DC", () => expect(checkChance({ dc: 15, bonus: 10, cap: 15 })).toBe(chanceOfSuccess(15, 10)));
 	it("is 0 when no roll reaches it, the threat range gone", () => expect(checkChance({ dc: 21, bonus: 1, cap: 15, threat: 21 })).toBe(0));
 	it("is 0 when even a threat falls short", () => expect(checkChance({ dc: 25, bonus: 1, cap: 15 })).toBe(0));
 	// Flawless Search and its kin: a failure but an error succeeds against a DC up to the class level + 20 (p49; F-210).

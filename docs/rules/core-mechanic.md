@@ -9,7 +9,7 @@ PDF pages: action dice 63–65, skill check specials 98–99, combat criticals 3
 - **No automatic results.** A natural 20 doesn't succeed automatically, and a natural 1 doesn't fail
   automatically.
 - **Result cap.** Skill checks can't exceed a cap set by the character's ranks: 15 / 20 / 30 / 40 /
-  50 / 60 (see `resultCap` in `module/rules/core-tables.js`). A threat lifts the cap. Action dice
+  50 / 60 (see `resultCap` in `module/rules/core-tables.js`). A threat (which needs a success under the cap, p98) lifts it. Action dice
   spent on a capped roll are added on top of the cap, not the raw total.
 
 ## Threats and errors

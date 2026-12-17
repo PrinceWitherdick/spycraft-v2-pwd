@@ -243,7 +243,7 @@ export function wireModifierGuide(root, dialog) {
  * @param {number|null} [input.chance] The chance in percent, when the caller works it out (an attack's, hitChance);
  *   else Table 7.1's.
  * @param {string} [input.note=""] Words that stand in for the odds, when they'd mislead (an attack's other action, M209).
- * @param {number|null} [input.cap=null] A skill check's result cap, which the odds hold to unless a threat lifts it (F-050).
+ * @param {number|null} [input.cap=null] A skill check's result cap, which the odds hold to: a threat lifts it only on a success under it (p98; F-050).
  * @param {number} [input.threat=20] The lowest natural roll in its threat range.
  * @param {number} [input.error=1] The highest natural roll in its error range.
  * @param {number} [input.autoSucceed=0] The highest DC it succeeds against anyway but on an error (F-210).

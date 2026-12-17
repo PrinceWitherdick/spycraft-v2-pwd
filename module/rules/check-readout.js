@@ -59,7 +59,7 @@ export function takeOutcome({ take = 0, bonus, dc, cap = null }) {
 
 /**
  * The chance in percent a rolled check meets its DC, before action dice: each natural roll worked out as the roll is
- * (resolveCheck), so a result cap holds unless a threat lifts it (p90, p98; F-050). A check that succeeds anyway up
+ * (resolveCheck), so a result cap below the DC holds: a threat lifts it only on a check that succeeds (p90, p98; F-050). A check that succeeds anyway up
  * to a result (All Over the World and its kin: Flawless Search, Human Nature, 'L337, p33–49) succeeds on every roll
  * but an error against a DC that low (F-210). With neither, it is Table 7.1's.
  * @param {object} input

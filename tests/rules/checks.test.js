@@ -217,6 +217,11 @@ describe("resolveCheck (p91, p98–99)", () => {
 	it("lifts the cap on a threat", () => {
 		expect(roll({ natural: 20, bonus: 25, cap: 40, dc: 30 })).toMatchObject({ result: 45, capped: false, threat: true });
 	});
+	// F-050 (book check, p98): the threat needs a success under the cap first; then the cap is lifted.
+	it("holds the cap when it is below the DC, threat or not", () => {
+		expect(roll({ natural: 20, bonus: 10, cap: 15, dc: 16 })).toMatchObject({ result: 15, capped: true, success: false, threat: false });
+		expect(roll({ natural: 19, bonus: 10, cap: 15, dc: 16, threat: 19 })).toMatchObject({ success: false, threat: false });
+	});
 
 	it("lifts the cap for a Hail Mary", () => {
 		expect(roll({ natural: 15, bonus: 30, cap: 40, noCap: true }).result).toBe(45);
