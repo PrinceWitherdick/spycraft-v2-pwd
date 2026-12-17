@@ -177,7 +177,8 @@ export const dialogLog = [];
 
 /**
  * Queue an answer for the next dialog. The function gets the dialog and its element, and may fill
- * fields; return the data-action of the button to press, or nothing for the default button.
+ * fields; return the data-action of the button to press, "close" for the title bar's ✕ (the dialogs have no Cancel),
+ * or nothing for the default button.
  * @param {(dialog: object, element: HTMLElement) => (string|void|Promise<string|void>)} answer
  */
 export function answerDialog(answer) {
@@ -193,7 +194,7 @@ Hooks.on("renderDialogV2", (dialog) => {
 		dialogLog.push(entry);
 		const answer = dialogAnswers.shift();
 		const action = answer ? await answer(dialog, element) : undefined;
-		const button = dialogButton(element, action);
+		const button = action === "close" ? element.querySelector(".window-header [data-action=close]") : dialogButton(element, action);
 		entry.answered = button?.dataset.action ?? null;
 		button?.click();
 	}, 50);
@@ -289,8 +290,10 @@ export function makeActor(type, data = {}) {
 export async function sceneWithTokens(entries, { timeout = 10_000 } = {}) {
 	// Without token vision, so every token is seen: an agent's token sees (F-027), and a GC controlling it would see only
 	// what it sees, in an unlit scene no one, nor would the targeting readout (module/actions/targeting.js) show them.
+	// Without padding, so a square's coordinates are on the scene: in the padding a token stands outside its edge, which
+	// blocks sight (inSight, F-035) to anyone on the scene.
 	const scene = await CONFIG.Scene.documentClass.create({
-		name: `Smoke scene ${++counter}`, width: 3000, height: 2000, grid: { size: 100 }, tokenVision: false
+		name: `Smoke scene ${++counter}`, width: 3000, height: 2000, padding: 0, grid: { size: 100 }, tokenVision: false
 	});
 	await scene.view();
 	const tokens = await Promise.all(entries.map(async (entry, index) => {

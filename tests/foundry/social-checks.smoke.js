@@ -13,9 +13,9 @@ import { endScene } from "../../module/actions/scene.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { money } from "../../module/i18n.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { describe, dialogLog, expect, it, makeActor, stage, waitFor } from "./harness.js";
+import { answerDialog, describe, dialogLog, expect, it, makeActor, stage, waitFor } from "./harness.js";
 import {
-	agentWithGear, applyResult, clickCard, fight, fillNext, linked, loc, makePlayer, newMessage, releaseTargets, rollGcCheck, setDc,
+	agentWithGear, applyResult, clickCard, fight, fill, fillNext, linked, loc, withDice, makePlayer, newMessage, releaseTargets, rollGcCheck, setDc,
 	setSetting, tokenOf, tokensDrawn, viewScene, SLOW
 } from "./helpers.js";
 
@@ -122,14 +122,26 @@ describe("social-checks", () => {
 		const record = () => agent.getFlag(SYSTEM_ID, "social")?.[keyOf(mark.uuid)];
 		expect(record().ranges.influence.value).toBe(2);
 		stage("the retry");
+		// A retry before the failed try's time has passed is the GC's to overrule (p104), which the GC does here; then the
+		// Influence's pace.
+		const retry = async () => {
+			fillNext({});
+			const pace = (_dialog, element) => fill(element, { choice: "quick" });
+			answerDialog((dialog, element) => {
+				if (dialog.title !== loc("spycraft.check.retry.tooSoonTitle")) return pace(dialog, element);
+				answerDialog(pace);
+				return "yes";
+			});
+			return withDice([[15, 20]], () => rollSkillCheck(agent, "impress", { check: "influence" }));
+		};
 		// The error's +2, and the retry's +2 for a failure this mission.
-		const second = await rollGcCheck(agent, "impress", "influence", { more: [{ choice: "quick" }] });
+		const second = await retry();
 		expect(current(second).error - current(first).error).toBe(4);
 		await setDc(second, 1);
 		await applyResult(second);
 		await waitFor(() => record()?.ranges?.influence === null, { message: "the range ended by a success" });
 		stage("after the success");
-		const third = await rollGcCheck(agent, "impress", "influence", { more: [{ choice: "quick" }] });
+		const third = await retry();
 		expect(current(third).error - current(first).error, "only the retry's").toBe(2);
 		releaseTargets();
 	}, SLOW);

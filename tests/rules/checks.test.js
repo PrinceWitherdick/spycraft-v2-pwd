@@ -305,6 +305,13 @@ describe("assembleCheck", () => {
 		expect(passive.modifiers.some((modifier) => modifier.name === "Keen")).toBe(true);
 	});
 
+	it("keeps a synergy granted to the passive check by name, as Mingling Basics' crowd is to Stealth (p197)", () => {
+		const featModifiers = [{ label: "synergy", type: "synergy", value: 5, passive: true }];
+		const passive = assembleCheck({ skill, attributeMod: 0, choices: { mode: "passive", featModifiers } });
+		const none = assembleCheck({ skill, attributeMod: 0, choices: { mode: "passive" } });
+		expect(passive.bonus - none.bonus).toBe(5);
+	});
+
 	it("makes a passive check active for 4 dice, and prices every Hail Mary (p65)", () => {
 		const check = assembleCheck({ skill: { ...skill, ranks: 0 }, attributeMod: 0, choices: { mode: "passive", hailMary: { active: true, noCap: true, untrained: true } } });
 		expect(check).toMatchObject({ mode: "active", cap: null, hailMaryCost: 8, boostable: true });

@@ -9,7 +9,7 @@ import { cardState } from "../../module/chat/check-card.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { mediationDc } from "../../module/rules/talk.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { describe, expect, it, makeActor, renderSheet, stage, waitFor } from "./harness.js";
+import { describe, expect, giveItems, it, makeActor, renderSheet, stage, waitFor } from "./harness.js";
 import {
 	agentWithGear, applyResult, cardWith, change, clickCard, fillNext, linked, loc, newMessage, releaseTargets, rendered,
 	rollGcCheck, setDc, setSetting, tokenOf, tokensDrawn, viewScene, withDice
@@ -112,8 +112,17 @@ describe("talk", () => {
 	});
 
 	it("Innuendo's takers roll against one DC and error range, the GC pays for an eavesdropper, and a threat keeps its result (p160–161)", async () => {
-		const sender = await makeActor("agent", { name: "Smoke Sender", ...linked, system: { attributes: { cha: { base: 16 } } } });
-		const recipient = await makeActor("agent", { name: "Smoke Recipient", ...linked, system: { attributes: { cha: { base: 16 } } } });
+		// A threat lifts the result cap only on a check that succeeds under it (p98; F-050), so the takers hold a rank of
+		// Sense Motive, a cap of 20, and a Career Level for it to count.
+		const taker = async (name) => {
+			const actor = await makeActor("agent", { name, ...linked, system: { attributes: { cha: { base: 16 } }, skills: { senseMotive: { bought: [1] } } } });
+			const [soldier] = await giveItems(actor, "classes", "Soldier");
+			await actor.update({ "system.advancement": [{ class: soldier.id, vitality: 12, attribute: "" }] });
+			await waitFor(() => actor.system.skills.senseMotive.ranks === 1, { message: `${name}'s rank` });
+			return actor;
+		};
+		const sender = await taker("Smoke Sender");
+		const recipient = await taker("Smoke Recipient");
 		const watcher = await makeActor("npc", { name: "Smoke Watcher", ...linked });
 		await onScene([sender, recipient, watcher]);
 		await setSetting("gcActionDice", 2);
@@ -150,7 +159,6 @@ describe("talk", () => {
 		const sent = await rollFor(sender, 20);
 		expect(cardState(sent).group.error).toBe(1);
 		expect(cardState(sent).dc).toBe(20);
-		// Untrained, a result is capped at 15 but for a natural 20.
 		const heard = await rollFor(recipient, 20);
 		await rollFor(watcher, 2);
 		const report = await cardWith(loc("spycraft.talk.innuendo.reportTitle"));

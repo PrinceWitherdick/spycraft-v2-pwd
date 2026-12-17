@@ -125,6 +125,16 @@ describe("m94-teamwork", () => {
 		await waitFor(() => combatantOf(combat, hacker).system.spent >= 2, { message: "the Hacker's round spent" });
 		expect(await useFeatAction(hacker, action.ref), "once a round").toBe(false);
 
+		// F-279: round 2 backs the other teammate, and round 1's is not carried over. The two swap sides of the wall, so
+		// only the control can see or hear the Hacker in round 2. They move in round 1, as a move in round 2 would get that
+		// round under way before the Hacker declares (p39). A move doesn't pass through a wall on v14, so the wall comes
+		// down for the swap and goes back up.
+		await canvas.scene.deleteEmbeddedDocuments("Wall", canvas.scene.walls.map((wall) => wall.id));
+		await Promise.all([tokenOf(ally).document.update({ x: 1400, y: 400 }), tokenOf(control).document.update({ x: 200, y: 600 })]);
+		await waitFor(() => tokenOf(ally).document.x === 1400 && tokenOf(control).document.x === 200, { message: "the two moved" });
+		await canvas.scene.createEmbeddedDocuments("Wall", [column(1050)]);
+		await waitFor(() => perceivesToken(tokenOf(control), tokenOf(hacker)) && !perceivesToken(tokenOf(ally), tokenOf(hacker)), { message: "the two swapped" });
+
 		const count = game.messages.size;
 		await combat.nextRound();
 		await waitFor(() => combat.round === 2, { message: "the next round" });
@@ -134,10 +144,6 @@ describe("m94-teamwork", () => {
 		await waitFor(() => game.messages.size > count, { message: "the round's notes" });
 		await pause(500);
 
-		// F-279: round 2 backs the other teammate, and round 1's is not carried over. The two swap sides of the wall, so
-		// only the control can see or hear the Hacker now.
-		await Promise.all([tokenOf(ally).document.update({ x: 1400, y: 400 }), tokenOf(control).document.update({ x: 200, y: 600 })]);
-		await waitFor(() => perceivesToken(tokenOf(control), tokenOf(hacker)) && !perceivesToken(tokenOf(ally), tokenOf(hacker)), { message: "the two swapped" });
 		expect(combat.combatant?.actorId, "the Hacker leads round 2").toBe(hacker.id);
 		const notes = game.messages.size;
 		expect(await useFeatAction(hacker, action.ref), "backing in round 2").toBe(true);

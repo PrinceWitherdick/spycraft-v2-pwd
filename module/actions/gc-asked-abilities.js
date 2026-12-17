@@ -171,7 +171,9 @@ const byAnyMeansSkills = (actor) => [...new Set(actorRules(actor)
  * @param {object} [options]
  * @param {number} [options.level=1] The Advocate's class level: 10 × it may be swayed in all.
  * @param {string[]} [options.already] Those swayed before, who count toward the cap.
- * @returns {Promise<string[]>} The UUIDs swayed now.
+ * @param {string[]} [options.willing] The special characters who joined before.
+ * @returns {Promise<{swayed: string[], moved: {uuid: string, steps: number}[], willing: string[]}>} The UUIDs swayed now,
+ *   the steps each was moved, and the special characters who join now.
  */
 async function swayTargets(actor, { level = 1, already = [], willing = [] } = {}) {
 	const room = Math.max(0, Math.min(RALLY.perRound, Math.max(1, level) * RALLY.perRound - already.length));
@@ -182,14 +184,15 @@ async function swayTargets(actor, { level = 1, already = [], willing = [] } = {}
 	const targets = targeted.filter((npc) => !npc.system.special
 		&& !already.includes(npc.uuid) && DISPOSITION_ORDER.indexOf(gradeOf(npc)) <= neutral).slice(0, room);
 	const swayed = [];
-	const moved = {};
+	// [{uuid, steps}]: a flag keyed by uuid would split at its dots.
+	const moved = [];
 	for (const npc of targets) {
 		const before = gradeOf(npc);
 		// For the Cha minutes, undone as they run out (rallyEnds), whatever scenes end meanwhile: the book gives only the
 		// minutes (p33; F-258). Kept as the mission's, so a mission ending first takes it back too.
 		if (await automaticShift(npc, actor, RALLY.steps, { lasts: "mission" })) {
 			swayed.push(npc.uuid);
-			moved[npc.uuid] = dispositionSteps(before, gradeOf(npc));
+			moved.push({ uuid: npc.uuid, steps: dispositionSteps(before, gradeOf(npc)) });
 		}
 	}
 	// The special characters targeted are taken as willing: no disposition moves, and none count toward the 10 (p33; F-258).
@@ -221,7 +224,7 @@ async function rallyEnds() {
 	for (const advocate of game.actors.filter((entry) => entry.type === "agent")) {
 		const rally = advocate.getFlag(SYSTEM_ID, RALLY_FLAG);
 		if (!rally || rally.ended || rally.until >= now) continue;
-		for (const [uuid, steps] of Object.entries(rally.moved ?? {})) {
+		for (const { uuid, steps } of Array.isArray(rally.moved) ? rally.moved : []) {
 			const npc = fromUuidSync(uuid);
 			if (!npc || !steps) continue;
 			// Only what the mission still holds of it: a mission that ended took it back already.
@@ -431,7 +434,7 @@ function activateAskedCard(message, html) {
 				const { swayed, moved, willing } = await swayTargets(by, { level: rally.level ?? 1, already: rally.swayed ?? [], willing: rally.willing ?? [] });
 				if (!swayed.length && !willing.length) return warn("spycraft.askedAbilities.trueBeliever.noneMore");
 				const next = {
-					...rally, swayed: [...(rally.swayed ?? []), ...swayed], moved: { ...(rally.moved ?? {}), ...moved }, willing: [...(rally.willing ?? []), ...willing]
+					...rally, swayed: [...(rally.swayed ?? []), ...swayed], moved: [...(Array.isArray(rally.moved) ? rally.moved : []), ...moved], willing: [...(rally.willing ?? []), ...willing]
 				};
 				await by.setFlag(SYSTEM_ID, RALLY_FLAG, next);
 				// The card counts everyone swayed so far (F-258).

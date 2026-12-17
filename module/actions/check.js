@@ -346,13 +346,15 @@ async function checkSituation(actor, skill, check, context, taken, extra = []) {
 /**
  * A situation's modifiers as assembleCheck's `featModifiers`: its synergy (Mingling Basics, p197), which stacks as
  * synergy does, and those it lists; its unnamed modifier too when asked, where there's no unnamed choice to take it.
+ * The situation grants its synergy to the check it's in, so it counts on a passive check too (`passive`): Mingling
+ * Basics names the Stealth check, which is always passive (p120, p197), where a synergy is otherwise never granted (p94).
  * @param {ReturnType<typeof mergeSituations>|null} situation
  * @param {object} [options]
  * @param {boolean} [options.unnamed=false]
  * @returns {object[]}
  */
 const situationModifiers = (situation, { unnamed = false } = {}) => (situation ? [
-	...(situation.synergy ? [{ label: "synergy", type: "synergy", value: situation.synergy }] : []),
+	...(situation.synergy ? [{ label: "synergy", type: "synergy", value: situation.synergy, passive: true }] : []),
 	...(situation.modifiers ?? []),
 	...(unnamed && situation.modifier ? [{ label: "unnamed", value: situation.modifier }] : [])
 ] : []);

@@ -189,8 +189,9 @@ describe("m44-wiring", () => {
 
 		const agent = await agentWithRules([{ id: "immunity", kind: "effect", key: "coverImmunity", value: true }]);
 		const [identity] = await agent.createEmbeddedDocuments("Item", [cover]);
-		const play = gearPlayContext(identity);
-		expect(play.buttons.some((button) => button.play === "pardon")).toBe(true);
+		// The immunity comes only with the identity in use (p77, p288; F-233).
+		await runGearPlay(identity, "useCover");
+		await waitFor(() => (gearPlayContext(agent.items.get(identity.id))?.buttons ?? []).some((button) => button.play === "pardon"), { message: "the immunity while in use" });
 		const count = game.messages.size;
 		fillNext({ choice: "misdemeanor" });
 		await runGearPlay(identity, "pardon");

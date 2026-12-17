@@ -20,7 +20,7 @@ import { cardOutcome } from "../../module/rules/check-card.js";
 import { liftOnClimb, swimFeet } from "../../module/rules/athletics.js";
 import { spendAction } from "../../module/rules/initiative.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { answerDialog, describe, expect, it, makeActor, messagesSince, sceneWithTokens, stage, waitFor } from "./harness.js";
+import { answerDialog, describe, expect, giveItems, it, makeActor, messagesSince, sceneWithTokens, stage, waitFor } from "./harness.js";
 import {
 	FUNDED, SLOW, advanceClock, agentWithGear, everyDie, flagOf, applyResult, clickCard, fight, fillNext, linked, loc, newMessage, pause, releaseTargets, rendered, rollGcCheck,
 	setSetting, tokenOf, tokensDrawn, viewScene, warnedBy, withDice
@@ -76,6 +76,19 @@ const freshTry = () => answerDialog((_dialog, element) => {
 	if (retry) retry.checked = false;
 	return undefined;
 });
+
+/**
+ * A Level 1 Soldier with 4 ranks of Medicine and Wis 14, whose First Aid may succeed: only one that does leaves work to
+ * keep at (F-038), and an untrained check's result cap of 15 can't make a wounded patient's DC.
+ * @returns {Promise<Actor>}
+ */
+async function medic() {
+	const healer = await makeActor("agent", { ...linked, system: { attributes: { wis: { base: 14 } }, skills: { medicine: { bought: [4] } } } });
+	const [soldier] = await giveItems(healer, "classes", "Soldier");
+	await healer.update({ "system.advancement": [{ class: soldier.id, vitality: 12, attribute: "" }] });
+	await waitFor(() => healer.system.skills.medicine.ranks === 4, { message: "the medic's ranks" });
+	return healer;
+}
 
 /** The lingering line's opening words, which a card's reason holds while an earlier effect lingers. */
 const lingeringWords = () => loc("spycraft.lingering.line", { effects: "" }).trim();
@@ -331,7 +344,7 @@ describe("m141-checks", () => {
 	it("Concentration adds Table 2.37's rows: the scene's heavy rain, then the GC's distractions (p149)", async () => {
 		releaseTargets();
 		await endScene();
-		const healer = await makeActor("agent", linked);
+		const healer = await medic();
 		const patient = await makeActor("npc", { system: { category: "special" }, ...linked });
 		const scene = await sceneWithTokens([{ actor: healer, x: 2, y: 2 }, { actor: patient, x: 3, y: 2 }]);
 		await scene.setFlag(SYSTEM_ID, "weather.precipitation", "heavy");
@@ -340,7 +353,8 @@ describe("m141-checks", () => {
 		await patient.update(patient.system.healthUpdate("vitality", patient.system.vitality.max - 4));
 		await tokensDrawn(healer, patient);
 		tokenOf(patient).setTarget(true, { releaseOthers: true });
-		await rollGcCheck(healer, "medicine", "firstAid", { values: { gearGrade: "1" } });
+		// Heavy rain takes 4 from a Vision-tagged check such as First Aid (Table 5.14, p353): 18 + 6 − 4 makes DC 17.
+		await rollGcCheck(healer, "medicine", "firstAid", { values: { gearGrade: "1" }, natural: 18 });
 		await waitFor(() => healer.statuses.has("concentrating"), { message: "concentrating on First Aid" });
 		releaseTargets();
 		const count = game.messages.size;
@@ -363,9 +377,11 @@ describe("m141-checks", () => {
 	it("a failed First Aid leaves nothing to concentrate on, and a knocked-out medic's work just ends (p103, p340; F-038)", async () => {
 		releaseTargets();
 		await endScene();
-		const healer = await makeActor("agent", linked);
+		const healer = await medic();
 		const patient = await makeActor("npc", { system: { category: "special" }, ...linked });
-		await sceneWithTokens([{ actor: healer, x: 2, y: 2 }, { actor: patient, x: 3, y: 2 }]);
+		// First Aid can't be retried on a patient once failed (p104): the success is on a second one.
+		const second = await makeActor("npc", { system: { category: "special" }, ...linked });
+		await sceneWithTokens([{ actor: healer, x: 2, y: 2 }, { actor: patient, x: 3, y: 2 }, { actor: second, x: 2, y: 3 }]);
 		const combat = await fight([tokenOf(healer), tokenOf(patient)], [20, 10]);
 		await combat.startCombat();
 		await patient.update(patient.system.healthUpdate("vitality", patient.system.vitality.max - 4));
@@ -377,6 +393,9 @@ describe("m141-checks", () => {
 		await pause(300);
 		expect(healer.statuses.has("concentrating"), "not concentrating after a failure").toBe(false);
 		stage("a success, then knocked out");
+		await second.update(second.system.healthUpdate("vitality", second.system.vitality.max - 4));
+		await tokensDrawn(second);
+		tokenOf(second).setTarget(true, { releaseOthers: true });
 		await rollGcCheck(healer, "medicine", "firstAid", { values: { gearGrade: "1" }, natural: 18 });
 		await waitFor(() => healer.statuses.has("concentrating"), { message: "concentrating on First Aid" });
 		releaseTargets();

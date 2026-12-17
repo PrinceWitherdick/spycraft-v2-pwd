@@ -147,7 +147,8 @@ describe("m126-long-tail", () => {
 	}, SLOW);
 
 	it("an agent's home region needs a Cultures focus, and is the region Communication reads (p100, p125)", async () => {
-		const agent = await makeActor("agent", { system: { homeRegion: "easternEurope", skills: { cultures: { focuses: ["Western Europe"] } } } });
+		// A Level 0 agent owes no homeland focus yet (F-010): the warning waits for Career Level 1.
+		const agent = await classAgent("Soldier", 1, [], { system: { homeRegion: "easternEurope", skills: { cultures: { focuses: ["Western Europe"] } } } });
 		await waitFor(() => agent.system.warnings?.some((entry) => entry.key === "spycraft.warnings.homeland"), { message: "the homeland warning" });
 		expect(agent.system.region).toBe("easternEurope");
 		await agent.update({ "system.skills.cultures.focuses": ["Eastern Europe"] });
