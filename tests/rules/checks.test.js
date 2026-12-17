@@ -13,6 +13,7 @@ import {
 	checkRanges,
 	cooperativeBonus,
 	focusRanks,
+	focusesThatCount,
 	formatRange,
 	formatRanges,
 	helperDc,
@@ -134,6 +135,19 @@ describe("focusRanks (p100)", () => {
 
 	it("halves ranks without it and counts as untrained", () => {
 		expect(focusRanks(7, false)).toEqual({ ranks: 3, untrained: true });
+	});
+});
+
+// F-046 (e), book check: the GC names the focus that fits, and only it counts (p100); a driver's is their vehicle's
+// category (Table 4.71, p291).
+describe("focusesThatCount (p100)", () => {
+	it("keeps every focus held when the check names none", () => {
+		expect(focusesThatCount(["Ships", "Submarines"])).toEqual(["Ships", "Submarines"]);
+	});
+
+	it("keeps only the focus the check names, as the character spells it", () => {
+		expect(focusesThatCount(["Ships", "standard ground vehicles"], "Standard Ground Vehicles")).toEqual(["standard ground vehicles"]);
+		expect(focusesThatCount(["Standard Watercraft"], "Standard Ground Vehicles")).toEqual([]);
 	});
 });
 

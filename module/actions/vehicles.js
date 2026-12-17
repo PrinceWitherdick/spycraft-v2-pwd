@@ -34,7 +34,7 @@ import { GEAR_TYPES } from "../config.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { onceAtATime } from "../queries.js";
 import { PILOT_MULTITASK_FLAG } from "../rules/weapon-handling.js";
-import { askNumber, chooseOption, confirm, registerCheckSituation, rollSkillCheck } from "./check.js";
+import { askNumber, chooseOption, confirm, registerCheckFocus, registerCheckSituation, rollSkillCheck } from "./check.js";
 import { cashOf, recordCash } from "./cash.js";
 import { fuelLoadsIn, partitionDrBetween, refuelCost } from "../rules/vehicle-upgrades.js";
 import { registerAttackStep } from "./attack-steps.js";
@@ -46,7 +46,7 @@ import { registerDroneLinks } from "./drone-links.js";
 import { combatantOf, onRoundStart } from "./initiative.js";
 import { rollSave } from "./save.js";
 import { actorsInPlay } from "./scene.js";
-import { aboardVehicleRules, driverOf, hazardsOf, speedsOf, vehicleAboard } from "./vehicle-qualities.js";
+import { aboardVehicleRules, drivenFocus, driverOf, hazardsOf, speedsOf, vehicleAboard } from "./vehicle-qualities.js";
 import { vehicleCritical } from "./vehicle-damage.js";
 import { registerVehicleSensors } from "./vehicle-sensors.js";
 import { registerVehicleTravel } from "./vehicle-travel.js";
@@ -1088,6 +1088,8 @@ function pilotMultitasks(actor, { form } = {}) {
 /** Called during init. */
 export function registerVehicles() {
 	for (const key of PILOT_CHECKS) registerCheckSituation(key, pilotMultitasks, { everyRoll: true });
+	// A driver's Maneuver check counts only their vehicle's focus (Table 4.71, p291; F-046).
+	registerCheckFocus(drivenFocus);
 	// Moving vehicles, and those in chases run alongside, burn a minute of fuel each round (p227, p367).
 	onRoundStart((combat) => vehicleRound(combat, chaseVehicles(combat)));
 	watchVehicleUpdate(afterUpdate);
