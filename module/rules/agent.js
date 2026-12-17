@@ -144,8 +144,9 @@ export const BASE_INTERESTS = 2;
  * @property {Record<string, {bought?: number[], ranks?: number, misc: number, focuses?: string[], fortes?: {focus: string, detail: string}[]}>} skills
  *   Only skills with ranks, a misc modifier or focuses need be listed. `bought` holds the ranks
  *   bought at each Career Level, Level 1 first (p66); `ranks` alone is read as all bought at Level 1.
- * @property {{lifestyle: number, possessions: number, spendingCash: number, liquidated?: number}} wealth
- *   `liquidated` is the Wealth points given up in the field (p222), which no longer count as unspent.
+ * @property {{lifestyle: number, possessions: number, spendingCash: number, liquidated?: number, grantedSold?: Record<string, number>}} wealth
+ *   `liquidated` is the Wealth points given up in the field (p222), which no longer count as unspent; `grantedSold`, by
+ *   statistic, the origins' and feats' points liquidated, which no longer raise it.
  * @property {number} interestsTaken
  * @property {number} [interestsGivenUp] Interests given up in play, whose slots are lost for good (p55; M139).
  * @property {{id: string, name: string, tree: string, requirements: object[], waived: boolean, held?: string}[]} [feats]
@@ -723,7 +724,9 @@ function deriveOnce(input, lapsed) {
 	// Wealth (p217–219).
 	// Origin bonuses to Lifestyle and Possessions raise the statistic itself (p20–28), and feats such as Silver Spoon, Pack Rat
 	// and Home Sweet Home raise it to 10 at most (p199).
-	const wealthStat = (key) => raisedStat((input.wealth[key] ?? 0) + (grants[key] ?? 0));
+	// Granted points liquidated in the field are gone for good (p222; F-059).
+	const wealthGrant = (key) => Math.max(0, (grants[key] ?? 0) - (input.wealth.grantedSold?.[key] ?? 0));
+	const wealthStat = (key) => raisedStat((input.wealth[key] ?? 0) + wealthGrant(key));
 	const lifestyleRow = lifestyleBenefits(wealthStat("lifestyle"));
 	// Feats that raise the appearance modifier whatever the circumstances (The Look's +1, p205).
 	const appearanceUp = levelEffects.appearanceBonus ?? 0;
@@ -1121,6 +1124,8 @@ function deriveOnce(input, lapsed) {
 			lifestyleTotal: facts.lifestyle,
 			// Each statistic with its origin and feat bonuses, which is what it buys; the sheet shows the bonus beside the rank.
 			statTotals: Object.fromEntries(WEALTH_STATS.map((key) => [key, wealthStat(key)])),
+			// What origins and feats add to each, less what's been liquidated, before the cap of 10 (p199, p222).
+			statGrants: Object.fromEntries(WEALTH_STATS.map((key) => [key, wealthGrant(key)])),
 			unspent: unspentWealth,
 			appearance: lifestyle.appearance,
 			housing: lifestyle.housing,
