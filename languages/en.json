@@ -17213,6 +17213,9 @@
         "toldNoClock": "{name} tells {target} 1 lie, and {target} believes it for {minutes} minutes. After that they may start to doubt it, as the GC judges.",
         "toldUnlessSaved": "{name} tells {target} 1 lie. Unless {target} sees through it with a Will save (DC {dc}), they believe it for {minutes} minutes (until {clock} on the game clock).",
         "toldUnlessSavedNoClock": "{name} tells {target} 1 lie. Unless {target} sees through it with a Will save (DC {dc}), they believe it for {minutes} minutes.",
+        "toldSaved": "{name} tells {target} 1 lie, and {target} sees through it at once (Will save {result} against DC {dc}).",
+        "toldFailed": "{name} tells {target} 1 lie. {target} fails the Will save ({result} against DC {dc}) and believes it for {minutes} minutes (until {clock} on the game clock).",
+        "toldFailedNoClock": "{name} tells {target} 1 lie. {target} fails the Will save ({result} against DC {dc}) and believes it for {minutes} minutes.",
         "saveDue": "{rule}: {target} is a special character of equal or higher career level, and may make a Will save (DC {dc}) to see through the lie.",
         "untargetedHint": "No NPC is targeted. If the NPC has a token, close this and target it, and the system works out their save. If not, name them here, and the GC calls for it.",
         "untargetedSave": "With no NPC targeted, the GC calls for the save: a special character of career level {level} or higher may make a Will save (DC {dc}) to see through the lie (p37)."

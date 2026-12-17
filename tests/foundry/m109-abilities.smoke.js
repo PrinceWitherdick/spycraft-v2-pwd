@@ -203,6 +203,26 @@ describe("m109 class abilities", () => {
 		await waitFor(() => !faceman.items.has(persona.id), { message: "the persona gone at the mission's end" });
 	});
 
+	it("F-266: Bald-Faced Lie's note says the lie is seen through once the Will save is made (p37)", async () => {
+		const faceman = await classAgent("Faceman", 10);
+		const lie = await ruleOf(faceman, "baldFacedLie");
+		const boss = await makeActor("npc", { ...linked, name: "Smoke Spy", system: { category: "special", threatLevel: 12 } });
+		await face(faceman, boss);
+		const count = game.messages.size;
+		expect(await useFeatAction(faceman, lie.ref)).toBe(true);
+		const request = await newMessage(count, (message) => message.flags?.[SYSTEM_ID]?.rollRequest, "the save request");
+		const noteId = request.flags[SYSTEM_ID].rollRequest.outcomeNote?.message;
+		expect(noteId, "the lie's note to rewrite").toBeTruthy();
+		const { rollRequested } = await import("../../module/chat/request-card.js");
+		fillNext({});
+		const save = await withDice([[20, 20]], () => rollRequested(request, boss.uuid));
+		expect(cardOutcome(cardState(save)).success).toBe(true);
+		const said = game.i18n.format("spycraft.classAbilities.lie.toldSaved", {
+			name: faceman.name, target: tokenOf(boss).name, result: cardOutcome(cardState(save)).result, dc: 20
+		});
+		await waitFor(() => game.messages.get(noteId)?.content.includes(said), { message: "the note rewritten as seen through" });
+	});
+
 	it("with nothing targeted, Bald-Faced Lie and 1,000 Faces name the character and leave the GC the checks (p36–37)", async () => {
 		const faceman = await classAgent("Faceman", 10);
 		const lie = await ruleOf(faceman, "baldFacedLie");

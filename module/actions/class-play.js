@@ -5,8 +5,8 @@ import { t, warn } from "../i18n.js";
 import { askOrRun } from "../queries.js";
 import { cardOutcome } from "../rules/check-card.js";
 import {
-	BATTLE_CRY_MARK, absorbAmount, absorbedHits, battleCryDc, crushedNow, dauntedTypes, firstStrikeRefusal, firstStrikeRise, lieSaveDc,
-	lieSaveDue
+	BATTLE_CRY_MARK, absorbAmount, absorbedHits, battleCryDc, crushedNow, dauntedTypes, firstStrikeRefusal, firstStrikeRise, lieNoteKey,
+	lieSaveDc, lieSaveDue
 } from "../rules/class-abilities.js";
 import { isTactical, unarmedDamage } from "../rules/combat.js";
 import { parseDamage } from "../rules/damage.js";
@@ -301,29 +301,29 @@ async function prepareUntargetedLie(_actor, rule) {
  * @param {object} rule
  * @param {string} target Who it's told to.
  * @param {{saving?: boolean}} [options] Whether the target may make the Will save to see through it.
- * @returns {{told: string, dc: number}}
+ * @returns {{told: string, dc: number, minutes: number}}
  */
 function lieTold(actor, rule, target, { saving = false } = {}) {
 	const minutes = wholeNumber(rule.value, { min: 1 });
 	const clock = clockAt(game.time.worldTime + minutes * TIME_UNITS.minute);
 	const dc = lieSaveDc(minutes);
 	// Where a Will save is due, the lie holds only if it fails (p37; F-266).
-	const key = saving ? (clock ? "toldUnlessSaved" : "toldUnlessSavedNoClock") : (clock ? "told" : "toldNoClock");
-	const told = t(`spycraft.classAbilities.lie.${key}`, { name: actor.name, target, minutes, clock, dc });
-	return { told, dc };
+	const told = t(`spycraft.classAbilities.lie.${lieNoteKey({ saving, clock: Boolean(clock) })}`, { name: actor.name, target, minutes, clock, dc });
+	return { told, dc, minutes };
 }
 
 /**
- * Say how long the lie holds, and send the GC a Will save request when the target may make one.
+ * Say how long the lie holds, and send the GC a Will save request when the target may make one. The note is rewritten
+ * with the save's outcome once it's rolled (F-266).
  * @param {Actor} actor
  * @param {object} rule
  * @param {{target: Actor}} state
  */
 async function runLie(actor, rule, { target }) {
 	const due = lieSaveDue({ special: isSpecialCharacter(target), targetLevel: target.system?.careerLevel ?? 0, level: actor.system.careerLevel ?? 0 });
-	const { told, dc } = lieTold(actor, rule, shownName(target), { saving: due });
-	await postNote(actor, told);
-	if (due) await askOrRun(QUERY, answer, { op: "lieSave", target: target.uuid, dc, name: rule.name });
+	const { told, dc, minutes } = lieTold(actor, rule, shownName(target), { saving: due });
+	const note = await postNote(actor, told);
+	if (due) await askOrRun(QUERY, answer, { op: "lieSave", target: target.uuid, dc, name: rule.name, note: note?.id ?? "", teller: actor.uuid, minutes });
 }
 
 /**
@@ -484,9 +484,19 @@ async function answer(data) {
 			const target = resolved(data.target);
 			if (!target) return false;
 			const { postRequestCard } = await import("../chat/request-card.js");
+			// The lie's note, rewritten once the save is rolled: seen through, or believed for its minutes (F-266).
+			const teller = resolved(data.teller);
+			const note = game.messages.get(data.note);
+			const minutes = wholeNumber(data.minutes, { min: 1 });
+			const clock = clockAt(game.time.worldTime + minutes * TIME_UNITS.minute);
+			const key = (saved) => `spycraft.classAbilities.lie.${lieNoteKey({ saving: true, saved, clock: Boolean(clock) })}`;
+			const outcomeNote = note && teller ? {
+				message: note.id, saved: key(true), failed: key(false),
+				data: { name: teller.name, target: shownName(target), minutes, clock, dc: Number(data.dc) || 0 }
+			} : null;
 			await postRequestCard({
 				kind: "save", save: "will", dc: Number(data.dc) || null, hideDc: false, threat: 0, error: 0, modifier: 0, mode: "",
-				participants: [{ actor: target.uuid, name: target.name }]
+				participants: [{ actor: target.uuid, name: target.name }], ...(outcomeNote ? { outcomeNote } : {})
 			}, { whisper: true, popup: false });
 			await postNote(null, t("spycraft.classAbilities.lie.saveDue", { target: target.name, dc: data.dc, rule: data.name ?? "" }), { mode: "gm" });
 			return true;

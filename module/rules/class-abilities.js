@@ -116,6 +116,19 @@ export const lieSaveDue = ({ special, targetLevel, level }) => Boolean(special) 
 export const lieSaveDc = (classLevel) => LIE_SAVE_BASE + Math.max(0, Math.trunc(Number(classLevel)) || 0);
 
 /**
+ * Which of Bald-Faced Lie's notes to show (p37; F-266): believed outright; believed unless the Will save sees through it,
+ * while that save is due; seen through once it's made; believed once it's failed. Each believed one comes with the game
+ * clock's time it holds to, or without where the clock can't be read.
+ * @param {{saving?: boolean, saved?: boolean|null, clock?: boolean}} facts `saved`: the save's outcome, null until it's rolled.
+ * @returns {"told"|"toldNoClock"|"toldUnlessSaved"|"toldUnlessSavedNoClock"|"toldSaved"|"toldFailed"|"toldFailedNoClock"}
+ */
+export function lieNoteKey({ saving = false, saved = null, clock = false } = {}) {
+	if (saved === true) return "toldSaved";
+	const key = saved === false ? "toldFailed" : saving ? "toldUnlessSaved" : "told";
+	return clock ? key : `${key}NoClock`;
+}
+
+/**
  * Whether "Abort!" may take a card's check back (p50): an error that hasn't been activated as a critical failure,
  * on a check rather than a save or an Initiative check, not taken back already.
  * @param {object|null} state A check card's.
