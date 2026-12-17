@@ -157,7 +157,7 @@ v13 checks it (`pbkdf2Sync("", "spycraftsmoke", 1000, 64, "sha512")` + `password
   same moment as v14's `turnStart` refresh): on **every** actor in the scene, the effects whose
   `flags.<id>.start.combatant` is the combatant starting its turn (p348; a missing start combatant falls back to the
   bearer's, as v14 does for a start in another combat), and on `updateWorldTime` for actors not in a started combat, with
-  `deleteEmbeddedDocuments("ActiveEffect", ids)` and no `REPLACED_OPTIONS`, so the system's "condition ended" handling
+  `deleteEmbeddedDocuments("ActiveEffect", ids)` and no `replacedOptions()`, so the system's "condition ended" handling
   runs as on v14.
 - **v13 picker** (inside `foundry-compat.js`, or `module/apps/region-picker.js` if over ~80 lines): `PIXI.Graphics`
   preview on `canvas.controls` drawn from the data's shapes; `pointermove` on `canvas.stage` moves it (snap with
