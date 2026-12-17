@@ -708,7 +708,8 @@ describe("queries", () => {
 		expect(agent.system.actionDice.value, "one die").toBe(dice - 1);
 		const healed = agent.system.vitality.damage;
 		await waitFor(async () => !(await playerHas(card(offer, "[data-refresh-action]"))), { message: "the card's buttons to go" });
-		const again = await asPlayer(({ id, system }) => game.users.activeGM.query(`${system}.refresh`, { messageId: id }), { id: offer.id, system: SYSTEM_ID });
+		// Asked as the system asks (askerData): Foundry 13 names no asker, so the sender's id goes in the data.
+		const again = await asPlayer(({ id, system }) => game.users.activeGM.query(`${system}.refresh`, { messageId: id, userId: game.user.id }), { id: offer.id, system: SYSTEM_ID });
 		expect(again, "a second claim").toBe(false);
 		expect(agent.system.vitality.damage, "no second heal").toBe(healed);
 	});
@@ -795,7 +796,8 @@ describe("queries", () => {
 
 		stage("the GM's part, refused");
 		expect(await playerHas(card(contest, "[data-contest-action=\"kind:round\"]")), "the GM's round button").toBe(false);
-		const round = await asPlayer(({ id, system }) => game.users.activeGM.query(`${system}.contest`, { messageId: id, action: "round", data: {} }), {
+		// Asked as the system asks (askerData): Foundry 13 names no asker, so the sender's id goes in the data.
+		const round = await asPlayer(({ id, system }) => game.users.activeGM.query(`${system}.contest`, { messageId: id, action: "round", data: {}, userId: game.user.id }), {
 			id: contest.id, system: SYSTEM_ID
 		});
 		expect(round, "a player starting the round").toBe(false);
@@ -925,7 +927,8 @@ describe("queries", () => {
 		await waitFor(() => npc.statuses.has("suppressed"), { message: "the GM to suppress the Thug" });
 		await waitFor(() => flagOf(game.messages.get(id), "suppressed"), { message: "the card marked" });
 		// Each card suppresses once.
-		const again = await asPlayer(({ messageId, system }) => game.users.activeGM.query(`${system}.suppress`, { messageId }), { messageId: id, system: SYSTEM_ID });
+		// Asked as the system asks (askerData): Foundry 13 names no asker, so the sender's id goes in the data.
+		const again = await asPlayer(({ messageId, system }) => game.users.activeGM.query(`${system}.suppress`, { messageId, userId: game.user.id }), { messageId: id, system: SYSTEM_ID });
 		expect(again, "a second ask").toBe(false);
 		expect(messagesSince(before).filter((entry) => cardState(entry)?.attack)).toHaveLength(1);
 	});
