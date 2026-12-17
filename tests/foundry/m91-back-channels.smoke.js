@@ -61,9 +61,12 @@ describe("m91-back-channels", () => {
 		await agent.update({ "system.gear.reserve.picks.R": 1, "system.actionDice.value": 3 });
 		await withMission({ caliber: 2, intel: false }, async () => {
 			const count = game.messages.size;
+			const clock = game.time.worldTime;
 			fillNext({ kind: "skillTraining", caliber: "2", location: "city" });
 			expect(await withDice([[20, 20]], () => useFeatAction(agent, action.ref))).toBe(true);
 			const card = await newMessage(count, (message) => flagOf(message, "pickItem"), "the granted card");
+			// The hour with the informants passes on the game clock (F-156).
+			await waitFor(() => game.time.worldTime === clock + 3600, { message: "the clock an hour on" });
 			expect(card.rolls[0].total).toBe(20 + agent.system.request);
 			const flag = flagOf(card, "pickItem");
 			expect([flag.category, flag.caliber, flag.kinds, flag.anyTime]).toEqual(["R", 2, ["skillTraining"], true]);

@@ -779,6 +779,7 @@
 								"key": "freeRequest",
 								"value": [],
 								"text": "Brief your supporters for 1 hour, in a city: a Request check that costs no action dice and succeeds by itself",
+								"hours": 1,
 								"max": "10 + 10 * @numeral",
 								"uses": {
 									"per": "mission",
@@ -3515,7 +3516,7 @@
 				]
 			}
 		],
-		"rulesVersion": 33
+		"rulesVersion": 34
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

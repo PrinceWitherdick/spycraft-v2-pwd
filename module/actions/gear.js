@@ -503,6 +503,9 @@ export async function requestCheck(actor) {
 	}
 	await moveReservePick(actor, category, pick, -1);
 	await spendRuleUses(actor, free ? [...after.applied, free] : after.applied);
+	// A free Request that takes time first, Behind the Scenes' hour with the supporters, moves the game clock (p32; F-156).
+	const freeHours = Math.max(0, Number(free?.hours) || 0);
+	const freeClock = freeHours ? await (await import("./own-gear.js")).clockHoursLine(actor, freeHours) : "";
 
 	// Priority Request's and Local Hero's bonuses (p68, p72, p209). Office Gossip may take 10 in place of the d20 (p211).
 	const featBonus = features.bonus ? ` + ${features.bonus}` : "";
@@ -535,6 +538,7 @@ export async function requestCheck(actor) {
 			: t("spycraft.request.granted", { time: delivery.text });
 	const lines = [granted];
 	if (free) lines.push(t("spycraft.request.freeLine", { name: free.name }));
+	if (freeClock) lines.push(freeClock);
 	if (sure) lines.push(free.always ? t("spycraft.sureSuccess.freeRequestAlways", { name: free.name })
 		: t("spycraft.sureSuccess.freeRequestSure", { name: free.name, most: free.max }));
 	const named = (key) => appliedNames(after.applied, key);

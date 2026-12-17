@@ -301,7 +301,7 @@ export function ruleContactItem(rule) {
 
 /**
  * Add the contact an action rule brings to the Dossier (p146, p203–207), and say how long finding one took
- * (Connected's 1d6 hours, p33).
+ * (Connected's 1d6 hours, p34), on the game clock.
  * @param {Actor} actor
  * @param {object} rule
  * @returns {Promise<Item|null>}
@@ -310,7 +310,10 @@ async function addRuleContact(actor, rule) {
 	const [contact] = await actor.createEmbeddedDocuments("Item", [ruleContactItem(rule)]);
 	if (rule.contact.hours) {
 		const roll = await new Roll(String(rule.contact.hours)).evaluate();
-		await postNote(actor, t("spycraft.lentFeats.contactHours", { name: actor.name, hours: roll.total, source: rule.name }));
+		// The hours pass on the game clock (F-156).
+		const { clockHoursLine } = await import("./own-gear.js");
+		const clock = await clockHoursLine(actor, roll.total);
+		await postNote(actor, `${t("spycraft.lentFeats.contactHours", { name: actor.name, hours: roll.total, source: rule.name })} ${clock}`);
 	}
 	contact?.sheet?.render(true);
 	return contact ?? null;

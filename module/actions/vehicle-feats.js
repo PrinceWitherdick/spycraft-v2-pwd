@@ -245,8 +245,11 @@ async function prepareSoup(actor, rule) {
 async function soupUp(actor, { vehicle, counts, before = {} }) {
 	await vehicle.setFlag(SYSTEM_ID, SOUPED_FLAG, { by: actor.uuid, ...counts });
 	const list = SOUP_STATS.filter((key) => counts[key]).map((key) => `${t(`spycraft.vehicleFeats.soup.stats.${key}`)} ×${counts[key]}`).join(", ");
-	// Only the improvements made or changed take time (F-219).
-	await postNote(actor, t("spycraft.vehicleFeats.soup.done", { name: actor.name, vehicle: vehicle.name, list: list || "—", minutes: soupMinutes(before, counts) }));
+	// Only the improvements made or changed take time (F-219), and it passes on the game clock (F-156).
+	const minutes = soupMinutes(before, counts);
+	const { clockMinutesLine } = await import("./own-gear.js");
+	const clock = minutes ? ` ${await clockMinutesLine(actor, minutes)}` : "";
+	await postNote(actor, `${t("spycraft.vehicleFeats.soup.done", { name: actor.name, vehicle: vehicle.name, list: list || "—", minutes })}${clock}`);
 }
 
 /** Called during init. */

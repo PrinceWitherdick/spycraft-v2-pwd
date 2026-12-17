@@ -220,7 +220,10 @@ describe("m138-feats", () => {
 		const explorer = await classAgent("Explorer", 1, [], { system: { wealth: { lifestyle: 1, possessions: 1, spendingCash: 4 } } });
 		const rule = await waitFor(() => explorer.system.rules?.find((entry) => entry.kind === "action" && entry.contact?.fee), { message: "Connected" });
 		await explorer.update({ "system.actionDice.value": 3 });
+		const clock = game.time.worldTime;
 		expect(await withDice([[3, 6]], () => useFeatAction(explorer, rule.ref)), "Connected used").toBe(true);
+		// The 1d6 hours pass on the game clock (F-156).
+		await waitFor(() => game.time.worldTime === clock + 3 * 3600, { message: "the clock 3 hours on" });
 		const contact = await waitFor(() => explorer.items.find((item) => item.type === "contact" && item.getFlag(SYSTEM_ID, "hourlyFee") === 100), { message: "the paid contact" });
 		expect(contact).toBeTruthy();
 		const { consultantFee } = await import("../../module/rules/contacts.js");

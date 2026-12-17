@@ -238,9 +238,12 @@ describe("m44 vehicles", () => {
 		await waitFor(() => car.system.acceleration === 4 && car.system.turning === 4 && car.system.top === 120, { message: "the improvements" });
 		// Two more: only they take time, 30 minutes each (F-219, p54).
 		let count = game.messages.size;
+		const clock = game.time.worldTime;
 		fillNext({ acceleration: 2, turning: 2, top: 2 });
 		expect(await useFeatAction(agent, soup.ref)).toBe(true);
 		await newMessage(count, (message) => message.content.includes(car.name) && /\b60\b/.test(message.content), "the card's 60 minutes");
+		// The minutes pass on the game clock (F-156).
+		await waitFor(() => game.time.worldTime === clock + 60 * 60, { message: "the clock 60 minutes on" });
 		count = game.messages.size;
 		fillNext({ acceleration: 1, turning: 1, top: 2 });
 		expect(await useFeatAction(agent, soup.ref)).toBe(true);

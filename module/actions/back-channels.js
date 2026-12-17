@@ -140,7 +140,9 @@ async function runSources(actor, rule, { kind, category, caliber, location, bonu
 		lines.push(t("spycraft.request.granted", { time: delivery.text }));
 		if (effects.requestDeliveryHalf) lines.push(t("spycraft.request.halfDelivery", { names: appliedNames(applied, "requestDeliveryHalf") }));
 	} else lines.push(t("spycraft.request.denied"));
-	lines.push(t("spycraft.backChannels.sourcesLine", { name: rule.name, hours: SOURCES_HOURS }), ...changes);
+	// The hour with the informants passes on the game clock (F-156).
+	const { clockHoursLine } = await import("./own-gear.js");
+	lines.push(t("spycraft.backChannels.sourcesLine", { name: rule.name, hours: SOURCES_HOURS }), await clockHoursLine(actor, SOURCES_HOURS), ...changes);
 	const content = await renderCard("gear-card", {
 		title: t("spycraft.backChannels.sourcesCard", { name: actor.name, caliber: caliberNumeral(caliber), what }),
 		result: t("spycraft.request.result", { total: roll.total, dc }),

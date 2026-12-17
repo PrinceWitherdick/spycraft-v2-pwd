@@ -239,8 +239,11 @@ describe("m109 class abilities", () => {
 		await waitFor(() => sleuth.getFlag(SYSTEM_ID, "deduction")?.round === 2, { message: "the second round" });
 		const search = await ruleOf(sleuth, "globalSearch");
 		const before = game.messages.size;
+		const clock = game.time.worldTime;
 		expect(await useFeatAction(sleuth, search.ref)).toBe(true);
 		await newMessage(before, (message) => message.content.includes("40"), "5 × 8 hours");
+		// The hours pass on the game clock (F-156).
+		await waitFor(() => game.time.worldTime === clock + 40 * 3600, { message: "the clock 40 hours on" });
 	});
 
 	it("\"Abort!\" takes back an error before it's activated (p50)", async () => {

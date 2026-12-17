@@ -438,7 +438,10 @@ function prepareSearch(actor, rule) {
  */
 async function runSearch(actor, _rule, { target, hours }) {
 	const name = shownName(target);
-	await postNote(actor, t("spycraft.sizingUp.search.started", { name: actor.name, target: name, hours }), { whisper: sizerAndGc() });
+	// The search's hours pass on the game clock (F-156).
+	const { clockHoursLine } = await import("./own-gear.js");
+	const clock = await clockHoursLine(actor, hours);
+	await postNote(actor, `${t("spycraft.sizingUp.search.started", { name: actor.name, target: name, hours })} ${clock}`, { whisper: sizerAndGc() });
 	const scenes = game.scenes.filter((scene) => scene.tokens.some((token) => token.actorId === target.id || token.actor === target)).map((scene) => scene.name);
 	const region = target.system?.region ? t(`spycraft.dcTables.communication.groups.region.rows.${target.system.region}`) : "";
 	const where = [scenes.length ? t("spycraft.sizingUp.search.scenes", { scenes: scenes.join(", ") }) : "",

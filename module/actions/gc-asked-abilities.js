@@ -36,6 +36,9 @@ const REFUSE_QUERY = `${SYSTEM_ID}.coldReadRefuse`;
 const RALLY_FLAG = "trueBeliever";
 const COVER_UP_FLAG = "coverUps";
 
+/** How long the Advocate spends with their supporters to cover an event up, in hours (p33). */
+const COVER_UP_HOURS = 4;
+
 /** The grades True Believer improves a disposition by, and its reach a round (p33). */
 const RALLY = Object.freeze({ steps: 2, perRound: 10 });
 
@@ -281,7 +284,9 @@ async function runCoverUp(actor, rule, event) {
 	const session = epochs().session;
 	const kept = (actor.getFlag(SYSTEM_ID, COVER_UP_FLAG) ?? []).filter((entry) => entry.session === session);
 	await actor.setFlag(SYSTEM_ID, COVER_UP_FLAG, [...kept, { event, dc, session }]);
-	const state = { kind: "coverUp", by: actor.uuid, event, dc };
+	// The 4 hours with the supporters pass on the game clock (p33; F-156).
+	const { clockHoursLine } = await import("./own-gear.js");
+	const state = { kind: "coverUp", by: actor.uuid, event, dc, clock: await clockHoursLine(actor, COVER_UP_HOURS) };
 	return postAskedCard(actor, state, { mode: "gm" });
 }
 
@@ -351,7 +356,7 @@ function askedCard(state, swayed = []) {
 			t("spycraft.askedAbilities.trueBeliever.line", { name: by?.name ?? "", count: state.count ?? swayed.length, minutes: state.minutes }),
 			...(state.willing ? [t("spycraft.askedAbilities.trueBeliever.willing", { count: state.willing })] : [])
 		],
-		coverUp: () => [t("spycraft.askedAbilities.coverUp.line", { name: by?.name ?? "", event: state.event, dc: state.dc })]
+		coverUp: () => [t("spycraft.askedAbilities.coverUp.line", { name: by?.name ?? "", event: state.event, dc: state.dc }), state.clock].filter(Boolean)
 	}[state.kind]?.() ?? [];
 	return {
 		kind: "asked", icon: "fa-solid fa-comment-dots", title: t(`spycraft.askedAbilities.${state.kind}.name`), tags: [],

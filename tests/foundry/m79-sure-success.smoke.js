@@ -323,15 +323,20 @@ describe("m79 sure successes and Complex Tasks", () => {
 		const advocate = await classAgent("Advocate", 2, { system: { gear: { reserve: { picks: { W: 2 } } } } });
 		const rule = await waitFor(() => advocate.system.rules.find((entry) => entry.key === "freeRequest"), { message: "Behind the Scenes" });
 		expect(rule.max).toBe(20);
+		expect(rule.hours, "an hour with the supporters").toBe(1);
 		const count = game.messages.size;
+		const clock = game.time.worldTime;
 		fillNext({ category: "W", caliber: 2, free: rule.ref });
 		await withDice([[1, 20]], () => requestCheck(advocate));
 		const card = await newMessage(count, (message) => message.content.includes(advocate.name) && message.content.includes("succeeds by itself"), "the sure Request");
 		expect(card.content).not.toContain("Denied");
+		// The hour passes on the game clock (F-156, p32).
+		await waitFor(() => game.time.worldTime === clock + 3600, { message: "the clock an hour on" });
 		expect(advocate.system.gear.reserve.picks.W, "the pick spent").toBe(1);
 		fillNext({ category: "W", caliber: 3, free: rule.ref });
 		const shown = await warningsDuring(() => withDice([[1, 20]], () => requestCheck(advocate)));
 		expect(shown.some((text) => text.includes("DC 20 at most")), "refused past DC 20").toBe(true);
 		expect(advocate.system.gear.reserve.picks.W, "no pick spent").toBe(1);
+		expect(game.time.worldTime, "a refused Request takes no time").toBe(clock + 3600);
 	}, SLOW);
 });

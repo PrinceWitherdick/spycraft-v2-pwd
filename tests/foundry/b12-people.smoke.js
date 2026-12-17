@@ -335,6 +335,18 @@ describe("B12 identities, disguise and dealing with people", () => {
 		expect(cardState(asked).dc, "no Cover-Up on Networking (rules as written)").toBe(15);
 	}, SLOW);
 
+	it("F-156: Cover-Up's 4 hours with the supporters move the game clock, and its card says so (p32–33)", async () => {
+		const advocate = await classAgent("Advocate", 6, [["Small Steps", "coverUp"]]);
+		const rule = await ruleOf(advocate, "coverUp", "action");
+		const count = game.messages.size;
+		const clock = game.time.worldTime;
+		fillNext({ event: "The break-in" });
+		expect(await useFeatAction(advocate, rule.ref)).toBe(true);
+		const card = await newMessage(count, (message) => flagOf(message, "askedAbility")?.kind === "coverUp", "the Cover-Up card");
+		await waitFor(() => game.time.worldTime === clock + 4 * 3600, { message: "the clock 4 hours on" });
+		expect(card.content).toContain(game.i18n.format("spycraft.ownGear.clockMoved", { count: 4 }));
+	}, SLOW);
+
 	it("F-261: Behind the Scenes is refused more than 500 miles from a city (p30, p32)", async () => {
 		const advocate = await classAgent("Advocate", 2);
 		const rule = await waitFor(() => advocate.system.rules.find((entry) => entry.key === "freeRequest"), { message: "Behind the Scenes" });
