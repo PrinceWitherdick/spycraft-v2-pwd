@@ -540,6 +540,16 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 		}
 	}
 
+	/**
+	 * A redraw still under way when the window closes (the fight or the combatant gone meanwhile) has no page to fit:
+	 * Foundry 13 would read the size of a parent it no longer has.
+	 * @override
+	 */
+	setPosition(position) {
+		if (this.element && !this.element.isConnected) return undefined;
+		return super.setPosition(position);
+	}
+
 	/** Fit the window to its folds, once for all those drawn open together, each of which fires toggle. */
 	#fitSoon = foundry.utils.debounce(() => {
 		// The window may have left the page since.
