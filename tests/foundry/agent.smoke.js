@@ -17,7 +17,8 @@ import {
 	answerDialog, createInOrder, describe, dialogLog, expect, fromPack, giveItems, importFromPack, it, lastCard, makeActor, renderSheet, sceneWithTokens, stage, waitFor
 } from "./harness.js";
 import {
-	BUY, boughtAttributes, change, click, fillNext, find, flagOf, giveFeats, loc, newMessage, openTab, openWindow, pause, redraw, setEditMode, setSetting, warningKeys
+	BUY, boughtAttributes, change, click, everyDie, fillNext, find, flagOf, giveFeats, loc, newMessage, openTab, openWindow, pause, redraw, setEditMode, setSetting,
+	warningKeys, withDice
 } from "./helpers.js";
 import { checkSheet, expectClean } from "./sheet-checks.js";
 
@@ -175,10 +176,11 @@ describe("agent", () => {
 		expect(actor.system._source.advancement[3].attribute).toBe("dex");
 		expect(actor.system.attributes.dex.value).toBe(dex + 1);
 
-		// Re-roll level 2's die.
+		// Re-roll level 2's die, to a 1: a roll of the 6 it holds would change nothing, and nothing would redraw.
 		const messages = game.messages.size;
-		await redraw(sheet, () => find(sheet, "[data-action=rollVitality][data-index='1']").click());
+		await withDice(everyDie(1), () => redraw(sheet, () => find(sheet, "[data-action=rollVitality][data-index='1']").click()));
 		expect(game.messages.size).toBe(messages + 1);
+		expect(actor.system._source.advancement[1].vitality, "the die's 1").toBe(1);
 
 		// Ranks bought at level 4 go with it, once the player says yes; no leaves the level alone (M209).
 		await actor.update({ "system.skills.athletics.bought": [4, 1, 0, 1] });
@@ -383,7 +385,9 @@ describe("agent", () => {
 
 		await redraw(sheet, () => actor.update({ "system.attributes.cha.base": 13 }));
 		expect(actor.system.featChecks[charmer.id].lapsed).toBe(false);
-		expect(charmerRules().length, "Charmer's note back").toBe(1);
+		// Each of its rules: its time and its priority (F-222).
+		expect(charmerRules().length, "Charmer's rules back").toBe(actor.items.get(charmer.id).system.rules.length);
+		expect(charmerRules().length).toBeGreaterThan(0);
 		expect(row().classList.contains("spycraft-item--unmet")).toBe(false);
 
 		// Held as a temporary feat, it takes none of the agent's feat choices.
