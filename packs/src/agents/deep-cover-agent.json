@@ -295,6 +295,12 @@
 			"possessions": 3,
 			"spendingCash": 2,
 			"liquidated": 0,
+			"dressed": true,
+			"grantedSold": {
+				"lifestyle": 0,
+				"spendingCash": 0,
+				"possessions": 0
+			},
 			"homes": {
 				"first": 0,
 				"second": 0,
@@ -348,7 +354,7 @@
 			"missionItems": [],
 			"bundleItems": [],
 			"primaryWeapon": "33152a072da10338",
-			"secondaryWeapon": ""
+			"secondaryWeapon": "5bcbd71e60147c8a"
 		},
 		"lieutenant": "",
 		"pins": [],
@@ -469,6 +475,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -484,6 +492,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -499,6 +509,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -514,6 +526,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -529,6 +543,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -544,6 +560,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -588,6 +606,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -603,6 +623,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -618,6 +640,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -908,6 +932,8 @@
 								"option": "",
 								"minLevel": 0,
 								"max": 0,
+								"sameAs": 0,
+								"asks": false,
 								"featOption": "",
 								"eachOption": false,
 								"everyClass": false
@@ -1150,11 +1176,10 @@
 								"roll": "skill",
 								"field": "error",
 								"value": -2,
-								"box": "skillMastery",
 								"when": {
-									"ask": true
+									"skill": "@optionPicks"
 								},
-								"text": "Your Skill Mastery skill (error range 2 lower, at least 1)",
+								"text": "Skill Mastery (error range 2 lower, at least 1; taking 10 takes no longer)",
 								"option": "skillMastery",
 								"min": 1
 							},
@@ -1163,11 +1188,10 @@
 								"kind": "effect",
 								"key": "take10NoDouble",
 								"value": true,
-								"box": "skillMastery",
 								"when": {
-									"ask": true
+									"skill": "@optionPicks"
 								},
-								"text": "Your Skill Mastery skill (error range 2 lower, at least 1)",
+								"text": "Skill Mastery (error range 2 lower, at least 1; taking 10 takes no longer)",
 								"option": "skillMastery"
 							}
 						],
@@ -1232,8 +1256,8 @@
 								"key": "skillMastery",
 								"label": "Skill Mastery",
 								"picks": {
-									"count": 0,
-									"kind": ""
+									"count": 1,
+									"kind": "classSkill"
 								}
 							}
 						],
@@ -1463,14 +1487,20 @@
 				"grants": [],
 				"options": [],
 				"pickKind": "",
+				"pickExclude": [],
 				"repeatable": false,
 				"maxTimes": null,
 				"repeatsDiffer": false,
 				"choice": "",
-				"pick": ""
+				"pick": "",
+				"pickItem": ""
 			},
 			"effects": [],
-			"flags": {},
+			"flags": {
+				"spycraft-v2-pwd": {
+					"takenAt": 0
+				}
+			},
 			"_id": "0295070f586ad4d8",
 			"folder": null,
 			"sort": 0,
@@ -1534,14 +1564,20 @@
 				"grants": [],
 				"options": [],
 				"pickKind": "",
+				"pickExclude": [],
 				"repeatable": false,
 				"maxTimes": null,
 				"repeatsDiffer": false,
 				"choice": "",
-				"pick": ""
+				"pick": "",
+				"pickItem": ""
 			},
 			"effects": [],
-			"flags": {},
+			"flags": {
+				"spycraft-v2-pwd": {
+					"takenAt": 0
+				}
+			},
 			"_id": "da50e25509127c88",
 			"folder": null,
 			"sort": 0,
@@ -1628,14 +1664,20 @@
 				"grants": [],
 				"options": [],
 				"pickKind": "",
+				"pickExclude": [],
 				"repeatable": false,
 				"maxTimes": null,
 				"repeatsDiffer": false,
 				"choice": "",
-				"pick": ""
+				"pick": "",
+				"pickItem": ""
 			},
 			"effects": [],
-			"flags": {},
+			"flags": {
+				"spycraft-v2-pwd": {
+					"takenAt": 0
+				}
+			},
 			"_id": "a1ee2ac1083617a8",
 			"folder": null,
 			"sort": 0,
@@ -1654,12 +1696,12 @@
 			"system": {
 				"description": "<p>You gain 1 cover identity that no one else can use. You invent its details, but it must belong to one of these communities: blue collar, white collar, academic, research, high-tech, media, medical, government, military, police, criminal, grifter, street, local or wilderness. The identity gives you 2 benefits.</p><ul><li>While you're operating under it, your Lifestyle within its community equals the identity's Power Rating. This only provides a home and wardrobe that fit the community; it gives you no extra gear, spending cash or vehicles, and no separate Appearance modifier.</li><li>Anyone who digs into the identity's past finds full supporting paperwork and evidence through the usual channels. Proving it's fake takes a successful Complex Investigation/Research Task at DC 10 + (5 × the identity's Power Rating), with Challenges equal to its Power Rating.</li></ul><p>The identity is <em>blown</em> if its Power Rating ever falls below 0, or once someone completes a Complex Investigation/Research Task at DC 5 × its Power Rating with Challenges equal to its Power Rating. A blown identity can't be used for anything.</p>",
 				"source": "Spycraft 2.0 Rulebook p236",
-				"caliber": 3,
+				"caliber": 1,
 				"weight": 0,
 				"quantity": 1,
 				"complexity": "",
 				"year": "",
-				"streetValue": "$5,000",
+				"streetValue": "$500",
 				"includes": [],
 				"pick": {
 					"source": "possession",
@@ -1669,7 +1711,7 @@
 				},
 				"carried": true,
 				"category": "T",
-				"powerRating": "4",
+				"powerRating": "1",
 				"cap": "",
 				"range": "",
 				"sizeHands": "",
@@ -1681,11 +1723,11 @@
 				"rules": [
 					{
 						"kind": "note",
-						"text": "Working under this cover, your Lifestyle in its community is 4 (a fitting home and wardrobe, nothing more)."
+						"text": "Working under this cover, your Lifestyle in its community is 1 (a fitting home and wardrobe, nothing more)."
 					},
 					{
 						"kind": "note",
-						"text": "Proving it false takes a Complex Investigation/Research Task (DC 30, 4 Challenges); one at DC 20 with 4 Challenges blows it."
+						"text": "Proving it false takes a Complex Investigation/Research Task (DC 15, 1 Challenges); one at DC 5 with 1 Challenges blows it."
 					}
 				],
 				"rulesVersion": 1,
@@ -1729,18 +1771,18 @@
 			},
 			"_key": "!actors.items!cf080be7ec2fece9.9c5df31abc5f8222",
 			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.da828e110efc9416"
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.844cac3336907122"
 			}
 		},
 		{
-			"name": "Disguise Kit II",
+			"name": "Disguise Kit III",
 			"type": "kit",
 			"img": "icons/containers/bags/pack-simple-leather.webp",
 			"system": {
-				"description": "<p><strong>Medium, 35 lbs.</strong> Includes Disguise Kit I, plus 2 or 3 changes of light street clothes, colored contacts, wigs, small props, head coverings, washing supplies and hair dyes.</p>",
+				"description": "<p><strong>Large, 50 lbs.</strong> Includes Disguise Kit II, plus wound and deformity prosthetics with fake blood, full-face mask molds, photo files on potential subjects, props such as canes and lifts, and photo makeover software.</p>",
 				"source": "Spycraft 2.0 Rulebook p216",
-				"caliber": 2,
-				"weight": 35,
+				"caliber": 3,
+				"weight": 50,
 				"quantity": 1,
 				"complexity": "",
 				"year": "",
@@ -1754,8 +1796,8 @@
 				},
 				"carried": false,
 				"kit": "Disguise Kit",
-				"grade": 2,
-				"size": "Medium",
+				"grade": 3,
+				"size": "Large",
 				"portable": true,
 				"includedWith": "",
 				"awaySince": null,
@@ -1771,15 +1813,15 @@
 			},
 			"effects": [],
 			"flags": {},
-			"_id": "bb6a88241ec61a27",
+			"_id": "7a0fd2f9c9c45b8f",
 			"folder": null,
 			"sort": 0,
 			"ownership": {
 				"default": 0
 			},
-			"_key": "!actors.items!cf080be7ec2fece9.bb6a88241ec61a27",
+			"_key": "!actors.items!cf080be7ec2fece9.7a0fd2f9c9c45b8f",
 			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.8699f7c0dac4fa8b"
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.20ffeb23f68db30e"
 			}
 		},
 		{
@@ -1869,14 +1911,14 @@
 			}
 		},
 		{
-			"name": "Forgery Kit I",
+			"name": "Forgery Kit II",
 			"type": "kit",
 			"img": "icons/containers/bags/pack-simple-leather.webp",
 			"system": {
-				"description": "<p><strong>Small, 15 lbs.</strong> Fine knives, inks and blank stamps, pens, paints and brushes, stencils, a magnifier, a disposable camera, a scale, calipers, tweezers and fine sandpaper.</p>",
+				"description": "<p><strong>Medium, 30 lbs.</strong> Includes Forgery Kit I, plus a document scanner, laminator, foil press, shrink wrapper, magnifier lamp, holographic film, a currency and document manual, and a display case.</p>",
 				"source": "Spycraft 2.0 Rulebook p216",
-				"caliber": 1,
-				"weight": 15,
+				"caliber": 2,
+				"weight": 30,
 				"quantity": 1,
 				"complexity": "",
 				"year": "",
@@ -1890,8 +1932,8 @@
 				},
 				"carried": true,
 				"kit": "Forgery Kit",
-				"grade": 1,
-				"size": "Small",
+				"grade": 2,
+				"size": "Medium",
 				"portable": true,
 				"includedWith": "",
 				"awaySince": null,
@@ -1907,15 +1949,15 @@
 			},
 			"effects": [],
 			"flags": {},
-			"_id": "2b8228245c66c1b7",
+			"_id": "f98b3af58619c954",
 			"folder": null,
 			"sort": 0,
 			"ownership": {
 				"default": 0
 			},
-			"_key": "!actors.items!cf080be7ec2fece9.2b8228245c66c1b7",
+			"_key": "!actors.items!cf080be7ec2fece9.f98b3af58619c954",
 			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.a27bfaa8291f5999"
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.d2c4fd5b3412c785"
 			}
 		},
 		{
@@ -2042,6 +2084,110 @@
 			"_key": "!actors.items!cf080be7ec2fece9.0adff19c93a94f59",
 			"_stats": {
 				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.002005e3fa946c35"
+			}
+		},
+		{
+			"name": "Knife, switchblade",
+			"type": "weapon",
+			"img": "icons/weapons/swords/sword-machete-white.webp",
+			"system": {
+				"description": "<p>A 3- to 6-in. stabbing blade with the retractable weapon quality. It's illegal in many places.</p>",
+				"source": "Spycraft 2.0 Rulebook p253",
+				"caliber": 1,
+				"weight": 0.2,
+				"quantity": 1,
+				"complexity": "17/+0",
+				"year": "",
+				"streetValue": "R$50",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": "",
+					"delayed": false
+				},
+				"carried": true,
+				"category": "edged",
+				"damage": "1d6",
+				"errorThreat": "1/19–20",
+				"ammo": "",
+				"recoil": "",
+				"range": "",
+				"sizeHands": "D/1h",
+				"qualities": "AP (3), BLD, FIN",
+				"subCategory": "KN",
+				"upgrades": 0,
+				"upgradeCost": 0,
+				"time": "",
+				"installedIn": "",
+				"rules": [
+					{
+						"id": "fold",
+						"kind": "effect",
+						"key": "operationSwitch",
+						"value": {
+							"to": "folded"
+						}
+					},
+					{
+						"id": "folded",
+						"kind": "effect",
+						"key": "sizeStep",
+						"value": -1,
+						"when": {
+							"switched": true
+						}
+					}
+				],
+				"rulesVersion": 1,
+				"includedWith": "",
+				"awaySince": null,
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"animation": "",
+				"ammoChoice": 0,
+				"shots": null,
+				"reloads": null,
+				"partials": [],
+				"loadedAmmo": "",
+				"magazine": "",
+				"secondShots": null,
+				"secondAmmo": "",
+				"secondMagazine": "",
+				"chambers": [],
+				"stockpileAmmo": "",
+				"heat": null,
+				"ready": "stowed",
+				"explosive": "",
+				"mount": "",
+				"hardpointReloads": 0,
+				"apart": false,
+				"assemblySpent": 0,
+				"switched": false,
+				"unwound": false,
+				"windSpent": 0,
+				"scale": "",
+				"mountedOn": "",
+				"standalone": false,
+				"fuel": "",
+				"criticalsTaken": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "5bcbd71e60147c8a",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!cf080be7ec2fece9.5bcbd71e60147c8a",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.weapons.Item.4d2c04c4f011b8cb"
 			}
 		},
 		{

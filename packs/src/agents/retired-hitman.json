@@ -287,6 +287,12 @@
 			"possessions": 1,
 			"spendingCash": 1,
 			"liquidated": 0,
+			"dressed": true,
+			"grantedSold": {
+				"lifestyle": 0,
+				"spendingCash": 0,
+				"possessions": 0
+			},
 			"homes": {
 				"first": 0,
 				"second": 0,
@@ -463,6 +469,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -478,6 +486,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -493,6 +503,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -508,6 +520,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -552,6 +566,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -567,6 +583,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -582,6 +600,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -897,6 +917,8 @@
 								"text": "",
 								"minLevel": 0,
 								"max": 0,
+								"sameAs": 0,
+								"asks": false,
 								"featOption": "",
 								"eachOption": false,
 								"everyClass": false
@@ -1505,14 +1527,20 @@
 				"grants": [],
 				"options": [],
 				"pickKind": "",
+				"pickExclude": [],
 				"repeatable": false,
 				"maxTimes": null,
 				"repeatsDiffer": false,
 				"choice": "",
-				"pick": ""
+				"pick": "",
+				"pickItem": ""
 			},
 			"effects": [],
-			"flags": {},
+			"flags": {
+				"spycraft-v2-pwd": {
+					"takenAt": 0
+				}
+			},
 			"_id": "fda07d0d8c58bb4b",
 			"folder": null,
 			"sort": 0,
@@ -1561,14 +1589,20 @@
 				"grants": [],
 				"options": [],
 				"pickKind": "",
+				"pickExclude": [],
 				"repeatable": false,
 				"maxTimes": null,
 				"repeatsDiffer": false,
 				"choice": "",
-				"pick": ""
+				"pick": "",
+				"pickItem": ""
 			},
 			"effects": [],
-			"flags": {},
+			"flags": {
+				"spycraft-v2-pwd": {
+					"takenAt": 0
+				}
+			},
 			"_id": "5bb7d582363bd489",
 			"folder": null,
 			"sort": 0,
@@ -1671,14 +1705,20 @@
 				"grants": [],
 				"options": [],
 				"pickKind": "",
+				"pickExclude": [],
 				"repeatable": false,
 				"maxTimes": null,
 				"repeatsDiffer": false,
 				"choice": "",
-				"pick": ""
+				"pick": "",
+				"pickItem": ""
 			},
 			"effects": [],
-			"flags": {},
+			"flags": {
+				"spycraft-v2-pwd": {
+					"takenAt": 0
+				}
+			},
 			"_id": "f0055746c307722c",
 			"folder": null,
 			"sort": 0,

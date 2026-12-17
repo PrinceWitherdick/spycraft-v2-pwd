@@ -303,6 +303,12 @@
 			"possessions": 2,
 			"spendingCash": 1,
 			"liquidated": 0,
+			"dressed": true,
+			"grantedSold": {
+				"lifestyle": 0,
+				"spendingCash": 0,
+				"possessions": 0
+			},
 			"homes": {
 				"first": 0,
 				"second": 0,
@@ -480,6 +486,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -495,6 +503,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -510,6 +520,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -525,6 +537,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -569,6 +583,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -584,6 +600,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -599,6 +617,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -614,6 +634,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -629,6 +651,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -959,21 +983,6 @@
 						"grants": [
 							{
 								"type": "maxRank",
-								"key": "acrobatics",
-								"value": 5,
-								"option": "acrobatics",
-								"choice": "",
-								"levels": "",
-								"text": "",
-								"formula": "",
-								"minLevel": 0,
-								"max": 0,
-								"featOption": "",
-								"eachOption": false,
-								"everyClass": false
-							},
-							{
-								"type": "maxRank",
 								"key": "analysis",
 								"value": 5,
 								"option": "analysis",
@@ -983,51 +992,8 @@
 								"formula": "",
 								"minLevel": 0,
 								"max": 0,
-								"featOption": "",
-								"eachOption": false,
-								"everyClass": false
-							},
-							{
-								"type": "maxRank",
-								"key": "athletics",
-								"value": 5,
-								"option": "athletics",
-								"choice": "",
-								"levels": "",
-								"text": "",
-								"formula": "",
-								"minLevel": 0,
-								"max": 0,
-								"featOption": "",
-								"eachOption": false,
-								"everyClass": false
-							},
-							{
-								"type": "maxRank",
-								"key": "blend",
-								"value": 5,
-								"option": "blend",
-								"choice": "",
-								"levels": "",
-								"text": "",
-								"formula": "",
-								"minLevel": 0,
-								"max": 0,
-								"featOption": "",
-								"eachOption": false,
-								"everyClass": false
-							},
-							{
-								"type": "maxRank",
-								"key": "bluff",
-								"value": 5,
-								"option": "bluff",
-								"choice": "",
-								"levels": "",
-								"text": "",
-								"formula": "",
-								"minLevel": 0,
-								"max": 0,
+								"sameAs": 0,
+								"asks": false,
 								"featOption": "",
 								"eachOption": false,
 								"everyClass": false
@@ -1043,6 +1009,8 @@
 								"formula": "",
 								"minLevel": 0,
 								"max": 0,
+								"sameAs": 0,
+								"asks": false,
 								"featOption": "",
 								"eachOption": false,
 								"everyClass": false
@@ -1058,6 +1026,8 @@
 								"formula": "",
 								"minLevel": 0,
 								"max": 0,
+								"sameAs": 0,
+								"asks": false,
 								"featOption": "",
 								"eachOption": false,
 								"everyClass": false
@@ -1073,6 +1043,8 @@
 								"formula": "",
 								"minLevel": 0,
 								"max": 0,
+								"sameAs": 0,
+								"asks": false,
 								"featOption": "",
 								"eachOption": false,
 								"everyClass": false
@@ -1088,6 +1060,8 @@
 								"formula": "",
 								"minLevel": 0,
 								"max": 0,
+								"sameAs": 0,
+								"asks": false,
 								"featOption": "",
 								"eachOption": false,
 								"everyClass": false
@@ -1103,6 +1077,8 @@
 								"formula": "",
 								"minLevel": 0,
 								"max": 0,
+								"sameAs": 0,
+								"asks": false,
 								"featOption": "",
 								"eachOption": false,
 								"everyClass": false
@@ -1118,66 +1094,8 @@
 								"formula": "",
 								"minLevel": 0,
 								"max": 0,
-								"featOption": "",
-								"eachOption": false,
-								"everyClass": false
-							},
-							{
-								"type": "maxRank",
-								"key": "impress",
-								"value": 5,
-								"option": "impress",
-								"choice": "",
-								"levels": "",
-								"text": "",
-								"formula": "",
-								"minLevel": 0,
-								"max": 0,
-								"featOption": "",
-								"eachOption": false,
-								"everyClass": false
-							},
-							{
-								"type": "maxRank",
-								"key": "intimidate",
-								"value": 5,
-								"option": "intimidate",
-								"choice": "",
-								"levels": "",
-								"text": "",
-								"formula": "",
-								"minLevel": 0,
-								"max": 0,
-								"featOption": "",
-								"eachOption": false,
-								"everyClass": false
-							},
-							{
-								"type": "maxRank",
-								"key": "investigation",
-								"value": 5,
-								"option": "investigation",
-								"choice": "",
-								"levels": "",
-								"text": "",
-								"formula": "",
-								"minLevel": 0,
-								"max": 0,
-								"featOption": "",
-								"eachOption": false,
-								"everyClass": false
-							},
-							{
-								"type": "maxRank",
-								"key": "manipulate",
-								"value": 5,
-								"option": "manipulate",
-								"choice": "",
-								"levels": "",
-								"text": "",
-								"formula": "",
-								"minLevel": 0,
-								"max": 0,
+								"sameAs": 0,
+								"asks": false,
 								"featOption": "",
 								"eachOption": false,
 								"everyClass": false
@@ -1193,6 +1111,8 @@
 								"formula": "",
 								"minLevel": 0,
 								"max": 0,
+								"sameAs": 0,
+								"asks": false,
 								"featOption": "",
 								"eachOption": false,
 								"everyClass": false
@@ -1208,21 +1128,8 @@
 								"formula": "",
 								"minLevel": 0,
 								"max": 0,
-								"featOption": "",
-								"eachOption": false,
-								"everyClass": false
-							},
-							{
-								"type": "maxRank",
-								"key": "networking",
-								"value": 5,
-								"option": "networking",
-								"choice": "",
-								"levels": "",
-								"text": "",
-								"formula": "",
-								"minLevel": 0,
-								"max": 0,
+								"sameAs": 0,
+								"asks": false,
 								"featOption": "",
 								"eachOption": false,
 								"everyClass": false
@@ -1238,6 +1145,8 @@
 								"formula": "",
 								"minLevel": 0,
 								"max": 0,
+								"sameAs": 0,
+								"asks": false,
 								"featOption": "",
 								"eachOption": false,
 								"everyClass": false
@@ -1253,6 +1162,8 @@
 								"formula": "",
 								"minLevel": 0,
 								"max": 0,
+								"sameAs": 0,
+								"asks": false,
 								"featOption": "",
 								"eachOption": false,
 								"everyClass": false
@@ -1268,6 +1179,8 @@
 								"formula": "",
 								"minLevel": 0,
 								"max": 0,
+								"sameAs": 0,
+								"asks": false,
 								"featOption": "",
 								"eachOption": false,
 								"everyClass": false
@@ -1283,6 +1196,8 @@
 								"formula": "",
 								"minLevel": 0,
 								"max": 0,
+								"sameAs": 0,
+								"asks": false,
 								"featOption": "",
 								"eachOption": false,
 								"everyClass": false
@@ -1298,96 +1213,8 @@
 								"formula": "",
 								"minLevel": 0,
 								"max": 0,
-								"featOption": "",
-								"eachOption": false,
-								"everyClass": false
-							},
-							{
-								"type": "maxRank",
-								"key": "security",
-								"value": 5,
-								"option": "security",
-								"choice": "",
-								"levels": "",
-								"text": "",
-								"formula": "",
-								"minLevel": 0,
-								"max": 0,
-								"featOption": "",
-								"eachOption": false,
-								"everyClass": false
-							},
-							{
-								"type": "maxRank",
-								"key": "senseMotive",
-								"value": 5,
-								"option": "senseMotive",
-								"choice": "",
-								"levels": "",
-								"text": "",
-								"formula": "",
-								"minLevel": 0,
-								"max": 0,
-								"featOption": "",
-								"eachOption": false,
-								"everyClass": false
-							},
-							{
-								"type": "maxRank",
-								"key": "sleightOfHand",
-								"value": 5,
-								"option": "sleightOfHand",
-								"choice": "",
-								"levels": "",
-								"text": "",
-								"formula": "",
-								"minLevel": 0,
-								"max": 0,
-								"featOption": "",
-								"eachOption": false,
-								"everyClass": false
-							},
-							{
-								"type": "maxRank",
-								"key": "sneak",
-								"value": 5,
-								"option": "sneak",
-								"choice": "",
-								"levels": "",
-								"text": "",
-								"formula": "",
-								"minLevel": 0,
-								"max": 0,
-								"featOption": "",
-								"eachOption": false,
-								"everyClass": false
-							},
-							{
-								"type": "maxRank",
-								"key": "streetwise",
-								"value": 5,
-								"option": "streetwise",
-								"choice": "",
-								"levels": "",
-								"text": "",
-								"formula": "",
-								"minLevel": 0,
-								"max": 0,
-								"featOption": "",
-								"eachOption": false,
-								"everyClass": false
-							},
-							{
-								"type": "maxRank",
-								"key": "survival",
-								"value": 5,
-								"option": "survival",
-								"choice": "",
-								"levels": "",
-								"text": "",
-								"formula": "",
-								"minLevel": 0,
-								"max": 0,
+								"sameAs": 0,
+								"asks": false,
 								"featOption": "",
 								"eachOption": false,
 								"everyClass": false
@@ -1403,6 +1230,8 @@
 								"formula": "",
 								"minLevel": 0,
 								"max": 0,
+								"sameAs": 0,
+								"asks": false,
 								"featOption": "",
 								"eachOption": false,
 								"everyClass": false
@@ -1424,40 +1253,8 @@
 						],
 						"options": [
 							{
-								"key": "acrobatics",
-								"label": "Acrobatics",
-								"picks": {
-									"count": 0,
-									"kind": ""
-								}
-							},
-							{
 								"key": "analysis",
 								"label": "Analysis",
-								"picks": {
-									"count": 0,
-									"kind": ""
-								}
-							},
-							{
-								"key": "athletics",
-								"label": "Athletics",
-								"picks": {
-									"count": 0,
-									"kind": ""
-								}
-							},
-							{
-								"key": "blend",
-								"label": "Blend",
-								"picks": {
-									"count": 0,
-									"kind": ""
-								}
-							},
-							{
-								"key": "bluff",
-								"label": "Bluff",
 								"picks": {
 									"count": 0,
 									"kind": ""
@@ -1512,38 +1309,6 @@
 								}
 							},
 							{
-								"key": "impress",
-								"label": "Impress",
-								"picks": {
-									"count": 0,
-									"kind": ""
-								}
-							},
-							{
-								"key": "intimidate",
-								"label": "Intimidate",
-								"picks": {
-									"count": 0,
-									"kind": ""
-								}
-							},
-							{
-								"key": "investigation",
-								"label": "Investigation",
-								"picks": {
-									"count": 0,
-									"kind": ""
-								}
-							},
-							{
-								"key": "manipulate",
-								"label": "Manipulate",
-								"picks": {
-									"count": 0,
-									"kind": ""
-								}
-							},
-							{
 								"key": "mechanics",
 								"label": "Mechanics",
 								"picks": {
@@ -1554,14 +1319,6 @@
 							{
 								"key": "medicine",
 								"label": "Medicine",
-								"picks": {
-									"count": 0,
-									"kind": ""
-								}
-							},
-							{
-								"key": "networking",
-								"label": "Networking",
 								"picks": {
 									"count": 0,
 									"kind": ""
@@ -1602,54 +1359,6 @@
 							{
 								"key": "search",
 								"label": "Search",
-								"picks": {
-									"count": 0,
-									"kind": ""
-								}
-							},
-							{
-								"key": "security",
-								"label": "Security",
-								"picks": {
-									"count": 0,
-									"kind": ""
-								}
-							},
-							{
-								"key": "senseMotive",
-								"label": "Sense Motive",
-								"picks": {
-									"count": 0,
-									"kind": ""
-								}
-							},
-							{
-								"key": "sleightOfHand",
-								"label": "Sleight of Hand",
-								"picks": {
-									"count": 0,
-									"kind": ""
-								}
-							},
-							{
-								"key": "sneak",
-								"label": "Sneak",
-								"picks": {
-									"count": 0,
-									"kind": ""
-								}
-							},
-							{
-								"key": "streetwise",
-								"label": "Streetwise",
-								"picks": {
-									"count": 0,
-									"kind": ""
-								}
-							},
-							{
-								"key": "survival",
-								"label": "Survival",
 								"picks": {
 									"count": 0,
 									"kind": ""
@@ -1801,11 +1510,10 @@
 								"roll": "skill",
 								"field": "error",
 								"value": -2,
-								"box": "skillMastery",
 								"when": {
-									"ask": true
+									"skill": "@optionPicks"
 								},
-								"text": "Your Skill Mastery skill (error range 2 lower, at least 1)",
+								"text": "Skill Mastery (error range 2 lower, at least 1; taking 10 takes no longer)",
 								"option": "skillMastery",
 								"min": 1
 							},
@@ -1814,11 +1522,10 @@
 								"kind": "effect",
 								"key": "take10NoDouble",
 								"value": true,
-								"box": "skillMastery",
 								"when": {
-									"ask": true
+									"skill": "@optionPicks"
 								},
-								"text": "Your Skill Mastery skill (error range 2 lower, at least 1)",
+								"text": "Skill Mastery (error range 2 lower, at least 1; taking 10 takes no longer)",
 								"option": "skillMastery"
 							}
 						],
@@ -1883,8 +1590,8 @@
 								"key": "skillMastery",
 								"label": "Skill Mastery",
 								"picks": {
-									"count": 0,
-									"kind": ""
+									"count": 1,
+									"kind": "classSkill"
 								}
 							}
 						],
@@ -1906,6 +1613,8 @@
 								"option": "",
 								"minLevel": 0,
 								"max": 0,
+								"sameAs": 0,
+								"asks": false,
 								"featOption": "",
 								"eachOption": false,
 								"everyClass": false
@@ -1989,7 +1698,7 @@
 						"crossClass": []
 					}
 				],
-				"rulesVersion": 12,
+				"rulesVersion": 13,
 				"picks": []
 			},
 			"effects": [],
@@ -2081,6 +1790,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -2092,14 +1803,20 @@
 				"rules": [],
 				"options": [],
 				"pickKind": "",
+				"pickExclude": [],
 				"repeatable": false,
 				"maxTimes": null,
 				"repeatsDiffer": false,
 				"choice": "",
-				"pick": ""
+				"pick": "",
+				"pickItem": ""
 			},
 			"effects": [],
-			"flags": {},
+			"flags": {
+				"spycraft-v2-pwd": {
+					"takenAt": 0
+				}
+			},
 			"_id": "d0cf0bab14449797",
 			"folder": null,
 			"sort": 0,
@@ -2133,6 +1850,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -2148,6 +1867,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -2163,6 +1884,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -2178,6 +1901,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -2204,14 +1929,20 @@
 				"choiceTree": "",
 				"options": [],
 				"pickKind": "",
+				"pickExclude": [],
 				"repeatable": false,
 				"maxTimes": null,
 				"repeatsDiffer": false,
 				"choice": "",
-				"pick": ""
+				"pick": "",
+				"pickItem": ""
 			},
 			"effects": [],
-			"flags": {},
+			"flags": {
+				"spycraft-v2-pwd": {
+					"takenAt": 0
+				}
+			},
 			"_id": "21c2f7c6db746637",
 			"folder": null,
 			"sort": 0,
@@ -2245,6 +1976,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -2260,6 +1993,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -2275,6 +2010,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -2290,6 +2027,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -2316,14 +2055,20 @@
 				"choiceTree": "",
 				"options": [],
 				"pickKind": "",
+				"pickExclude": [],
 				"repeatable": false,
 				"maxTimes": null,
 				"repeatsDiffer": false,
 				"choice": "",
-				"pick": ""
+				"pick": "",
+				"pickItem": ""
 			},
 			"effects": [],
-			"flags": {},
+			"flags": {
+				"spycraft-v2-pwd": {
+					"takenAt": 0
+				}
+			},
 			"_id": "9a7427345ebefb60",
 			"folder": null,
 			"sort": 0,

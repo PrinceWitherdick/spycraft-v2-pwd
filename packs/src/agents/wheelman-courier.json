@@ -299,6 +299,12 @@
 			"possessions": 1,
 			"spendingCash": 1,
 			"liquidated": 0,
+			"dressed": true,
+			"grantedSold": {
+				"lifestyle": 0,
+				"spendingCash": 0,
+				"possessions": 0
+			},
 			"homes": {
 				"first": 0,
 				"second": 0,
@@ -349,7 +355,8 @@
 				"Water bottle",
 				"Wallet",
 				"Keys",
-				"Flashlight"
+				"Flashlight",
+				"Tire gauge"
 			],
 			"missionItems": [],
 			"bundleItems": [],
@@ -475,6 +482,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -490,6 +499,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -505,6 +516,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -520,6 +533,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -564,6 +579,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -579,6 +596,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -594,6 +613,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -609,6 +630,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -624,6 +647,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -935,6 +960,8 @@
 								"option": "",
 								"minLevel": 0,
 								"max": 0,
+								"sameAs": 0,
+								"asks": false,
 								"featOption": "",
 								"eachOption": false,
 								"everyClass": false
@@ -1058,6 +1085,8 @@
 								"text": "",
 								"minLevel": 0,
 								"max": 0,
+								"sameAs": 0,
+								"asks": false,
 								"featOption": "",
 								"eachOption": false,
 								"everyClass": false
@@ -1195,7 +1224,7 @@
 								},
 								"when": {
 									"weapon": {
-										"category": "vehicle"
+										"vehicleMounted": true
 									}
 								},
 								"option": "gunnery",
@@ -1208,7 +1237,7 @@
 								"value": -1,
 								"when": {
 									"weapon": {
-										"category": "vehicle"
+										"vehicleMounted": true
 									}
 								},
 								"option": "mostLethal"
@@ -1254,11 +1283,10 @@
 								"roll": "skill",
 								"field": "error",
 								"value": -2,
-								"box": "skillMastery",
 								"when": {
-									"ask": true
+									"skill": "@optionPicks"
 								},
-								"text": "Your Skill Mastery skill (error range 2 lower, at least 1)",
+								"text": "Skill Mastery (error range 2 lower, at least 1; taking 10 takes no longer)",
 								"option": "skillMastery",
 								"min": 1
 							},
@@ -1267,11 +1295,10 @@
 								"kind": "effect",
 								"key": "take10NoDouble",
 								"value": true,
-								"box": "skillMastery",
 								"when": {
-									"ask": true
+									"skill": "@optionPicks"
 								},
-								"text": "Your Skill Mastery skill (error range 2 lower, at least 1)",
+								"text": "Skill Mastery (error range 2 lower, at least 1; taking 10 takes no longer)",
 								"option": "skillMastery"
 							},
 							{
@@ -1309,7 +1336,7 @@
 								"value": "1d4",
 								"when": {
 									"weapon": {
-										"category": "vehicle"
+										"vehicleMounted": true
 									},
 									"increments": 1
 								},
@@ -1361,8 +1388,8 @@
 								"key": "skillMastery",
 								"label": "Skill Mastery",
 								"picks": {
-									"count": 0,
-									"kind": ""
+									"count": 1,
+									"kind": "classSkill"
 								}
 							},
 							{
@@ -1444,7 +1471,7 @@
 						"crossClass": []
 					}
 				],
-				"rulesVersion": 17,
+				"rulesVersion": 18,
 				"picks": []
 			},
 			"effects": [],
@@ -1568,14 +1595,20 @@
 				"grants": [],
 				"options": [],
 				"pickKind": "",
+				"pickExclude": [],
 				"repeatable": false,
 				"maxTimes": null,
 				"repeatsDiffer": false,
 				"choice": "",
-				"pick": ""
+				"pick": "",
+				"pickItem": ""
 			},
 			"effects": [],
-			"flags": {},
+			"flags": {
+				"spycraft-v2-pwd": {
+					"takenAt": 0
+				}
+			},
 			"_id": "33ff8de76897f3bb",
 			"folder": null,
 			"sort": 0,
@@ -1614,14 +1647,20 @@
 				"grants": [],
 				"options": [],
 				"pickKind": "",
+				"pickExclude": [],
 				"repeatable": false,
 				"maxTimes": null,
 				"repeatsDiffer": false,
 				"choice": "",
-				"pick": ""
+				"pick": "",
+				"pickItem": ""
 			},
 			"effects": [],
-			"flags": {},
+			"flags": {
+				"spycraft-v2-pwd": {
+					"takenAt": 0
+				}
+			},
 			"_id": "36077cc14640b0fa",
 			"folder": null,
 			"sort": 0,
@@ -1655,6 +1694,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -1670,6 +1711,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -1685,6 +1728,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -1700,6 +1745,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -1726,14 +1773,20 @@
 				"choiceTree": "",
 				"options": [],
 				"pickKind": "",
+				"pickExclude": [],
 				"repeatable": false,
 				"maxTimes": null,
 				"repeatsDiffer": false,
 				"choice": "",
-				"pick": ""
+				"pick": "",
+				"pickItem": ""
 			},
 			"effects": [],
-			"flags": {},
+			"flags": {
+				"spycraft-v2-pwd": {
+					"takenAt": 0
+				}
+			},
 			"_id": "0aa751592a60ef3d",
 			"folder": null,
 			"sort": 0,

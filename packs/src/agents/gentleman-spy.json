@@ -292,6 +292,12 @@
 			"possessions": 2,
 			"spendingCash": 3,
 			"liquidated": 0,
+			"dressed": true,
+			"grantedSold": {
+				"lifestyle": 0,
+				"spendingCash": 0,
+				"possessions": 0
+			},
 			"homes": {
 				"first": 0,
 				"second": 0,
@@ -466,6 +472,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -481,6 +489,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -496,6 +506,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -511,6 +523,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -569,6 +583,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -584,6 +600,8 @@
 						"option": "",
 						"minLevel": 0,
 						"max": 0,
+						"sameAs": 0,
+						"asks": false,
 						"featOption": "",
 						"eachOption": false,
 						"everyClass": false
@@ -905,6 +923,8 @@
 								"option": "",
 								"minLevel": 0,
 								"max": 0,
+								"sameAs": 0,
+								"asks": false,
 								"featOption": "",
 								"eachOption": false,
 								"everyClass": false
@@ -1147,11 +1167,10 @@
 								"roll": "skill",
 								"field": "error",
 								"value": -2,
-								"box": "skillMastery",
 								"when": {
-									"ask": true
+									"skill": "@optionPicks"
 								},
-								"text": "Your Skill Mastery skill (error range 2 lower, at least 1)",
+								"text": "Skill Mastery (error range 2 lower, at least 1; taking 10 takes no longer)",
 								"option": "skillMastery",
 								"min": 1
 							},
@@ -1160,11 +1179,10 @@
 								"kind": "effect",
 								"key": "take10NoDouble",
 								"value": true,
-								"box": "skillMastery",
 								"when": {
-									"ask": true
+									"skill": "@optionPicks"
 								},
-								"text": "Your Skill Mastery skill (error range 2 lower, at least 1)",
+								"text": "Skill Mastery (error range 2 lower, at least 1; taking 10 takes no longer)",
 								"option": "skillMastery"
 							}
 						],
@@ -1229,8 +1247,8 @@
 								"key": "skillMastery",
 								"label": "Skill Mastery",
 								"picks": {
-									"count": 0,
-									"kind": ""
+									"count": 1,
+									"kind": "classSkill"
 								}
 							}
 						],
@@ -1439,16 +1457,18 @@
 				"grants": [],
 				"options": [],
 				"pickKind": "",
+				"pickExclude": [],
 				"repeatable": false,
 				"maxTimes": null,
 				"repeatsDiffer": false,
 				"choice": "",
-				"pick": ""
+				"pick": "",
+				"pickItem": ""
 			},
 			"effects": [],
 			"flags": {
 				"spycraft-v2-pwd": {
-					"takenAt": 1
+					"takenAt": 0
 				}
 			},
 			"_id": "8335a5ed83dfead4",
@@ -1514,14 +1534,20 @@
 				"grants": [],
 				"options": [],
 				"pickKind": "",
+				"pickExclude": [],
 				"repeatable": false,
 				"maxTimes": null,
 				"repeatsDiffer": false,
 				"choice": "",
-				"pick": ""
+				"pick": "",
+				"pickItem": ""
 			},
 			"effects": [],
-			"flags": {},
+			"flags": {
+				"spycraft-v2-pwd": {
+					"takenAt": 0
+				}
+			},
 			"_id": "99ce4cdb1eab7056",
 			"folder": null,
 			"sort": 0,
@@ -1564,14 +1590,20 @@
 				"grants": [],
 				"options": [],
 				"pickKind": "",
+				"pickExclude": [],
 				"repeatable": false,
 				"maxTimes": null,
 				"repeatsDiffer": false,
 				"choice": "",
-				"pick": ""
+				"pick": "",
+				"pickItem": ""
 			},
 			"effects": [],
-			"flags": {},
+			"flags": {
+				"spycraft-v2-pwd": {
+					"takenAt": 0
+				}
+			},
 			"_id": "5c6b1f578b637dbd",
 			"folder": null,
 			"sort": 0,
