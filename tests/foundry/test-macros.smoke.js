@@ -52,7 +52,8 @@ describe("test-macros", () => {
 		// Mission picks, Possessions and the Lifestyle's vehicle (p217–221).
 		for (const actor of agents) {
 			const from = (source) => actor.items.filter((item) => item.system.pick?.source === source).length;
-			expect(from("mission") > 0, `${actor.name}'s mission gear`).toBe(true);
+			// The test mission's gear restriction takes one pick, so an agent whose random Charisma leaves 1 has none.
+			if (actor.system.loadout.picks.total.allowed > 1) expect(from("mission") > 0, `${actor.name}'s mission gear`).toBe(true);
 			expect(from("possession") > 0, `${actor.name}'s Possessions`).toBe(true);
 			expect(from("lifestyle") > 0, `${actor.name}'s vehicle`).toBe(true);
 			expect(actor.system.details.codeName, `${actor.name}'s code name`).toBeTruthy();
