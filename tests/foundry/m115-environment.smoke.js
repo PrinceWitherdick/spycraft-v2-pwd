@@ -146,8 +146,8 @@ describe("m115 environments on the clock", () => {
 		const card = await postCard(agent, "<p>dive</p>", { flags: { environmentCard: { actor: agent.uuid, kind: "dive" } } });
 		fillNext({ value: 10 });
 		await clickCard(card, "[data-environment-action=ascend]");
-		await waitFor(() => hazardsOf(agent).bends, { message: "the bends" });
-		expect(agent.statuses.has("stunned")).toBe(true);
+		// The flag is written first, then the status: wait for both.
+		await waitFor(() => hazardsOf(agent).bends && agent.statuses.has("stunned"), { message: "the bends, and stunned by them" });
 		expect(agent.statuses.has("underwater"), "surfaced").toBe(false);
 		const vitality = agent.system.vitality.value;
 		await withDice(everyDie(3, 6), () => advanceHazards(canvas.scene));
