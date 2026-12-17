@@ -1,7 +1,9 @@
 import { postCheckCard } from "../chat/check-card.js";
 import { SKILLS } from "../config.js";
 import { checkTitle, parseDc, signed, t, unitText, warn } from "../i18n.js";
-import { TAKE_ERROR_LIMIT, assembleCheck, assembleKnowledgeCheck, automaticSynergy, canTake, capTooLow, checkModeFor, checkTime } from "../rules/checks.js";
+import {
+	TAKE_ERROR_LIMIT, assembleCheck, assembleKnowledgeCheck, automaticSynergy, canTake, capTooLow, checkModeFor, checkTime, focusesThatCount
+} from "../rules/checks.js";
 import {
 	BRIBE_SKILLS, CROSS_CHECK_TIME, INVESTMENT_SIZE_MULTIPLIERS, PRICED_LEVELS, crossCheckFor, investmentCharge, investmentMultiplier, retryCheck, retryReadyAt,
 	retryWait, tagsCrossCheck, withoutTags
@@ -1176,6 +1178,30 @@ const rollNatural = async (take, effects, { skip = false } = {}) => (skip ? { na
  */
 const focusesOf = (actor, skill) => [...(actor.system.skills?.[skill]?.focusesInPlay ?? actor.system.skills?.[skill]?.focuses ?? [])];
 
+/** What names the focus a character's check with a skill must be made with, registered at init (registerCheckFocus). */
+const FOCUS_RESOLVERS = [];
+
+/**
+ * Register what names the one focus a character's check with a skill counts with, such as a driver's vehicle's
+ * category for their Maneuver check (Table 4.71, p291; module/actions/vehicles.js). Answers at once, null for none.
+ * @param {(actor: Actor, skill: string) => string|null} resolver
+ */
+export function registerCheckFocus(resolver) {
+	FOCUS_RESOLVERS.push(resolver);
+}
+
+/**
+ * The focuses a character's check with a skill may count (p100): only the one the situation names, if held (a
+ * driver's vehicle's, Table 4.71, p291; F-046), else all in play.
+ * @param {Actor} actor
+ * @param {string} skill
+ * @returns {{focuses: string[], required: string|null}}
+ */
+function countingFocuses(actor, skill) {
+	const required = FOCUS_RESOLVERS.map((resolver) => resolver(actor, skill)).find(Boolean) ?? null;
+	return { focuses: focusesThatCount(focusesOf(actor, skill), required), required };
+}
+
 /**
  * @param {Actor} actor
  * @returns {Record<string, string[]>} Focuses in every focus skill, for synergy limited to some.
@@ -1616,7 +1642,7 @@ async function updateIfAny(actor, update) {
 export function defaultCheck(actor, skill, row, attribute, {
 	tags = [], action = "", featRules = quickRules(actor, skill, row, attribute, { tags, action }), aimedAt = null, senseRange = true,
 	conflict = null, forcedMode = null, capBonus = 0, modifiers = [], synergy, gearChoice = "auto", typed = {},
-	hasFocus = focusesOf(actor, skill).length > 0
+	hasFocus = countingFocuses(actor, skill).focuses.length > 0
 } = {}) {
 	const base = baseCheckChoices(actor, row, taggedRow(row, { untyped: tags }), attribute, featRules, {
 		gearChoice, aimedAt, senseRange, conflict: conflict?.type ?? null, mode: { forced: forcedMode }
@@ -1864,12 +1890,11 @@ async function checkOffers(state) {
 		: startingCheck(checks, { check: preselect, attribute: only ? undefined : preselectAttribute });
 	// A conflict's Twist may name an attribute the skill doesn't list (p369).
 	const extraAttribute = preselect === UNTYPED && preselectAttribute && !config.attributes.includes(preselectAttribute) ? preselectAttribute : undefined;
-	const focuses = focusesOf(actor, skill);
+	// A driver's Maneuver check is made with their vehicle's focus, or none if they lack it; one they hold in another
+	// category isn't offered, as it does nothing (Table 4.71, p291, p100; F-046).
+	const { focuses, required: requiredFocus } = countingFocuses(actor, skill);
 	// The focus the dialog starts on: the check's own if the character has it, else their first (Field of Expertise, p86; M98).
-	// A driver's Maneuver check goes with their vehicle's focus, or none if they lack it (Table 4.71; F-046).
-	const { drivenFocus } = await import("./vehicle-qualities.js");
-	const vehicleFocus = drivenFocus(actor, skill);
-	const focusChoice = vehicleFocus ? (focuses.includes(vehicleFocus) ? vehicleFocus : NO_FOCUS)
+	const focusChoice = requiredFocus ? (focuses[0] ?? NO_FOCUS)
 		: focuses.includes(preselected?.focus) ? preselected.focus : (focuses[0] ?? NO_FOCUS);
 	// Each forte by its focus and the part of it studied (p100); only one counts, so the dialog asks only whether one does.
 	const fortes = [...(data.fortes ?? [])].map((forte) => [forte.focus, forte.detail].filter(Boolean).join(": "));

@@ -133,6 +133,50 @@ describe("wealth", () => {
 		expect(actor.system._source.wealth.spendingCash, "a bought point goes").toBe(3);
 		expect(actor.system.wealth.statTotals.spendingCash).toBe(5);
 		expect(game.messages.contents.at(-1).content).toContain(`${loc("spycraft.wealth.spendingCash")}: 6 → 5`);
+
+		// F-059 (book check): the book sells points from the statistic, a feat's included, down to 1. Bought points go
+		// first (3 → 1), then Silver Spoon's two.
+		const before = cashOf(actor).onHand;
+		answerDialog((_dialog, element) => {
+			element.querySelector("[name=stat]").value = "spendingCash";
+			element.querySelector("[name=points]").value = "9";
+		});
+		await liquidateAgentWealth(actor);
+		expect(cashOf(actor).onHand - before, "5, 4, 3 and 2 × $10,000").toBe(140000);
+		expect(actor.system._source.wealth.spendingCash, "bought down to 1").toBe(1);
+		expect(actor.system._source.wealth.grantedSold.spendingCash, "Silver Spoon's points sold").toBe(2);
+		expect(actor.system.wealth.liquidated, "the bought points given up").toBe(3);
+		expect(actor.system.wealth.statTotals.spendingCash).toBe(1);
+		expect(actor.items.some((item) => item.name === "Silver Spoon"), "the feat stays").toBe(true);
+		expect(game.messages.contents.at(-1).content).toContain(`${loc("spycraft.wealth.spendingCash")}: 5 → 1`);
+		// Nothing left to sell in it.
+		const left = actor.system._source.wealth.lifestyle;
+		let options = [];
+		answerDialog((_dialog, element) => {
+			options = [...element.querySelectorAll("[name=stat] option")].map((option) => option.value);
+			// Nothing given up: a 0 takes nothing.
+			element.querySelector("[name=points]").value = "0";
+		});
+		await liquidateAgentWealth(actor);
+		expect(options).not.toContain("spendingCash");
+		expect(actor.system._source.wealth.lifestyle, "nothing taken").toBe(left);
+	});
+
+	// F-059 (book check, p222, p199): at the cap of 10, a point sold still lowers the score by 1.
+	it("cashes in a Wealth point at 10 with a feat's points past the cap (p222)", async () => {
+		const actor = await agent({ system: { wealth: { lifestyle: 1, possessions: 1, spendingCash: 10 } } });
+		await giveItems(actor, "feats", "Silver Spoon");
+		await waitFor(() => actor.system.wealth.statGrants?.spendingCash === 2, { message: "Silver Spoon's points" });
+		expect(actor.system.wealth.statTotals.spendingCash).toBe(10);
+		const start = cashOf(actor).onHand;
+		answerDialog((_dialog, element) => {
+			element.querySelector("[name=stat]").value = "spendingCash";
+			element.querySelector("[name=points]").value = "1";
+		});
+		await liquidateAgentWealth(actor);
+		expect(cashOf(actor).onHand - start).toBe(100000);
+		expect(actor.system.wealth.statTotals.spendingCash, "10 → 9").toBe(9);
+		expect(actor.system._source.wealth.spendingCash, "the two bought points past the cap go too").toBe(7);
 	});
 
 	it("sells Possessions and mission gear with a Haggle check (p222–224)", async () => {

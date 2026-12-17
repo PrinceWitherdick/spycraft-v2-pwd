@@ -694,23 +694,32 @@ export const LIQUIDATION = Object.freeze({
 });
 
 /**
- * Liquidating points of one Wealth statistic (p222). They go one at a time,
- * each raising $10,000 × the statistic's current score as it stands, granted
- * points included (an origin's or a feat's, which raise the statistic itself,
- * p20–28, p199; F-059), and no statistic drops below 1 (p224). The points come
- * off those bought, and stay lost until levels earn them back.
+ * Liquidating points of one Wealth statistic (p222). Each point lowers the
+ * statistic's current score by 1 and raises $10,000 × that score as it stood,
+ * so they go one at a time, and no statistic drops below 1 (p224). The book
+ * doesn't set apart the points an origin or a feat adds (p20–28, p199; F-059),
+ * so they can go too: the bought points first, then the granted ones. Bought
+ * points standing past the cap of 10 added nothing, so they go with the first
+ * point. What's given up stays lost until levels earn it back.
  * @param {number} score  The statistic's bought score now.
  * @param {number} points How many points to liquidate.
- * @param {number} [granted=0] The points origins and feats add to it, which can't be sold.
- * @returns {{points: number, cash: number, score: number, before: number, after: number}} The points actually taken, the
- *   money, the new bought score, and the current score before and after.
+ * @param {number} [granted=0] The points origins and feats add to it, less any sold before.
+ * @returns {{points: number, cash: number, score: number, bought: number, granted: number, before: number, after: number}}
+ *   The points the current score drops by, the money, the new bought score, the bought and granted points given up,
+ *   and the current score before and after.
  */
 export function liquidateWealth(score, points, granted = 0) {
-	const taken = Math.max(0, Math.min(Math.trunc(points) || 0, score - WEALTH_STAT_MIN));
-	const current = (bought) => raisedStat(bought + (Math.trunc(granted) || 0));
+	const plus = Math.max(0, Math.trunc(granted) || 0);
+	const bought = Math.trunc(score) || 0;
+	const before = raisedStat(bought + plus);
+	const taken = Math.max(0, Math.min(Math.trunc(points) || 0, before - WEALTH_STAT_MIN));
+	if (!taken) return { points: 0, cash: 0, score: bought, bought: 0, granted: 0, before, after: before };
 	let cash = 0;
-	for (let index = 0; index < taken; index++) cash += LIQUIDATION.wealthPoint(current(score - index));
-	return { points: taken, cash, score: score - taken, before: current(score), after: current(score - taken) };
+	for (let index = 0; index < taken; index++) cash += LIQUIDATION.wealthPoint(before - index);
+	const after = before - taken;
+	const keptGranted = Math.min(plus, after - WEALTH_STAT_MIN);
+	const left = after - keptGranted;
+	return { points: taken, cash, score: left, bought: bought - left, granted: plus - keptGranted, before, after };
 }
 
 /**

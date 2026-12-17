@@ -24,7 +24,7 @@ import { ageYears } from "../rules/creation.js";
 import { ledgerEntry } from "../rules/subplots.js";
 import { CROSSROADS_ORDER, standing, standingKey } from "../rules/mission.js";
 import { SETTINGS, getSetting, safeSetting } from "../settings.js";
-import { HOME_SLOTS, STARTING_NET_WORTH, STARTING_REPUTATION, WEALTH_STAT_MAX, WEALTH_STAT_MIN, startingNetWorth } from "../rules/wealth.js";
+import { HOME_SLOTS, STARTING_NET_WORTH, STARTING_REPUTATION, WEALTH_STATS, WEALTH_STAT_MAX, WEALTH_STAT_MIN, startingNetWorth } from "../rules/wealth.js";
 import {
 	HEALTH_TRACKS, attributeDamageField, countField, exposureField, featStateFields, featUsesField, healthUpdate, htmlField, injuriesField, signedField, textField
 } from "./fields.js";
@@ -258,6 +258,9 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 				liquidated: countField(),
 				// Dressed according to the Lifestyle, as the player says (Bloodstain Resistant, p203; F-091).
 				dressed: new fields.BooleanField({ initial: true }),
+				// The points origins and feats add to each statistic that were liquidated in the field (p222; F-059). They
+				// stay lost, like the bought ones.
+				grantedSold: new fields.SchemaField(Object.fromEntries(WEALTH_STATS.map((key) => [key, countField()]))),
 				// At Lifestyle 5 or 10: the lower Lifestyles whose homes are kept in place of its own, 0 for none (Table 4.1 *,
 				// p218; M120).
 				homes: new fields.SchemaField(Object.fromEntries(HOME_SLOTS.map((slot) => [slot, countField({ max: WEALTH_STAT_MAX })]))),

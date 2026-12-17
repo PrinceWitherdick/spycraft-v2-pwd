@@ -12,7 +12,7 @@ import { ConflictTracker } from "../../module/apps/ConflictTracker.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, it, makeActor, stage, waitFor } from "./harness.js";
-import { rollSkillCheck } from "../../module/actions/check.js";
+import { previewCheck, rollSkillCheck } from "../../module/actions/check.js";
 import { SLOW, cardWith, fillNext, loc, newMessage, operatedFor, rollGcCheck, setSetting, setting, withDice } from "./helpers.js";
 
 /**
@@ -267,5 +267,29 @@ describe("m44 vehicles", () => {
 		const card = await waitFor(() => game.messages.contents.slice(count).find((message) => cardState(message)?.skill === "drive"), { message: "the Drive card" });
 		expect(focus, "not the boat focus").not.toBe("Standard Watercraft");
 		expect(card.content).toContain(`${car.name}: untrained`);
+	}, SLOW);
+
+	// F-046 (e), book check (p100, Table 4.71 p291): only the vehicle's category's focus counts; another does nothing.
+	it("a focus in another vehicle category does nothing for a driver's Maneuver check (Table 4.71)", async () => {
+		const boats = await makeActor("agent", { system: { skills: { drive: { bought: [4], focuses: ["Standard Watercraft"] } } } });
+		const none = await makeActor("agent", { system: { skills: { drive: { bought: [4], focuses: [] } } } });
+		const cars = await makeActor("agent", { system: { skills: { drive: { bought: [4], focuses: ["Standard Watercraft", "Standard Ground Vehicles"] } } } });
+		for (const driver of [boats, none, cars]) await sedan(driver);
+		// The roll dialog offers only the car's focus, if held, and none.
+		let offered = [];
+		answerDialog((_dialog, element) => {
+			offered = [...element.querySelectorAll("select[name=focus] option")].map((option) => option.value);
+		});
+		await rollSkillCheck(boats, "drive");
+		expect(offered, "the boat focus isn't offered").toEqual([""]);
+		answerDialog((_dialog, element) => {
+			offered = [...element.querySelectorAll("select[name=focus] option")].map((option) => option.value);
+		});
+		await rollSkillCheck(cars, "drive");
+		expect(offered).toEqual(["Standard Ground Vehicles", ""]);
+		// A check rolled with no dialog (a contest's) counts it the same: half ranks for the boat focus, as for none.
+		const bonus = (actor) => previewCheck(actor, "drive", "maneuverVehicle", "dex").bonus;
+		expect(bonus(boats), "the boat focus does nothing").toBe(bonus(none));
+		expect(bonus(cars)).toBeGreaterThan(bonus(boats));
 	}, SLOW);
 });

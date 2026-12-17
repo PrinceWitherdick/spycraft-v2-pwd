@@ -285,22 +285,27 @@ describe("in the field (p221–223)", () => {
 
 	it("liquidates Wealth points one at a time, at the score each stands at (p222)", () => {
 		// 3 then 2: $30,000 + $20,000.
-		expect(liquidateWealth(3, 2)).toEqual({ points: 2, cash: 50000, score: 1, before: 3, after: 1 });
+		expect(liquidateWealth(3, 2)).toEqual({ points: 2, cash: 50000, score: 1, bought: 2, granted: 0, before: 3, after: 1 });
 		// No statistic goes below 1 (p224).
-		expect(liquidateWealth(3, 5)).toEqual({ points: 2, cash: 50000, score: 1, before: 3, after: 1 });
-		expect(liquidateWealth(1, 1)).toEqual({ points: 0, cash: 0, score: 1, before: 1, after: 1 });
-		expect(liquidateWealth(4, 0)).toEqual({ points: 0, cash: 0, score: 4, before: 4, after: 4 });
-		expect(liquidateWealth(4, -2)).toEqual({ points: 0, cash: 0, score: 4, before: 4, after: 4 });
+		expect(liquidateWealth(3, 5)).toEqual({ points: 2, cash: 50000, score: 1, bought: 2, granted: 0, before: 3, after: 1 });
+		expect(liquidateWealth(1, 1)).toEqual({ points: 0, cash: 0, score: 1, bought: 0, granted: 0, before: 1, after: 1 });
+		expect(liquidateWealth(4, 0)).toEqual({ points: 0, cash: 0, score: 4, bought: 0, granted: 0, before: 4, after: 4 });
+		expect(liquidateWealth(4, -2)).toEqual({ points: 0, cash: 0, score: 4, bought: 0, granted: 0, before: 4, after: 4 });
 	});
 
-	// F-059: a point pays at the statistic's current score, its granted points included; only bought points go.
+	// F-059 (book check, p222 and p224): a point pays at the statistic's current score and lowers that score by 1. The
+	// book sells points from the statistic without setting apart an origin's or a feat's, so those go too, after the
+	// bought ones, down to 1.
 	it("liquidates at the current score, granted points included (p222)", () => {
 		// Lifestyle 4 bought, +1 granted: 5 in all, so the first point pays $50,000 and leaves 4.
-		expect(liquidateWealth(4, 1, 1)).toEqual({ points: 1, cash: 50000, score: 3, before: 5, after: 4 });
-		// The granted point can't be sold: bought 1 stays 1.
-		expect(liquidateWealth(1, 1, 2)).toEqual({ points: 0, cash: 0, score: 1, before: 3, after: 3 });
-		// Raised to 10 at most (p199): bought 10 and 1 granted stands at 10, and still 10 after a point goes.
-		expect(liquidateWealth(10, 1, 1)).toEqual({ points: 1, cash: 100000, score: 9, before: 10, after: 10 });
+		expect(liquidateWealth(4, 1, 1)).toEqual({ points: 1, cash: 50000, score: 3, bought: 1, granted: 0, before: 5, after: 4 });
+		// Bought 1 and +2 granted: 3, then 2, then 1; the granted points go once the bought ones are spent.
+		expect(liquidateWealth(1, 1, 2)).toEqual({ points: 1, cash: 30000, score: 1, bought: 0, granted: 1, before: 3, after: 2 });
+		expect(liquidateWealth(2, 9, 2)).toEqual({ points: 3, cash: 40000 + 30000 + 20000, score: 1, bought: 1, granted: 2, before: 4, after: 1 });
+		// Raised to 10 at most (p199): bought 10 and 2 granted stands at 10. A point sold leaves 9, so the two bought
+		// points past the cap go with it.
+		expect(liquidateWealth(10, 1, 2)).toEqual({ points: 1, cash: 100000, score: 7, bought: 3, granted: 0, before: 10, after: 9 });
+		expect(liquidateWealth(10, 2, 1)).toEqual({ points: 2, cash: 100000 + 90000, score: 7, bought: 3, granted: 0, before: 10, after: 8 });
 	});
 
 	it("charges standing for selling mission gear (p224)", () => {

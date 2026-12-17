@@ -128,6 +128,21 @@ export function focusRanks(ranks, hasFocus, { eased = false } = {}) {
 }
 
 /**
+ * The focuses a focus skill's check may be made with (p100): the GC names the one that fits it, and only that one
+ * counts. Where the check names its own, such as a driver's Maneuver check and the vehicle's category (Table 4.71,
+ * p291), that's the only one, if held: a focus in another category does nothing. Otherwise any held.
+ * @param {Iterable<string>} held The character's focuses in the skill.
+ * @param {string|null} [required] The focus the check must be made with, if it names one.
+ * @returns {string[]} As the character spells them.
+ */
+export function focusesThatCount(held, required = null) {
+	const focuses = [...(held ?? [])];
+	if (!required) return focuses;
+	const wanted = String(required).toLowerCase();
+	return focuses.filter((focus) => String(focus).toLowerCase() === wanted);
+}
+
+/**
  * The best synergy a check gets from the skills listed for it: +1 per 5 ranks,
  * at most +5, and only the best one counts (p94). Passive checks never get
  * synergy (p91).

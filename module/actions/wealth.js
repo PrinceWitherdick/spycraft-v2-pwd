@@ -32,17 +32,16 @@ const cashInBonus = (actor) => Number(actor.system.featEffects?.cashInBonus) || 
 /* -------------------------------------------- */
 
 /**
- * What an agent can cash in now, as the Cash In dialog's options: each Wealth statistic above 1, positive Reputation
+ * What an agent can cash in now, as the Cash In dialog's options: each Wealth statistic whose current score is above 1, positive Reputation
  * (Faction) or Net Worth (Freelance), and Reserve Common Items while they have their mission gear.
  * @param {Actor} actor
  * @returns {{value: string, label: string}[]}
  */
 function assetOptions(actor) {
 	const system = actor.system;
-	const wealth = system._source.wealth;
 	const bonus = cashInBonus(actor);
-	// Offered by the statistic's current score, which a point pays on (p222; F-059); only bought points can go.
-	const options = WEALTH_STATS.filter((key) => wealth[key] > WEALTH_STAT_MIN).map((key) => ({
+	// Offered by the statistic's current score, which a point pays on and lowers, granted points included (p222; F-059).
+	const options = WEALTH_STATS.filter((key) => currentWealth(actor, key) > WEALTH_STAT_MIN).map((key) => ({
 		value: key,
 		label: t("spycraft.liquidate.statOption", {
 			stat: t(`spycraft.wealth.${key}`), score: currentWealth(actor, key), cash: LIQUIDATION.wealthPoint(currentWealth(actor, key)).toLocaleString(game.i18n.lang)
@@ -66,16 +65,18 @@ function assetOptions(actor) {
 const currentWealth = (actor, key) => actor.system.wealth?.statTotals?.[key] ?? actor.system._source.wealth[key];
 
 /**
- * The points origins and feats add to a Wealth statistic, which can't be sold.
+ * The points origins and feats add to a Wealth statistic, less those liquidated before, uncapped (module/rules/agent.js).
  * @param {Actor} actor
  * @param {string} key
  * @returns {number}
  */
-const grantedWealth = (actor, key) => Math.max(0, currentWealth(actor, key) - actor.system._source.wealth[key]);
+const grantedWealth = (actor, key) => actor.system.wealth?.statGrants?.[key]
+	?? Math.max(0, currentWealth(actor, key) - actor.system._source.wealth[key]);
 
 /**
  * Cash in an asset (p222): ask which and how much, then lower it and add the money to the agent's cash on hand.
- * - A Wealth statistic gives $10,000 × its score for each point, one at a time, to no lower than 1.
+ * - A Wealth statistic gives $10,000 × its current score for each point, one at a time, to no lower than 1: bought
+ *   points first, then an origin's or feat's.
  * - Reputation gives $5,000 a point, Net Worth a tenth of what's given up, rounded up.
  * - Each Reserve Common Item gives (1d20 + the Wisdom modifier) × $25.
  * @param {Actor} actor An agent.
@@ -114,7 +115,9 @@ async function cashInWealth(actor, key, points) {
 	if (!result.points) return null;
 	await actor.update({
 		[`system.wealth.${key}`]: result.score,
-		"system.wealth.liquidated": wealth.liquidated + result.points,
+		// Bought points count as given up; granted ones stop raising the statistic (p222; F-059).
+		"system.wealth.liquidated": wealth.liquidated + result.bought,
+		[`system.wealth.grantedSold.${key}`]: (wealth.grantedSold?.[key] ?? 0) + result.granted,
 		...cashUpdate(actor, result.cash, t("spycraft.cash.reasons.liquidated", { stat: t(`spycraft.wealth.${key}`) }))
 	});
 	return postNote(actor, t("spycraft.liquidate.card", {

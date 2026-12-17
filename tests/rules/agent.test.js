@@ -587,6 +587,19 @@ describe("deriveAgent: origin bonuses (p20–28)", () => {
 		expect(result.wealth.statTotals).toEqual({ lifestyle: 3, spendingCash: 2, possessions: 5 });
 	});
 
+	// F-059 (book check, p222): an origin's or feat's points liquidated in the field stop raising the statistic.
+	it("leaves out the granted Wealth points liquidated (p222)", () => {
+		const result = agent({
+			wealth: { lifestyle: 1, possessions: 2, spendingCash: 2, grantedSold: { lifestyle: 1, possessions: 0, spendingCash: 0 } },
+			grants: [...TALENT, { type: "lifestyle", value: 2 }]
+		});
+		expect(result.wealth.statTotals.lifestyle).toBe(2);
+		expect(result.wealth.statGrants).toEqual({ lifestyle: 1, spendingCash: 0, possessions: 0 });
+		// More sold than the origin now gives (a feat given up) leaves the bought score.
+		const over = agent({ wealth: { lifestyle: 3, possessions: 2, spendingCash: 2, grantedSold: { lifestyle: 4 } }, grants: [...TALENT, { type: "lifestyle", value: 1 }] });
+		expect(over.wealth.statTotals.lifestyle).toBe(3);
+	});
+
 	it("raises a Wealth statistic to 10 at most (Silver Spoon, Pack Rat, Home Sweet Home, M137, p199)", () => {
 		const raised = agent({
 			wealth: { lifestyle: 9, possessions: 9, spendingCash: 9 },
