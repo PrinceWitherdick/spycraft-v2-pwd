@@ -39,7 +39,7 @@ import { sizeModifier } from "./combat.js";
 import { SIZE_ORDER } from "./gear-codes.js";
 import { conditionModifiers, losesDexForRanks, vulnerableOnlyFlatFooted, withClimbingFeats } from "./conditions.js";
 import { agingModifiers, checkPointBuy, originFeatChoices } from "./creation.js";
-import { classPickInput, heldPickGroups, openAbilityPicks, picksAtLevel } from "./ability-picks.js";
+import { abilityPickParts, classPickInput, heldPickGroups, openAbilityPicks, picksAtLevel } from "./ability-picks.js";
 import { drainedLevels, forfeitFeats } from "./drain.js";
 import { permanentLoss } from "./attribute-damage.js";
 import { combatProfile, defenseParts, initiativeParts, injurySpeed, saveParts, skillBonuses, temporaryAttributes } from "./character.js";
@@ -186,6 +186,8 @@ export const BASE_INTERESTS = 2;
  * @property {boolean} [burned=false] Burned or targeted for liquidation: no mission gear (p442).
  * @property {{level: number}|null} [lieutenant] A personal lieutenant, and the career level it may reach (p206; M96):
  *   32 attribute points, 1 action die, and no Wealth, mission gear, core abilities, Interests or Caliber shifts.
+ * @property {(group: import("./ability-picks.js").AbilityPicks) => string} [chosenLabel] What's chosen for a class
+ *   ability, in words (module/sheets/ability-pick-labels.js chosenLabel), which its rules' cards name it by (F-155).
  */
 
 /** An agent with nothing recorded about gear yet. */
@@ -1342,6 +1344,24 @@ function ruleSources(input, idle, proficiencies = input.proficiencies ?? []) {
 }
 
 /**
+ * What's chosen for each of a class's abilities, in words, by ability key, as the agent's sheet names it on the
+ * ability's row (F-155): only the abilities with a pick are built.
+ * @param {((group: object) => string)|undefined} label deriveAgent's `chosenLabel`; none for no words.
+ * @param {object} source The class, as deriveAgent's input has it.
+ * @param {number} level
+ * @param {{ability: string, option: string}[]} picks The picks in force.
+ * @param {string[]|null} proficiencies
+ * @returns {Record<string, string>}
+ */
+function chosenWords(label, source, level, picks, proficiencies) {
+	if (!label || !picks.length) return {};
+	// An option's own picks are kept under "<ability>.<option>" (optionPickKey).
+	const only = new Set(picks.map((pick) => String(pick.ability).split(".")[0]));
+	const parts = abilityPickParts({ ...classPickInput(source, level, proficiencies), picks, only });
+	return Object.fromEntries(parts.map((part) => [part.key, label(part)]).filter(([, words]) => words));
+}
+
+/**
  * A class's abilities as rule sources (module/rules/feat-rules.js): each
  * ability up to its level, with its legacy stage (p31) and the options picked.
  * @param {object} input deriveAgent's.
@@ -1366,6 +1386,7 @@ function classAbilitySources(input, { id, name, level, abilities }, legacy, nati
 		picks: { [id]: picks },
 		native,
 		folded,
-		proficiencies
+		proficiencies,
+		chosen: { [id]: chosenWords(input.chosenLabel, source, level, picks, proficiencies) }
 	});
 }

@@ -23,6 +23,7 @@ import { carryingCapacity } from "../rules/gear.js";
 import { natureField, personalShiftsField } from "./campaign-fields.js";
 import { characterInputs } from "./character-inputs.js";
 import { prepareOwnedGear } from "./gear.js";
+import { featChosenLabel } from "../sheets/feat-pick-options.js";
 
 const fields = foundry.data.fields;
 
@@ -366,7 +367,9 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 				.map((entry) => ({ choice: entry.choice, definition: classAbilityDefinition(entry.choice) })),
 			// A feat lent for a session or combat that's over does nothing (module/rules/lent-feats.js).
 			featItems: items.filter((item) => item.type === "feat" && lentInForce(item.flags?.[SYSTEM_ID]?.lent, now, running)).map((item) => ({
-				id: item.id, name: item.name, tree: item.system.tree, grants: item.system.grants, rules: item.system.rules, choice: item.system.choice, pick: item.system.pick
+				id: item.id, name: item.name, tree: item.system.tree, grants: item.system.grants, rules: item.system.rules, choice: item.system.choice, pick: item.system.pick,
+				// Its option and pick in words, which its rules' cards name it by (F-155).
+				chosen: featChosenLabel(item)
 			})),
 			// Gear in use brings its rules, as feats do (module/rules/gear-rules.js).
 			gearItems: items.filter((item) => GEAR_TYPES.includes(item.type)).map(gearEntryOf),

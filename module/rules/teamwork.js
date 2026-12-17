@@ -21,6 +21,7 @@
 
 import { FORTUNE_MAX } from "./bonus-dice.js";
 import { sideBonuses } from "./team.js";
+import { ruleBaseName } from "./feat-rules.js";
 
 /* -------------------------------------------- */
 /*  Temporary vitality                           */
@@ -83,7 +84,8 @@ export function teamCopies(holders, ownNames) {
 		const fresh = new Set();
 		for (const rule of holder.rules ?? []) {
 			if (!rule?.team) continue;
-			const name = String(rule.name ?? "").toLowerCase();
+			// The feat's own name, whatever its holder chose for it (F-155).
+			const name = String(ruleBaseName(rule)).toLowerCase();
 			if (own.has(name) || taken.has(name)) continue;
 			fresh.add(name);
 			copies.push({ rule, holder: { name: holder.name, id: holder.id } });

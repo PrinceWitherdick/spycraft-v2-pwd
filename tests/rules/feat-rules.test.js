@@ -15,9 +15,12 @@ import {
 	ruleSourceRef,
 	withApartResistances,
 	withRuleResistances,
+	chosenName,
 	heldAbilities,
 	heldFeats,
 	expandSourceRules,
+	raiseTreeInsight,
+	ruleBaseName,
 	resolveSourceRules,
 	readCell,
 	resolveValue,
@@ -161,6 +164,34 @@ describe("feats and abilities as rule sources", () => {
 		const rules = sourceRules(held);
 		expect(rules[0].value).toBe(3);
 		expect(rules[1].uses).toEqual({ per: "session", max: 2 });
+	});
+	// F-155: a card credits a feat or ability with what was chosen for it, as its row names it (Favored Gear's pick, p199;
+	// Research Project's option, p43), while the rules that tell a feat by its own name still do.
+	it("name their rules and grants with what was chosen, keeping the source's own name", () => {
+		const sources = heldFeats([
+			feat({ chosen: "Glock 17", grants: [{ type: "bonus", key: "fortitude", value: 1 }], rules: [{ id: "a", kind: "modifier", roll: "attack", value: 1, type: "insight" }] }),
+			feat({ id: "f2", rules: [{ id: "a", kind: "modifier", roll: "attack", value: 1 }] })
+		]);
+		const rules = sourceRules(sources);
+		expect(rules[0]).toMatchObject({ name: "Smoke Feat (Glock 17)", baseName: "Smoke Feat" });
+		expect(rules[1].name).toBe("Smoke Feat");
+		expect(rules[1]).not.toHaveProperty("baseName");
+		expect(rules.map(ruleBaseName)).toEqual(["Smoke Feat", "Smoke Feat"]);
+		expect(sourceGrants(sources)[0].sourceName).toBe("Smoke Feat (Glock 17)");
+		// A Terrain feat's insight rises by its own name (Woodcraft, p46).
+		expect(raiseTreeInsight(rules, ["Smoke Feat"], 1)[0].value).toBe(2);
+		expect(chosenName("Research Project", "")).toBe("Research Project");
+	});
+
+	it("name a class ability's rules with its options chosen, by class and ability key", () => {
+		const held = heldAbilities({
+			classes: [{ id: "sci", name: "Scientist", level: 2, abilities: [{ key: "research project", text: "Research project", levels: [2] }] }],
+			sources: { sci: [{ name: "Research Project", options: [{ key: "lab", label: "Lab" }], rules: [{ kind: "note", text: "x", option: "lab" }] }] },
+			picks: { sci: [{ ability: "research project", option: "lab" }] },
+			chosen: { sci: { "research project": "Lab" } }
+		});
+		expect(held[0].chosen).toBe("Lab");
+		expect(sourceRules(held)[0]).toMatchObject({ name: "Research Project (Lab)", baseName: "Research Project" });
 	});
 });
 

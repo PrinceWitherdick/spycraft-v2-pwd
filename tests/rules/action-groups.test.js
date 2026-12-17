@@ -18,6 +18,10 @@ describe("sameActionKey", () => {
 		expect(sameActionKey(charm("origin:a/charm", "Witty"))).toBe(sameActionKey(charm("origin:b/charm", "Playboy")));
 	});
 
+	it("doesn't hang on what was chosen for the source, which only names it (F-155)", () => {
+		expect(sameActionKey({ ...charm("origin:a/charm", "Witty (Lab)"), baseName: "Witty" })).toBe(sameActionKey(charm("origin:b/charm", "Playboy")));
+	});
+
 	it("doesn't hang on the order of the keys", () => {
 		const { uses: _uses, ...rest } = charm("origin:a/charm", "Witty");
 		expect(sameActionKey({ uses: { max: 1, per: "session" }, ...rest })).toBe(sameActionKey(charm("origin:b/charm", "Playboy")));

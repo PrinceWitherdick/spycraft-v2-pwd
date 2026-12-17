@@ -1171,6 +1171,8 @@ export class AgentSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(Ha
 			const description = buttons.length && origin.system.description;
 			return {
 				id: origin.id, name: origin.name, img: origin.img, label: t(`TYPES.Item.${origin.type}`),
+				// Its options picked, which the Field tab names its actions' group by (F-155).
+				chosen: originChosenLabel(origin.system),
 				buttons, reminders, gives,
 				description: description ? await this.#enrich(origin, description) : "",
 				book: buttons.length ? await bookLayout(this.actor.items.get(origin.id)) : null

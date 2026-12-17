@@ -1,4 +1,5 @@
 import { groupActions } from "../rules/action-groups.js";
+import { chosenName } from "../rules/feat-rules.js";
 import { formatList, t } from "../i18n.js";
 import { matchesSearch, searchIndex } from "../rules/catalog.js";
 import { meterShare as share } from "../rules/meter.js";
@@ -594,10 +595,13 @@ export class ModernAgentSheet extends FileSheetMixin(AgentSheet, { fieldTab: "ma
 		// The actions by where they're from, one that two sources give shown once with both counts (Witty's and Playboy's
 		// charm, p23, p26; module/rules/action-groups.js). Each carries its source's text from the GC's import of the book
 		// alone, never the system's own description: until the book is imported, an action has nothing to open on.
+		// Each source is named with what's chosen for it, as its row on the Abilities tab is (F-155).
 		const entries = [
-			...context.classes.flatMap((cls) => cls.abilities.map((ability) => ({ source: ability.text, buttons: ability.buttons, text: ability.book && { book: ability.book } }))),
-			...context.feats.map((feat) => ({ source: feat.name, buttons: feat.buttons, text: feat.book && { book: feat.book } })),
-			...context.originRows.map((origin) => ({ source: origin.name, buttons: origin.buttons, text: origin.book && { book: origin.book } }))
+			...context.classes.flatMap((cls) => cls.abilities.map((ability) => ({
+				source: chosenName(ability.text, ability.chosen), buttons: ability.buttons, text: ability.book && { book: ability.book }
+			}))),
+			...context.feats.map((feat) => ({ source: chosenName(feat.name, feat.chosen), buttons: feat.buttons, text: feat.book && { book: feat.book } })),
+			...context.originRows.map((origin) => ({ source: chosenName(origin.name, origin.chosen), buttons: origin.buttons, text: origin.book && { book: origin.book } }))
 		];
 		// What each action's source says, to open under its row: a merged action's every source's, each once.
 		const texts = new Map(entries.flatMap(({ source, buttons, text }) => (text ? buttons.map((button) => [button.ref, { source, ...text }]) : [])));
