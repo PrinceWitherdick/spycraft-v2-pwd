@@ -292,18 +292,21 @@ describe("m77 dispositions, threats and favors", () => {
 		]);
 		await tokensDrawn(mate, cleaner, face);
 		const modifiers = (card) => cardState(card).modifiers ?? cardState(card).featModifiers ?? [];
-		const blend = await rollGcCheck(mate, "blend", "stealth");
+		// A synergy bonus is never granted to a passive check (p94; F-100), and Stealth is always passive: an active Other use
+		// of Blend takes Cleaning Crew's.
+		const blendOf = (actor) => rollGcCheck(actor, "blend", undefined, { values: { check: "|dex" } });
+		const blend = await blendOf(mate);
 		const disguise = await rollGcCheck(mate, "falsify", "disguise");
 		const describeCard = (card) => JSON.stringify(cardState(card)).slice(0, 600);
 		expect(JSON.stringify(cardState(blend)).includes("Smoke Cleaning Crew"), describeCard(blend)).toBe(true);
 		expect(JSON.stringify(cardState(disguise)).includes("Smoke Follow My Lead"), describeCard(disguise)).toBe(true);
 		expect(JSON.stringify(cardState(blend)).includes("Smoke Follow My Lead"), "Follow My Lead is Disguise only").toBe(false);
 		// The Cleaner's own Blend check takes nothing from their own Cleaning Crew rule.
-		expect(JSON.stringify(cardState(await rollGcCheck(cleaner, "blend", "stealth"))).includes("Smoke Cleaning Crew")).toBe(false);
+		expect(JSON.stringify(cardState(await blendOf(cleaner))).includes("Smoke Cleaning Crew")).toBe(false);
 		// 40 ft. away, Cleaning Crew doesn't reach.
 		await tokenOf(cleaner).document.update({ x: 13 * canvas.scene.grid.size }, { animate: false });
 		await waitFor(() => tokenOf(cleaner).document.x === 13 * canvas.scene.grid.size, { message: "the move" });
-		const far = await rollGcCheck(mate, "blend", "stealth");
+		const far = await blendOf(mate);
 		expect(JSON.stringify(cardState(far)).includes("Smoke Cleaning Crew"), "out of reach").toBe(false);
 		expect(cardTotal(blend) - cardTotal(far), `the synergy: ${modifiers(blend).length}`).toBe(3);
 	}, SLOW);

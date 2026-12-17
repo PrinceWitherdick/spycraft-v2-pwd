@@ -19,7 +19,7 @@ import { gearPlayContext, runGearPlay } from "../../module/sheets/gear-play.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, giveItems, it, makeActor, messagesSince, renderSheet, waitFor } from "./harness.js";
 import {
-	SLOW, advanceClock, cardElement, change, clickCard, everyDie, fight, fill, fillNext, flagOf, giveFeats, linked, makePlayer, newMessage, onModern,
+	SLOW, advanceClock, cardElement, change, clickCard, everyDie, fight, fill, fillNext, flagOf, giveFeats, linked, loc, makePlayer, newMessage, onModern,
 	openTab, pause, releaseTargets, rendered, setDc, tokenOf, tokensDrawn, viewScene, warnedBy, withDice
 } from "./helpers.js";
 
@@ -170,7 +170,9 @@ describe("B12 identities, disguise and dealing with people", () => {
 		const cover = await own(agent, coverIdentity(4));
 		expect(await withDice([[6, agent.system.actionDice.die]], () => useFeatAction(agent, actionOf(agent, "perfectCover").ref))).toBe(true);
 		await waitFor(() => cover.system.powerValue === 10, { message: "the boost" });
-		const ally = await makeActor("agent", { name: "Smoke Suspect", ...linked });
+		// A teammate is an agent a player owns (playerAgents).
+		const player = await makePlayer();
+		const ally = await makeActor("agent", { name: "Smoke Suspect", ...linked, ownership: { [player.id]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER } });
 		expect(await useFeatAction(agent, actionOf(agent, "usualSuspects").ref)).toBe(true);
 		const copy = await waitFor(() => ally.items.find((item) => item.getFlag(SYSTEM_ID, "linkedCover") === cover.uuid), { message: "the linked identity" });
 		expect(copy.system.powerValue).toBe(9);
@@ -329,9 +331,15 @@ describe("B12 identities, disguise and dealing with people", () => {
 		answerWith({ dc: "15", coverUp: "0" });
 		const card = await withDice([[10, 20]], () => rollSkillCheck(searcher, "search", { check: "perception" }));
 		expect(cardState(card).dc, "15 + 20").toBe(35);
-		// The book names Analysis, Investigation, Search and Request checks only: a Networking check isn't made harder.
-		answerWith({ dc: "15", coverUp: "0" });
+		// The book names Analysis, Investigation, Search and Request checks only: a Networking check isn't made harder, and
+		// its dialog asks for no covered-up event.
+		let field = null;
+		answerDialog((_dialog, element) => {
+			field = element.querySelector("[name=coverUp]");
+			fill(element, { dc: "15" });
+		});
 		const asked = await withDice([[10, 20]], () => rollSkillCheck(searcher, "networking", { check: "" }));
+		expect(field, "no Cover-Up choice on Networking").toBe(null);
 		expect(cardState(asked).dc, "no Cover-Up on Networking (rules as written)").toBe(15);
 	}, SLOW);
 
@@ -344,7 +352,8 @@ describe("B12 identities, disguise and dealing with people", () => {
 		expect(await useFeatAction(advocate, rule.ref)).toBe(true);
 		const card = await newMessage(count, (message) => flagOf(message, "askedAbility")?.kind === "coverUp", "the Cover-Up card");
 		await waitFor(() => game.time.worldTime === clock + 4 * 3600, { message: "the clock 4 hours on" });
-		expect(card.content).toContain(game.i18n.format("spycraft.ownGear.clockMoved", { count: 4 }));
+		// The system's t() settles the "hour(s)" plural, as the card's words are made.
+		expect(card.content).toContain(loc("spycraft.ownGear.clockMoved", { count: 4 }));
 	}, SLOW);
 
 	it("F-261: Behind the Scenes is refused more than 500 miles from a city (p30, p32)", async () => {
@@ -360,7 +369,7 @@ describe("B12 identities, disguise and dealing with people", () => {
 		const agent = await makeActor("agent", { ...linked, system: { wealth: { lifestyle: 5 } } });
 		// Two Tradecraft feats: two uses this mission, so only the scene stops the second.
 		await giveFeats(agent, ["Safe House", "Cryptographer"]);
-		const rule = await ruleOf(agent, "house");
+		const rule = await ruleOf(agent, "safeHouse", "action");
 		expect(rule.sceneStart, "at the start of a scene, as the book has it").toBe(true);
 		// Asked whether the scene is beginning (rules as written), then where.
 		answerDialog(() => "yes");
