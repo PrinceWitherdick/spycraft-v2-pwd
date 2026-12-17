@@ -44,6 +44,7 @@ const PENDING = new Set();
  * @property {number} modifier
  * @property {string} mode          A mode forced on a skill check, or "".
  * @property {{actor: string, name: string}[]} participants
+ * @property {{actor: string, name: string}|null} [target] The character a check is aimed at, if the GC named one (F-075).
  * @property {string[]} [rolled]    Agents who have rolled, kept by the GC's client for players who can't see a blind roll.
  * @property {string[]} [dcApplied] Check cards that have had the hidden DC set.
  * @property {{message: string, saved: string, failed: string, data: object}} [outcomeNote] A one-line note the GC's
@@ -83,6 +84,7 @@ const rollRequestFor = (message, state, actor) => ({
 	error: state.error,
 	modifier: state.modifier,
 	mode: requestMode(state.kind, state.mode),
+	target: state.target?.actor ?? null,
 	// Another client may have rolled for the agent while the dialog was open.
 	stillOpen: () => mayRollNow(message.id, actor)
 });
@@ -133,6 +135,7 @@ function renderRequestCard(state, cards) {
 	const tags = [
 		state.hideDc ? t("spycraft.rollRequest.dcHidden") : state.dc != null ? `${t("spycraft.check.dc")} ${state.dc}` : "",
 		mode && mode !== "active" ? t(`spycraft.check.modes.${mode}`) : "",
+		state.target ? t("spycraft.rollRequest.targetPart", { name: state.target.name }) : "",
 		...requestAdjustments(state)
 	].filter(Boolean);
 	return renderCard("request-card", {

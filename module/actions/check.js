@@ -1063,6 +1063,7 @@ function wireCheckDialog(actor, skill, parts, extraTags, { roller, request = nul
  * @property {number} error       Error range increase.
  * @property {number} modifier    A discretionary modifier (p94).
  * @property {string|null} mode   The mode forced on the roll, if any.
+ * @property {string|null} [target] The uuid of the character the GC aimed the check at, if any (F-075).
  * @property {() => boolean} [stillOpen] Whether the agent may still make it, asked once the dialog closes, since
  *   another roll for them may have come in meanwhile. It warns the user when not.
  */
@@ -1124,6 +1125,13 @@ export const requestDc = (request, typed) => (!request ? parseDc(typed) : reques
  * @returns {number}
  */
 export const requestDiscretionary = (request) => request?.modifier ?? 0;
+
+/**
+ * The character a roll the GC asked for is aimed at: the one they named, else no one (F-075).
+ * @param {RollRequest|null|undefined} request
+ * @returns {Actor|null}
+ */
+const requestTarget = (request) => (request?.target ? fromUuidSync(request.target) ?? null : null);
 
 /**
  * What a roll the GC asked for puts on its card: the link to the request.
@@ -1194,14 +1202,17 @@ export function registerCheckFocus(resolver) {
 
 /**
  * The focuses a character's check with a skill may count (p100): only the one the situation names, if held (a
- * driver's vehicle's, Table 4.71, p291; F-046), else all in play.
+ * driver's vehicle's, Table 4.71, p291; F-046), else all in play. A skill that isn't a focus skill takes a focus named
+ * for it from Drive: a personal vehicle is driven with Acrobatics, its focuses from Drive (Table 4.71's footnote, p110).
+ * Only an agent's is judged: an NPC's stat block rarely names a focus (untrainedDriver).
  * @param {Actor} actor
  * @param {string} skill
- * @returns {{focuses: string[], required: string|null}}
+ * @returns {{focuses: string[], required: string|null, borrowed: boolean}}
  */
 function countingFocuses(actor, skill) {
 	const required = FOCUS_RESOLVERS.map((resolver) => resolver(actor, skill)).find(Boolean) ?? null;
-	return { focuses: focusesThatCount(focusesOf(actor, skill), required), required };
+	const borrowed = Boolean(required) && !SKILLS[skill]?.focus && actor.type === "agent";
+	return { focuses: focusesThatCount(focusesOf(actor, borrowed ? "drive" : skill), required), required, borrowed };
 }
 
 /**
@@ -1646,6 +1657,8 @@ export function defaultCheck(actor, skill, row, attribute, {
 	conflict = null, forcedMode = null, capBonus = 0, modifiers = [], synergy, gearChoice = "auto", typed = {},
 	hasFocus = countingFocuses(actor, skill).focuses.length > 0
 } = {}) {
+	// A focus taken from Drive, for a personal vehicle's Acrobatics (Table 4.71's footnote, p110; F-046).
+	const { borrowed } = countingFocuses(actor, skill);
 	const base = baseCheckChoices(actor, row, taggedRow(row, { untyped: tags }), attribute, featRules, {
 		gearChoice, aimedAt, senseRange, conflict: conflict?.type ?? null, mode: { forced: forcedMode }
 	});
@@ -1653,6 +1666,7 @@ export function defaultCheck(actor, skill, row, attribute, {
 		...base.choices,
 		...typed,
 		hasFocus,
+		borrowedFocus: borrowed,
 		// For Multitasking's penalty.
 		resolveRanks: actor.system.skills.resolve?.ranks ?? 0,
 		synergy: synergy === undefined ? autoSynergy(actor, row, conflict?.synergy ?? []) : synergy,
@@ -1894,7 +1908,7 @@ async function checkOffers(state) {
 	const extraAttribute = preselect === UNTYPED && preselectAttribute && !config.attributes.includes(preselectAttribute) ? preselectAttribute : undefined;
 	// A driver's Maneuver check is made with their vehicle's focus, or none if they lack it; one they hold in another
 	// category isn't offered, as it does nothing (Table 4.71, p291, p100; F-046).
-	const { focuses, required: requiredFocus } = countingFocuses(actor, skill);
+	const { focuses, required: requiredFocus, borrowed: borrowedFocus } = countingFocuses(actor, skill);
 	// The focus the dialog starts on: the check's own if the character has it, else their first (Field of Expertise, p86; M98).
 	const focusChoice = requiredFocus ? (focuses[0] ?? NO_FOCUS)
 		: focuses.includes(preselected?.focus) ? preselected.focus : (focuses[0] ?? NO_FOCUS);
@@ -1903,15 +1917,16 @@ async function checkOffers(state) {
 	const dice = rollerDice(actor);
 	const allowedAttributes = preselected?.attributes ?? untypedAttributes(skill, extraAttribute);
 	const choiceAttribute = allowedAttributes.includes(preselectAttribute) ? preselectAttribute : allowedAttributes[0];
+	// A check the GC asked for is aimed at the one they named, or no one, whoever the player has targeted since (F-075).
+	const requestedAt = requestTarget(request);
 	// A check an agent aims at a targeted NPC reads its disposition (p459); villains have none.
-	// A check the GC asked for aims at no one, whoever the player has targeted since (F-075).
-	const npc = actor.type === "agent" && !request ? targetedNpc() : null;
+	const npc = actor.type !== "agent" ? null : request ? (requestedAt?.type === "npc" ? requestedAt : null) : targetedNpc();
 	const disposed = npc && !npc.system.dispositionImmune ? npc : null;
 	const grade = disposed?.system.dispositionToward(actor.id);
 	// Any character targeted: black and white, shifts a player character or villain took instead (p408, p460). The
 	// roller targeting themself aims the check at no one else.
 	// A Complex Task that examines a character aims its Challenges at them, whoever is targeted (F-230).
-	const aimedAt = request ? null : presetAimedAt ?? targetedActor();
+	const aimedAt = request ? requestedAt : presetAimedAt ?? targetedActor();
 	const other = aimedAt && aimedAt !== actor ? aimedAt : null;
 	// A check asked for by name that's made as another before anything is asked: a construct's healing (p449; M115).
 	if (!standIn && preselected && preselect === preselected.key) {
@@ -2001,7 +2016,7 @@ async function checkOffers(state) {
 		const options = part.slot === "options";
 		return { fields: options ? "" : drawn, options: options ? drawn : "", section: await renderPart(part.section, part), hint: part.hint ?? "" };
 	}));
-	return { config, data, role, noTake, forceMode, preselected, extraAttribute, focuses, focusChoice, fortes, dice,
+	return { config, data, role, noTake, forceMode, preselected, extraAttribute, focuses, focusChoice, borrowedFocus, fortes, dice,
 		disposed, grade, aimedAt, other, shared, target, campaign, dcShift, failed, retryWaits, waitHint, madeWithChoices,
 		presetItemId, held, roller, ruleContext, taskEpoch, usesLeft, rules, earlyRules, featToggles, checkChoice,
 		substitutes, checkOptions, requested, aimedUuid, offered, swappable, bribeable, building, gained, dialogParts,
@@ -2011,7 +2026,7 @@ async function checkOffers(state) {
 /** rollSkillCheck's second step: the check dialog. */
 async function askCheck(state) {
 	const { request, target, dcShift, requested, checkOptions, checkChoice, presetDc, noTake, forceMode, config, focuses,
-		focusChoice, fortes, actor, skill, preselected, madeWithChoices, presetItemId, data, dice, shared, group, conflict,
+		focusChoice, borrowedFocus, fortes, actor, skill, preselected, madeWithChoices, presetItemId, data, dice, shared, group, conflict,
 		featToggles, failed, aimedUuid, waitHint, bribeable, offered, earlyRules, building, partFields, dialogParts, gained,
 		aimedAt, roller, swappable, complexTask, presetTags } = state;
 	const form = await formDialog("check", {
@@ -2044,7 +2059,8 @@ async function askCheck(state) {
 		// One unnamed modifier stands above the Advanced fold (M184); the guide says what the game counts itself (M187).
 		guideRows: guideRows("check"),
 		takeOptions: { 0: "spycraft.check.rollDie", 10: "spycraft.check.take10", 20: "spycraft.check.take20" },
-		untrained: data.ranks === 0 || config.focus,
+		// A personal vehicle driven without its Drive focus is untrained too (p110; F-046).
+		untrained: data.ranks === 0 || config.focus || (borrowedFocus && !focuses.length),
 		dice: t("spycraft.check.diceLeft", { value: dice.value, die: dice.die }),
 		interests: interestDialog(actor, { shared }),
 		// An opposed check rolled on its own, for goal dice that serve opposed checks (megalomania, p391).
@@ -2245,11 +2261,14 @@ async function checkChosen(state) {
 async function checkAssembled(state) {
 	const { base, form, synergy, request, situation, actor, take, conflict, disposition, interests, fromCampaign,
 		penalized, complexTask, group, situationError, retry, shoddy, itemError, tagged, other, aimedAt, skill, row,
-		attribute, featRules, persistentTake, role, dc, cardExtra, dcMultiplier, addedDc, dcShift, honorable } = state;
+		attribute, featRules, persistentTake, role, dc, cardExtra, dcMultiplier, addedDc, dcShift, honorable, borrowedFocus,
+		focuses } = state;
 	const choices = {
 		...base,
-		// An empty choice may come back as "" or null.
-		hasFocus: Boolean(form.focus),
+		// An empty choice may come back as "" or null. A focus taken from Drive has no choice in the dialog: it counts if
+		// held (a personal vehicle's, p110; F-046).
+		hasFocus: borrowedFocus ? focuses.length > 0 : Boolean(form.focus),
+		borrowedFocus: Boolean(borrowedFocus),
 		forte: Boolean(form.forte),
 		synergy,
 		// Student's rise to a synergy bonus gained during a cooperative or directed check, leading, helping, tutoring or
@@ -2608,7 +2627,7 @@ export async function rollKnowledgeCheck(actor, { request, fixed = null } = {}) 
 	// The check as the dialog stands, for its read-out, and as it's rolled: the same rules, boxes ticked and all (F-099).
 	// A Knowledge check about a targeted character reads their rules too (Plausible Deniability, p76).
 	const madeWith = (values, { quiet = false } = {}) => knowledgeCheck(actor, {
-		ruleContext, synergy: values.synergy || null, ticked: tickedRules(values, featToggles), target: request ? null : targetedActor(),
+		ruleContext, synergy: values.synergy || null, ticked: tickedRules(values, featToggles), target: request ? requestTarget(request) : targetedActor(),
 		request, unnamed: values.unnamed, interest: interestPlan(actor, values, { knowledge: true, quiet }).check
 	});
 	const form = await formDialog("knowledge", {

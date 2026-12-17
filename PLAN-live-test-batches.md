@@ -33,10 +33,20 @@ On Alex's machine, in this order:
 7. Questions left on 2026-12-17 for Alex:
    - F-079: New Mission without End Scene carries the last scene's once-a-scene uses into the new Intel Phase. Should New
      Mission run End Scene itself?
+     Answered 2026-12-16: yes, as a tick in New Mission's dialog, "End the current scene first", ticked to begin with.
+     End Scene isn't safe twice (a Debt's collectors call again, Responsibilities count down, a gear swap is offered),
+     so a GC who has just ended the scene unticks it. It runs before New Mission's steps, as End Scene closes an Intel
+     Phase. Smoke: gc-dice.
    - F-046 (e): a personal vehicle is driven with Acrobatics and its focuses come from Drive (Table 4.71's footnote).
      Without the Drive focus we add only the table's penalty; should p100's half ranks and wider error range apply too?
+     Answered 2026-12-16: p100's half ranks are written for focus skills ("any focus skill"), which Acrobatics isn't, so
+     the ranks all count. But p110 calls the check without the focus untrained, so the error range widens by 2 (p94) on
+     top of Table 4.71's penalty; It's All Relative halves it (borrowedFocusRanks). Smoke: m44-vehicles.
    - F-075: a GC-requested opposed check against a mastermind or henchman can't narrow the threat range, as the request
      names no target. Add a target to the request?
+     Answered 2026-12-16: yes. Request a Roll has an "Aimed at" choice for skill and Knowledge checks (the scene's
+     characters, the GC's own target first); the card names them, and the roll reads them in place of the roller's
+     target. Smoke: rolls ("a check the GC aims at a mastermind…"), layout.
 
 ## Local run (2026-12-16)
 
@@ -63,7 +73,12 @@ Steps 1–4 and 6 above were done on Alex's machine and merged into `develop`:
    "held" note at 0.6px (Modern Abilities) and within −0.2px (Classic button). The Modern Field-tab row's note isn't
    measured by either audit, and F-104's "Feats and abilities" fold isn't drawn in the layout batch's turn-panel case.
 
-Still open: the three questions in step 7.
+Step 7's three questions are answered, built and smoke-tested on Foundry 14 (2026-12-16): `gc-dice`, `m44-vehicles`,
+`rolls` and `layout` pass (141 tests). `npm run smoke:all -- --changed` on their files ran 192 batches: 1 failure and 3
+flakes that passed on the retry (`m149-fight-state`'s deleted attack card, the Conspiracy in `m63-conflicts`, the body double in
+`resource-picks`). The failure, `m115-environment`'s pressure saves, is a race in the test and not from this work: it
+waits for the `bends` flag, then expects `stunned`, which `giveBends` adds in a second write. It failed on 86149328 without
+these changes too, and passed 4 of 4 alone with them. Not run on Foundry 13.
 
 ## Order
 

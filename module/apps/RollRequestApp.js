@@ -1,11 +1,25 @@
 import { checkGroups, parseCheck } from "../actions/check.js";
 import { activeAgents } from "../actions/action-dice.js";
+import { sceneCharacters } from "../actions/scene.js";
 import { postRequestCard } from "../chat/request-card.js";
 import { SAVES } from "../config.js";
 import { parseDc, saveTitle, warn } from "../i18n.js";
 import { REQUEST_LIMITS, REQUEST_MODES, clampRequest } from "../rules/roll-requests.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { SingletonApp } from "./SingletonApp.js";
+
+/**
+ * The characters a check may be aimed at: each on the scene being viewed, once, by its actor's uuid (an unlinked
+ * token's own actor), the GC's own target first chosen (F-075).
+ * @returns {{options: {value: string, label: string}[], chosen: string}}
+ */
+function targetChoices() {
+	const seen = new Map();
+	for (const token of sceneCharacters()) if (!seen.has(token.actor.uuid)) seen.set(token.actor.uuid, token.name || token.actor.name);
+	const options = [...seen].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label, game.i18n.lang));
+	const targeted = game.user.targets.first()?.actor?.uuid ?? "";
+	return { options, chosen: seen.has(targeted) ? targeted : "" };
+}
 
 /** The roll choice for a Knowledge check; saves are "save|<key>", and checks "skill|check|attribute". */
 const KNOWLEDGE = "knowledge";
@@ -81,6 +95,7 @@ export class RollRequestApp extends SingletonApp {
 			checkGroups: checkGroups(),
 			modeOptions: Object.fromEntries(REQUEST_MODES.map((mode) => [mode, mode ? `spycraft.check.modes.${mode}` : "spycraft.rollRequest.playersMode"])),
 			limits: REQUEST_LIMITS,
+			target: targetChoices(),
 			agents: game.actors.filter((actor) => actor.type === "agent")
 				.sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang))
 				.map((actor) => ({ id: actor.id, name: actor.name, img: actor.img, included: chosen.has(actor.id) }))
@@ -111,13 +126,17 @@ export class RollRequestApp extends SingletonApp {
 			.map(([id]) => game.actors.get(id)).filter(Boolean);
 		if (!actors.length) return warn("spycraft.group.noParticipants");
 		const dc = parseDc(data.dc);
+		// A check may be aimed at a character on the scene, so their rules apply, a mastermind's narrower threat range
+		// among them (p450; F-075). A save is aimed at no one.
+		const aimed = roll.kind !== "save" && data.target ? fromUuidSync(data.target) : null;
 		const message = await postRequestCard({
 			...roll,
 			dc,
 			hideDc: Boolean(data.hideDc) && dc != null,
 			...clampRequest({ kind: roll.kind, threat: data.threat, error: data.error, modifier: data.modifier }),
 			mode: roll.kind === "skill" && REQUEST_MODES.includes(data.mode) ? data.mode : "",
-			participants: actors.map((actor) => ({ actor: actor.uuid, name: actor.name }))
+			participants: actors.map((actor) => ({ actor: actor.uuid, name: actor.name })),
+			target: aimed ? { actor: aimed.uuid, name: aimed.token?.name ?? aimed.name } : null
 		}, { whisper: data.audience === "players", popup: Boolean(data.popup) });
 		if (message) await this.close();
 	}

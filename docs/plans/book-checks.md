@@ -141,18 +141,19 @@ All checked on 2026-12-17 on `claude/nifty-hopper-asl2ut`; none of the smoke tes
 - [x] **F-075, mastermind and henchman rules** (p449–450). A check the GC requested aims at no one, so the villain's
   narrower threat range and dearer criticals don't apply. Check those rules cover only checks targeting the villain.
   Checked 2026-12-17, confirmed: p449–450. The narrower threat range and dearer criticals apply only to checks aimed
-  at the villain (p450's "henchman" there reads as a slip for mastermind). Left: a GC-requested opposed check against
-  a mastermind can't apply them, as the request has no target.
+  at the villain (p450's "henchman" there reads as a slip for mastermind). A GC-requested check may now name a target
+  (Request a Roll's "Aimed at", 2026-12-16), so it applies them. Smoke: rolls.
 - [x] **F-079, a dramatic scene** (p426). New Mission ends a dramatic scene; the scene count keeps running. Check
   whether a new mission should also start the scene count again.
   Checked 2026-12-17, confirmed: p426. The dramatic rules last the scene; the book has no scene count, and
-  `sceneCount` keys once-a-scene uses, so it keeps running. See the question on New Mission without End Scene.
+  `sceneCount` keys once-a-scene uses, so it keeps running. New Mission's dialog now ends the last scene first, unless the
+  GC unticks it (2026-12-16).
 - [x] **F-046 (e), Table 4.71** (p291). A driver's Maneuver check uses their vehicle's focus, or none if they lack it.
   Check whether a focus they hold in another vehicle category does anything.
   Checked 2026-12-17, fixed (f4856c4): p291, p100. Each category has its own Drive focus and only that one counts; the
   dialog offered any focus held, and checks without it counted any. Now only the vehicle's (`focusesThatCount`).
-  Smoke: m44-vehicles. Question left: a personal vehicle (driven with Acrobatics) without the Drive focus takes only
-  Table 4.71's penalty; whether p100's half ranks also apply isn't settled.
+  Smoke: m44-vehicles. A personal vehicle (driven with Acrobatics) without its Drive focus is untrained (p110): full
+  ranks, as p100's halving is for focus skills alone, 2 more error range (p94) and Table 4.71's penalty (2026-12-16).
 
 ## 3. Already read against the book (no need to redo)
 

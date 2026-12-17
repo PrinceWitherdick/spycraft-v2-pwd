@@ -2604,6 +2604,8 @@
       "gcRolledDramatic": "GC action die (d{die}, dramatic): {total}",
       "newMission": "New mission",
       "newMissionHint": "Set the Caliber for a new mission. The previous mission's gear should be returned first.",
+      "newMissionEndScene": "End the current scene first",
+      "newMissionEndSceneHint": "The new mission's Intel Phase is a scene of its own, so the last one ends first, as End Scene ends it: what's allowed once a scene comes back, and a dramatic scene ends. Uncheck it if you've just ended the scene, or it ends twice (a Debt's collectors call again).",
       "endMission": "End mission",
       "endMissionConfirm": "Return all mission gear? This deletes {count} mission item(s) from the agents and clears their Reserve, team picks and this mission's Common Items. Temporary attribute damage heals.",
       "endMissionDone": "Mission gear returned: {count} item(s) removed.",
@@ -3613,7 +3615,11 @@
       "gcOnly": "Only the GC can ask for rolls.",
       "popup": "The GC asks {name} for {roll}.",
       "popupDc": "DC {dc}.",
-      "later": "Later"
+      "later": "Later",
+      "target": "Aimed at",
+      "targetNone": "No one",
+      "targetHint": "The character on this scene the check is aimed at, as if each agent had targeted them: an opposed check against a mastermind takes their narrower threat range, and one against an NPC reads their disposition. Your own target is chosen to begin with.",
+      "targetPart": "Aimed at {name}"
     },
     "gearCategories": {
       "E": "Electronic",

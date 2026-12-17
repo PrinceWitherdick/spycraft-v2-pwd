@@ -43,6 +43,17 @@
 					<select id="spycraft-roll-request-mode" name="mode">{{selectOptions modeOptions selected="" localize=true}}</select>
 				</div>
 			</div>
+
+			{{!-- Who the check is aimed at, so their rules apply: a mastermind's narrower threat range (p450; F-075). --}}
+			<div class="form-group spycraft-only" data-kinds="skill knowledge">
+				<label for="spycraft-roll-request-target"><span data-tooltip="{{localize 'spycraft.rollRequest.targetHint'}}">{{localize "spycraft.rollRequest.target"}}</span></label>
+				<div class="form-fields">
+					<select id="spycraft-roll-request-target" name="target">
+						<option value="">{{localize "spycraft.rollRequest.targetNone"}}</option>
+						{{selectOptions target.options selected=target.chosen valueAttr="value" labelAttr="label"}}
+					</select>
+				</div>
+			</div>
 		</div>
 
 		<div class="spycraft-form-columns__column">

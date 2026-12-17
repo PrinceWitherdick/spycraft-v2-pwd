@@ -303,4 +303,27 @@ describe("m44 vehicles", () => {
 		expect(bonus(boats), "the boat focus does nothing").toBe(bonus(none));
 		expect(bonus(cars)).toBeGreaterThan(bonus(boats));
 	}, SLOW);
+
+	// F-046 (e): a personal vehicle is driven with Acrobatics, its focuses from Drive (Table 4.71's footnote, p291, p110).
+	// Without the focus the check is untrained, at full Acrobatics ranks (p100's halving is for focus skills alone).
+	it("a personal vehicle's driver without its Drive focus is untrained: full ranks, a wider error range and the table's penalty (p110)", async () => {
+		const rider = async (focuses) => {
+			const actor = await makeActor("agent", { system: { skills: { acrobatics: { bought: [4] }, drive: { bought: [4], focuses } } } });
+			const [soldier] = await giveItems(actor, "classes", "Soldier");
+			await actor.update({ "system.advancement": [{ class: soldier.id, vitality: 12, attribute: "" }] });
+			await waitFor(() => actor.system.skills.acrobatics.ranks === 4, { message: "4 ranks of Acrobatics" });
+			await makeActor("vehicle", {
+				name: "Smoke motorcycle",
+				system: { vehicleType: "personalGround", size: "S", mph: "60/120", accelerationTurning: "4/4", defenseSave: "12/+2", rangeFuel: "2/G", driver: actor.uuid }
+			});
+			return actor;
+		};
+		const focused = await rider(["Personal Ground Vehicles"]);
+		const none = await rider(["Standard Ground Vehicles"]);
+		const check = (actor) => previewCheck(actor, "acrobatics", "maneuverPersonalVehicle", "dex");
+		await waitFor(() => actorRules(none).some((rule) => rule.ref?.endsWith("/vehicle-untrained")), { message: "the untrained rider's vehicle rules" });
+		// Untrained (p94): 2 more error range.
+		expect(check(none).error, "2 more error range").toBe(check(focused).error + 2);
+		expect(check(none).bonus, "full ranks, less only Table 4.71's penalty").toBe(check(focused).bonus - 6);
+	}, SLOW);
 });

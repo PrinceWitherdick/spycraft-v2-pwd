@@ -128,6 +128,23 @@ export function focusRanks(ranks, hasFocus, { eased = false } = {}) {
 }
 
 /**
+ * The ranks that count toward a check made with a skill that isn't a focus skill but takes its focus from one: a
+ * personal vehicle's Maneuver check, made with Acrobatics with the Drive focus for its category (Table 4.71's footnote,
+ * p291, p110). p100's half ranks are written for focus skills alone, so the ranks all count; but a check made without
+ * the focus is untrained (p110), which widens the error range (p94). Eased (It's All Relative, p83), that error range is
+ * halved, as a focus skill's is.
+ * @param {number} ranks
+ * @param {boolean} hasFocus
+ * @param {object} [options]
+ * @param {boolean} [options.eased=false]
+ * @returns {{ranks: number, untrained: boolean, eased?: boolean}}
+ */
+export function borrowedFocusRanks(ranks, hasFocus, { eased = false } = {}) {
+	if (hasFocus || ranks <= 0) return { ranks, untrained: ranks <= 0 };
+	return { ranks, untrained: true, ...(eased ? { eased: true } : {}) };
+}
+
+/**
  * The focuses a focus skill's check may be made with (p100): the GC names the one that fits it, and only that one
  * counts. Where the check names its own, such as a driver's Maneuver check and the vehicle's category (Table 4.71,
  * p291), that's the only one, if held: a focus in another category does nothing. Otherwise any held.
@@ -382,7 +399,8 @@ export function assembleCheck({ skill, attributeMod, check = {}, ranksBySkill = 
 	const buyActive = Boolean(hailMary.active) && chosenMode !== "active";
 	const mode = buyActive ? "active" : chosenMode;
 	const focus = skill.focusSkill ? focusRanks(skill.ranks, choices.hasFocus ?? true, { eased: Boolean(choices.focusEase) })
-		: { ranks: skill.ranks, untrained: skill.ranks === 0 };
+		: choices.borrowedFocus ? borrowedFocusRanks(skill.ranks, choices.hasFocus ?? true, { eased: Boolean(choices.focusEase) })
+			: { ranks: skill.ranks, untrained: skill.ranks === 0 };
 	// The one-die Hail Mary only does something on an untrained check.
 	const buyUntrained = Boolean(hailMary.untrained) && focus.untrained;
 

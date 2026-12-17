@@ -37,7 +37,7 @@ import { refundTeammates, teammatesPay } from "./request-dice.js";
 import { chooseMany, confirm, formDialog } from "./check.js";
 import { organizationOf } from "./membership.js";
 import { MISSION_END_ORDER, MISSION_START_ORDER, registerMissionEnd, registerMissionStart, runMissionSteps } from "./mission-steps.js";
-import { actorsInPlay } from "./scene.js";
+import { actorsInPlay, endScene } from "./scene.js";
 import { spycraftDialog } from "../dialogs.js";
 
 /**
@@ -984,6 +984,9 @@ export async function newMission() {
 		caliber: current
 	}, label, { label, icon: "fa-solid fa-flag", okIcon: "fa-solid fa-flag" });
 	if (!form) return null;
+	// The Intel Phase is a scene of its own, so the last scene ends first, unless the GC has just ended it, as End Scene
+	// isn't safe twice (a Debt's collectors). First, too, since End Scene closes an Intel Phase (F-079).
+	if (form.endScene) await endScene();
 	// A conflict left running would keep its floor under stress, its ranges and its drivers' actions into the new
 	// mission: the GC may end each with no winner first (M157).
 	const { clearEndedConflicts, endRunningConflicts } = await import("./conflict.js");

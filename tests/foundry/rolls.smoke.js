@@ -799,4 +799,39 @@ describe("rolls", () => {
 			releaseTargets();
 		}
 	});
+	it("a check the GC aims at a mastermind takes their rules, whoever the roller has targeted (F-075)", async () => {
+		const agent = await makeActor("agent", { name: "Smoke Aimed" });
+		const villain = await makeActor("npc", { name: "Smoke Aimed Mastermind", system: { qualities: [{ key: "mastermind", rank: 1, choice: "" }] } });
+		const bystander = await makeActor("npc", { name: "Smoke Aimed Bystander" });
+		await sceneWithTokens([agent, villain, bystander]);
+		// The window offers the scene's characters, an unlinked token by its own actor, and starts on the GC's own target.
+		const villainToken = await waitFor(() => canvas.tokens.placeables.find((entry) => entry.document.actorId === villain.id), { message: "the villain's token" });
+		const bystanderToken = canvas.tokens.placeables.find((entry) => entry.document.actorId === bystander.id);
+		villainToken.setTarget(true, { releaseOthers: true });
+		const { RollRequestApp } = await import("../../module/apps/RollRequestApp.js");
+		const app = await RollRequestApp.open({ agents: [agent] });
+		try {
+			await waitFor(() => app.rendered, { message: "the Request a Roll window" });
+			const select = app.element.querySelector("[name=target]");
+			expect(select.value, "the GC's target chosen").toBe(villainToken.actor.uuid);
+			expect([...select.options].map((option) => option.value), "the bystander offered").toContain(bystanderToken.actor.uuid);
+		} finally {
+			await app.close({ animate: false });
+		}
+		// The roller has the bystander targeted; the request's target wins.
+		bystanderToken.setTarget(true, { releaseOthers: true });
+		try {
+			const request = await postRequestCard({
+				kind: "skill", skill: "notice", check: null, attribute: "wis", dc: 15, hideDc: false, threat: 0, error: 0, modifier: 0,
+				mode: "", participants: [{ actor: agent.uuid, name: agent.name }], target: { actor: villainToken.actor.uuid, name: villain.name }
+			}, { popup: false });
+			expect(request.content, "the card names the target").toContain(loc("spycraft.rollRequest.targetPart", { name: villain.name }));
+			fillNext({});
+			const card = await rollRequested(request, agent.uuid);
+			expect(card, "the requested roll").toBeTruthy();
+			expect(flagOf(card, "check")?.villain ?? null, "the mastermind's rules").toBeTruthy();
+		} finally {
+			releaseTargets();
+		}
+	});
 });

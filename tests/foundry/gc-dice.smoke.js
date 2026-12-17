@@ -211,4 +211,18 @@ describe("gc-dice", () => {
 		await waitFor(() => setting("dramaticScene") === false, { message: "the dramatic scene ended" });
 		expect(currentMission().intelPhase, "the new mission's Intel Phase").toBe(true);
 	});
+
+	it("New Mission ends the last scene first, unless the GC unticks it (F-079)", async () => {
+		const caliber = setting("missionCaliber");
+		const before = setting("sceneCount");
+		fillNext({ caliber });
+		await newMission();
+		expect(setting("sceneCount"), "the last scene ended").toBe(before + 1);
+		// End Scene closes an Intel Phase, so it ran before the new one opened.
+		expect(currentMission().intelPhase, "the new mission's Intel Phase").toBe(true);
+		fillNext({ caliber, endScene: false });
+		await newMission();
+		expect(setting("sceneCount"), "the scene left as it was").toBe(before + 1);
+		expect(currentMission().intelPhase, "the next mission's Intel Phase").toBe(true);
+	});
 });

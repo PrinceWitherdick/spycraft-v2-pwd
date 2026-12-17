@@ -6,6 +6,7 @@ import {
 	automaticSynergy,
 	benefitsFromDirected,
 	bestSynergy,
+	borrowedFocusRanks,
 	canTake,
 	capTooLow,
 	checkMode,
@@ -159,6 +160,25 @@ describe("focusRanks (p100)", () => {
 
 	it("halves ranks without it and counts as untrained", () => {
 		expect(focusRanks(7, false)).toEqual({ ranks: 3, untrained: true });
+	});
+});
+
+// F-046 (e): a personal vehicle is driven with Acrobatics, its focuses from Drive (Table 4.71's footnote, p291, p110).
+// p100's half ranks are for focus skills, which Acrobatics isn't, but without the focus the check is untrained.
+describe("borrowedFocusRanks (p110)", () => {
+	it("keeps every rank, and is untrained without the focus", () => {
+		expect(borrowedFocusRanks(7, true)).toEqual({ ranks: 7, untrained: false });
+		expect(borrowedFocusRanks(7, false)).toEqual({ ranks: 7, untrained: true });
+	});
+
+	it("is untrained with no ranks, focus or not", () => {
+		expect(borrowedFocusRanks(0, true)).toEqual({ ranks: 0, untrained: true });
+		expect(borrowedFocusRanks(0, false)).toEqual({ ranks: 0, untrained: true });
+	});
+
+	it("is eased by It's All Relative (p83)", () => {
+		expect(borrowedFocusRanks(7, false, { eased: true })).toEqual({ ranks: 7, untrained: true, eased: true });
+		expect(borrowedFocusRanks(7, true, { eased: true })).toEqual({ ranks: 7, untrained: false });
 	});
 });
 
@@ -342,6 +362,18 @@ describe("assembleCheck", () => {
 	it("halves ranks without the focus and counts as untrained", () => {
 		const check = assembleCheck({ skill: { ...skill, focusSkill: true, insight: 0, misc: 0 }, attributeMod: 0, choices: { hasFocus: false } });
 		expect(check).toMatchObject({ bonus: 3, untrained: true, error: 3, cap: 30 });
+	});
+
+	it("keeps full ranks without a focus taken from Drive, but counts as untrained (p110; F-046)", () => {
+		const plain = { ...skill, insight: 0, misc: 0 };
+		expect(assembleCheck({ skill: plain, attributeMod: 0, choices: { borrowedFocus: true, hasFocus: false } }))
+			.toMatchObject({ bonus: 6, untrained: true, error: 3, cap: 30 });
+		expect(assembleCheck({ skill: plain, attributeMod: 0, choices: { borrowedFocus: true, hasFocus: true } }))
+			.toMatchObject({ bonus: 6, untrained: false, error: 1 });
+		// It's All Relative halves the error range it adds (p83).
+		expect(assembleCheck({ skill: plain, attributeMod: 0, choices: { borrowedFocus: true, hasFocus: false, focusEase: true } }).error).toBe(2);
+		// A skill with no focus named for the check is judged by its ranks alone.
+		expect(assembleCheck({ skill: plain, attributeMod: 0, choices: { hasFocus: false } })).toMatchObject({ untrained: false, error: 1 });
 	});
 
 	it("applies multi-tasking as a synergy penalty that beats a synergy bonus, and costs a die more to activate", () => {
