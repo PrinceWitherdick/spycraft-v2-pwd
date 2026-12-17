@@ -135,7 +135,8 @@ function hitTarget(actor) {
 /**
  * The conditions a special character's vitality and wounds now bring, once they've been typed down on a sheet (p333;
  * F-021): fatigued with no vitality or wounds lost, unconscious at 0 wounds, dying below. Only added, as a hit adds them;
- * healing back up leaves them for the GC or a rest to end.
+ * healing back up leaves fatigued and unconscious for a rest to end (p343–344), and ends dying at 0 wounds or more
+ * (module/actions/recovery.js).
  * @param {Actor} actor
  * @returns {Promise<string[]>} The statuses added.
  */

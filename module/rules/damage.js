@@ -302,6 +302,18 @@ export function healthConditions({ vitality, wounds, woundsMax, size = "M" }) {
 }
 
 /**
+ * Whether a dying character's wounds have come back out of the dying band (p343: dying is −1 to −9 wounds), so the
+ * dying condition ends as stabilizing ends it: at 0 wounds or more, by any healing. They stay unconscious, which only
+ * sleep ends (p344); the fatigue lost wounds bring stays too (p343).
+ * @param {number} wounds The wounds they have now.
+ * @param {Iterable<string>} held The statuses they hold.
+ * @returns {boolean}
+ */
+export function dyingHealedOut(wounds, held) {
+	return new Set(held).has("dying") && Number.isFinite(wounds) && wounds > WOUND_THRESHOLDS.dying;
+}
+
+/**
  * Of the conditions wounds bring (healthConditions', or Death Ride's in their place), those a character takes: not a
  * fatigue they already hold (fatigued or exhausted), and not unconscious with Must Complete the Mission (p69). Every
  * place that applies them goes through here.

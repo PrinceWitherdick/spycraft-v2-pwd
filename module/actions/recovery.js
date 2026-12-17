@@ -1,7 +1,8 @@
 import { t } from "../i18n.js";
-import { healthConditions } from "../rules/damage.js";
+import { dyingHealedOut, healthConditions } from "../rules/damage.js";
 import { REST_RECOVERY, effectSeconds, downtimeIncrements, healInjuries, recoveryLocks, restRecovery } from "../rules/healing.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { postNote } from "../chat/cards.js";
 import { postResult } from "./check-results.js";
 import { addStatus, removeStatuses } from "./conditions.js";
 import { effectDuration } from "../foundry-compat.js";
@@ -132,8 +133,29 @@ function restedInjuries(actor, { seconds }) {
 	return { after: () => healInjuriesOn(actor, increments) };
 }
 
+/**
+ * Healing that brings a dying character's wounds back to 0 or more ends dying, as stabilizing does (p343; F-021): a
+ * gadget, action dice, a rest or wounds typed on the sheet. They stay unconscious, which only sleep ends (p344), unless
+ * Must Complete the Mission keeps them up at 0 (p69); the fatigue lost wounds bring stays as well (p343). Stabilizing
+ * ends dying itself, and healing doesn't bring back the dead. The active GM's client.
+ * @param {Actor} actor
+ * @param {object} changes
+ * @param {object} options
+ */
+async function healedOutOfDying(actor, changes, options) {
+	if (!game.user.isActiveGM || !(actor instanceof Actor) || options?.[SYSTEM_ID]?.stabilizing) return;
+	if (!foundry.utils.hasProperty(changes, "system.wounds") || actor.system.damageKind !== "special") return;
+	if (["dead", "destroyed"].some((id) => actor.statuses.has(id))) return;
+	if (!dyingHealedOut(actor.system.wounds?.value, actor.statuses)) return;
+	const awake = Boolean(actor.system.featEffects?.consciousAtZero);
+	if (!awake) await addStatus(actor, "unconscious");
+	await removeStatuses(actor, ["dying"]);
+	await postNote(actor, t("spycraft.recovery.outOfDying", { name: actor.name, wounds: actor.system.wounds.value }), { mode: "gm" });
+}
+
 /** Called during init. */
 export function registerRecovery() {
 	registerRestPart({ rested: restedInjuries });
 	registerRestPart({ rested: restedConditions });
+	Hooks.on("updateActor", (actor, changes, options) => healedOutOfDying(actor, changes, options).catch((error) => console.error(error)));
 }

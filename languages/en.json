@@ -2508,7 +2508,8 @@
       "injuryHealed": "{name}'s {injury} has healed.",
       "injuryLeft": "{name}'s {injury}: {count} increment(s) left to heal.",
       "lifted": "{name} is no longer {condition}.",
-      "stillFatigued": "{name} is still fatigued: what tired them still does."
+      "stillFatigued": "{name} is still fatigued: what tired them still does.",
+      "outOfDying": "{name} is healed to {wounds} wounds and is no longer dying, but stays unconscious until they sleep it off."
     },
     "dice": {
       "gc": "GC",
