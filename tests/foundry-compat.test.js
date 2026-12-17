@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	applyChatMode, askerData, askerUnheard, changedKeys, chatMode, chatModeIsPublic, codeChatMode, contextMenuEntry,
 	coreGeneration, currentChatMode, deepEquals, deletedIn, deletionEntry, deletionTarget, deletionUpdate, effectDue,
-	effectDuration, effectRegistry, effectStart, effectTiming, hasCoreExpiry, isForcedDeletion, isTimed,
+	effectDuration, effectLength, effectRegistry, effectStart, effectTiming, hasCoreExpiry, isForcedDeletion, isTimed,
 	optionsChatMode, placeRegion, promptedStart, queryAsker, regionData, regionShape, replacementEntry,
 	replacementUpdate, rollMessageOptions, statusConfig, touches, withAsker
 } from "../module/foundry-compat.js";
@@ -299,6 +299,15 @@ describe("effect durations (rows H–I, p348)", () => {
 		expect(effectDuration(effect)).toBe(effect.duration);
 		expect(effectStart(effect)).toMatchObject({ round: 3, combat: null });
 		expect(isTimed(effect)).toBe(true);
+	});
+
+	it("gives the length an effect was given, which v14 shows in seconds outside a fight", () => {
+		onCore(14);
+		const shown = { _source: { duration: { value: 5, units: "rounds", expiry: "turnStart" } }, duration: { value: 30, units: "seconds", remaining: 30 } };
+		expect(effectLength(shown)).toEqual({ value: 5, units: "rounds" });
+		onCore(13, { game: { time: { worldTime: 0 }, combats: new Map() } });
+		expect(effectLength({ _source: { duration: { rounds: 5, startTime: 0 } } })).toEqual({ value: 5, units: "rounds" });
+		expect(effectLength({ _source: { duration: { seconds: 600 } } })).toEqual({ value: 10, units: "minutes" });
 	});
 
 	it("reads v14's start with its fight and combatant as ids (F-172)", () => {

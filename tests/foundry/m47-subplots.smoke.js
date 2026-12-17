@@ -18,7 +18,7 @@ import { cardOutcome } from "../../module/rules/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, giveItems, it, makeActor, renderSheet, waitFor } from "./harness.js";
 import { clickCard, fillNext, flagOf, loc, makePlayer, newMessage, openTab, pause, setSetting, setting, withDice, SLOW } from "./helpers.js";
-import { effectDuration } from "../../module/foundry-compat.js";
+import { effectLength } from "../../module/foundry-compat.js";
 
 /** An agent a player owns, at Career Level 1 in the Soldier class. */
 async function ownedAgent(data = {}) {
@@ -88,8 +88,9 @@ describe("m47-subplots", () => {
 		const margin = cardState(card).dc - outcome.result;
 		await clickCard(card, "[data-check-action=resolve]");
 		const effect = await waitFor(() => agent.effects.find((entry) => entry.flags?.[SYSTEM_ID]?.subplot?.subplot === compulsion.uuid), { message: "the compulsion's effect" });
-		expect(effectDuration(effect).units).toBe("rounds");
-		expect(effectDuration(effect).value).toBe(Math.max(1, margin));
+		// The length given, in rounds: v14 shows a rounds effect outside a fight in seconds.
+		expect(effectLength(effect).units).toBe("rounds");
+		expect(effectLength(effect).value).toBe(Math.max(1, margin));
 		expect(effect.name).toContain("gambling");
 	}, SLOW);
 

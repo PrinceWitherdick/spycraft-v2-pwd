@@ -440,7 +440,23 @@ export function effectStart(effect) {
 }
 
 /**
- * An effect's duration in v14's shape, with what's left: `{value, units, expiry, remaining, secondsRemaining}`.
+ * The length an effect was given, `{value, units}`, as it was set (5 rounds stays 5 rounds). effectDuration's is what
+ * core shows: v14 reframes a rounds effect outside a fight as seconds (30 s for 5 rounds, the round being 6 s).
+ * @param {ActiveEffect} effect
+ * @returns {{value: number|null, units: string}}
+ */
+export function effectLength(effect) {
+	if (isV14()) {
+		const { value = null, units = "seconds" } = effect?._source?.duration ?? effect?.duration ?? {};
+		return { value, units };
+	}
+	const { value, units } = fromV13Duration(effect?._source?.duration ?? effect?.duration ?? {});
+	return { value, units };
+}
+
+/**
+ * An effect's duration in v14's shape, with what's left: `{value, units, expiry, remaining, secondsRemaining}`. Outside a
+ * fight v14 gives a rounds effect in seconds, its rounds times CONFIG.time.roundTime (effectLength has the rounds).
  * @param {ActiveEffect} effect
  * @returns {object}
  */
