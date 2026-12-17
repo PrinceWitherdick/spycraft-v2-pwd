@@ -366,7 +366,7 @@ export function importedGrades(category, printed, current) {
 
 /**
  * The group setting and XP adjustment that bring an imported NPC's reward to
- * the XP its stat block prints (p452, p457), so a copied block reads back as
+ * the XP its stat block prints (p454, p457), so a copied block reads back as
  * the same NPC. A block doesn't say whether the type comes as a group, so the
  * one that matches is taken, the NPC's own setting first; a special NPC is
  * one person, never a group (p445). The rest of the gap is the GC's nudge,

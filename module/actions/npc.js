@@ -111,7 +111,7 @@ export async function importStatBlock(actor) {
 
 /**
  * Set the group setting and XP adjustment that bring the imported NPC's
- * reward to its stat block's printed XP (p452, p457). A special NPC is never a
+ * reward to its stat block's printed XP (p454, p457). A special NPC is never a
  * group (p445).
  * @param {Actor} actor
  * @param {number|null} printed

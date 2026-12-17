@@ -174,7 +174,7 @@ describe("importedGrades (p445, p447; F-041)", () => {
 	});
 });
 
-describe("importedXpFit (p452, p457; F-041)", () => {
+describe("importedXpFit (p454, p457; F-041)", () => {
 	it("finds the GC's adjustment that brings the reward to the printed XP", () => {
 		expect(importedXpFit(75, new Map([[false, 76]]), false)).toEqual({ group: false, adjustment: -1 });
 	});
