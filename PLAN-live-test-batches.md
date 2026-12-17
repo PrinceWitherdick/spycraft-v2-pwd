@@ -38,6 +38,33 @@ On Alex's machine, in this order:
    - F-075: a GC-requested opposed check against a mastermind or henchman can't narrow the threat range, as the request
      names no target. Add a target to the request?
 
+## Local run (2026-12-16)
+
+Steps 1–4 and 6 above were done on Alex's machine and merged into `develop`:
+
+1. `npm run pack`.
+2. `npm run smoke:all` on Foundry 14: the first run had 107 failures. Fixed in four merged branches and a few commits on
+   `develop`; the second run had 1 (the Level 5 macro's test, by chance; fixed in 212e4c5f) and 4 known flakes. Most were
+   tests written blind (Level 0 agents hold no ranks; dialogs have no Cancel; stale expectations after other batches'
+   fixes). Shared harness causes: test scenes now have no token vision (F-027's sight hid every other token from a GC
+   controlling an agent) and no padding (a token in the padding stood outside the scene's edge, which blocks sight since
+   F-035). Real code bugs found and fixed: stabilizing threw on frozen operation options; a moved token's position was
+   read before Foundry 14 had moved it (Leap, F-121's distance); Head Butt's button stayed after use (F-160); Mingling
+   Basics' crowd synergy was dropped on passive Stealth by F-100's rule; True Believer's flag keyed by uuid was split at
+   the dots, so nothing was put back (F-258); selling Spending Cash cut cash already on hand (p219); the level window
+   picked no class at Level 0 (F-011); the Classic vehicle record kept the typed numbers (F-067); an archetype took a
+   4-pack of bugs for Bug Basics' 1-bug Possession (F-276); the Limited view and respec buttons failed the layout audit;
+   a square pick left waiting swallowed the next one's click (the cascade behind the grapple timeouts after the
+   Suppressive Fire flake); F-008 traced and fixed (49582670).
+3. Foundry 13: `boot`, `m155-conditions`, `org` and `queries` pass (F-004's icons included); `queries` needed its own
+   asks to name their sender on v13, and the turn panel to skip fitting itself once closed (ebbaac3f).
+4. `npm run premades` (b2ae59b9), then the `premades` batch: passes.
+6. The `layout` batch is clean. Centring at 1×, 1.25× and 1.5×: the respec level buttons at −0.2px; the Safe House
+   "held" note at 0.6px (Modern Abilities) and within −0.2px (Classic button). The Modern Field-tab row's note isn't
+   measured by either audit, and F-104's "Feats and abilities" fold isn't drawn in the layout batch's turn-panel case.
+
+Still open: the three questions in step 7.
+
 ## Order
 
 Batches that touch the same code don't run side by side. Waves:
