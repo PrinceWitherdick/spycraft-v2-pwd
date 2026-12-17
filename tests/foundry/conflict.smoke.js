@@ -563,14 +563,16 @@ describe("conflict", () => {
 		}
 	}, SLOW);
 
-	it("shows its tabs only with something to switch to, and no New conflict or Intel (M199)", async () => {
+	it("shows its tabs only with something to switch to, no New conflict, and Intel beside the guide (M199, F-048)", async () => {
 		const [hunter, quarry] = await Promise.all([makeActor("agent"), makeActor("agent")]);
 		for (const old of Object.keys(setting("conflicts") ?? {})) await conflictAction("delete", { id: old });
 		const begin = (type) => game.system.api.startConflict({ type, sides: { a: { actors: [hunter.uuid] }, b: { actors: [quarry.uuid] } } });
 		const { id } = await begin("chase");
 		const app = await tracker(id);
 		expect(app.element.querySelector(".spycraft-conflict__tabs").checkVisibility(), "one conflict, no tabs").toBe(false);
-		expect(app.element.querySelector("[data-action=newConflict], [data-action=openIntel]")).toBeNull();
+		expect(app.element.querySelector("[data-action=newConflict]")).toBeNull();
+		// M199 took the Intel button away; F-048 put it back on the board, its window's only door from a conflict.
+		expect(app.element.querySelector(".spycraft-conflict__board [data-action=openIntel]"), "the board's Intel").toBeTruthy();
 		await begin("manhunt");
 		const tabs = await waitFor(() => {
 			const buttons = [...app.element.querySelectorAll(".spycraft-conflict__tabs > button")];
