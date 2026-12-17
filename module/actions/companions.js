@@ -62,6 +62,19 @@ const DUE_FLAG = "companionsDue";
 const DUE_CARD = "companionDue";
 
 /**
+ * A compendium item as one an NPC carries. Its own stats are kept, with only its source set: data with no
+ * `_stats.exportSource` has Foundry 14 migrate the old `flags.exportSource` and warn (F-008). A compendium item's folder
+ * is the compendium's, which an owned item has none of.
+ * @param {Item} item
+ * @param {string} uuid
+ * @returns {object}
+ */
+function itemCopy(item, uuid) {
+	const data = item.toObject();
+	return { ...data, _id: foundry.utils.randomID(), folder: null, _stats: { ...data._stats, compendiumSource: uuid } };
+}
+
+/**
  * @typedef {object} CompanionRequest
  * @property {string} kind     The pick's kind (resource-picks.js SUPPORT_KINDS), or "drone" or "crew".
  * @property {string} resource The UUID of the item that sends it.
@@ -124,7 +137,7 @@ export async function makeSampleNpc({ npc, name = "", tier, near = null, count =
 	data.system = foundry.utils.mergeObject(data.system ?? {}, { tier });
 	data.prototypeToken = { ...(data.prototypeToken ?? {}), name: data.name, actorLink: false, disposition };
 	data.flags = foundry.utils.mergeObject(data.flags ?? {}, { [SYSTEM_ID]: flags });
-	data._stats = { compendiumSource: sample.uuid };
+	data._stats = { ...data._stats, compendiumSource: sample.uuid };
 	const actor = await Actor.implementation.create(data);
 	if (actor && count && near) await placeRow(actor, near, count);
 	return actor;
@@ -199,8 +212,7 @@ async function makeCompanion(request, user, copied = null) {
 	});
 	for (const uuid of request.items ?? []) {
 		const item = await fromUuid(uuid);
-		// A compendium item's folder is the compendium's, which an owned item has none of.
-		if (item?.documentName === "Item") data.items = [...(data.items ?? []), { ...item.toObject(), _id: foundry.utils.randomID(), folder: null, _stats: { compendiumSource: uuid } }];
+		if (item?.documentName === "Item") data.items = [...(data.items ?? []), itemCopy(item, uuid)];
 	}
 	data.ownership = { default: 0, ...Object.fromEntries(players.map((other) => [other.id, CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER])) };
 	// On the side of whoever called them: an agent's helpers stand Friendly, whatever the sample's token says (F-208, p44).
@@ -217,7 +229,7 @@ async function makeCompanion(request, user, copied = null) {
 			}
 		}
 	});
-	data._stats = { compendiumSource: request.npc?.startsWith?.("Compendium.") ? request.npc : null };
+	data._stats = { ...data._stats, compendiumSource: request.npc?.startsWith?.("Compendium.") ? request.npc : null };
 	const actor = await Actor.implementation.create(data);
 	if (!actor) return null;
 	await placeBeside(actor, owner);

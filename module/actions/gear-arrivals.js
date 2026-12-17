@@ -127,7 +127,7 @@ export async function chooseDartPoison(weapon) {
 	const document = uuid ? await fromUuid(uuid) : null;
 	if (!document || !actor.items.has(weapon.id) || weapon.getFlag(SYSTEM_ID, DART_POISON_FLAG)) return null;
 	const data = ownedCopy(document, { source: weapon.system.pick?.source ?? "" });
-	data._stats = { compendiumSource: document.uuid };
+	data._stats = { ...data._stats, compendiumSource: document.uuid };
 	data.system.quantity = 1;
 	data.system.includedWith = weapon.id;
 	data.flags ??= {};
@@ -170,7 +170,7 @@ function activateDartNote(message, html) {
 function includedData(document, host, count) {
 	const data = ownedCopy(document, { source: host.system.pick?.source ?? "" });
 	// Linked to where it came from even when that's a world item, so its source can be matched (feat-rules.js sourceOf).
-	data._stats = { compendiumSource: document.uuid };
+	data._stats = { ...data._stats, compendiumSource: document.uuid };
 	data.system.quantity = Math.max(1, count);
 	data.system.includedWith = host.id;
 	if (data.type === "upgrade" && data.system.target === host.type) data.system.installedIn = host.id;

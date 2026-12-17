@@ -373,7 +373,7 @@ async function gatherCaltrops(actor, region, message) {
 			const data = source.toObject();
 			data.name = bare || source.name;
 			data.system.quantity = 1;
-			data._stats = { compendiumSource: source.uuid };
+			data._stats = { ...data._stats, compendiumSource: source.uuid };
 			await actor.createEmbeddedDocuments("Item", [data]);
 		}
 	}

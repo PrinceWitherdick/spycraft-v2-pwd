@@ -83,7 +83,7 @@ export async function trainFeat(resource) {
 		...source, _id: undefined,
 		system: { ...source.system, held: "temporary" },
 		flags: { ...(source.flags ?? {}), [SYSTEM_ID]: { ...(source.flags?.[SYSTEM_ID] ?? {}), [FROM_FLAG]: resource.id } },
-		_stats: { compendiumSource: picked }
+		_stats: { ...source._stats, compendiumSource: picked }
 	}]);
 	await resource.update({ "system.trainingFeat": feat.id });
 	await postResult(actor, resource.name, [t("spycraft.training.featTaken", { name: actor.name, feat: feat.name })]);

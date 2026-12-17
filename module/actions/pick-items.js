@@ -78,7 +78,8 @@ export function ownedCopy(document, { source, category = "" }) {
 	const data = document.toObject();
 	delete data._id;
 	data.system.pick = { ...(data.system.pick ?? {}), source, category, mode: "" };
-	data._stats = { compendiumSource: document.pack ? document.uuid : null };
+	// Its own stats kept (F-008): with no _stats.exportSource, Foundry 14 migrates the old flag and warns.
+	data._stats = { ...data._stats, compendiumSource: document.pack ? document.uuid : null };
 	return data;
 }
 

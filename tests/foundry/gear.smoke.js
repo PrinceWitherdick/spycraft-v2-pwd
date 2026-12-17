@@ -7,7 +7,7 @@
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { grantCaliberRise } from "../../module/actions/gear.js";
 import { previewCheck } from "../../module/actions/check.js";
-import { answerDialog, describe, expect, giveItems, it, makeActor, renderSheet, waitFor } from "./harness.js";
+import { answerDialog, describe, expect, fromPack, giveItems, it, makeActor, renderSheet, waitFor } from "./harness.js";
 import { itemForm, change, closeGameControl, fillNext, find, loc, makePlayer, openGameControl, pause, redraw, rendered, setSetting, setting, sheetOn as sheetOnTab, warnedBy, warningKeys, withDice } from "./helpers.js";
 import { checkSheet, expectClean } from "./sheet-checks.js";
 
@@ -156,6 +156,33 @@ describe("gear", () => {
 		await actor.update({ "system.attributes.cha.base": 8 });
 		expect(actor.system.loadout.picks.charisma.penalty).toBe(1);
 		expect(actor.system.loadout.picks.total.allowed).toBe(0);
+	});
+
+	it("copies pack entries with their own stats, so core logs no flags.exportSource deprecation (F-008)", async () => {
+		// Foundry 14's toObject shims the old flag; data whose _stats lost exportSource has core migrate it, reading the shim.
+		const logged = [];
+		const original = globalThis.logger.warn;
+		globalThis.logger.warn = (...args) => {
+			const text = args.map((arg) => String(arg?.message ?? arg)).join(" ");
+			if (text.includes("exportSource")) logged.push(text);
+			return original.apply(globalThis.logger, args);
+		};
+		try {
+			const actor = await soldier({ levels: 1 });
+			// Included gear (gear-arrivals.js includedData), as the racing motorcycle's helmet came to three archetypes.
+			const [armor] = await giveItems(actor, "armor", "Hobbyist’s armor");
+			const { arrivalsSettled } = await import("../../module/actions/gear-arrivals.js");
+			await arrivalsSettled();
+			expect(actor.items.some((item) => item.system.includedWith === armor.id), "its helmet and shield came").toBe(true);
+			// A pick's copy (pick-items.js ownedCopy), as the Gear Picker, the Intel Phase and the builder make.
+			const { ownedCopy } = await import("../../module/actions/pick-items.js");
+			const entry = await fromPack("gear", "Lockpicking Kit II");
+			const [copy] = await actor.createEmbeddedDocuments("Item", [ownedCopy(entry, { source: "team" })]);
+			expect(copy._stats.compendiumSource, "still linked to its entry").toBe(entry.uuid);
+		} finally {
+			globalThis.logger.warn = original;
+		}
+		expect(logged, "no exportSource deprecation").toEqual([]);
 	});
 
 	it("wears armor, which changes Defense, Speed, the armor check penalty and Reflex", async () => {
