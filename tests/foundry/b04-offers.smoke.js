@@ -7,6 +7,7 @@ import { rollAttack } from "../../module/actions/attack.js";
 import { rollKnowledgeCheck, rollSkillCheck } from "../../module/actions/check.js";
 import { useFeatAction, usesLeftFor } from "../../module/actions/feat-rules.js";
 import { combatantOf } from "../../module/actions/initiative.js";
+import { promptSave } from "../../module/actions/save.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { abilityPickParts, classPickInput } from "../../module/rules/ability-picks.js";
 import { abilityKey } from "../../module/rules/classes.js";
@@ -21,6 +22,12 @@ const { FRIENDLY, HOSTILE } = CONST.TOKEN_DISPOSITIONS;
 /** The words of the rule boxes a dialog shows now. */
 const shownBoxes = (element) => [...element.querySelectorAll(".spycraft-feat-toggles__entry")]
 	.filter((entry) => !entry.closest("[hidden]")).map((entry) => entry.textContent.replace(/\s+/g, " ").trim());
+
+/** A quick dialog's read-out bonus: the number after its formula's sign, or 0 with none. */
+function readoutBonus(element) {
+	const [, sign, size] = element.querySelector(".spycraft-check-dialog__formula").textContent.match(/([+−]) (\d+)$/) ?? [];
+	return sign ? (sign === "−" ? -1 : 1) * Number(size) : 0;
+}
 
 /** The tricks the attack dialog lists now, by value. */
 const shownTricks = (element) => [...element.querySelectorAll("[name=trick] option")].filter((option) => !option.hidden).map((option) => option.value);
@@ -68,6 +75,37 @@ describe("B4 boxes offered where they can't apply", () => {
 		expect(oneHand, `One Hand on the Wheel's box on a Maneuver check: ${JSON.stringify(seen.maneuver)}`).toBeTruthy();
 		expect(oneHand.split("One Hand on the Wheel").length - 1, "its name once").toBe(1);
 		expect(seen.maneuver.some((words) => /Get Radical|Need for Speed/.test(words)), "rules that apply by themselves have no box").toBe(false);
+	});
+
+	it("F-087: a save's box against one condition stands only while none is chosen, and goes once the condition settles it (p342–343)", async () => {
+		const agent = await freshAgent();
+		const rules = [{ id: "weary", kind: "modifier", roll: "save", value: 2, when: { against: "fatigued" }, text: "Smoke weariness" }];
+		const [feat] = await agent.createEmbeddedDocuments("Item", [{ name: "Smoke Weary", type: "feat", system: { rules } }]);
+		await waitFor(() => agent.system.rules?.some((held) => held.ref === `feat:${feat.id}/weary`), { message: "the feat's rule" });
+		const seen = {};
+		answerDialog((_dialog, element) => {
+			const box = () => [...element.querySelectorAll(".spycraft-feat-toggles__entry")].find((entry) => entry.textContent.includes("Smoke weariness"));
+			const look = () => ({ shown: shownBoxes(element).some((words) => words.includes("Smoke weariness")), bonus: readoutBonus(element) });
+			const resists = element.querySelector("[name=resists]");
+			seen.drawn = Boolean(box());
+			if (box()) change(box().querySelector("input"), false);
+			seen.none = look();
+			change(resists, "baffled");
+			seen.baffled = look();
+			change(resists, "fatigued");
+			seen.fatigued = look();
+			change(resists, "");
+			seen.back = look();
+			return "cancel";
+		});
+		await promptSave(agent, "fortitude");
+		expect(seen.drawn, "the box drawn, its condition not yet known").toBe(true);
+		expect(seen.none.shown, "shown with no condition chosen").toBe(true);
+		expect(seen.baffled.shown, "hidden against another condition").toBe(false);
+		expect(seen.baffled.bonus, "and not counted").toBe(seen.none.bonus);
+		expect(seen.fatigued.shown, "hidden against its own, which applies it by itself").toBe(false);
+		expect(seen.fatigued.bonus - seen.none.bonus, "its +2 counted").toBe(2);
+		expect(seen.back.shown, "back with no condition").toBe(true);
 	});
 
 	it("F-214: Booby Trap's nameless ticks are gone from a Sabotage check, which counts them by itself (p40)", async () => {

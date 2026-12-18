@@ -114,6 +114,30 @@ describe("B3 one total", () => {
 		expect(cardState(card).bonus, "the read-out's bonus is the card's").toBe(seen.bonus);
 	});
 
+	it("F-129: Spider Basics' climb keeps a Climbing Kit II's +1, and going without it still costs nothing (p198, p215)", async () => {
+		const agent = await freshAgent();
+		await giveFeats(agent, ["Spider Basics"]);
+		await giveItems(agent, "gear", "Climbing Kit II");
+		await waitFor(() => agent.system.loadout?.kits?.["Climbing Kit"] === 2, { message: "the Climbing Kit II counted" });
+		const climb = async (grade) => {
+			const seen = {};
+			answerDialog((_dialog, element) => {
+				change(element.querySelector("[name=dc]"), "5");
+				if (grade) change(element.querySelector("[name=gearGrade]"), grade);
+				seen.bonus = readoutBonus(element);
+			});
+			const card = await withDice(everyDie(10), () => rollSkillCheck(agent, "athletics", { check: "climb" }));
+			return { state: cardState(card), shown: seen.bonus };
+		};
+		const kitOf = (state) => state.modifiers.filter((entry) => entry.label === "kit").reduce((sum, entry) => sum + entry.value, 0);
+		const withKit = await climb(null);
+		const without = await climb("0");
+		expect(kitOf(withKit.state), `the kit's grade II bonus: ${JSON.stringify(withKit.state.modifiers)}`).toBe(1);
+		expect(withKit.state.bonus, "the read-out's bonus is the card's").toBe(withKit.shown);
+		expect(without.state.modifiers.some((entry) => entry.label === "kit" && entry.value < 0), JSON.stringify(without.state.modifiers)).toBe(false);
+		expect(withKit.state.bonus - without.state.bonus, "the kit's +1 alone between them").toBe(1);
+	});
+
 	it("F-086: the table fills in the DC as the roller's feats read its rows, and the read-out keeps the bonus (p194)", async () => {
 		const agent = await freshAgent();
 		await smokeFeat(agent, [{

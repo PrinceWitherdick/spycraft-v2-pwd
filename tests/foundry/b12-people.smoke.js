@@ -8,6 +8,7 @@ import { setDisposition } from "../../module/actions/disposition.js";
 import { endMission, requestCheck } from "../../module/actions/gear.js";
 import { endScene } from "../../module/actions/scene.js";
 import { applyShifts } from "../../module/actions/social.js";
+import { getConflict } from "../../module/actions/conflict.js";
 import { socialEffect } from "../../module/rules/social.js";
 import { coverItemsOf } from "../../module/actions/conflict/changes.js";
 import { actorRules, epochs, useFeatAction, usesLeftFor } from "../../module/actions/feat-rules.js";
@@ -574,5 +575,30 @@ describe("B12 identities, disguise and dealing with people", () => {
 		answerWith({});
 		const card = await withDice([[1, 20]], () => rollSkillCheck(agent, "falsify", { check: "disguise" }));
 		expect(cardState(card).errorCost, "2 less 1").toBe(1);
+	}, SLOW);
+
+	it("F-097: a manhunt Prey's Stealth check, which both of Simply Irresistible's cuts meet, costs 1 die less, not 2 (p207)", async () => {
+		// Opponents pay 1 die more on any Stealth check, and 1 more again on a manhunt Prey's Blend check, so the two cuts
+		// stacked would show as 1 die less than the one cut.
+		const agent = await agentWithRules([
+			{ id: "dear", kind: "effect", key: "errorCost", value: 2, when: { check: "blend.stealth" } },
+			{ id: "hunted", kind: "effect", key: "errorCost", value: 1, when: { skill: "blend", conflict: "manhunt", role: "prey" } }
+		]);
+		await giveFeats(agent, ["Simply Irresistible"]);
+		await waitFor(() => agent.system.rules.filter((rule) => rule.key === "errorCostCut").length === 2, { message: "the feat's rules" });
+		answerWith({});
+		const plain = await withDice(everyDie(10), () => rollSkillCheck(agent, "blend", { check: "stealth", attribute: "dex" }));
+		expect(cardState(plain).errorCost, "outside a manhunt: 1 + 2, less 1").toBe(2);
+		const answer = await game.system.api.startConflict({
+			type: "manhunt", name: "Smoke F-097 manhunt", sides: { a: { actors: [], bonus: 0, label: "Smoke hunters" }, b: { actors: [agent.uuid] } }
+		});
+		expect(answer?.id, "started").toBeTruthy();
+		const hunt = getConflict(answer.id);
+		answerWith({});
+		const prey = await withDice(everyDie(10), () => rollSkillCheck(agent, "blend", {
+			check: "stealth", attribute: "dex",
+			conflict: { id: hunt.id, round: hunt.round, side: "b", modifier: 0, called: 0, error: 0, tags: [], type: "manhunt", synergy: [] }
+		}));
+		expect(cardState(prey).errorCost, "as the Prey: 1 + 3, less 1 once").toBe(3);
 	}, SLOW);
 });
