@@ -210,6 +210,30 @@ describe("B14 drawing and dropping", () => {
 		await newMessage(count, (message) => message.content.includes(loc("spycraft.readiness.dropped", { name: agent.name, weapon: pistol.name, time: loc("spycraft.readiness.times.freeAction") })), "the drop's note");
 		await combat.delete();
 	}, SLOW);
+
+	it("F-144: a draw Quick Draw makes free before the move owes no half action, so the move gives none back (p177, p354)", async () => {
+		const agent = await agentWithGear([PISTOL]);
+		await giveFeats(agent, ["Quick Draw"]);
+		const pistol = agent.items.find((item) => item.name === PISTOL);
+		await pistol.update({ "system.ready": "stowed" });
+		const other = await makeActor("agent");
+		await viewScene([{ actor: agent, x: 5, y: 5 }, { actor: other, x: 9, y: 5 }]);
+		const tokens = await tokensDrawn(agent, other);
+		const combat = await fight(tokens, [20, 10]);
+		await combat.startCombat();
+		const combatant = combat.combatants.find((entry) => entry.actorId === agent.id);
+		const count = game.messages.size;
+		expect(await drawWeapon(agent, pistol)).toBe(true);
+		await newMessage(count, (message) => message.content.includes(loc("spycraft.readiness.drew", { name: agent.name, weapon: pistol.name, time: loc("spycraft.readiness.times.freeAction") })), "the free draw's note");
+		expect(combatant.system.spent, "the draw is free").toBe(0);
+		expect(combatant.system.incidentalOwed, "no Incidental half action owed").toBe(false);
+		// A Standard Move, 10 ft. back: its half action stands, with nothing given back.
+		await tokens[0].document.update({ x: 300 });
+		await waitFor(() => combatant.system.movedHalves === 1, { message: "the Standard Move" });
+		expect(combatant.system.spent, "the move's half action alone").toBe(1);
+		expect(combatant.system.incidental, "the round's Incidental action still open").toBe(false);
+		await combat.delete();
+	}, SLOW);
 });
 
 describe("B14 dialogs' words", () => {

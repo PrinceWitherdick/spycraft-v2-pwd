@@ -5,6 +5,7 @@
  */
 import { rollAttack } from "../../module/actions/attack.js";
 import { rollKnowledgeCheck, rollSkillCheck } from "../../module/actions/check.js";
+import { withdrawCombatant } from "../../module/actions/combat-actions.js";
 import { useFeatAction, usesLeftFor } from "../../module/actions/feat-rules.js";
 import { combatantOf } from "../../module/actions/initiative.js";
 import { cardState } from "../../module/chat/check-card.js";
@@ -308,6 +309,23 @@ describe("B4 reactions offered where they can't apply", () => {
 		const combat = await fight([tokenOf(agent), tokenOf(npc)], [15, 10]);
 		await combat.startCombat();
 		await waitFor(() => combatantOf(agent)?.system.moveKind === "none", { message: "no move yet" });
+		const rule = agent.system.rules.find((entry) => entry.kind === "action" && entry.key === "mobileDefense");
+		await refusedWith("spycraft.featRules.notNow", { name: rule.name, text: rule.text }, () => useFeatAction(agent, rule.ref));
+		expect(usesLeftFor(agent)(rule), "nothing spent").toBe(1);
+	});
+
+	it("F-141: Mobile Defense is refused after a Withdraw, which is neither a Standard Move nor a Run (p177, p363)", async () => {
+		const agent = await agentWithGear([]);
+		await giveFeats(agent, ["Mobile Defense"]);
+		const npc = await besideThug(agent, { gap: 3 });
+		const combat = await fight([tokenOf(agent), tokenOf(npc)], [15, 10]);
+		await combat.startCombat();
+		const combatant = await waitFor(() => combatantOf(agent), { message: "the agent's combatant" });
+		await withdrawCombatant(combatant);
+		await waitFor(() => combatant.system.withdrawing && combatant.system.movedHalves === 2, { message: "the Withdraw" });
+		// The Withdraw's move: 10 ft. back, away from the Thug.
+		await tokenOf(agent).document.update({ x: 300 });
+		await waitFor(() => combatant.system.moveKind === "full", { message: "the Withdraw's move" });
 		const rule = agent.system.rules.find((entry) => entry.kind === "action" && entry.key === "mobileDefense");
 		await refusedWith("spycraft.featRules.notNow", { name: rule.name, text: rule.text }, () => useFeatAction(agent, rule.ref));
 		expect(usesLeftFor(agent)(rule), "nothing spent").toBe(1);

@@ -379,6 +379,28 @@ describe("B6 Snake Strike, Horde Supremacy, Dueling Basics and You Better Think 
 		await combat.delete();
 	}, SLOW);
 
+	it("F-143: Snake Strike's free draw from a concealed holster still takes 2 off the count, and charges nothing (p177, p318)", async () => {
+		const agent = await makeActor("agent", { ...linked, system: { actionDice: { value: 4 } } });
+		await giveFeats(agent, ["Quick Draw", "Snake Strike"]);
+		const [pistol] = await giveItems(agent, "weapons", [PISTOL]);
+		const [holster] = await giveItems(agent, "upgrades", ["Holster, concealed"]);
+		await holster.update({ "system.installedIn": pistol.id });
+		await waitFor(() => agent.items.get(pistol.id).system.handling.readyCount === -2, { message: "the holster's −2" });
+		await agent.items.get(pistol.id).update({ "system.ready": "stowed", "system.carried": true });
+		const npc = await makeActor("npc", { system: { category: "special" } });
+		const { combat, of } = await inFight(agent, [{ actor: npc }], [20, 10]);
+		const spent = of(agent).system.spent;
+		// The changes readying weapons has given the agent's count this round.
+		const readyFluid = () => Object.values(of(agent).system.pending ?? {}).flat().filter((entry) => entry.event === "ready").map((entry) => entry.value);
+		// Snake Strike's question, yes; one weapon to draw, so nothing more is asked.
+		answerDialog(() => "yes");
+		await startManeuver(agent, "feint");
+		await waitFor(() => agent.items.get(pistol.id).system.ready === "drawn", { message: "the pistol drawn with the Feint" });
+		await waitFor(() => readyFluid().includes(-2), { message: "the holster's −2 to the count" });
+		expect(of(agent).system.spent, "the Feint and its draw are free").toBe(spent);
+		await combat.delete();
+	}, SLOW);
+
 	it("F-298: You Better Think Again's Stand Off takes 5 off the Transporter's count (p85, p361)", async () => {
 		const transporter = await classAgent("Transporter", 7);
 		const cargo = await makeActor("npc", { system: { category: "standard" } });
