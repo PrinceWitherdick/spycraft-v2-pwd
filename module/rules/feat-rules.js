@@ -478,8 +478,9 @@ export const EFFECTS = Object.freeze({
 	// forgiving vehicle's Maneuver checks, p294–297).
 	errorCost: { scope: "check", merge: "sum" },
 	// The action dice an opponent's activation of the character's error costs less, never below 1 (Simply Irresistible,
-	// p207; F-097).
-	errorCostCut: { scope: "check", merge: "sum" },
+	// p207; F-097). The largest cut counts: a check two of its rules meet (a prey's Stealth check in a manhunt) is still
+	// 1 die less.
+	errorCostCut: { scope: "check", merge: "max" },
 	// The action dice a threat on the check costs less to activate, at least 0 (Ambush Supremacy, p195).
 	threatCostCut: { scope: "check", merge: "sum" },
 	// Checks ("skill.check") that gain the CrossCheck tag when the character makes or helps with one (Ambush Basics, p195).
