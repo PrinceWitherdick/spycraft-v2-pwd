@@ -2466,6 +2466,21 @@ export function availableTricks(rules, { kind, action = "standardAttack", contex
 }
 
 /**
+ * The lent qualities a trick needs declined: none when it fits the weapon as lent, every lent code when it fits only
+ * without them. Impale needs a sword without finesse (p182), so with Finesse Basics' finesse lent (p180) picking it
+ * declines the finesse (F-117).
+ * @param {object} rule A trick availableTricks offered.
+ * @param {object|null} context As availableTricks reads it.
+ * @param {string[]} [lent] The quality codes the rules lend the weapon.
+ * @returns {string[]}
+ */
+export function trickDeclines(rule, context, lent = []) {
+	if (!context?.weapon || !lent.length || matchWhen(rule.when, context) !== false) return [];
+	const own = { ...context, weapon: { ...context.weapon, qualities: (context.weapon.qualities ?? []).filter((code) => !lent.includes(code)) } };
+	return matchWhen(rule.when, own) === false ? [] : lent.filter((code) => (context.weapon.qualities ?? []).includes(code));
+}
+
+/**
  * Whether an attack card's outcome sets off a reaction.
  * @param {{trigger: string, by?: number}} reaction
  * @param {{success: boolean|null, threat?: boolean, critical?: boolean, result?: number}} outcome

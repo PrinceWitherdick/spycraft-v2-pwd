@@ -173,11 +173,24 @@ describe("B4 tricks offered where they can't apply", () => {
 		const seen = {};
 		answerDialog((_dialog, element) => {
 			seen.tricks = shownTricks(element);
+			// Picking Impale declines the finesse (p182): its box is cleared and held, and given back once another trick is.
+			const select = element.querySelector("[name=trick]");
+			const finesse = element.querySelector("[name=finesse]");
+			finesse.checked = true;
+			const pick = (key) => {
+				select.value = key;
+				select.dispatchEvent(new Event("change", { bubbles: true }));
+				return { checked: finesse.checked, disabled: finesse.disabled };
+			};
+			seen.impale = pick("impale");
+			seen.remiss = pick("remiss");
 			return "cancel";
 		});
 		await rollAttack(agent, { weapon: agent.items.find((item) => item.type === "weapon").id });
 		expect(seen.tricks).toContain("impale");
 		expect(seen.tricks).toContain("remiss");
+		expect(seen.impale, "Impale goes without the finesse").toEqual({ checked: false, disabled: true });
+		expect(seen.remiss, "the finesse back as it was").toEqual({ checked: true, disabled: false });
 	});
 
 	it("F-107: Two-Shot Burst from a pistol, not with a thrown knife (p182)", async () => {

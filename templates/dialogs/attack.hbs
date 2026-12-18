@@ -70,7 +70,7 @@ options split into what the map set and how the player attacks; the modifier gui
 		<div class="form-group" data-show-action="{{trickActions}}">
 			<label for="spycraft-attack-trick"><span data-tooltip="{{localize 'spycraft.attack.trickHint'}}">{{localize "spycraft.attack.trick"}}</span></label>
 			<div class="form-fields">
-				<select id="spycraft-attack-trick" name="trick">{{#each trickOptions}}<option value="{{value}}"{{#if actions}} data-actions="{{actions}}"{{/if}}{{#if (eq value ../trickSelected)}} selected{{/if}}>{{label}}</option>{{/each}}</select>
+				<select id="spycraft-attack-trick" name="trick">{{#each trickOptions}}<option value="{{value}}"{{#if actions}} data-actions="{{actions}}"{{/if}}{{#if declines}} data-declines="{{declines}}"{{/if}}{{#if (eq value ../trickSelected)}} selected{{/if}}>{{label}}</option>{{/each}}</select>
 			</div>
 		</div>
 

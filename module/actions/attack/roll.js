@@ -93,7 +93,7 @@ import { actorRules, epochs, rollRules, rollerContext, ruleToggles, spendRuleUse
 import { heatAfter, overheatError, scopedPenalty, withImprecise } from "../../rules/gear-rules.js";
 import { COUNTERMEASURES_ERROR, NO_THREAT, POINT_DEFENSE, capitalScaleBlocks, confusedByCountermeasures } from "../../rules/vehicle-qualities.js";
 import { roundKey } from "../vehicle-qualities.js";
-import { availableTricks, lentQualities, ruleNotes, trickActionsOf, weaponDescriptor } from "../../rules/feat-rules.js";
+import { availableTricks, lentQualities, ruleNotes, trickActionsOf, trickDeclines, weaponDescriptor } from "../../rules/feat-rules.js";
 import { matchWhen } from "../../rules/feat-conditions.js";
 import { actorToken, currentTargets, distanceBetween, shownName } from "../scene.js";
 import { isCornered, readsMap, sightsOf } from "../map-reading.js";
@@ -206,6 +206,23 @@ function toggleAttackFields(root) {
 			&& (!showAttack || showAttack.split(" ").some((pair) => pair === `${action}:${trick}` || pair === `${action}:*`));
 		element.hidden = !shown;
 		for (const field of element.querySelectorAll("input, select")) field.disabled = !shown;
+	}
+	// A trick that needs the weapon without the finesse a rule lends it declines the finesse (Impale, p182; F-117): the box
+	// is cleared and held while it's picked, and given back as it was once another is.
+	const finesse = root.querySelector("[name=finesse]");
+	if (finesse) {
+		const picked = [...(trickSelect?.selectedOptions ?? [])].find((option) => option.value === trick);
+		const declines = (picked?.dataset.declines ?? "").split(" ").includes("FIN");
+		if (declines && finesse.dataset.declinedBy === undefined) {
+			finesse.dataset.declinedBy = trick;
+			finesse.dataset.wasChecked = finesse.checked ? "on" : "";
+			finesse.checked = false;
+		} else if (!declines && finesse.dataset.declinedBy !== undefined) {
+			finesse.checked = finesse.dataset.wasChecked === "on";
+			delete finesse.dataset.declinedBy;
+			delete finesse.dataset.wasChecked;
+		}
+		finesse.disabled = declines;
 	}
 	for (const fieldset of root.querySelectorAll("fieldset[data-toggled]")) {
 		fieldset.hidden = ![...fieldset.children].some((child) => child.tagName !== "LEGEND" && !child.hidden);
@@ -404,8 +421,11 @@ async function attackOffers(state) {
 	// Attack's vulnerable target, p178, p66; F-107, F-117).
 	const trickContext = { weapon: weaponContext, target: target ? targetContext(target.actor, actor, dialogRules) : undefined };
 	// With or without the qualities the rules lend the weapon, which the player may decline (Finesse Basics, p180; F-117).
-	const featTricks = fixedAction ? [] : availableTricks(dialogRules, { kind, action: null, context: trickContext, lent: lentEarly.map((quality) => quality.code) })
+	const lentCodes = lentEarly.map((quality) => quality.code);
+	const featTricks = fixedAction ? [] : availableTricks(dialogRules, { kind, action: null, context: trickContext, lent: lentCodes })
 		.filter((rule) => trickFitsTarget(rule, target?.actor ?? null));
+	// The lent qualities each trick takes away when picked: Impale's sword goes without the finesse lent it (p182; F-117).
+	const trickDeclined = new Map(featTricks.map((rule) => [rule.key, trickDeclines(rule, trickContext, lentCodes)]));
 	// A weapon made for grapples, whatever its hands (a garrote, p305; M90).
 	const grappleWith = Boolean(earlyEffects("grapple").grappleWith);
 	// A weapon that grapples only by a trick made with the Grapple action, any melee weapon's Clobber (p178; M90), starts
@@ -544,14 +564,14 @@ async function attackOffers(state) {
 		hint.hidden = !line;
 	};
 	return { situation, aimFeet, distance, aimed, chase, reach, melee, flanks, unaware, armor, firearm, fixedAction,
-		coupTricks, featTricks, grappleWith, trickToGrapple, actions, tricks, trickActions, strength, chain, gapAt,
+		coupTricks, featTricks, trickDeclined, grappleWith, trickToGrapple, actions, tricks, trickActions, strength, chain, gapAt,
 		attackContext, featToggles, coverTargets, tradeoffs, adjustedMorale, fluidFor, showCost };
 }
 
 /** rollAttack's third step: the attack dialog, with what the map and the round already say. */
 async function askAttack(state) {
 	const { target, flanks, actor, weapon, missile, aimSpot, aimFeet, distance, chase, kind, system, has, sighted,
-		actions, tricks, featTricks, trickActions, armor, indirectCapable, guidance, lock, adjustedMorale, indirectOnly,
+		actions, tricks, featTricks, trickDeclined, trickActions, armor, indirectCapable, guidance, lock, adjustedMorale, indirectOnly,
 		outOfSight, ammo, profile, volleyLimit, firearm, squareLimit, chain, opposed, charge, preset, fixedAction, effects,
 		aimed, situation, unaware, coverTargets, featToggles, tradeoffs, untargeted, quick, trickToGrapple, showCost,
 		bash, from, roller, dialogRules } = state;
@@ -585,7 +605,7 @@ async function askAttack(state) {
 		trickOptions: [
 			...tricks.map((trick) => ({ value: trick, label: t(`spycraft.attack.tricks.${trick}`), actions: trick === "none" ? "" : "standardAttack" })),
 			...featTricks.filter((rule) => trickActionsOf(rule).some((action) => actions.includes(action)) && (trickWithoutMove(rule) || preset?.trick === rule.key))
-				.map((rule) => ({ value: rule.key, label: `${rule.text} (${rule.name})`, actions: trickActionsOf(rule).join(" ") }))
+				.map((rule) => ({ value: rule.key, label: `${rule.text} (${rule.name})`, actions: trickActionsOf(rule).join(" "), declines: (trickDeclined.get(rule.key) ?? []).join(" ") }))
 		],
 		trickActions,
 		bounce: tricks.includes("bounce"),
@@ -871,7 +891,7 @@ async function attackChosen(state) {
 /** rollAttack's fifth step: the feats' and abilities' rules for the choices made, the attack bonus assembled and the shots it fires. */
 async function attackRuled(state) {
 	const { opposed, charge, form, featToggles, actor, weapon, system, category, thrown, profile, load, situation,
-		lentEarly, qualityList, weaponContext, attackContext, action, trick, band, indirect, preset, finalFrom, feet,
+		lentEarly, trickDeclined, qualityList, weaponContext, attackContext, action, trick, band, indirect, preset, finalFrom, feet,
 		ranged, target, adjacent, gapAt, distance, featTrick, command, tradeoffs, has, stepContext, kind, missile, ranges,
 		guidance, standing, basics, volleys, nextTo, guide, lockCheck, lock, chase, mode, underwater, adjustedMorale, ammo,
 		disarmContest, strafed } = state;
@@ -891,7 +911,11 @@ async function attackRuled(state) {
 	const flanked = Boolean(form.flanking) && !situation.unflankable;
 	// A weapon only "may gain" Finesse Basics' finesse (p180): with its box unticked, it goes without, and so keeps
 	// what finesse would cost it (Sword Basics, p182).
-	const declined = new Set(lentEarly.some((quality) => quality.code === "FIN") && !form.finesse ? ["FIN"] : []);
+	// A trick that needs the weapon without a lent quality declines it, whatever the box says (Impale, p182; F-117).
+	const declined = new Set([
+		...(lentEarly.some((quality) => quality.code === "FIN") && !form.finesse ? ["FIN"] : []),
+		...(featTrick ? trickDeclined?.get(featTrick.key) ?? [] : [])
+	]);
 	if (declined.size) {
 		qualityList.splice(0, qualityList.length, ...qualityList.filter((quality) => !declined.has(quality.code)));
 		weaponContext.qualities = qualityList.map((quality) => quality.code);
