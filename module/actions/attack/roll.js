@@ -208,7 +208,8 @@ function toggleAttackFields(root) {
 		for (const field of element.querySelectorAll("input, select")) field.disabled = !shown;
 	}
 	// A trick that needs the weapon without the finesse a rule lends it declines the finesse (Impale, p182; F-117): the box
-	// is cleared and held while it's picked, and given back as it was once another is.
+	// is cleared and held while it's picked, and given back as it was once another is. Held off, off is its standard, so
+	// the Advanced fold doesn't count the trick's doing as the player's change (module/actions/check-dialog.js).
 	const finesse = root.querySelector("[name=finesse]");
 	if (finesse) {
 		const picked = [...(trickSelect?.selectedOptions ?? [])].find((option) => option.value === trick);
@@ -216,11 +217,16 @@ function toggleAttackFields(root) {
 		if (declines && finesse.dataset.declinedBy === undefined) {
 			finesse.dataset.declinedBy = trick;
 			finesse.dataset.wasChecked = finesse.checked ? "on" : "";
+			finesse.dataset.wasStandard = finesse.dataset.standard ?? "";
+			finesse.dataset.standard = "";
 			finesse.checked = false;
 		} else if (!declines && finesse.dataset.declinedBy !== undefined) {
 			finesse.checked = finesse.dataset.wasChecked === "on";
+			if (finesse.dataset.wasStandard) finesse.dataset.standard = finesse.dataset.wasStandard;
+			else delete finesse.dataset.standard;
 			delete finesse.dataset.declinedBy;
 			delete finesse.dataset.wasChecked;
+			delete finesse.dataset.wasStandard;
 		}
 		finesse.disabled = declines;
 	}

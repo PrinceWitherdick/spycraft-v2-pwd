@@ -36,6 +36,11 @@ describe("offStandard", () => {
 		expect(offStandard([field({ type: "select-one", value: "0", first: "0" })])).toBe(0);
 		expect(offStandard([field({ type: "select-one", value: "", first: "" })])).toBe(0);
 	});
+	it("reads a box against the standard it names, off held as standard too (Impale's declined finesse, F-117)", () => {
+		expect(offStandard([field({ type: "checkbox", checked: false, standard: "on" })])).toBe(1);
+		expect(offStandard([field({ type: "checkbox", checked: true, standard: "on" })])).toBe(0);
+		expect(offStandard([field({ type: "checkbox", checked: false, standard: "" })])).toBe(0);
+	});
 	it("leaves out hidden controls and hidden inputs", () => {
 		expect(offStandard([field({ type: "checkbox", checked: true, hidden: true })])).toBe(0);
 		expect(offStandard([field({ type: "hidden", value: "x" })])).toBe(0);

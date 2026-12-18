@@ -176,12 +176,16 @@ describe("B4 tricks offered where they can't apply", () => {
 			// Picking Impale declines the finesse (p182): its box is cleared and held, and given back once another trick is.
 			const select = element.querySelector("[name=trick]");
 			const finesse = element.querySelector("[name=finesse]");
-			finesse.checked = true;
+			// The finesse box as its standard, so the Advanced fold counts the trick alone.
+			finesse.checked = finesse.dataset.standard === "on";
+			const count = () => element.querySelector(".spycraft-check-dialog__advanced-count")?.textContent ?? "";
 			const pick = (key) => {
 				select.value = key;
 				select.dispatchEvent(new Event("change", { bubbles: true }));
-				return { checked: finesse.checked, disabled: finesse.disabled };
+				return { checked: finesse.checked, disabled: finesse.disabled, count: count() };
 			};
+			seen.standard = finesse.checked;
+			seen.remissCount = pick("remiss").count;
 			seen.impale = pick("impale");
 			seen.remiss = pick("remiss");
 			return "cancel";
@@ -189,8 +193,10 @@ describe("B4 tricks offered where they can't apply", () => {
 		await rollAttack(agent, { weapon: agent.items.find((item) => item.type === "weapon").id });
 		expect(seen.tricks).toContain("impale");
 		expect(seen.tricks).toContain("remiss");
-		expect(seen.impale, "Impale goes without the finesse").toEqual({ checked: false, disabled: true });
-		expect(seen.remiss, "the finesse back as it was").toEqual({ checked: true, disabled: false });
+		expect(seen.impale, "Impale goes without the finesse").toMatchObject({ checked: false, disabled: true });
+		expect(seen.remiss, "the finesse back as it was").toMatchObject({ checked: seen.standard, disabled: false });
+		// The held box isn't counted as the player's change: the fold counts the same under Impale as under Remiss.
+		expect(seen.impale.count, "the fold's count under Impale").toBe(seen.remissCount);
 	});
 
 	it("F-107: Two-Shot Burst from a pistol, not with a thrown knife (p182)", async () => {
