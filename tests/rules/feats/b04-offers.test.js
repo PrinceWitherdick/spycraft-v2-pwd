@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { matchWhen } from "../../../module/rules/feat-conditions.js";
 import { roundMoveFact } from "../../../module/rules/areas.js";
-import { availableTricks, reactionTriggered, weaponDescriptor } from "../../../module/rules/feat-rules.js";
+import { availableTricks, lentQualities, reactionTriggered, weaponDescriptor } from "../../../module/rules/feat-rules.js";
 import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import { trickWithoutMove } from "../../../module/rules/style-moves.js";
 import { rulesOf } from "./feat-data.js";
@@ -27,6 +27,18 @@ describe("Melee Combat tricks go with their own weapon (p178–182; F-117)", () 
 		expect(keysFor(rules, "melee", { weapon: weapon("edged", { sub: "SW" }) })).toEqual(["impale"]);
 		expect(keysFor(rules, "melee", { weapon: weapon("edged", { sub: "SW", qualities: ["FIN"] }) })).toEqual(["remiss"]);
 		expect(keysFor(rules, "melee", { weapon: weapon("exoticBlunt", { sub: "WP" }) })).toEqual(["entwine"]);
+	});
+
+	it("offers a trick that fits the weapon with or without the finesse a rule lends it, which may be declined (p180)", () => {
+		const finesse = rulesOf(["finesse-basics"]);
+		const sword = weapon("edged", { sub: "SW" });
+		const lent = lentQualities(finesse, sword);
+		expect(lent).toEqual(["FIN"]);
+		const lentSword = { ...sword, qualities: [...sword.qualities, ...lent] };
+		const offered = (lending) => availableTricks(rules, { kind: "melee", action: null, context: { weapon: lentSword }, lent: lending }).map((rule) => rule.key).sort();
+		expect(offered(lent), "Impale without the finesse, Remiss with it").toEqual(["impale", "remiss"]);
+		// A sword's own finesse isn't the player's to decline.
+		expect(keysFor(rules, "melee", { weapon: weapon("edged", { sub: "SW", qualities: ["FIN"] }) })).toEqual(["remiss"]);
 	});
 
 	it("keeps every trick where nothing is known of the weapon", () => {

@@ -165,6 +165,21 @@ describe("B4 tricks offered where they can't apply", () => {
 		for (const key of ["chop", "spearCharge", "impale"]) expect(seen.tricks, key).not.toContain(key);
 	});
 
+	it("F-117: a broad sword Finesse Basics may lend finesse lists Impale and Remiss, the finesse being the player's choice (p180)", async () => {
+		const agent = await agentWithGear(["Sword, broad"]);
+		await giveFeats(agent, ["Finesse Basics", "Fencing Basics", "Sword Basics"]);
+		await waitFor(() => agent.system.rules.some((rule) => rule.key === "addQualities"), { message: "Finesse Basics' rules" });
+		await besideThug(agent);
+		const seen = {};
+		answerDialog((_dialog, element) => {
+			seen.tricks = shownTricks(element);
+			return "cancel";
+		});
+		await rollAttack(agent, { weapon: agent.items.find((item) => item.type === "weapon").id });
+		expect(seen.tricks).toContain("impale");
+		expect(seen.tricks).toContain("remiss");
+	});
+
 	it("F-107: Two-Shot Burst from a pistol, not with a thrown knife (p182)", async () => {
 		const agent = await agentWithGear([PISTOL, "Knife, throwing"]);
 		await giveFeats(agent, ["Autofire Basics"]);

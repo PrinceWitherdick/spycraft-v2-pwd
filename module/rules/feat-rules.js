@@ -2449,12 +2449,19 @@ export const trickActionsOf = (trick) => trick.actions ?? ["standardAttack"];
  * @param {string|null} [attack.action] Null for every action.
  * @param {object} [attack.context] What the attack knows so far, as a rule's `when` reads it (its weapon and target);
  *   none rules out nothing.
+ * @param {string[]} [attack.lent] The quality codes the character's rules lend the weapon (lentQualities), counted in
+ *   the context's weapon. A quality a rule lends may be declined (Finesse Basics' "may gain", p180), so a trick fits the
+ *   weapon with them or without them: Impale's sword without finesse (p182; F-117). The roll checks the trick again.
  * @returns {object[]}
  */
-export function availableTricks(rules, { kind, action = "standardAttack", context = null }) {
+export function availableTricks(rules, { kind, action = "standardAttack", context = null, lent = [] }) {
 	const group = trickGroup(kind);
+	const own = context?.weapon && lent.length
+		? { ...context, weapon: { ...context.weapon, qualities: (context.weapon.qualities ?? []).filter((code) => !lent.includes(code)) } }
+		: null;
+	const fits = (rule) => !context || matchWhen(rule.when, context) !== false || (own !== null && matchWhen(rule.when, own) !== false);
 	return (rules ?? []).filter((rule) => rule.kind === "trick" && (rule.group ?? "unarmed") === group
-		&& (action === null || trickActionsOf(rule).includes(action)) && (!context || matchWhen(rule.when, context) !== false));
+		&& (action === null || trickActionsOf(rule).includes(action)) && fits(rule));
 }
 
 /**

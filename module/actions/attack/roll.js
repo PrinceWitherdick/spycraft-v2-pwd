@@ -376,7 +376,7 @@ async function attackWeapon(state) {
 async function attackOffers(state) {
 	const { situationOf, target, aimSpot, from, qualityList, sighted, kind, actor, opposed, command, charge, dialogRules,
 		earlyEffects, weapon, system, modes, volleyLimit, squareLimit, loaded, preset, targets, roller, weaponContext,
-		indirectCapable, category, outOfSight, has, indirectOnly, effects } = state;
+		indirectCapable, category, outOfSight, has, indirectOnly, effects, lentEarly } = state;
 	// What the map and the round already say, for the dialog to start from; the player may change any of it.
 	const situation = situationOf(target);
 	const aimFeet = aimSpot ? distanceBetween(from, aimSpot) : null;
@@ -402,7 +402,8 @@ async function attackOffers(state) {
 	// Each with the weapon it needs and the target it suits as the trick's own circumstances say (Chop!'s axe, Fatal
 	// Attack's vulnerable target, p178, p66; F-107, F-117).
 	const trickContext = { weapon: weaponContext, target: target ? targetContext(target.actor, actor, dialogRules) : undefined };
-	const featTricks = fixedAction ? [] : availableTricks(dialogRules, { kind, action: null, context: trickContext })
+	// With or without the qualities the rules lend the weapon, which the player may decline (Finesse Basics, p180; F-117).
+	const featTricks = fixedAction ? [] : availableTricks(dialogRules, { kind, action: null, context: trickContext, lent: lentEarly.map((quality) => quality.code) })
 		.filter((rule) => trickFitsTarget(rule, target?.actor ?? null));
 	// A weapon made for grapples, whatever its hands (a garrote, p305; M90).
 	const grappleWith = Boolean(earlyEffects("grapple").grappleWith);
