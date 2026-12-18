@@ -29,6 +29,8 @@ describe("m44-against", () => {
 		const aimed = await quick("senseMotive", "detectLie", agent);
 		// Silver Tongue adds the target's Cha modifier (+3) to the error range.
 		expect(cardState(aimed).error - cardState(plain).error).toBe(3);
+		// F-135: and the card names it as what widened the range.
+		expect(cardState(aimed).rangeNotes, "Silver Tongue's note").toContainEqual({ name: "Silver Tongue", part: "error", value: 3 });
 		const looking = await quick("notice", "awareness", null);
 		const atAgent = await quick("notice", "awareness", agent);
 		// Traceless: harder by the target's Covert feats (Traceless itself).
