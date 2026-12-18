@@ -13,7 +13,7 @@ import { TABLES_FLAG, stripForParts } from "../../module/actions/workbench.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { SIZE_ORDER } from "../../module/rules/gear-codes.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { answerDialog, describe, expect, giveItems, it, makeActor, waitFor } from "./harness.js";
+import { answerDialog, describe, expect, giveItems, it, makeActor, renderSheet, waitFor } from "./harness.js";
 import { RIFLE, SLOW, everyDie, fillNext, giveFeats, linked, newMessage, releaseTargets, tokensDrawn, viewScene, withDice } from "./helpers.js";
 
 const BERETTA = "Beretta 92, 9mm P";
@@ -206,6 +206,27 @@ describe("m93-workbench", () => {
 		await giveFeats(agent, ["Micro-Miniaturized"]);
 		await waitFor(() => agent.items.get(rifle.id).system.owned.recoil === plain, { message: "the Recoil taken away" });
 		expect(agent.items.get(rifle.id).system.recoilValue, "the rifle's own Recoil keeps the +5").toBe(plain + 5);
+	}, SLOW);
+
+	it("F-146: a miniature's read sheet gives its Recoil as a Micro-Miniaturized owner fires it, beside the item's own (p199, p281)", async () => {
+		const agent = await makeActor("agent");
+		const [rifle] = await giveItems(agent, "weapons", RIFLE);
+		const plain = rifle.system.recoilValue;
+		const housingSize = SIZE_ORDER[SIZE_ORDER.indexOf(rifle.system.sizeCategory) - 1];
+		const [housing] = await agent.createEmbeddedDocuments("Item", [{ name: "Smoke case", type: "gear", system: { category: "S", caliber: 1, sizeHands: `${housingSize}/1h` } }]);
+		await agent.createEmbeddedDocuments("Item", [{ name: "Gear pick, miniature", type: "mechanism", system: { housing: housing.id, housingSize, choice: rifle.id } }]);
+		await waitFor(() => agent.items.get(rifle.id).system.recoilValue === plain + 5, { message: "Recoil +5 in a smaller Housing" });
+		await giveFeats(agent, ["Micro-Miniaturized"]);
+		await waitFor(() => agent.items.get(rifle.id).system.owned.recoil === plain, { message: "the Recoil taken away" });
+		const sheet = await renderSheet(agent.items.get(rifle.id));
+		try {
+			const facts = Object.fromEntries([...sheet.element.querySelectorAll(".spycraft-item-facts > div")]
+				.map((row) => [row.querySelector("dt").textContent.trim(), row.querySelector("dd").textContent.trim()]));
+			expect(facts[game.i18n.localize("spycraft.gear.ownedFacts.recoil")], JSON.stringify(facts))
+				.toBe(game.i18n.format("spycraft.gear.ownedFacts.recoilValue", { recoil: plain, printed: plain + 5 }));
+		} finally {
+			await sheet.close({ animate: false });
+		}
 	}, SLOW);
 });
 
