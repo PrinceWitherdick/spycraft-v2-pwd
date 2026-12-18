@@ -1721,6 +1721,7 @@ before it was written).
 - Also seen (classesJ): Bright Idea's box is on every check, Athletics too, where it does nothing. On Search, where Eye for Detail rolls twice anyway, ticking it spends a use for nothing (c/p11-classesJ/65-bright.js).
 - Also seen (specialties): Test Subject's Fearless, Seductive and Improved scent boxes are on every skill check (c/p11-specialties/86-ts-rolls.js).
 - Fixed on claude/nifty-hopper-asl2ut (16f2c0a): the check dialog shows only the boxes the chosen check still asks (module/actions/rule-boxes.js, from chosenRules): a rule bound to another check, skill or attribute, or one that applies by itself on this one (Old School's +4, the chase feats on a Maneuver check), is hidden and unticked; a plain skill check names no combat action, so CQB Basics' Threaten and Provoke's Taunt boxes go; a box's words no longer repeat its name (One Hand on the Wheel, the vehicle's untrained line, Insane Stunt) and wrap beside the tick as one run; an order's box no longer says its bonus twice. Mark of a Professional's half-time box stays where the check's opposition isn't known; smoke: b04-offers, layout, not yet run.
+- Finished on develop (ed3d4f0), 2026-12-18: the save dialog hides the boxes the condition chosen settles too, as the skill and Knowledge dialogs do (showOfferedBoxes from saveBonus' featRules); unit test f087-boxes; smoke: none written.
 
 ### F-088 · S3 · ux · Bail Out! — Long Gone gives no word of the crash it costs
 - Core and client: v14, player (Pat)
@@ -1844,6 +1845,7 @@ before it was written).
   the key); only the description says it. It matters only when an error costs more than 1 die.
 - Evidence: packs/src/feats/simply-irresistible.json
 - Fixed on claude/nifty-hopper-asl2ut (a3e70d9): new effect errorCostCut (at least 1) on the three penalized checks; needs npm run pack; smoke: b12-people, not yet run.
+- Finished on develop (b9a1b99), 2026-12-18: errorCostCut is merged as the largest cut, not summed, so a check that meets both of Simply Irresistible's rules (a manhunt's prey on Stealth) costs 1 die less, not 2 (p207, "decreases by 1"); smoke: none written.
 
 ### F-098 · S4 · text · Style feats — small wording slips
 - Got: Academic, Local and Media Contacts' descriptions read "a academic", "a exotic", "a entertainment"; a second
@@ -2077,6 +2079,7 @@ before it was written).
 - Evidence: c/p10-ranged/62-checks.js, 63-bull-burst.js · out/134671157-63-bull-burst.json
 - Also seen (covert): No Quarter's field is open against a target who isn't vulnerable, where there is no sneak attack to give up; 2 dice given up change nothing, with no word (c/p10-covert/40-cheap-dmg.js F2).
 - Fixed on claude/nifty-hopper-asl2ut (48c9c9f): a tradeoff's field shows only with the actions and tricks its rule allows (Bullseye's 1-shot Standard Attack), and No Quarter's only where the dialog would deal sneak attack dice (a flanked or defenceless target, or an ambush's); smoke: b04-offers, not yet run.
+- Finished on develop (668e6e6), 2026-12-18: Bullseye goes with every trick that fires 1 shot: none, Called Shot, Cheap Shot and Bounce (p182, p356–357; Burst and Two-Shot Burst add shots), in the feat and the Hitman's copy (rulesVersion 2; needs npm run pack); the Trade-offs set hides when nothing in it shows (data-toggled); smoke: b04-offers, layout, not yet run.
 
 ### F-116 · S4 · ux · Agent file, Field tab — Attacks table cramped
 - Core and client: v14, GC
@@ -2247,6 +2250,7 @@ before it was written).
 - Suspect: module/actions/check.js gearChoices: the dropped gear clears `row.gear`, but an explicit choice "0" still gets
   the no-gear penalty from checkGearEffect; the read-out's preview takes the HDO situation without the rules' dropTags.
 - Fixed on claude/nifty-hopper-asl2ut (99de0e8): a check freed of its gear (dropGear) takes no penalty or failure whatever the kit choice, and the dialog's Hands-On part reads the tags the rules leave (dropTags); smoke: b03-totals, not yet run.
+- Finished on develop (7fe7070), 2026-12-18: a kit the agent uses still adds its grade on a check its gear is freed from (Spider Basics' grade-2 Climbing Kit +1, a grade 3's cap, p198): checkGearEffect takes `freed`, and the row keeps its gear for the kit lookups; smoke: none written.
 
 ### F-130 · S3 · ux · Peculiar Dodge, Misfortune — reaction buttons stay on cards they can't change
 - Core and client: v14, player (Pat owns Carrier)
@@ -2291,6 +2295,7 @@ before it was written).
   shots/05-fortunate-field.png
 - Suspect: module/actions/class-dice.js runBonusDice uses `gains[0].die` (the rule's d4) for the card line.
 - Fixed on claude/nifty-hopper-asl2ut (c3695b5): Fortunate's note names each recipient's die as it came (d6 with Fortune Favors the Bold), "1 action die" settled; Fortune's Fool's button names the stepped die; smoke: b14-words, not yet run.
+- Finished on develop (4ce0629), 2026-12-18: the sheet's rule buttons name the die as the agent gets it (Fortunate's "Extra d6 action die" with Fortune Favors the Bold; the GC's d4 unchanged, p191), and Bait and Switch's button the stepped die (gainFor, gainedDieWords); "gains 1 action die" singular, with its own line for more than one (gainedLineKey); smoke: b14-words, not yet run.
 
 ### F-133 · S3 · text · Attack card — a forced miss "fell short of the target's Defense"
 - Core and client: v14, GC and player
@@ -2327,6 +2332,7 @@ before it was written).
   45-dice-hot-pat.js
 - Also seen (advancedSkill): Practice Makes Perfect's floor shows as "9 +16 = 26" with no line saying why (c/p10-advancedSkill/12-cross-vis.js).
 - Fixed on claude/nifty-hopper-asl2ut (70e48c7): cards name what moved their ranges under them (ruleRangeNotes, a Black Cat's curse), Practice Makes Perfect's floor; damage names its feats ("With Mark of Conflict +1"); The Dice are Hot lifts the cap (noCap effect), card "No cap"; needs npm run pack; smoke: b14-words, layout, not yet run.
+- Finished on develop (48ac515), 2026-12-18: a card also names the target's rules that widen the roller's error range (Silver Tongue's +Cha on a Sense Motive against its holder, p207): againstRules returns its range notes and rollRules adds them; smoke: m44-against, not yet run.
 
 ### F-136 · S4 · text · Black Cat, Fortunate — card grammar
 - Core and client: v14, player
@@ -2408,6 +2414,7 @@ before it was written).
 - Evidence: c/p10-basic/24-mobile.js, 25-mobile-check.js, 48-mobility.js · out/138533869-24-mobile.json,
   138560732-25-mobile-check.json, 139429119-48-mobility.json
 - Fixed on claude/nifty-hopper-asl2ut (48c9c9f): Mobile Defense needs the round's Standard Move or Run and Mobile Offense a Standard Move (new condition `roundMove`, the combatant's moveKind), refused with nothing spent before it; out of a fight they're the player's call; smoke: b04-offers, not yet run.
+- Finished on develop (239d33f), 2026-12-18: a Withdraw isn't a Standard Move or Run, so Mobile Defense isn't open after one (p177, p363): the round's move reads "withdraw" (roundMoveFact); Mobile Offense already needed a half move; smoke: none written.
 
 ### F-142 · S3 · rules · Horde Supremacy — no +2 at Melee Range
 - Core and client: v14, GC
@@ -2438,6 +2445,7 @@ before it was written).
 - Suspect: module/actions/opponent-facts.js `recordFeint` keeps the weapon only from `recordSnakeDraw`; the draw's cheaper
   time takes the free draw beside a move and Quick Draw before Snake Strike's ask.
 - Fixed on claude/nifty-hopper-asl2ut (691ffe2): Snake Strike's free Feint draws a stowed weapon not readied this combat as part of it (asked when several), at no cost, and keeps it for the die; a plain draw no longer asks Snake Strike; needs npm run pack; smoke: b06-timing, m83-close-combat, not yet run.
+- Finished on develop (920ae74), 2026-12-18: Snake Strike's free draw still applies a concealed holster's or sheath's Initiative change, and a tactical sling's or custom grip's the first time each combat (p318–321; freeReadying); smoke: none written.
 
 ### F-144 · S4 · text · Cards — a raw formula, a hidden die, a wrong reason
 - Core and client: v14, GC
@@ -2450,6 +2458,7 @@ before it was written).
   out/138427391-19-opportunist.json, 138498870-22-lightning-again.json, 138712003-29-quick-draw.json,
   138732484-30-quick-draw-more.json
 - Fixed on claude/nifty-hopper-asl2ut (70e48c7): halved damage in words (damageFormulaWords) on attack and damage cards; Lightning Reflexes' card shows both d20s and the feat; a draw made free by a feat says "free action"; smoke: b14-words, not yet run.
+- Finished on develop (cbf0966), 2026-12-18: a draw or reload a feat makes free (Quick Draw, p177) no longer marks the Incidental half action owed, so the next move gives back nothing it never cost (incidentalFields; Reload in ammo.js too); smoke: none written.
 
 ### F-145 · S4 · ux · Check card, Activate error — Spending fewer dice than an error's price does nothing and says nothing
 - Core and client: v14, GC
@@ -2459,6 +2468,7 @@ before it was written).
 - Evidence: .smoke/live/c/p10-gear/16-cp-activate.js, 17-cp-activate2.js · .smoke/live/s/p10-gear/out/*-16-cp-activate.json, *-17-cp-activate2.json
 - Suspect: module/rules/check-card.js:606 returns null for too few dice; the caller doesn't warn.
 - Fixed on claude/nifty-hopper-asl2ut (e6add67): askDice warns when the number is below the price or above the most (diceTooFew/diceTooMany), and the error dialog says the price and that gear or rules raise it; smoke: b09-dice, not yet run.
+- Finished on develop (7a7a187), 2026-12-18: the error dialog names the rule that raised the price ("…since Clean and Polished raises the price"): check, Knowledge and attack cards keep errorCostBy (errorCostSources); a dependable weapon's quality isn't a rule, so the general hint stays for it; smoke: b09-dice, not yet run.
 
 ### F-146 · S4 · ux · Item sheet, gear feats — A Possession's sheet shows the printed numbers, not the owner's
 - Core and client: v14, GC
@@ -2469,6 +2479,7 @@ before it was written).
 - Suspect: module/sheets/item-facts.js ownedFacts doesn't read item.system.owned (signal, device, saveBonus) or unpolished.
 - Also seen (tradecraft): a cover identity raised by Superior Documentation contradicts itself (5 Challenges at DC 35 in one line, 4 at DC 30 in "What it does"); a bug whose range Bug Basics doubles shows the printed 1,000 ft.
 - Fixed on claude/nifty-hopper-asl2ut (d177f64): an owned item's read sheet lists its owner's Signal Rating and range, security device Power Rating, Mother Hen save and lapsed Clean and Polished (ownerNumberFacts); smoke: m92-own-gear, layout, not yet run.
+- Finished on develop (047f567), 2026-12-18: the read sheet also lists Recoil as the owner fires it where Micro-Miniaturized drops a miniature's +5 (p199, p281); unit test item-facts; smoke: none written.
 
 ### F-147 · S4 · text · Attack card, Set Defense — The "Set Defense" button opens a dialog titled "Set DC"
 - Core and client: v14, GC
