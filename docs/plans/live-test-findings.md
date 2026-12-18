@@ -2104,6 +2104,7 @@ before it was written).
 - Evidence: .smoke/live/c/p10-melee/05-peek.js, 06-allout-chop.js (chopKnife), 16-tricks.js, 38-spear-duel.js
 - Suspect: module/rules/feat-rules.js `availableTricks` filters by the weapon's group only; module/actions/attack/roll.js:375.
 - Fixed on claude/nifty-hopper-asl2ut (48c9c9f): each Melee Combat trick names its weapon (`when.weapon`), and availableTricks keeps only those that fit; Impale's damage and Fend's move need their weapons too; Spear Charge's weapon choice lists only spears (style-moves trickWeapon); needs npm run pack; smoke: b04-offers, not yet run.
+- Finished on develop (d79d590, 5bb723a, 3c510fa), 2026-12-18: a trick fits the weapon with or without the qualities a rule lends it, which the player may decline (Finesse Basics' "may gain", p180), so a broad sword with Finesse Basics offers Impale as well as Remiss (availableTricks `lent`); picking Impale declines the lent finesse (p182): the box is cleared and held, given back as it was once another trick is picked, and the roll drops the finesse for it whatever the form says (trickDeclines); the Advanced fold doesn't count the held box as a change; smoke: b04-offers, not yet run.
 
 ### F-118 · S3 · rules · Cleave Basics, Cleave Mastery — the cleave button is offered on every melee hit, before damage, the target unhurt
 - Core and client: v14, GC and Pat
