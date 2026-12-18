@@ -1273,18 +1273,16 @@ function taggedRow(row, { gained = [], untyped = [] } = {}) {
 function gearChoices(actor, row, gearChoice, dropped = []) {
 	// An NPC's gear picks aren't items (p445), so it's taken to have what a check needs unless the GC says otherwise.
 	const choice = gearChoice === "auto" && actor.type === "npc" ? "1" : gearChoice;
-	const freed = Boolean(row) && dropped.includes(row.gear);
-	const used = freed ? { ...row, gear: null } : row;
-	const effect = checkGearEffect({ row: used, kits: actor.system.loadout?.kits ?? {}, choice });
-	// Freed of the gear, the check takes no penalty for going without it, whatever the dialog's choice says (Spider
-	// Basics' climb "Without it", p198; F-129).
-	const gear = freed ? { ...effect, gear: Math.max(0, effect.gear), fails: false } : effect;
+	// Freed of the gear, the check takes no penalty for going without it, whatever the dialog's choice says, while a kit
+	// used still adds its grade (Spider Basics' climb, p198; F-129). A row may name its gear as a list.
+	const freed = Boolean(row) && [row.gear, row.gearBonus].flat().some((name) => name && dropped.includes(name));
+	const gear = checkGearEffect({ row, kits: actor.system.loadout?.kits ?? {}, choice, freed });
 	const tagged = (tag) => Boolean(row?.tags.includes(tag));
 	const armor = (tagged("ACP") ? (actor.system.armorCheckPenalty ?? 0) : 0) + (tagged("VIS") ? (actor.system.visionPenalty ?? 0) : 0);
 	// A miniature kit's Result cap boost raises the kit's result cap modifier (p281).
 	const withKit = actor.type === "agent" && choice !== "0" && !gear.fails && gear.gear >= 0
-		&& takesGear(used);
-	const kitItem = withKit ? kitFor(used, actor.system.loadout?.kits, actor.system.loadout?.kitItems) : null;
+		&& takesGear(row);
+	const kitItem = withKit ? kitFor(row, actor.system.loadout?.kits, actor.system.loadout?.kitItems) : null;
 	const miniatureCap = kitItem ? actor.items.get(kitItem)?.system.miniature?.cap ?? 0 : 0;
 	return { gear, kitItem, choices: { kit: gear.gear, capBonus: gear.cap + miniatureCap, armor } };
 }
