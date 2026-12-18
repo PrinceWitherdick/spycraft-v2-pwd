@@ -74,6 +74,12 @@ describe("an item's facts (M194)", () => {
 		const glock = { save: 10, unpolished: true, pick: { source: "possession" }, ownerNumbers: { signal: { power: 0, increment: null }, device: { power: 0, perDie: 0 }, saveBonus: 4 } };
 		expect(labels(owned(glock, { polishedPossessions: true }))).toEqual(["spycraft.gear.ownedFacts.save", "spycraft.gear.ownedFacts.polish"]);
 		expect(labels(owned(glock)), "no Clean and Polished").toEqual(["spycraft.gear.ownedFacts.save"]);
+		// Micro-Miniaturized's Recoil: a miniature's +5 gone when it fits after all (p199, p281).
+		const blank = { signal: { power: 0, increment: null }, device: { power: 0, perDie: 0 }, saveBonus: 0 };
+		const mini = owned({ recoilValue: 7, ownerNumbers: { ...blank, recoil: 2 } }, {}, "Pistol");
+		expect(labels(mini)).toEqual(["spycraft.gear.ownedFacts.recoil"]);
+		expect(owned({ recoilValue: 2, ownerNumbers: { ...blank, recoil: 2 } }, {}, "Pistol"), "as printed").toEqual([]);
+		expect(owned({ recoilValue: null, ownerNumbers: { ...blank, recoil: null } }, {}, "Knife"), "no Recoil").toEqual([]);
 		// Complex Substitution's +5 on a code, its Complexity read at the Threat Level.
 		const code = owned({ category: "T", complexity: "18+(2×TL)/+0" }, { codeDcBonus: 5 }, "Code");
 		expect(labels(code)).toEqual(["spycraft.gear.ownedFacts.decipher"]);

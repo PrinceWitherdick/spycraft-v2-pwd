@@ -107,7 +107,7 @@ export function heldPowerOf(item) {
 /**
  * What the item is as its owner uses it, where their feats change the printed numbers (F-146, F-280): its signal
  * (Electronic Warrior, Bug Basics, p199, p210), a security device's Power Rating and damage a die (Trap Master, p200),
- * its Damage save (Mother Hen, p199), a lapsed Clean and Polished (p199), and a code's Decipher DC (Complex
+ * its Damage save (Mother Hen, p199), a weapon's Recoil (Micro-Miniaturized, p199), a lapsed Clean and Polished (p199), and a code's Decipher DC (Complex
  * Substitution, p38). A favored item set aside says so in its gear-play lines (module/sheets/gear-play.js).
  * @param {Item} item
  * @param {object} [options]
@@ -132,6 +132,11 @@ export function ownerNumberFacts(item, { threatLevel = 1 } = {}) {
 		if (owned.saveBonus > 0) {
 			const save = (Number(system.save) || ARMOR_SAVES[system.armorType] || 0) + owned.saveBonus;
 			facts.push(fact("spycraft.gear.ownedFacts.save", t("spycraft.gear.ownedFacts.saveValue", { save: signed(save), bonus: signed(owned.saveBonus) })));
+		}
+		// A miniature's Recoil, without the +5 its smaller Housing gave it when the owner's Mechanisms count smaller
+		// (Micro-Miniaturized, p199, p281).
+		if (Number.isFinite(owned.recoil) && Number.isFinite(system.recoilValue) && owned.recoil !== system.recoilValue) {
+			facts.push(fact("spycraft.gear.ownedFacts.recoil", t("spycraft.gear.ownedFacts.recoilValue", { recoil: owned.recoil, printed: system.recoilValue })));
 		}
 	}
 	const held = heldPowerOf(item);

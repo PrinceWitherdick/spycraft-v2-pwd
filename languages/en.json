@@ -4385,6 +4385,8 @@
         "devicePerDie": "Power Rating {power}, +{perDie} damage a die",
         "save": "Damage save, as yours",
         "saveValue": "{save} ({bonus} from your feats)",
+        "recoil": "Recoil, as you fire it",
+        "recoilValue": "{recoil} (the item's {printed})",
         "polish": "Clean and Polished",
         "polishLapsed": "Lapsed: it was away over 24 hours, until you clean it",
         "decipher": "Decipher DC, as yours",
