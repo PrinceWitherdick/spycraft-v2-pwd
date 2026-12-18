@@ -135,6 +135,20 @@ export function incidentalCharge({ moving, used = false, owed = false }) {
 }
 
 /**
+ * The Incidental fields an action leaves once it's charged (p354): those of incidentalCharge only when it was charged
+ * the Incidental time. One a feat made cheaper (Quick Draw's free Draw, p177) neither takes the round's free one nor owes
+ * a half action, so a movement action after it gives nothing back (F-144).
+ * @param {{time: string, fields: object}} incidental What incidentalCharge said.
+ * @param {object} charge
+ * @param {string} charge.time The time asked of the action.
+ * @param {string|null} charge.charged The time it was charged (takeAction's answer).
+ * @returns {object}
+ */
+export function incidentalFields(incidental, { time, charged }) {
+	return time === incidental.time && charged === time ? incidental.fields : {};
+}
+
+/**
  * The fields that give back an Incidental action's half action once a movement action follows it in the round (p354;
  * M150). Empty when none is owed.
  * @param {{spent: number, incidental?: boolean, incidentalOwed?: boolean}} record The combatant's data, with `spent` as

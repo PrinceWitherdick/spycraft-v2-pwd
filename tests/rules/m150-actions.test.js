@@ -9,7 +9,7 @@ import { weaponExposure } from "../../module/rules/contagions.js";
 import { shockedItem } from "../../module/rules/repair.js";
 import { failedSaveFluid } from "../../module/rules/initiative.js";
 import { bullRushCharge } from "../../module/rules/maneuvers.js";
-import { incidentalCharge, incidentalRefund } from "../../module/rules/readiness.js";
+import { incidentalCharge, incidentalFields, incidentalRefund } from "../../module/rules/readiness.js";
 
 describe("Bull Rush takes in its move (p356)", () => {
 	it("gives back a Standard Move made before it", () => {
@@ -49,6 +49,17 @@ describe("Incidental actions (p354)", () => {
 		expect(incidentalRefund({ spent: 2, incidentalOwed: true })).toEqual({ spent: 1, incidental: true, incidentalOwed: false });
 		// A second one before the movement isn't owed back as well.
 		expect(incidentalCharge({ moving: false, owed: true })).toEqual({ time: "half", fields: {} });
+	});
+
+	it("leaves the round as it was when a feat made the action cheaper (Quick Draw, p177; F-144)", () => {
+		const before = incidentalCharge({ moving: false });
+		expect(incidentalFields(before, { time: "half", charged: "half" })).toEqual({ incidentalOwed: true });
+		// Quick Draw's free Draw costs nothing, so no half action is owed back when a move follows.
+		expect(incidentalFields(before, { time: "half", charged: "free" })).toEqual({});
+		const moving = incidentalCharge({ moving: true });
+		expect(incidentalFields(moving, { time: "free", charged: "free" })).toEqual({ incidental: true });
+		// Not charged the Incidental time at all (a grenade's half action, p306).
+		expect(incidentalFields(moving, { time: "half", charged: "half" })).toEqual({});
 	});
 
 	it("gives nothing back when nothing is owed", () => {

@@ -20,7 +20,7 @@ import { bottomlessClip } from "../rules/campaign-qualities.js";
 import { hasQuality, parseQualities } from "../rules/gear-codes.js";
 import { fitHost, hostFits } from "../rules/gear-fit.js";
 import { punishingSubdual } from "../rules/combat.js";
-import { incidentalCharge } from "../rules/readiness.js";
+import { incidentalCharge, incidentalFields } from "../rules/readiness.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { registerAttackStep } from "./attack-steps.js";
 import { activeCampaign } from "./campaign.js";
@@ -268,10 +268,12 @@ export async function reloadWeapon(actor, weapon) {
 	const incidental = combatant?.combat?.started ? incidentalCharge({
 		moving: combatant.system.movedHalves > 0 || combatant.system.moved > 0, used: combatant.system.incidental, owed: combatant.system.incidentalOwed
 	}) : null;
-	if (halves > 0) await takeAction(actor, incidental?.time ?? (halves > 1 ? "full" : "half"), { action: "reload", untrained });
-	if (incidental && !foundry.utils.isEmpty(incidental.fields) && combatant.isOwner) {
-		await combatant.update(systemFields(incidental.fields));
-	}
+	const time = incidental?.time ?? (halves > 1 ? "full" : "half");
+	const charged = halves > 0 ? await takeAction(actor, time, { action: "reload", untrained }) : null;
+	// A Reload Quick Draw made free leaves the round's Incidental action as it was (F-144); an untrained one's doubled
+	// time is no feat's doing.
+	const fields = !incidental ? {} : untrained ? incidental.fields : incidentalFields(incidental, { time, charged });
+	if (!foundry.utils.isEmpty(fields) && combatant.isOwner) await combatant.update(systemFields(fields));
 	for (let half = 2; half < halves; half++) await takeAction(actor, "half", { untrained });
 	await postNote(actor, t("spycraft.ammo.reloaded", { name: actor.name, weapon: weapon.name, count: result.loaded, ammo: chosen.name }));
 	if (untrained && halves > 0 && game.combat?.started && game.combat.getCombatantsByActor(actor).length) await postNote(actor, t("spycraft.combat.untrainedDoubled", { name: actor.name, action: t("spycraft.ammo.reload") }));

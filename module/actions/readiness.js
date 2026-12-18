@@ -2,7 +2,7 @@ import { postNote } from "../chat/cards.js";
 import { signed, t, warn } from "../i18n.js";
 import { IMPROVISED_SEARCH, IMPROVISED_WEAPONS, improvisedChoices } from "../rules/combat.js";
 import { isAugmentedItem } from "../rules/npc-qualities.js";
-import { canDraw, handsFor, incidentalCharge, heldInHand, readyWeapon, tooSmallFor } from "../rules/readiness.js";
+import { canDraw, handsFor, incidentalCharge, incidentalFields, heldInHand, readyWeapon, tooSmallFor } from "../rules/readiness.js";
 import { needsMount, readyCountChange } from "../rules/field-gear.js";
 import { readiedSingly } from "../rules/weapon-handling.js";
 import { JAM_FLAG } from "../rules/critical-misses.js";
@@ -142,7 +142,7 @@ async function chargeHandling(actor, weapon = null, { readying = false, stowed =
 	// Snake Strike's draw comes with its free Feint, not here (module/actions/maneuvers.js snakeDraw, p177; F-143).
 	const charged = await takeAction(actor, time, { action, weapon: weapon ? weaponOf(weapon) : null });
 	const marks = {
-		...(time === incidental.time && !joins && !full && !(readying && readiedSingly(weapon?.system)) ? incidental.fields : {}),
+		...(!joins && !full && !(readying && readiedSingly(weapon?.system)) ? incidentalFields(incidental, { time, charged }) : {}),
 		...(oneHanded ? { drawOpen: !joins } : {})
 	};
 	const changed = Object.fromEntries(Object.entries(marks).filter(([key, value]) => system[key] !== value));
