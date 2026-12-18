@@ -16,6 +16,7 @@ import { coverOptions, formDialog, formValues, num, requestClosed, requestDc, re
 import { rollRules, rollerContext, ruleToggles, spendRuleUses, tickedRules, firstRound } from "./feat-rules.js";
 import { cargoReflexRaise } from "./guarding.js";
 import { guideRows, wireQuickDialog } from "./check-dialog.js";
+import { showOfferedBoxes } from "./rule-boxes.js";
 import { COVER_SCOPE } from "./cover-feats.js";
 
 /**
@@ -219,14 +220,19 @@ export async function promptSave(actor, key, { request } = {}) {
 			// cover rises a box gives (Aquatic Training, p208).
 			const bonusFor = (cover, resists, modifiers, ticked) => {
 				const at = JSON.stringify([cover, resists, modifiers, [...ticked]]);
-				if (!kept.has(at)) kept.set(at, saveBonus(actor, key, { raiseCover: true, cover, resists: resists ? [resists] : [], modifiers, ticked }).stacked);
+				if (!kept.has(at)) kept.set(at, saveBonus(actor, key, { raiseCover: true, cover, resists: resists ? [resists] : [], modifiers, ticked }));
 				return kept.get(at);
 			};
+			const read = () => bonusFor(num(value("cover")), value("resists") ?? "", {
+				discretionary: requestDiscretionary(request), unnamed: num(value("unnamed"))
+			}, tickedRules(formValues(root), featToggles));
 			wireQuickDialog(root, dialog, {
 				readout: () => {
-					const stacked = bonusFor(num(value("cover")), value("resists") ?? "", {
-						discretionary: requestDiscretionary(request), unnamed: num(value("unnamed"))
-					}, tickedRules(formValues(root), featToggles));
+					// Only the boxes the condition chosen still asks: a rule against a condition the save is now against applies
+					// by itself, and one against another can't (F-087; module/actions/rule-boxes.js). Hidden boxes are unticked
+					// before the bonus is read.
+					showOfferedBoxes(root, featToggles, read().featRules.offered);
+					const { stacked } = read();
 					return {
 						take: early.effects.saveTake10 && root.querySelector("[name=take10]")?.checked ? 10 : 0,
 						bonus: stacked.total,
