@@ -38,6 +38,7 @@ import { LAST_FIRED_FLAG, firedThisRound } from "../rules/weapon-quirks.js";
 import { combatantOf, shotClock } from "./initiative.js";
 import { droppedThisRound, snakeDie } from "../rules/known-boxes.js";
 import { ROUND_SECONDS } from "../rules/conflicts.js";
+import { roundMoveFact } from "../rules/areas.js";
 import { nextActionOpen, openingRound, staleCard } from "../rules/fight-timing.js";
 import { ATTACK_CHARGE_FLAG } from "./combat-actions.js";
 
@@ -514,8 +515,8 @@ export function rollerContext(actor, { rules = actorRules(actor) } = {}) {
 		fired: shotsThisRound(actor),
 		// An opponent they dropped this round, not yet spent on Stare Down's free Threaten (p68; M151): unknown out of a fight.
 		dropped: droppedOf(actor),
-		// The round's movement so far, "none", "half" (Standard Moves) or "full" (a Run), unknown out of a fight (Mobile
-		// Defense, Mobile Offense, p177; F-141).
+		// The round's movement so far, "none", "half" (Standard Moves), "full" (a Run) or "withdraw", unknown out of a fight
+		// (Mobile Defense, Mobile Offense, p177; F-141).
 		roundMove: roundMoveOf(actor),
 		// A Transporter's cargo within 15 ft. on the map (You Better Think Again, p85; F-127).
 		cargoNear: cargoNearOf(actor)
@@ -530,7 +531,7 @@ export function rollerContext(actor, { rules = actorRules(actor) } = {}) {
  */
 function roundMoveOf(actor) {
 	const combatant = actor ? combatantOf(actor) : null;
-	return combatant?.combat?.started ? combatant.system.moveKind ?? "none" : undefined;
+	return combatant?.combat?.started ? roundMoveFact(combatant.system) : undefined;
 }
 
 /**

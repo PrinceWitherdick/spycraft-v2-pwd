@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { matchWhen } from "../../../module/rules/feat-conditions.js";
+import { roundMoveFact } from "../../../module/rules/areas.js";
 import { availableTricks, reactionTriggered, weaponDescriptor } from "../../../module/rules/feat-rules.js";
 import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import { trickWithoutMove } from "../../../module/rules/style-moves.js";
@@ -115,5 +116,18 @@ describe("Mobile Defense and Mobile Offense need the round's move (p177; F-141)"
 		expect(matchWhen(offense.when, { roundMove: "half" })).toBe(true);
 		expect(matchWhen(offense.when, { roundMove: "full" }), "a Run isn't a Standard Move").toBe(false);
 		expect(matchWhen(offense.when, {})).toBeUndefined();
+	});
+
+	it("refuses each after a Withdraw, which is neither a Standard Move nor a Run (p363)", () => {
+		const [defense] = rulesOf(["mobile-defense"]).filter((rule) => rule.kind === "action");
+		const [offense] = rulesOf(["mobile-offense"]).filter((rule) => rule.kind === "action");
+		const withdrew = roundMoveFact({ moveKind: "full", withdrawing: true });
+		expect(withdrew).toBe("withdraw");
+		expect(matchWhen(defense.when, { roundMove: withdrew })).toBe(false);
+		expect(matchWhen(offense.when, { roundMove: withdrew })).toBe(false);
+		expect(matchWhen(defense.when, { roundMove: roundMoveFact({ moveKind: "full" }) }), "a Run").toBe(true);
+		// A Withdraw taken but not yet moved is no move at all.
+		expect(roundMoveFact({ moveKind: "none", withdrawing: true })).toBe("none");
+		expect(roundMoveFact({ moveKind: "half" })).toBe("half");
 	});
 });

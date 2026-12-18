@@ -309,6 +309,19 @@ export function moveKind(action) {
 }
 
 /**
+ * The round's movement as a feat's `roundMove` condition reads it (Mobile Defense, Mobile Offense, p177): moveKind's
+ * "half" for Standard Moves or "full" for a Run, but "withdraw" for a Withdraw, which is neither a Standard Move nor a
+ * Run (p363; F-141).
+ * @param {object} record The combatant's round.
+ * @param {string} [record.moveKind="none"] As moveKind names it.
+ * @param {boolean} [record.withdrawing=false] The round's movement action is a Withdraw.
+ * @returns {"none"|"half"|"full"|"withdraw"}
+ */
+export function roundMoveFact({ moveKind: kind = "none", withdrawing = false } = {}) {
+	return withdrawing && kind !== "none" ? "withdraw" : kind;
+}
+
+/**
  * How a character moved in their most recent Initiative Count, for the
  * explosive saves (p338): this round's movement once their count has come or
  * they've moved, else last round's. Whether that move was toward the blast is
