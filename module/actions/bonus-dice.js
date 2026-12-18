@@ -111,14 +111,25 @@ export async function gainDice(actor, gain) {
  * @returns {{gained: {die: number, count: number, pool: boolean}, dice: {value: number, fleeting: object[], extra: object[]}}}
  */
 function withGain(actor, dice, { die, count, lasts = "session", source = "", handed = false, vehicle = "" }) {
-	const own = actor.system.actionDice;
-	const gained = gainedDice({ die, count, pool: { die: own.die, steps: handed ? own.bold : own.steps, bold: own.bold } });
+	const gained = gainFor(actor, { die, count, handed });
 	return {
 		gained,
 		dice: gained.pool
 			? { ...dice, value: dice.value + gained.count, fleeting: addFleeting(dice.fleeting, { count: gained.count, lasts, source, vehicle }) }
 			: { ...dice, extra: addExtra(dice.extra, { id: foundry.utils.randomID(), die: gained.die, count: gained.count, lasts, source, vehicle }) }
 	};
+}
+
+/**
+ * The dice a gain gives an agent, as withGain sizes them, for words that name them before they're gained (a button's,
+ * F-132): a die a rule makes takes all the gainer's steps, one handed over only Fortune Favors the Bold's (p191).
+ * @param {Actor} actor The gainer.
+ * @param {{die: number, count: number, handed?: boolean}} gain
+ * @returns {{die: number, count: number, pool: boolean}}
+ */
+export function gainFor(actor, { die, count, handed = false }) {
+	const own = actor.system.actionDice;
+	return gainedDice({ die, count, pool: { die: own.die, steps: handed ? own.bold : own.steps, bold: own.bold } });
 }
 
 /**
@@ -456,7 +467,8 @@ function claimControls(message, state) {
 	if (target?.type === "agent" && target.isOwner && target.system.featEffects?.baitAndSwitch && !claimsOf(target).bait.includes(message.id)
 		&& baitEarned(state, cardOutcome(state), target.uuid, { allied: baitAllied(state, target) })) {
 		controls.push({
-			action: "baitAndSwitch", icon: "fa-solid fa-masks-theater", label: t("spycraft.bonusDice.bait", { die: BAIT_DIE }),
+			// The die as it will come, a step larger with Fortune Favors the Bold (p70, p191; F-132).
+			action: "baitAndSwitch", icon: "fa-solid fa-masks-theater", label: t("spycraft.bonusDice.bait", { die: gainFor(target, { die: BAIT_DIE, count: 1 }).die }),
 			run: () => claimBait(message, target)
 		});
 	}
@@ -466,7 +478,7 @@ function claimControls(message, state) {
 	if (traded) {
 		controls.push({
 			// The die as it will come, a step larger with Fortune Favors the Bold (p191; F-132).
-			action: "fortunesFool", icon: "fa-solid fa-right-left", label: t("spycraft.bonusDice.fool", { die: withGain(roller, storedDice(roller), { die: traded, count: 1, handed: true }).gained.die }),
+			action: "fortunesFool", icon: "fa-solid fa-right-left", label: t("spycraft.bonusDice.fool", { die: gainFor(roller, { die: traded, count: 1, handed: true }).die }),
 			run: () => tradeDie(message, roller)
 		});
 	}

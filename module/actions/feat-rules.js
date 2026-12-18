@@ -6,6 +6,7 @@ import { PERIOD_HOOK, SETTINGS, safeSetting } from "../settings.js";
 import { postNote } from "../chat/cards.js";
 import { registerCardControls } from "../chat/check-card.js";
 import { cardOutcome } from "../rules/check-card.js";
+import { gainedDieWords } from "../rules/bonus-dice.js";
 import { beingPlayed } from "../rules/conflict-play.js";
 import { matchWhen } from "../rules/feat-conditions.js";
 import { gainCondition } from "../rules/conditions.js";
@@ -31,6 +32,7 @@ import { ambushRules } from "./ambush.js";
 import { cargoNearOf } from "./guarding.js";
 import { teamworkRules } from "./teamwork.js";
 import { dramaticScene } from "./dramatic.js";
+import { gainFor } from "./bonus-dice.js";
 import { isDropCard, isSecondHit } from "./hit-triggers.js";
 import { relativeFacts, targetTypeOf } from "./opponent-facts.js";
 import { BLOWN_FLAG, IN_CHARACTER_FLAG } from "../rules/identities.js";
@@ -733,7 +735,14 @@ export async function enterStance(actor, ref) {
 export function ruleButtons(actor, rules) {
 	const left = usesLeftFor(actor);
 	const periodLeft = usesLeftFor(actor, { period: true });
-	const words = (rule) => ({ label: rule.label || rule.text, hint: rule.label ? rule.text : rule.name });
+	// Bonus dice named as the agent will get them, a step larger with Fortune Favors the Bold (Fortunate, p191; F-132).
+	const gain = (rule) => (actor.type === "agent" && rule.bonusDice?.die ? gainFor(actor, { die: rule.bonusDice.die, count: 1 }) : null);
+	const words = (rule) => {
+		const label = rule.label || rule.text;
+		const hint = rule.label ? rule.text : rule.name;
+		const gained = gain(rule);
+		return gained ? { label: gainedDieWords(label, rule.bonusDice.die, gained), hint: gainedDieWords(hint, rule.bonusDice.die, gained) } : { label, hint };
+	};
 	return [
 		...rules.filter((rule) => rule.kind === "stance").map((rule) => ({
 			action: "featStance", ref: rule.ref, ...words(rule), icon: "fa-solid fa-person-rays", active: actor.system.stance === rule.ref

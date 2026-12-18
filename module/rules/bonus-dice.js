@@ -271,6 +271,35 @@ export function gainedDice({ die, count, pool }) {
 }
 
 /**
+ * Words naming a die gained, with the die the gainer will get in place of the rule's own (F-132): Fortunate's "Extra
+ * d4 action die" reads "Extra d6 action die" for a holder of Fortune Favors the Bold, which steps up each die gained
+ * (p191). Only the first "d{die}" changes, so words naming another's die after it (the GC's) keep theirs, and a die
+ * stepped past a d12 into 2 d6 reads "2d6".
+ * @param {string} words
+ * @param {number} die The rule's die.
+ * @param {{die: number, count: number}} gained What 1 of the rule's dice gives (gainedDice).
+ * @returns {string}
+ */
+export function gainedDieWords(words, die, gained) {
+	if (!words) return words ?? "";
+	if (!gained || (gained.die === die && gained.count === 1)) return words;
+	const named = gained.count === 1 ? `d${gained.die}` : `${gained.count}d${gained.die}`;
+	return String(words).replace(new RegExp(`\\bd${die}\\b`), named);
+}
+
+/**
+ * The card line's key for dice gained: "gains 1 action die" or "gains 2 action dice", and "each" when more than one
+ * gained them (Fortunate's 1 die, p191; Seize the Moment's 2 each, p84; F-132).
+ * @param {number} names How many gained them.
+ * @param {number} count The dice each gained.
+ * @returns {string}
+ */
+export function gainedLineKey(names, count) {
+	if (names > 1) return count === 1 ? "spycraft.classDice.gainedDie" : "spycraft.classDice.gained";
+	return count === 1 ? "spycraft.classDice.gainedOne" : "spycraft.classDice.gainedOneMany";
+}
+
+/**
  * Improved Fortune's dice for each teammate (p43): every Pointman's 1 (2 from Level 20), of the die their career level
  * sets, 3 at most in all. The largest dice count first.
  * @param {{count: number, die: number}[]} holders Each Pointman's dice.

@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
 	BAIT_DIE, FORTUNE_MAX, addExtra, addFleeting, baitEarned, diceIn, expireExtra, expireFleeting, fitFleeting, foolMayTrade, fortuneDice, gainedDice,
-	fleetingTaken, leftVehicleDice, mayPassStartDie, poolDie, refundFleeting, spendFleeting, steppedDie, takeExtra
+	gainedDieWords, gainedLineKey, fleetingTaken, leftVehicleDice, mayPassStartDie, poolDie, refundFleeting, spendFleeting, steppedDie, takeExtra
 } from "../../../module/rules/bonus-dice.js";
 import { abilityLevels, legacyAbilities } from "../../../module/rules/classes.js";
 import { heldAbilities, ruleEffects, sourceRules } from "../../../module/rules/feat-rules.js";
@@ -43,6 +43,30 @@ describe("M85 Fortune Favors the Bold: every die gained is a size larger, and pa
 		expect(gainedDice({ die: 4, count: 1, pool: { die: 6, steps: 1, bold: 1 } })).toEqual({ die: 6, count: 1, pool: true });
 		expect(gainedDice({ die: 4, count: 1, pool: { die: 8, steps: 1, bold: 1 } })).toEqual({ die: 6, count: 1, pool: false });
 		expect(gainedDice({ die: 12, count: 1, pool: { die: 6, steps: 2, bold: 1 } })).toEqual({ die: 6, count: 2, pool: true });
+	});
+
+	it("names the die a gain gives in its words (F-132)", () => {
+		// Fortunate's button for a holder of Fortune Favors the Bold: each die gained a step larger (p191).
+		const bold = gainedDice({ die: 4, count: 1, pool: { die: 8, steps: 1, bold: 1 } });
+		expect(gainedDieWords("Extra d4 action die", 4, bold)).toBe("Extra d6 action die");
+		// Only the agent's die changes: the GC's, named after it, is still the rule's.
+		expect(gainedDieWords("Take a d4 (the GC gets a d4 too)", 4, bold)).toBe("Take a d6 (the GC gets a d4 too)");
+		// Unstepped, or with no die named, the words stay; a die past a d12 is 2 d6.
+		expect(gainedDieWords("Extra d4 action die", 4, { die: 4, count: 1 })).toBe("Extra d4 action die");
+		expect(gainedDieWords("Critical moment", 6, { die: 8, count: 1 })).toBe("Critical moment");
+		expect(gainedDieWords("Take a d12", 12, { die: 6, count: 2 })).toBe("Take a 2d6");
+		expect(gainedDieWords("", 4, bold)).toBe("");
+	});
+
+	it("says die or dice, and each, as the card's gain calls for", () => {
+		expect(gainedLineKey(1, 1)).toBe("spycraft.classDice.gainedOne");
+		expect(gainedLineKey(1, 2)).toBe("spycraft.classDice.gainedOneMany");
+		expect(gainedLineKey(3, 1)).toBe("spycraft.classDice.gainedDie");
+		expect(gainedLineKey(3, 2)).toBe("spycraft.classDice.gained");
+		const words = JSON.parse(readFileSync(fileURLToPath(new URL("../../../languages/en.json", import.meta.url)), "utf8")).spycraft.classDice;
+		expect(words.gainedOne).toContain("1 action die ");
+		expect(words.gainedDie).toContain("1 action die ");
+		expect(words.gainedOneMany).toContain("{count} action dice");
 	});
 
 	it("keeps no note: the die step is all it does, and it says which dice it reaches", () => {
