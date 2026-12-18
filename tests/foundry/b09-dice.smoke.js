@@ -195,19 +195,20 @@ describe("B9 error ranges, retries and dice", () => {
 		await waitFor(() => game.messages.get(message.id).content.includes(loc("spycraft.group.inFieldRuled", { names: vir.name })), { message: "the card's line" });
 	}, SLOW);
 
-	it("F-145: too few dice for an error's price is said, and the dialog names the price (p199)", async () => {
+	it("F-145: too few dice for an error's price is said, and the dialog names the price and the rule that raised it (p199)", async () => {
 		const agent = await freshAgent();
 		await smokeFeat(agent, [{ id: "pricier", kind: "effect", key: "errorCost", value: 1 }]);
 		await setSetting("gcActionDice", 5);
 		const card = await withDice([[1, 20]], () => rollQuickCheck(agent, { skill: "electronics", attribute: "int", dc: 15 }));
 		expect(cardState(card).errorCost).toBe(2);
+		expect(cardState(card).errorCostBy).toEqual(["Smoke Habit"]);
 		let hint = "";
 		answerDialog((_dialog, element) => {
 			hint = element.textContent;
 			change(element.querySelector("[name=value]"), "1");
 		});
 		await refusedWith("spycraft.check.diceTooFew", { min: 2 }, () => clickCard(card, "[data-check-action=error]"));
-		expect(hint).toContain(loc("spycraft.check.errorCostHint", { cost: 2 }));
+		expect(hint).toContain(loc("spycraft.check.errorCostHintBy", { cost: 2, names: "Smoke Habit" }));
 		expect(setting("gcActionDice"), "nothing spent").toBe(5);
 	}, SLOW);
 

@@ -2289,6 +2289,7 @@
       "diceTooFew": "That takes {min} dice at least, so nothing was spent.",
       "diceTooMany": "No more than {max} dice may go on this, so nothing was spent.",
       "errorCostHint": "Activating this error takes {cost} action dice at least: 1, and more where the roller's gear or rules raise it (a Possession with Clean and Polished, a dependable weapon).",
+      "errorCostHintBy": "Activating this error takes {cost} action dice at least, since {names} raises the price.",
       "spend": "Spend",
       "needsGM": "A GC needs to be logged in to change this card.",
       "gmNoAnswer": "The GC's client didn't answer. Nothing was changed; try again, or ask the GC.",

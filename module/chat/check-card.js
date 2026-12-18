@@ -986,8 +986,10 @@ async function activateErrorWith(message, state, payer, { min: least = 0, max: m
 	const cost = outcome.criticalFailure ? 1 : Math.max(0, (state.errorCost ?? 1) - (cut?.discount ?? 0));
 	const min = Math.max(least, cost);
 	const max = Math.min(most, errorDiceLeft(state));
-	// The price is said, as what raises it can't be seen on the card (Clean and Polished with a Possession, p199; F-145).
-	const hint = outcome.criticalFailure ? undefined : t("spycraft.check.errorCostHint", { cost });
+	// The price is said, as what raises it can't be seen on the card, naming the rules that raised it where the card keeps
+	// them (Clean and Polished with a Possession, p199; F-145).
+	const raisedBy = (state.errorCostBy ?? []).join(", ");
+	const hint = outcome.criticalFailure ? undefined : t(raisedBy ? "spycraft.check.errorCostHintBy" : "spycraft.check.errorCostHint", { cost, names: raisedBy });
 	const dice = min >= max ? max : await askDice({ title: t("spycraft.check.activateError"), min, max, hint });
 	if (dice === null) {
 		await cut?.refund();

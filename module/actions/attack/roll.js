@@ -4,6 +4,7 @@ import { t, warn } from "../../i18n.js";
 import { fireShots } from "../../rules/ammo.js";
 import { hitUuids } from "../../rules/animation-preset.js";
 import { SQUARE_FEET } from "../../rules/areas.js";
+import { errorCostBy } from "../../rules/check-feats.js";
 import { cardOutcome } from "../../rules/check-card.js";
 import { thrownIncrement } from "../../rules/gear.js";
 import {
@@ -1253,8 +1254,10 @@ async function attackCard(state) {
 		error: assembled.error,
 		// What moved the ranges, named on the card (All or Nothing, a Black Cat's curse; F-135).
 		rangeNotes: cardRangeNotes(actor, attackRules),
-		// Clean and Polished makes an error with a Possession cost 1 more die (p199).
+		// Clean and Polished makes an error with a Possession cost 1 more die (p199), named in the dialog that asks the
+		// dice (F-145).
 		errorCost: Math.max(0, assembled.errorCost + (effects.missCost ?? 0)),
+		...errorCostBy(assembled.errorCost + (effects.missCost ?? 0), attackRules.applied, ["missCost"]),
 		// Safe Attack makes the critical misses that hit someone else cost 2 more (p71).
 		...(effects.strayCost > 0 ? { strayCost: effects.strayCost } : {}),
 		// The weapon it's made with, whose dice held apart may activate its threats (Favored Gear, p199; M92).

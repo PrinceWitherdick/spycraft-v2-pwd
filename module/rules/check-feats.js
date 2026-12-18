@@ -74,6 +74,33 @@ export function taskChallengesWith(need, shift) {
 const ERROR_COST = 1;
 
 /**
+ * The names of the rules that raise what activating a card's error costs (Clean and Polished with a Possession, p199;
+ * a dependable or unreliable vehicle, p294–297; F-145), for the dialog that asks the dice to say why its price is what
+ * it is. Each name once.
+ * @param {object[]} applied The roll's applied rules (rollRules' `applied`), each with its name and resolved value.
+ * @param {string[]} [keys=["errorCost"]] The effect keys that raise it: an attack's "missCost" as well.
+ * @returns {string[]}
+ */
+export function errorCostSources(applied, keys = ["errorCost"]) {
+	const names = (applied ?? []).filter((rule) => rule?.kind === "effect" && keys.includes(rule.key) && Number(rule.value) > 0)
+		.map((rule) => rule.cardName ?? rule.name ?? "").filter(Boolean);
+	return [...new Set(names)];
+}
+
+/**
+ * The rules that raised a card's error price above 1 die, kept on the card for the dialog that asks the dice to name
+ * them (Clean and Polished with a Possession, p199; F-145). Nothing when the price isn't raised.
+ * @param {number|undefined} cost The card's errorCost.
+ * @param {object[]} applied The roll's applied rules.
+ * @param {string[]} [keys] The effect keys that raise it (errorCostSources').
+ * @returns {{errorCostBy?: string[]}}
+ */
+export function errorCostBy(cost, applied, keys) {
+	const names = cost > 1 ? errorCostSources(applied, keys) : [];
+	return names.length ? { errorCostBy: names } : {};
+}
+
+/**
  * What a check's rules put on its card besides how its boosts roll (module/actions/check.js ruleCardFields): a
  * success that completes 1 more Challenge or wins 1 more Advantage (Behind Closed Doors, p79); an error that may fail
  * even a success (All or Nothing, p191) and a cap each boost lifts (Well-Rounded, p203); a synergy maximum past +5

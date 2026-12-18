@@ -53,7 +53,7 @@ import { attemptsAt, lastFailure } from "./check-fields.js";
 import { actorToken, sceneCharacters, targetedActor } from "./scene.js";
 import { fillModeNote, fillReadout, guideRows, onDialogChange, wireAdvancedFold, wireCheckOptions, wireModifierGuide, wireQuickDialog } from "./check-dialog.js";
 import { checkOptionsShown, crossCheckOffered } from "../rules/check-options.js";
-import { keptNatural, ruleCardNumbers } from "../rules/check-feats.js";
+import { errorCostBy, keptNatural, ruleCardNumbers } from "../rules/check-feats.js";
 import { timeComplexity } from "../rules/workshop.js";
 import { conflictRuleContext } from "./vehicle-feats.js";
 import { screenWidth, spycraftDialog } from "../dialogs.js";
@@ -1485,8 +1485,10 @@ const STASH_FULL_TIME = Object.freeze({ count: 1, unit: "full" });
  */
 function ruleCardFields(actor, featRules, { attribute, skill, check = null }) {
 	const notes = cardRangeNotes(actor, featRules);
+	const numbers = ruleCardNumbers(featRules.effects);
 	return {
-		...ruleCardNumbers(featRules.effects),
+		...numbers,
+		...errorCostBy(numbers.errorCost, featRules.applied),
 		...(notes.length ? { rangeNotes: notes } : {}),
 		perDie: featRules.effects.doubleBoost || doublesDice(actor.system.doubledDice, { attribute, skill, check, firstRound: firstRound() }) ? 2 : 1
 	};
@@ -2694,11 +2696,14 @@ export async function rollKnowledgeCheck(actor, { request, fixed = null } = {}) 
 	await updateIfAny(actor, { ...interestsTaken(interests, !take).update, ...ruleUses.update });
 	// What activating its error costs, which every check's rules may raise or cut (Plan of Action's 1 more die, p72; a
 	// Knowledge check errs on a 1, p101; F-316): those rules are in the checks' scope, read here for their price alone.
-	const { errorCost, errorCostCut } = rollRules(actor, "knowledge", ruleContext, { scope: "check" }).effects;
+	const priced = rollRules(actor, "knowledge", ruleContext, { scope: "check" });
+	const { errorCost, errorCostCut } = priced.effects;
+	const price = ruleCardNumbers({ errorCost, errorCostCut });
 	return postCheckCard(actor, {
 		actor: actor.uuid,
 		knowledge: true,
-		...ruleCardNumbers({ errorCost, errorCostCut }),
+		...price,
+		...errorCostBy(price.errorCost, priced.applied),
 		knowledgeKind: KNOWLEDGE_KINDS.includes(form.kind) ? form.kind : "question",
 		...(ruleUses.spent.length ? { ruleUses: ruleUses.spent } : {}),
 		attribute: "int",
