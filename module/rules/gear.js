@@ -578,9 +578,12 @@ export function gearTagEffect({ tags, grade }) {
  * @param {object|null} input.row                The check's Table 2.9 row (module/rules/checks-table.js).
  * @param {Record<string, number>} input.kits    The best grade of each kit owned, as deriveLoadout gives them.
  * @param {string} [input.choice="auto"]         "auto", or a grade from 0 (none) to 3.
+ * @param {boolean} [input.freed=false]          A feat frees the check from its gear (Spider Basics' climbing kit, p198;
+ *                                               Bandage's First Aid Kit, p174): no penalty or failure without it, though a
+ *                                               kit used still adds its grade's bonus and cap (F-129).
  * @returns {{gear: number, cap: number, fails: boolean, name: string}}
  */
-export function checkGearEffect({ row, kits, choice = "auto" }) {
+export function checkGearEffect({ row, kits, choice = "auto", freed = false }) {
 	const both = Boolean(row?.gearBonus);
 	const tags = both ? ["GER"] : (row?.tags ?? []);
 	const gear = [both ? row.gearBonus : (row?.gear ?? [])].flat();
@@ -590,7 +593,9 @@ export function checkGearEffect({ row, kits, choice = "auto" }) {
 		const owned = Object.entries(kits).filter(([kit]) => names.includes(kit.toLowerCase())).map(([, best]) => best);
 		grade = owned.length ? Math.max(...owned) : (names.some((name) => /\bkit$/.test(name)) ? 0 : 1);
 	}
-	return { ...gearTagEffect({ tags, grade }), name: gear.join(" or ") };
+	const effect = gearTagEffect({ tags, grade });
+	if (freed && (effect.gear < 0 || effect.fails)) return { gear: 0, cap: 0, fails: false, name: gear.join(" or ") };
+	return { ...effect, name: gear.join(" or ") };
 }
 
 /**

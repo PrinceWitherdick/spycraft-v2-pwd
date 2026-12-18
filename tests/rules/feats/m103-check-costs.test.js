@@ -60,6 +60,8 @@ describe("M103 Simply Irresistible's time (p207)", () => {
 		expect(effectsOf(rules, "check", { skill: "blend", check: "stealth" }).errorCostCut).toBe(1);
 		expect(effectsOf(rules, "check", { skill: "blend", conflict: { type: "manhunt", role: "prey" } }).errorCostCut).toBe(1);
 		expect(effectsOf(rules, "check", { skill: "impress", check: "influence" }).errorCostCut).toBeUndefined();
+		// A prey's Stealth check in a manhunt meets both of its rules, and still costs 1 die less, not 2 (p207).
+		expect(effectsOf(rules, "check", { skill: "blend", check: "stealth", conflict: { type: "manhunt", role: "prey" } }).errorCostCut).toBe(1);
 	});
 });
 

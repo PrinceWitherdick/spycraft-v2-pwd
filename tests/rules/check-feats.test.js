@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { calculatedGain, dieTotals, keptNatural, ruleCardNumbers, ruleRangeNotes, taskChallengesWith } from "../../module/rules/check-feats.js";
+import { calculatedGain, dieTotals, errorCostBy, errorCostSources, keptNatural, ruleCardNumbers, ruleRangeNotes, taskChallengesWith } from "../../module/rules/check-feats.js";
+import { rollFieldModifiers } from "../../module/rules/feat-rules.js";
 import { SUCCEED_OVER } from "../../module/rules/sure-success.js";
+import { rulesOf } from "./feats/feat-data.js";
 
 describe("keptNatural (p73-77)", () => {
 	it("keeps the higher of two rolls", () => {
@@ -157,5 +159,40 @@ describe("ruleRangeNotes (p191, p202; F-135)", () => {
 			{ kind: "modifier", field: "threat", value: 0, name: "Nothing" }
 		])).toEqual([{ name: "Kit", part: "cap", value: 5 }]);
 		expect(ruleRangeNotes(null)).toEqual([]);
+	});
+});
+
+describe("errorCostSources and errorCostBy (p199; F-145)", () => {
+	const applied = [
+		{ kind: "effect", key: "errorCost", value: 1, name: "Clean and Polished" },
+		{ kind: "effect", key: "errorCost", value: 1, name: "Clean and Polished" },
+		{ kind: "effect", key: "missCost", value: 1, name: "Clean and Polished (attack)" },
+		{ kind: "effect", key: "errorCost", value: -1, name: "Forgiving" },
+		{ kind: "modifier", field: "error", value: 1, name: "Other" }
+	];
+
+	it("names each rule that raises an error's price once, and none that doesn't", () => {
+		expect(errorCostSources(applied)).toEqual(["Clean and Polished"]);
+		expect(errorCostSources(applied, ["missCost"])).toEqual(["Clean and Polished (attack)"]);
+		expect(errorCostSources(undefined)).toEqual([]);
+	});
+
+	it("keeps them on a card only while the price is above 1 die", () => {
+		expect(errorCostBy(2, applied)).toEqual({ errorCostBy: ["Clean and Polished"] });
+		// Simply Irresistible's cut brings it back to 1 (p207): nothing raised it, as far as the dialog can tell.
+		expect(errorCostBy(1, applied)).toEqual({});
+		expect(errorCostBy(2, [])).toEqual({});
+	});
+});
+
+describe("a target's range notes (p198, p207; F-135)", () => {
+	it("name the target's rules that widen the roller's error range, with their values", () => {
+		// Silver Tongue's holder, Cha 16: a Sense Motive check aimed at them takes +3 error range (p207).
+		const target = rulesOf(["silver-tongue"], { context: { mod: { cha: 3 } } });
+		const parts = rollFieldModifiers(target, "against", { skill: "senseMotive", check: "detectLie" });
+		expect(ruleRangeNotes(Object.values(parts).flatMap((part) => part.applied))).toEqual([{ name: "Silver Tongue", part: "error", value: 3 }]);
+		// Nothing on a check the rule doesn't read.
+		const other = rollFieldModifiers(target, "against", { skill: "notice", check: "awareness" });
+		expect(ruleRangeNotes(Object.values(other).flatMap((part) => part.applied))).toEqual([]);
 	});
 });

@@ -8,6 +8,7 @@ import { SKILLS } from "../config.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { PERIOD_HOOK } from "../settings.js";
 import { gainDice, gainGcHeldDice } from "./bonus-dice.js";
+import { gainedLineKey } from "../rules/bonus-dice.js";
 import { askFields, chooseOption } from "./check.js";
 import { postResult, refuse } from "./check-results.js";
 import { epochs, registerActionPart } from "./feat-rules.js";
@@ -109,7 +110,7 @@ async function runBonusDice(actor, rule, { gains, gc, flip, vehicle = "" }) {
 		groups.get(key).names.push(name);
 	}
 	if (!groups.size) groups.set("", { die, count, names: [actor.name] });
-	const lines = [...groups.values()].map((group) => t(group.names.length > 1 ? "spycraft.classDice.gained" : "spycraft.classDice.gainedOne", {
+	const lines = [...groups.values()].map((group) => t(gainedLineKey(group.names.length, group.count), {
 		names: group.names.join(", "), count: group.count, die: group.die, lasts: t(`spycraft.bonusDice.lasts.${lasts}`)
 	}));
 	if (rule.bonusDice?.crew) lines.push(t("spycraft.classDice.crewDog"));

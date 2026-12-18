@@ -244,6 +244,15 @@ describe("kits and the Gear tags (p103, p215–217)", () => {
 		expect(checkGearEffect({ row, kits: { "Security Kit": 3 } })).toMatchObject({ gear: 1, cap: 5 });
 	});
 
+	it("waives going without gear a feat frees, while a kit used still counts (Spider Basics, p198; F-129)", () => {
+		const row = { tags: ["ACP", "GER", "HDO", "VIS"], gear: "Climbing Kit" };
+		expect(checkGearEffect({ row, kits: {}, freed: true })).toEqual({ gear: 0, cap: 0, fails: false, name: "Climbing Kit" });
+		expect(checkGearEffect({ row, kits: { "Climbing Kit": 3 }, choice: "0", freed: true })).toMatchObject({ gear: 0, fails: false });
+		expect(checkGearEffect({ row, kits: { "Climbing Kit": 2 }, freed: true })).toMatchObject({ gear: 1, cap: 0 });
+		expect(checkGearEffect({ row, kits: { "Climbing Kit": 3 }, freed: true })).toMatchObject({ gear: 1, cap: 5 });
+		expect(checkGearEffect({ row: { tags: ["GRO"], gear: ["First Aid Kit"] }, kits: {}, choice: "0", freed: true }).fails).toBe(false);
+	});
+
 	it("buys a kit grade up to the pick's Caliber, at most III", () => {
 		expect(kitGradeForCaliber(1)).toBe(1);
 		expect(kitGradeForCaliber(5)).toBe(3);

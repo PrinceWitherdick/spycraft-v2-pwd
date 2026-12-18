@@ -6,6 +6,7 @@ import { PERIOD_HOOK, SETTINGS, safeSetting } from "../settings.js";
 import { postNote } from "../chat/cards.js";
 import { registerCardControls } from "../chat/check-card.js";
 import { cardOutcome } from "../rules/check-card.js";
+import { gainedDieWords } from "../rules/bonus-dice.js";
 import { beingPlayed } from "../rules/conflict-play.js";
 import { matchWhen } from "../rules/feat-conditions.js";
 import { gainCondition } from "../rules/conditions.js";
@@ -31,6 +32,7 @@ import { ambushRules } from "./ambush.js";
 import { cargoNearOf } from "./guarding.js";
 import { teamworkRules } from "./teamwork.js";
 import { dramaticScene } from "./dramatic.js";
+import { gainFor } from "./bonus-dice.js";
 import { isDropCard, isSecondHit } from "./hit-triggers.js";
 import { relativeFacts, targetTypeOf } from "./opponent-facts.js";
 import { BLOWN_FLAG, IN_CHARACTER_FLAG } from "../rules/identities.js";
@@ -367,8 +369,9 @@ export function rollRules(actor, roll, context, { ticked = new Set(), scope = nu
 		effects: aimed ? { ...effects.effects, ...aimed.effects } : effects.effects,
 		offered: [...offered.values()],
 		applied: [...Object.values(parts).flatMap((part) => part.applied), ...effects.applied],
-		// The rules that moved the ranges or the cap, for the card to name (F-135).
-		rangeNotes: ruleRangeNotes([...Object.values(parts).flatMap((part) => part.applied), ...effects.applied])
+		// The rules that moved the ranges or the cap, for the card to name, the target's among them (Silver Tongue, p207;
+		// F-135).
+		rangeNotes: [...ruleRangeNotes([...Object.values(parts).flatMap((part) => part.applied), ...effects.applied]), ...(aimed?.rangeNotes ?? [])]
 	};
 }
 
@@ -408,17 +411,19 @@ export function targetContext(actor, roller = null, rules = undefined, { weapon 
  *   `roller` is the UUID of whoever makes the check, whom the target may have baited (Bait and Switch, p70; M104).
  * @param {object} [options]
  * @param {object[]} [options.rules] The target's rules, when already read (actorRules).
- * @returns {{modifiers: object[], threat: number, error: number, cap: number, effects: object}}
+ * @returns {{modifiers: object[], threat: number, error: number, cap: number, effects: object, rangeNotes: ReturnType<typeof ruleRangeNotes>}}
+ *   `rangeNotes` names the target's rules that moved the roller's ranges or cap, for the card (Silver Tongue, Zeroed,
+ *   p198, p207; F-135).
  */
 export function againstRules(target, { skill = "", check = "", attribute = "", tags = [], knowledge = false, roller = "" }, { rules = null } = {}) {
-	const none = { modifiers: [], threat: 0, error: 0, cap: 0, effects: {} };
+	const none = { modifiers: [], threat: 0, error: 0, cap: 0, effects: {}, rangeNotes: [] };
 	if (!target) return none;
 	// The target's rules are read once, for the test, their context and the roll.
 	const held = rules ?? actorRules(target);
 	if (!held.some((rule) => rule.roll === "against" || EFFECTS[rule.key]?.scope === "against")) return none;
 	const context = { ...rollerContext(target, { rules: held }), skill, check, attribute, tags, knowledge, baited: baitedBy(target, roller) };
-	const { modifiers, threat, error, cap, effects } = rollRules(target, "against", context, { scope: "against", rules: held });
-	return { modifiers, threat, error, cap, effects };
+	const { modifiers, threat, error, cap, effects, rangeNotes } = rollRules(target, "against", context, { scope: "against", rules: held });
+	return { modifiers, threat, error, cap, effects, rangeNotes };
 }
 
 /** The flag on a Con Artist keeping whom Bait and Switch has baited, and in which scene (p70; M104). */
@@ -734,7 +739,14 @@ export async function enterStance(actor, ref) {
 export function ruleButtons(actor, rules) {
 	const left = usesLeftFor(actor);
 	const periodLeft = usesLeftFor(actor, { period: true });
-	const words = (rule) => ({ label: rule.label || rule.text, hint: rule.label ? rule.text : rule.name });
+	// Bonus dice named as the agent will get them, a step larger with Fortune Favors the Bold (Fortunate, p191; F-132).
+	const gain = (rule) => (actor.type === "agent" && rule.bonusDice?.die ? gainFor(actor, { die: rule.bonusDice.die, count: 1 }) : null);
+	const words = (rule) => {
+		const label = rule.label || rule.text;
+		const hint = rule.label ? rule.text : rule.name;
+		const gained = gain(rule);
+		return gained ? { label: gainedDieWords(label, rule.bonusDice.die, gained), hint: gainedDieWords(hint, rule.bonusDice.die, gained) } : { label, hint };
+	};
 	return [
 		...rules.filter((rule) => rule.kind === "stance").map((rule) => ({
 			action: "featStance", ref: rule.ref, ...words(rule), icon: "fa-solid fa-person-rays", active: actor.system.stance === rule.ref
