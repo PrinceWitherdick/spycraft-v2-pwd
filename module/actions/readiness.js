@@ -156,6 +156,24 @@ async function chargeHandling(actor, weapon = null, { readying = false, stowed =
 }
 
 /**
+ * A readying that's part of another action paid for already (Snake Strike's Feint, p177): it charges nothing, but a
+ * holster's, sheath's, sling's or grip's change to the Initiative Count comes with every readying from it, whatever
+ * action takes it (p318–321; F-143).
+ * @param {Actor} actor
+ * @param {Item} weapon
+ * @param {object} [options]
+ * @param {boolean} [options.stowed=false] It's readied from where it's carried.
+ * @returns {Promise<"free"|null>} Null outside a fight.
+ */
+async function freeReadying(actor, weapon, { stowed = false } = {}) {
+	const combatant = combatantOf(actor);
+	if (!combatant?.combat?.started) return null;
+	const handling = stowed ? weapon?.system.handling ?? null : null;
+	if (handling?.readyCount || handling?.firstReadyCount) await readiedCount(actor, combatant, weapon, handling);
+	return "free";
+}
+
+/**
  * What readying a weapon from where it's carried does to the Initiative Count (p318–321): a concealed holster or
  * sheath's −2 each time, a tactical sling's +4 or a custom grip's +2 the first time each combat.
  * @param {Actor} actor
@@ -200,7 +218,7 @@ const onTheMap = (actor) => actor.getActiveTokens?.().length > 0;
  * @param {boolean} [options.quiet=false] Leave the chat note out (the attack that drew it says so).
  * @param {boolean} [options.attack=false] For an attack that may be made (it checked the grapple itself).
  * @param {boolean} [options.free=false] Part of another action that's paid for already (Snake Strike's Feint, p177):
- *   it charges nothing.
+ *   it charges nothing, though a holster's or sling's Initiative change still comes with it (freeReadying).
  * @returns {Promise<boolean>} Whether it's in hand now.
  */
 export async function drawWeapon(actor, weapon, { quiet = false, attack = false, free = false } = {}) {
@@ -227,7 +245,7 @@ export async function drawWeapon(actor, weapon, { quiet = false, attack = false,
 	// the player is reminded. Off the map there's no square to stand in, and the pick-up simply goes ahead (F-022).
 	if (picking && onTheMap(actor)) ui.notifications.info(t("spycraft.readiness.pickUpHint", { weapon: weapon.name }));
 	await weapon.update({ "system.ready": "drawn", "system.carried": true });
-	const time = free ? (combatantOf(actor)?.combat?.started ? "free" : null) : await chargeHandling(actor, weapon, { readying: true, stowed: !picking, picking });
+	const time = free ? await freeReadying(actor, weapon, { stowed: !picking }) : await chargeHandling(actor, weapon, { readying: true, stowed: !picking, picking });
 	if (!quiet) await announce(actor, picking ? "pickedUp" : "drew", weapon, time);
 	return true;
 }
