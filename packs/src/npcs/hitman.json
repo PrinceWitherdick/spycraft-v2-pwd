@@ -112,11 +112,16 @@
 								"ranged": true
 							},
 							"action": "standardAttack",
-							"trick": "none"
+							"trick": [
+								"none",
+								"calledShot",
+								"cheapShot",
+								"bounce"
+							]
 						}
 					}
 				],
-				"rulesVersion": 1
+				"rulesVersion": 2
 			},
 			"effects": [],
 			"sort": 100,

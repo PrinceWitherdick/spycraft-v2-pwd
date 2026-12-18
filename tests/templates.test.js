@@ -748,6 +748,14 @@ describe("The turn panel and the targeting readout (M197)", () => {
 	});
 });
 
+describe("The attack dialog's trade-offs (F-115)", () => {
+	it("hides their set when the action and trick leave none to show", () => {
+		const source = readFileSync(join(root, "templates/dialogs/attack.hbs"), "utf8");
+		const [set] = source.match(/<fieldset[^>]*>\s*<legend>\{\{localize "spycraft\.featRules\.tradeoffs"\}\}/);
+		expect(set).toContain("data-toggled");
+	});
+});
+
 describe("The turn panel's Move and stance (M193)", () => {
 	it("draws its buttons three to a row, without icons", () => {
 		const source = readFileSync(join(root, "templates/apps/fluid-initiative.hbs"), "utf8");

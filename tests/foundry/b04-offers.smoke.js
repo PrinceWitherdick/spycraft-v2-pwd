@@ -239,12 +239,16 @@ describe("B4 tricks offered where they can't apply", () => {
 		answerDialog((_dialog, element) => {
 			const field = () => element.querySelector("[name^='tradeoff-']");
 			seen.plain = Boolean(field()) && !field().closest("[hidden]");
+			// A Called Shot fires no more shots than its attack (p357).
+			fill(element, { trick: "calledShot" });
+			seen.called = Boolean(field()) && !field().closest("[hidden]");
 			fill(element, { trick: "twoShotBurst" });
 			seen.burst = Boolean(field()) && !field().closest("[hidden]");
 			return "cancel";
 		});
 		await rollAttack(agent, { weapon: agent.items.find((item) => item.name === PISTOL).id });
 		expect(seen.plain, "with no trick").toBe(true);
+		expect(seen.called, "with a Called Shot").toBe(true);
 		expect(seen.burst, "with Two-Shot Burst").toBe(false);
 	});
 });

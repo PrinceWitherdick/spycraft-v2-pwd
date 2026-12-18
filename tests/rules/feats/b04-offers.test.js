@@ -105,6 +105,18 @@ describe("Remiss and Double Twirl never follow an error (p180; F-119)", () => {
 	});
 });
 
+describe("Bullseye goes with a ranged Standard Attack of 1 shot (p182; F-115)", () => {
+	it("takes the tricks that fire no more shots, not a Burst's", () => {
+		const [bullseye] = rulesOf(["bullseye"]).filter((rule) => rule.kind === "tradeoff");
+		const attack = (trick) => matchWhen(bullseye.when, { action: "standardAttack", trick, weapon: { ranged: true } });
+		// Called Shot, Cheap Shot and Bounce add no shots (p356–357).
+		for (const trick of ["none", "calledShot", "cheapShot", "bounce"]) expect(attack(trick), trick).toBe(true);
+		// A Burst fires 3 (p357), Two-Shot Burst 2 (p182).
+		for (const trick of ["burst", "twoShotBurst"]) expect(attack(trick), trick).toBe(false);
+		expect(matchWhen(bullseye.when, { action: "autofire", trick: "none", weapon: { ranged: true } })).toBe(false);
+	});
+});
+
 describe("Mobile Defense and Mobile Offense need the round's move (p177; F-141)", () => {
 	it("refuses each before its move in a fight, and asks nothing out of one", () => {
 		const [defense] = rulesOf(["mobile-defense"]).filter((rule) => rule.kind === "action");
