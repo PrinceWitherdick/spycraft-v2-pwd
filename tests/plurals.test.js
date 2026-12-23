@@ -30,6 +30,9 @@ describe("settlePlurals", () => {
 		expect(settlePlurals("Retry after {count} failed try(s)", { count: 2 })).toBe("Retry after {count} failed tries");
 		expect(settlePlurals("{count} die(s)", { count: 2 })).toBe("{count} dice");
 		expect(settlePlurals("{count} die(s)", { count: 1 })).toBe("{count} die");
+		expect(settlePlurals("{npcs} standard NPC(s) cleared, {injuries} injury(s) healed.", { npcs: 1, injuries: 2 }))
+			.toBe("{npcs} standard NPC cleared, {injuries} injuries healed.");
+		expect(settlePlurals("{injuries} injury(s) healed.", { injuries: 1 })).toBe("{injuries} injury healed.");
 	});
 
 	it("leaves one with no number before it, and strings with none", () => {

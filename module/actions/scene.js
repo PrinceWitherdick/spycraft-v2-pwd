@@ -242,6 +242,14 @@ export function currentTargets() {
 export const targetedActor = () => game.user.targets.first()?.actor ?? null;
 
 /**
+ * Let go of every token this user targets. A fight's end does it (module/actions/wrap-up.js): checks, conflicts and
+ * abilities read the target long after, and one left from the fight would aim them at whoever was shot last.
+ */
+export function releaseTargets() {
+	for (const token of [...game.user.targets]) token.setTarget(false, { releaseOthers: false });
+}
+
+/**
  * Work actors out again after something they read from elsewhere changed.
  * @param {Iterable<Actor>} actors
  */

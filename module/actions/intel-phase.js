@@ -18,7 +18,7 @@ import {
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { askOrRun, serialQueue } from "../queries.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { playerAgents } from "./action-dice.js";
+import { playerAgents, teamInPlay } from "./action-dice.js";
 import { currentMission, inIntelPhase } from "./campaign.js";
 import { wallClock } from "../wall-clock.js";
 
@@ -152,10 +152,11 @@ export function removeBundleEntry(id) {
 }
 
 /**
- * The team as defaultHolders reads it: each player's agent with their class picks by category.
+ * The team as defaultHolders reads it: each agent at the table (teamInPlay) with their class picks by category, so
+ * nothing is handed to an absent player's agent unless the GC chooses them.
  * @returns {{id: string, picks: Record<string, number>}[]}
  */
-const teamPicks = () => playerAgents().map((actor) => ({
+const teamPicks = () => teamInPlay().map((actor) => ({
 	id: actor.id,
 	picks: Object.fromEntries((actor.system.loadout?.picks?.categories ?? []).map((entry) => [entry.key, entry.class]))
 }));
@@ -239,7 +240,7 @@ async function decideNow(status) {
 
 /**
  * Settle an offered bundle once the whole team has voted the same way (p219): accepted, it's recorded and handed out
- * at once; refused, it's recorded. A split vote, or anyone still to vote, leaves it to the GC. Run after each vote, in
+ * at once; refused, it's recorded. A split vote, or anyone at the table still to vote, leaves it to the GC. Run after each vote, in
  * turn with whatever else moves the bundle's gear, so two votes arriving together settle it once: the second finds it
  * no longer offered. GM only.
  * @returns {Promise<"accepted"|"refused"|null>} The team's answer, if they gave one.
@@ -249,7 +250,7 @@ function settleBundle() {
 	return bundleGear(async () => {
 		const bundle = currentBundle();
 		if (bundle.status !== "offered") return null;
-		const answer = unanimousAnswer(bundle.votes, playerAgents().map((actor) => actor.id));
+		const answer = unanimousAnswer(bundle.votes, teamInPlay().map((actor) => actor.id));
 		if (!answer) return null;
 		await decideNow(answer);
 		if (answer === "accepted") await handOutBundle();
@@ -419,7 +420,7 @@ export function startMissionBundle() {
 export async function endIntelPhase() {
 	if (!game.user.isGM || !inIntelPhase()) return false;
 	const { ready } = currentBoard();
-	const waiting = playerAgents().filter((actor) => !ready[actor.id]);
+	const waiting = teamInPlay().filter((actor) => !ready[actor.id]);
 	if (waiting.length) {
 		const names = waiting.map((actor) => actor.name).join(", ");
 		if (!await confirm(t("spycraft.intelPhase.end"), t("spycraft.intelPhase.endConfirm", { names }))) return false;
@@ -428,6 +429,8 @@ export async function endIntelPhase() {
 	await setIntelPhase(false);
 	// The planning countdown has nothing left to count.
 	await stopPlanningTimer();
+	// The table is told: from here a pick not made is lost, and gear comes by Request check (p221).
+	await postNote(null, t("spycraft.intelPhase.endedNote"));
 	return true;
 }
 

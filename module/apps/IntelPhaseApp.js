@@ -1,4 +1,4 @@
-import { activeAgents, missionThreatLevel, playerAgents } from "../actions/action-dice.js";
+import { activeAgents, missionThreatLevel, playerAgents, teamInPlay } from "../actions/action-dice.js";
 import { briefingPages, briefingStyleLabel, createBriefing, currentIntelFiles, onBriefingPage, onJournalChange, openBriefingPage, openTransmitDialog, playTransmission, previewBriefing, readTally, seenHere } from "../actions/briefing.js";
 import { currentMission, currentReview, inIntelPhase } from "../actions/campaign.js";
 import { confirm } from "../actions/check.js";
@@ -216,7 +216,7 @@ export class IntelPhaseApp extends RedrawIfChanged(SingletonApp) {
 		if (partId === "briefings") context.briefings = this.#briefingsContext(board);
 		if (partId === "bundle") {
 			const { bundle } = mission;
-			context.bundle = bundleContext(bundle, { missionCaliber: caliber, agents: playerAgents() });
+			context.bundle = bundleContext(bundle, { missionCaliber: caliber, agents: playerAgents(), voters: teamInPlay() });
 			context.categoryOptions = categoryOptions();
 			context.caliberOptions = CALIBERS.map((value) => ({ value, label: caliberNumeral(value) }));
 			context.missionCaliber = caliber;
@@ -240,7 +240,8 @@ export class IntelPhaseApp extends RedrawIfChanged(SingletonApp) {
 	#headerContext() {
 		const { mission, board, caliber } = this.#now;
 		const inPhase = mission.intelPhase;
-		const agents = playerAgents();
+		// Counted among the agents at the table: an absent player's agent holds nothing up.
+		const agents = teamInPlay();
 		const ready = agents.filter((actor) => board.ready[actor.id]).length;
 		const left = countdownNow(board.timer, inPhase);
 		// A Field Analyst's Sum Up made this Intel Phase (p73): only they exchange gear in it.
@@ -455,7 +456,8 @@ export class IntelPhaseApp extends RedrawIfChanged(SingletonApp) {
 	/** @returns {object[]} Every agent's card on the board. */
 	#boardCards() {
 		const { board, mission } = this.#now;
-		return playerAgents().map((actor) => this.#agentCard(actor, board, mission.bundle));
+		const present = new Set(teamInPlay());
+		return playerAgents().map((actor) => ({ ...this.#agentCard(actor, board, mission.bundle), away: !present.has(actor) }));
 	}
 
 	/** @override */

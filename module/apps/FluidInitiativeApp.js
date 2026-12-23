@@ -255,7 +255,8 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 			exerted: FluidInitiativeApp.#onExerted,
 			spend: FluidInitiativeApp.#onSpend,
 			gcRaise: FluidInitiativeApp.#onGcRaise,
-			standOffAsk: FluidInitiativeApp.#onStandOffAsk
+			standOffAsk: FluidInitiativeApp.#onStandOffAsk,
+			endTurn: FluidInitiativeApp.#onEndTurn
 		}
 	};
 
@@ -386,6 +387,8 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 			nextCount: Number.isFinite(count) && pendingTotal !== 0 ? count + pendingTotal : null,
 			showNext: Number.isFinite(count) && pendingTotal !== 0,
 			acting: started && combatant.combat.combatant?.id === combatant.id,
+			// Whoever plays the combatant ends their turn from the strip, as from the tracker.
+			canEndTurn: started && combatant.combat.combatant?.id === combatant.id && (game.user.isGM || combatant.isOwner),
 			folds,
 			bonus: signed(bonus),
 			// Hand-entered modifiers are their owner's to take off; the GC may take off any (M153).
@@ -571,6 +574,13 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 
 	static async #onStandOffAsk(_event, target) {
 		if (this.combatant.isOwner) await this.combatant.update({ "system.standOffAsk": target.checked });
+	}
+
+	/** End the combatant's turn, as the tracker's End Turn does: only while it's theirs. */
+	static async #onEndTurn() {
+		const combat = this.combatant.combat;
+		if (!combat?.started || combat.combatant?.id !== this.combatant.id) return;
+		await combat.nextTurn();
 	}
 
 	static async #onGcRaise() {

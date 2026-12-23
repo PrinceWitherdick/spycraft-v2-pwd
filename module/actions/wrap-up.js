@@ -1,6 +1,7 @@
 import { flagState, onCardClick, postCard, postNote, renderCard } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
 import { isDown, wrapUpSummary } from "../rules/bookends.js";
+import { releaseTargets } from "./scene.js";
 
 /**
  * The fight's wrap-up card (M156): as a fight ends, the active GC gets a card of who fell, the rounds fought and any
@@ -112,5 +113,9 @@ function activateWrapUp(message, html) {
 /** Called during init. */
 export function registerWrapUp() {
 	Hooks.on("deleteCombat", (combat) => postWrapUp(combat).catch((error) => console.error(error)));
+	// On every client: a fight that was fought leaves no one targeted.
+	Hooks.on("deleteCombat", (combat) => {
+		if (combat.round > 0) releaseTargets();
+	});
 	Hooks.on("renderChatMessageHTML", activateWrapUp);
 }

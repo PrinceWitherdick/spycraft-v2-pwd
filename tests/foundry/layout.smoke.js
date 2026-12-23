@@ -2932,6 +2932,10 @@ describe("layout", () => {
 		// A second agent on the team, who hasn't voted, so the bundle stays offered with its votes showing.
 		const second = await makeActor("agent");
 		await second.update({ [`ownership.${PLAYER_ID}`]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER });
+		// A third, whose player isn't logged in: their card and their vote row carry the Away pill.
+		const { makePlayer } = await import("./helpers.js");
+		const absent = await makeActor("agent");
+		await absent.update({ [`ownership.${(await makePlayer()).id}`]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER });
 		const { fromPack } = await import("./harness.js");
 		const { PISTOL } = await import("./helpers.js");
 		await addBundleItem(await fromPack("weapons", PISTOL));
@@ -2952,6 +2956,7 @@ describe("layout", () => {
 		expect(app.element.querySelectorAll("[data-objective]").length, "the objectives").toBe(3);
 		expect(app.element.querySelectorAll(`[data-actor-id="${agent.id}"] [data-step]`).length, "the steps").toBe(6);
 		expect(app.element.querySelector(".spycraft-intel-phase__votes"), "the votes").toBeTruthy();
+		expect(app.element.querySelector(`[data-actor-id="${absent.id}"] .spycraft-intel-card__head .spycraft-tag--muted`), "the absent agent's Away pill").toBeTruthy();
 		const findings = auditLayout(app.element).map((finding) => ({ ...finding, path: `intel phase: ${finding.path}` }));
 		const measured = new Map();
 		for (const { kind } of auditLayout(app.element, { all: true })) measured.set(kind, (measured.get(kind) ?? 0) + 1);
@@ -4231,6 +4236,8 @@ describe("layout", () => {
 		expect(folds().length, "four folds, Feats and abilities among them (F-104)").toBe(4);
 		expect(app.element.querySelector("details[data-fold=abilities] [data-action=featStance]"), "the feat's stance").toBeTruthy();
 		expect(app.element.querySelector("details[data-fold=prepare] [data-action=standOffAsk]"), "the stand-off tick").toBeTruthy();
+		// The agent acts first, so the strip carries End turn beside "Acting now".
+		expect(app.element.querySelector(".spycraft-turn-strip [data-action=endTurn]"), "End turn on the strip").toBeTruthy();
 		for (const fold of folds()) fold.open = false;
 		await frames();
 		const closed = auditLayout(app.element, { all: true }).length;

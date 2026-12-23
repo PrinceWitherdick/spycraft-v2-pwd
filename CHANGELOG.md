@@ -1369,6 +1369,17 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   go with it, one in each look. Two are transmitted to the test players, with read receipts as if some had read them.
   They're sent quietly, so they don't play on the GC's screen as the macro runs. It also arms McGunz, a GC-owned
   Soldier carrying one weapon of every kind that animates differently, for trying the weapon animations out.
+- From a short session played live as the GC and two players (2026-12-22):
+  - A fight's end lets go of everyone's targets, and a conflict's check is aimed only at an opponent you target, so a
+    chase's Drive check is no longer "aimed at" whoever was shot last.
+  - Ending a conflict from the GC's controls asks first and names the winner, and the winner starts on Nobody.
+  - The turn panel's strip has End turn, beside "Acting now".
+  - The Intel Phase counts its ready agents and the bundle's votes among the agents of the players logged in. An absent
+    player's agent is marked Away and is given nothing to carry unless the GC chooses them. Ending the phase tells the
+    table.
+  - Game Control's End scene asks first. The roll request's pop-up has no Later button: its ✕ puts it off.
+  - A damage card whose target has left the scene says so. A side is named with whoever rolls first. An attack can't be
+    aimed at a Resource pick. A token in a scene's padding isn't behind total cover. A punch no longer lists "1 shots".
 
 ### Under the hood
 - Checkboxes are the system's own: a lock-on, four corner brackets that close on a lit centre when ticked, in place of

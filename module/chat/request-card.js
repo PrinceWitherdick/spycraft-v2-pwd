@@ -234,7 +234,8 @@ function stillToRoll(message, state, uuids) {
 /**
  * The player's side of the pop-up: one window for all their agents in the request, with a Roll button for each still
  * to roll. It asks again for the others after each roll, and closes once every one has rolled, from it or the card
- * (F-072), or once a roll is called off in its own dialog, as Later does.
+ * (F-072), or once it's closed or a roll is called off in its own dialog. It has no button to put it off: its ✕ does
+ * that, and the card keeps each one's Roll.
  * @param {{messageId: string, actors?: string[], actor?: string}} data `actor`: a pop-up sent before F-072, for one.
  * @returns {Promise<boolean>} Whether they rolled any.
  */
@@ -258,8 +259,7 @@ async function answerPopup({ messageId, actors, actor }) {
 				...left.map((uuid, index) => ({
 					action: `roll${index}`, icon: "fa-solid fa-dice-d20", default: index === 0,
 					label: left.length === 1 ? t("spycraft.check.roll") : t("spycraft.group.rollFor", { name: names[index] })
-				})),
-				{ action: "later", label: t("spycraft.rollRequest.later"), icon: "fa-solid fa-clock" }
+				}))
 			],
 			rejectClose: false,
 			render: (_event, dialog) => {
@@ -272,7 +272,7 @@ async function answerPopup({ messageId, actors, actor }) {
 		if (entry.stale) continue;
 		const index = typeof chosen === "string" && chosen.startsWith("roll") ? Number(chosen.slice(4)) : -1;
 		if (!left[index]) return rolledAny;
-		// A roll called off in its own dialog is Later for the rest: the card still offers each one's roll.
+		// A roll called off in its own dialog puts the rest off too: the card still offers each one's roll.
 		if (!(await rollRequested(game.messages.get(messageId), left[index]))) return rolledAny;
 		rolledAny = true;
 	}

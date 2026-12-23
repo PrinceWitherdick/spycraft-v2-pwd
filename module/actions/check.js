@@ -1920,13 +1920,15 @@ async function checkOffers(state) {
 	// A check the GC asked for is aimed at the one they named, or no one, whoever the player has targeted since (F-075).
 	const requestedAt = requestTarget(request);
 	// A check an agent aims at a targeted NPC reads its disposition (p459); villains have none.
-	const npc = actor.type !== "agent" ? null : request ? (requestedAt?.type === "npc" ? requestedAt : null) : targetedNpc();
+	// A check its caller aims at no one (`aimedAt: false`, a conflict's with no opponent targeted) reads no target at all.
+	const noOne = presetAimedAt === false;
+	const npc = actor.type !== "agent" || noOne ? null : request ? (requestedAt?.type === "npc" ? requestedAt : null) : targetedNpc();
 	const disposed = npc && !npc.system.dispositionImmune ? npc : null;
 	const grade = disposed?.system.dispositionToward(actor.id);
 	// Any character targeted: black and white, shifts a player character or villain took instead (p408, p460). The
 	// roller targeting themself aims the check at no one else.
 	// A Complex Task that examines a character aims its Challenges at them, whoever is targeted (F-230).
-	const aimedAt = request ? requestedAt : presetAimedAt ?? targetedActor();
+	const aimedAt = request ? requestedAt : noOne ? null : presetAimedAt ?? targetedActor();
 	const other = aimedAt && aimedAt !== actor ? aimedAt : null;
 	// A check asked for by name that's made as another before anything is asked: a construct's healing (p449; M115).
 	if (!standIn && preselected && preselect === preselected.key) {
@@ -2530,8 +2532,8 @@ async function postCheck(state) {
  * @param {Item|string|null} [options.item] The item it's made with, or its id, which the dialog's Made with starts on
  *   (module/actions/check-item.js).
  * @param {string[]|null} [options.tags] The tags an untyped check carries, when an ability gives it some (Status Quo, p69).
- * @param {Actor|null} [options.aimedAt] Whom the check is aimed at, in place of the character targeted: a Complex
- *   Task's subject (F-230).
+ * @param {Actor|null|false} [options.aimedAt] Whom the check is aimed at, in place of the character targeted: a Complex
+ *   Task's subject (F-230). False aims it at no one, whoever is targeted: a conflict's check with no opponent targeted.
  * @param {boolean} [options.free=false] Made as a free action, which its card says (Nimble's Acrobatics check, p79; F-254).
  * @returns {Promise<ChatMessage|null>}
  */

@@ -27,6 +27,9 @@ import { saveBonusOf } from "./repair.js";
 /** The item types a character carries that an attack or a touch may aim at. */
 const CARRIED_TYPES = Object.freeze(["weapon", "gear", "armor"]);
 
+/** The gear category letter of Resource picks (p283), which aren't things. */
+const RESOURCE_CATEGORY = "R";
+
 /**
  * The items a character carries that may be aimed at, not yet destroyed.
  * @param {Actor|null} holder
@@ -34,7 +37,9 @@ const CARRIED_TYPES = Object.freeze(["weapon", "gear", "armor"]);
  */
 export function carriedItems(holder) {
 	if (!["agent", "npc"].includes(holder?.type)) return [];
-	return holder.items.filter((item) => CARRIED_TYPES.includes(item.type) && item.system.condition !== "destroyed");
+	// A Resource pick is a service or a favor (medical assistance, skill training), with nothing to hit.
+	return holder.items.filter((item) => CARRIED_TYPES.includes(item.type) && item.system.condition !== "destroyed"
+		&& !(item.type === "gear" && item.system.category === RESOURCE_CATEGORY));
 }
 
 /**

@@ -74,6 +74,8 @@
     },
     "turnPanel": {
       "acting": "Acting now",
+      "endTurn": "End turn",
+      "endTurnHint": "End this turn and pass to whoever acts next, as the Combat Tracker's End Turn does.",
       "waiting": "Waiting",
       "moved": "Moved",
       "movedHint": "Feet moved this round, and the movement action that comes to (p327–328).",
@@ -778,7 +780,7 @@
           "encumbered": { "title": "Overencumbered!", "body": "You're carrying too much." },
           "drained": { "title": "Drained!", "body": "Down {levels} Career Level(s), so you count as Level {level} until a mission's end recovers them (p343). {feats} feat(s) are forfeit with them." },
           "ranksWaiting": { "title": "Ranks waiting.", "body": "{count} skill rank(s) are recorded for Career Level 1. They count once you take Level 1." },
-          "picksRestricted": { "title": "Restricted gear.", "body": "The mission's gear restrictions take {count} picks (Table 7.8)." }
+          "picksRestricted": { "title": "Restricted gear.", "body": "The mission's gear restrictions take {count} pick(s) (Table 7.8)." }
         },
         "fixTitle": {
           "contactsOver": "Too many contacts.", "contactPeople": "Contact over grade.", "pointBuyRange": "Score out of range.", "pointBuyOver": "Point buy overspent.",
@@ -1922,7 +1924,7 @@
       },
       "featRepeated": "Feats held more often than they may be taken, or with a copy that repeats another's option, whose extra copies do nothing: {names}.",
       "burned": "Burned or targeted: no mission gear or resources ({count} mission items held, p442).",
-      "picksRestricted": "The mission's gear restrictions take {count} picks (Table 7.8).",
+      "picksRestricted": "The mission's gear restrictions take {count} pick(s) (Table 7.8).",
       "restrictedOptions": "{count} mission items aren't on the GC's restricted list (Table 7.8).",
       "upgradeQuality": "{upgrade} needs a weapon with the {qualities} quality, which {weapon} hasn't got (Table 4.60).",
       "drained": "Drained of {levels} Career Level(s): the agent counts as Level {level} until a mission's end recovers them (p343). Feats forfeit with them: {feats}.",
@@ -3618,7 +3620,6 @@
       "gcOnly": "Only the GC can ask for rolls.",
       "popup": "The GC asks {name} for {roll}.",
       "popupDc": "DC {dc}.",
-      "later": "Later",
       "target": "Aimed at",
       "targetNone": "No one",
       "targetHint": "The character on this scene the check is aimed at, as if each agent had targeted them: an opposed check against a mastermind takes their narrower threat range, and one against an NPC reads their disposition. Your own target is chosen to begin with.",
@@ -4966,7 +4967,7 @@
         "partUp": "{fraction} × ({formula}), rounded up",
         "partDown": "{fraction} × ({formula}), rounded down"
       },
-      "shots": "{count} shots",
+      "shots": "{count} shot(s)",
       "defenseOutcome": "Hit (Defense {dc})",
       "missOutcome": "Miss (Defense {dc})",
       "setDefense": "Set Defense",
@@ -4989,7 +4990,7 @@
         "jam": "Jammed: a full action to clear, and aim and brace are lost",
         "chamberExplosion": "The weapon blows up: 2d6 lethal, and Fortitude DC 20 or blinded for 1d4 rounds"
       },
-      "shotsLeft": "{count} shots, {left}/{capacity} left",
+      "shotsLeft": "{count} shot(s), {left}/{capacity} left",
       "ammoLoaded": "{loaded}/{capacity} shots loaded ({code})",
       "fireOptions": "Strafe and final attacks",
       "squares": "Squares",
@@ -5468,7 +5469,8 @@
       "exertedHint": "A bleeding character takes 1d4 lethal instead of 1 subdual at the end of a round they attacked or moved in, past the bonus 5-ft. step. Attacks and token moves set this; change it if they got it wrong.",
       "endScene": "End scene",
       "endSceneHint": "Standard NPCs lose their damage, and injuries that heal with the scene are gone.",
-      "sceneEnded": "The scene is over: {npcs} standard NPCs cleared, {injuries} injuries healed.",
+      "endSceneConfirm": "End the scene? Standard NPCs lose their damage, injuries that heal with the scene are gone, and what lasts a scene ends.",
+      "sceneEnded": "The scene is over: {npcs} standard NPC(s) cleared, {injuries} injury(s) healed.",
       "notYourTurn": "That's for {name}'s own turn.",
       "notYourRound": "Only the GC, or the player whose turn it is, can end the round.",
       "secondGcRound": "On Foundry 13 only {name}, the GC whose client runs the game, or the player whose turn it is, can end the round: Foundry 13 doesn't tell that client which GC is asking.",
@@ -5908,6 +5910,8 @@
       "applyHalf": "Half to selected",
       "appliedTo": "Applied to {names}",
       "noTargets": "Select the tokens to apply the damage to.",
+      "targetGone": "{name} is no longer on the scene, so this damage has no one to land on. The GC can apply it to a selected token.",
+      "theTarget": "The target",
       "notOwner": "You can't change {name}.",
       "badFormula": "That isn't a dice formula.",
       "deal": "Deal damage",
@@ -7637,6 +7641,8 @@
       "end": "End",
       "delete": "Delete",
       "deleteConfirm": "Delete this conflict? Its chat cards stay.",
+      "endConfirm": "End {name} now? {winner} wins, and the ending is posted.",
+      "endConfirmNobody": "End {name} now, with no winner?",
       "source": "Rules: Spycraft 2.0 Rulebook p{page}",
       "needsGM": "A GC needs to be logged in to run a Dramatic Conflict.",
       "gmOnly": "Only the GC can do that.",
@@ -8548,7 +8554,7 @@
         "endingAsked": "{user} asks for {move} for {name}.",
         "helpedAlready": "That helper has already rolled.",
         "missingTitle": "Helpers still to roll",
-        "missingHelpers": "{names} haven’t rolled. Go on without them? They sit this round out.",
+        "missingHelpers": "Still to roll: {names}. Go on without them? They sit this round out.",
         "changesTitle": "Changes still waiting",
         "changesLeft": "{count} change(s) are still waiting to be applied or set aside. Go on anyway?",
         "fewerAdvantages": "{count} Advantage(s) earned are left untaken. Apply anyway?",
@@ -9724,7 +9730,7 @@
       "ledgerHint": "Drop gear here, or on a pick with nothing chosen. Each pick takes 10 × its Caliber off the base XP, each Common Item 1 (p431). The team shares one of each.",
       "none": "Nothing in the bundle yet.",
       "noneGc": "Nothing in the bundle yet. Drop gear here, or add a pick or a Common Item below.",
-      "settles": "Once every agent has voted the same way, the bundle is settled: accepted, it's handed out at once (p219).",
+      "settles": "Once every agent at the table has voted the same way, the bundle is settled: accepted, it's handed out at once (p219). An absent player's agent isn't waited for.",
       "decideHint": "Decide for the team now, whatever the votes.",
       "assign": "Assign carriers",
       "assignHint": "Give each item no one carries yet to an agent whose classes use its kind of gear. Change any of them after.",
@@ -9756,7 +9762,8 @@
       "vote": {
         "accept": "Accepts",
         "refuse": "Refuses",
-        "waiting": "Hasn't voted"
+        "waiting": "Hasn't voted",
+        "away": "Away"
       },
       "status": {
         "draft": "Not offered yet",
@@ -9820,6 +9827,9 @@
       "ready": "Ready",
       "isReady": "Ready",
       "notReady": "Picking",
+      "away": "Away",
+      "awayHint": "Their player isn't logged in, so they aren't counted among the ready, and no vote of theirs is waited for.",
+      "endedNote": "The Intel Phase is over. From here, gear comes by Request check (p221).",
       "pickGear": "Pick gear",
       "picks": "Reserve and Common Items",
       "pickerTitle": "Mission gear: {name}",

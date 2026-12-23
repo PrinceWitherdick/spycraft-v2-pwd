@@ -448,6 +448,17 @@ export function activeAgents() {
 }
 
 /**
+ * The team at the table: the agents of the players logged in, or every player's agent when no player is (the GC
+ * setting up alone). The Intel Phase counts its ready agents and its bundle's votes among these, so an absent
+ * player's agent holds nothing up.
+ * @returns {Actor[]}
+ */
+export function teamInPlay() {
+	const present = activeAgents();
+	return present.length ? present : playerAgents();
+}
+
+/**
  * Start a session (p63, p399): every agent in play gets their Career Level's
  * dice, plus 1 per 2 points the Threat Level is above the team's average
  * level; unspent dice from last time are gone; and the GC gets 1 per agent

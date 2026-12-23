@@ -486,8 +486,8 @@ registerCardChange({
     M187, clamped as usual.
   - The check card links back through `check.rollRequest` and notes that the GC asked for it.
 - **The pop-up.** Posting the card also sends the `spycraft-v2-pwd.rollRequest` user query to each
-  agent's player (`answererFor`, as a stand off does). The query isn't awaited. The player gets Roll
-  or Later, and the card's button still works after Later.
+  agent's player (`answererFor`, as a stand off does). The query isn't awaited. The player gets Roll;
+  the pop-up's ✕ puts it off (no Later button, as no modal has a Cancel), and the card's button still works after.
 - **Keeping it current.** The active GC's client watches linked cards and re-renders the rows:
   waiting, the result with success or failure, or "Rolled" for a secret or passive card. It also
   records `rolled`, so players who can't see a blind roll lose its button too.

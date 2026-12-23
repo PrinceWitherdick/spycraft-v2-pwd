@@ -516,6 +516,39 @@ describe("m127-intel-phase", () => {
 		expect(team.flatMap((actor) => [...actor.system.gear.bundleItems]), "nothing handed out").toEqual([]);
 	});
 
+	// Live test 2026-12-22: with two players in, the phase counted and waited on all twelve agents in the world.
+	it("counts and waits only for the agents of players logged in, marks the rest Away, and tells the table when it ends", async () => {
+		await setIntelPhase(true);
+		const here = await teamAgent();
+		const stranger = await makePlayer();
+		const absent = await makeActor("agent");
+		await absent.update({ [`ownership.${stranger.id}`]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER });
+		await addBundleEntry("common", { name: "Chalk" });
+		await offerBundle();
+		expect(currentBundle().items[0].holder, "carried by the agent at the table").toBe(here.id);
+		const app = await intelWindow();
+		await redraw(app, () => app.render());
+		const text = (selector) => app.element.querySelector(selector)?.textContent ?? "";
+		expect(text("[data-application-part=header]")).toContain(loc("spycraft.intelPhase.readyCount", { ready: 0, count: 1 }));
+		expect(text(`[data-actor-id="${absent.id}"] .spycraft-intel-card__head`), "the absent agent's card").toContain(loc("spycraft.intelPhase.away"));
+		expect(text(`[data-actor-id="${here.id}"] .spycraft-intel-card__head`), "the card of the agent at the table").not.toContain(loc("spycraft.intelPhase.away"));
+		expect(text(".spycraft-intel-phase__votes"), "the absent agent's vote row").toContain(loc("spycraft.bundle.vote.away"));
+		// The one vote at the table settles it.
+		await castVote(here, "accept");
+		await waitFor(() => currentBundle().status === "accepted", { message: "settled without the absent agent's vote" });
+		const count = game.messages.size;
+		// The agent at the table isn't ready, so the end asks, naming them alone.
+		let asked = "";
+		answerDialog((_dialog, element) => {
+			asked = element.textContent;
+			return "yes";
+		});
+		expect(await endIntelPhase(), "the phase ended").toBe(true);
+		expect(asked, "asks about the agent at the table").toContain(here.name);
+		expect(asked, "not about the absent one").not.toContain(absent.name);
+		expect(messagesSince(count).some((message) => message.content.includes(loc("spycraft.intelPhase.endedNote"))), "the table told").toBe(true);
+	});
+
 	it("builds the bundle in the window: a drop, a pick to choose later and a Common Item, and asks before taking handed-out gear back", async () => {
 		await setIntelPhase(true);
 		const agent = await teamAgent();

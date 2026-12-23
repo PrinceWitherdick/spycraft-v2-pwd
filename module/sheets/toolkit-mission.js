@@ -61,6 +61,14 @@ async function onRaiseCaliber() {
 	await raiseCaliber();
 }
 
+/**
+ * End the scene, once the GC says so: it can't be taken back, and the button stands among the scene's other tools.
+ * The fight's wrap-up card ends it without asking (module/actions/wrap-up.js), where the press can only mean that.
+ */
+async function onEndScene() {
+	if (await confirm(t("spycraft.combat.endScene"), t("spycraft.combat.endSceneConfirm"))) await endScene();
+}
+
 /** Deal damage by hand: falls, fires, explosions and anything else without an attack (p335–342). */
 async function onDealDamage() {
 	const form = await formDialog("deal-damage", {
@@ -110,7 +118,7 @@ const MISSION_TOOLS = Object.freeze({
 	]),
 	scene: Object.freeze([
 		// Standard NPCs lose their damage and scene-long injuries heal (p333–335).
-		tool("endScene", "fa-clapperboard", "spycraft.combat.endScene", "spycraft.combat.endSceneHint", () => endScene()),
+		tool("endScene", "fa-clapperboard", "spycraft.combat.endScene", "spycraft.combat.endSceneHint", onEndScene),
 		tool("dealDamage", "fa-burst", "spycraft.damage.deal", "spycraft.damage.dealHint", onDealDamage),
 		tool("fall", "fa-person-falling", "spycraft.fall.panel", "spycraft.fall.panelHint", () => fallSelected()),
 		tool("morale", "fa-person-running", "spycraft.morale.panel", "spycraft.morale.panelHint", () => moraleSelected()),

@@ -465,7 +465,9 @@ describe("conflict", () => {
 		const conflict = await start("seduction", side(agent), flat(0));
 		const app = await tracker(conflict.id);
 		const winner = app.element.querySelector("select[name=endWinner]");
-		winner.value = "none";
+		// The select starts on Nobody, and End asks first.
+		expect(winner.value, "no winner until the GC picks one").toBe("none");
+		answerDialog(() => "yes");
 		await click(app, "[data-action=end]");
 		const ended = await until(conflict.id, (entry) => entry.status === "ended", "the GM's ending");
 		expect(ended.winner).toBe("none");
@@ -629,5 +631,31 @@ describe("conflict", () => {
 		expect(readout.breakdown, readout.breakdown).toContain(loc("spycraft.check.modifiers.conflict"));
 		const [, sign, size] = readout.formula.match(/([+−]) (\d+)$/) ?? ["", "+", "0"];
 		expect((sign === "−" ? -1 : 1) * Number(size), `${readout.formula} against the card's ${state.bonus}`).toBe(state.bonus);
+	}, SLOW);
+
+	// Live test 2026-12-22: a target left from a fight aimed a chase's Drive check at the NPC shot last.
+	it("a conflict's check is aimed at an opponent the user targets, and at no one else they do", async () => {
+		const { tokensDrawn, viewScene } = await import("./helpers.js");
+		const agent = await makeActor("agent", { name: "Aim suitor" });
+		const rival = await makeActor("agent", { name: "Aim mark" });
+		const bystander = await makeActor("agent", { name: "Aim bystander" });
+		await viewScene([{ actor: agent, x: 5, y: 5 }, { actor: rival, x: 7, y: 5 }, { actor: bystander, x: 9, y: 5 }]);
+		const [agentToken, , bystanderToken] = await tokensDrawn(agent, rival, bystander);
+		const conflict = await start("seduction", side(agent), side(rival));
+		for (const key of ["a", "b"]) {
+			const pick = sideStrategies(conflict, key).find((entry) => entry.met !== false);
+			await conflictAction("pick", { id: conflict.id, side: key, strategy: pick.strategy.key });
+		}
+		await conflictAction("reveal", { id: conflict.id });
+		await waitFor(() => getConflict(conflict.id)?.step === "roll", { message: "the reveal" });
+		const target = (token) => (token.object ?? token).setTarget(true, { releaseOthers: true });
+		// Someone outside the conflict targeted: the check is aimed at no one.
+		target(bystanderToken);
+		const first = cardState(await withDice(everyDie(10), () => rollForSide(getConflict(conflict.id), "a")));
+		expect(first.target ?? null, "not aimed at the bystander").toBeNull();
+		// The other side's character targeted: the check is aimed at them.
+		target(agentToken);
+		const second = cardState(await withDice(everyDie(10), () => rollForSide(getConflict(conflict.id), "b")));
+		expect(second.target?.uuid, "aimed at the opponent").toBe(agent.uuid);
 	}, SLOW);
 });

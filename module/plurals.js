@@ -6,7 +6,7 @@
  */
 
 /** Words whose plural isn't the word and an s. */
-const IRREGULAR = Object.freeze({ die: "dice", try: "tries" });
+const IRREGULAR = Object.freeze({ die: "dice", try: "tries", injury: "injuries" });
 
 /** A verb straight after a counted word, plural to singular; "still" may stand between. */
 const VERBS = Object.freeze({

@@ -4345,3 +4345,86 @@ before it was written).
 - Got: the step lists "Choose 1 organized religion (GC approval required)" with no field, and calls itself done. The finished agent's row says the same words twice for good, and the Specialty's sheet has no field for it.
 - Evidence: .smoke/live/c/p11-specialties/02-sweep.js (Clergyman), 82-rows.js, 120-repro-pat.js (clerg)
 - Fixed on claude/nifty-hopper-asl2ut (2409c5b): Clergyman's note asks for the religion (grant asks), with a field on the Origin step and the Specialty's sheet, flagged until named; smoke: b10-picks, layout, not yet run.
+
+## Short session (2026-12-22)
+
+A short session played live on `develop` at `a98dc037`, Foundry 14, as the GC and two players (Sam and Casey, three
+agents each, the other two test players away): Start session, the Intel Phase, skill checks and a roll request, feat and
+ability buttons, a fight, a vehicle chase, a seduction with a player dropping out and back, and a quick-way hack. No
+page logged an error. The driver, command files and results are `.smoke/live/c/p14` and `.smoke/live/s/p14-short`.
+The findings below were fixed the same day, but for those marked left, and smoke-tested on Foundry 14 on 2026-12-23: the
+211 batches the changes reach (`smoke:all --changed`), with the layout batch and the centring measurement at 1×, 1.25× and
+1.5× for the new End turn button and Away pills. That run was also the first in Foundry for the fixes ported on
+2026-12-18. Two of their tests failed by their own setup and were mended: `m44-against` used a matcher the harness
+doesn't have, and `b04-offers`' F-117 agent wasn't proficient with the sword, so it had no finesse box.
+
+| Id | Sev | Kind | Area | Title | State |
+|---|---|---|---|---|---|
+| F-334 | S3 | bug | Checks, conflicts | A target left from a fight aims later checks at whoever was shot last | fixed |
+| F-335 | S3 | ux | Conflicts, GC controls | End picks side A as the winner and asks nothing | fixed |
+| F-336 | S3 | ux | Turn panel | No End turn, and the panel stands over the tracker's | fixed |
+| F-337 | S3 | ux | Intel Phase | Every player-owned agent is counted, waited for and handed gear, at the table or not | fixed |
+| F-338 | S4 | ux | Damage card | Apply on a card whose target's token is gone says to select tokens | fixed |
+| F-339 | S4 | ux | Game Control | End scene runs at once, with nothing asked | fixed |
+| F-340 | S4 | ux | Conflicts, quick version | A second press opens a second dialog | fixed |
+| F-341 | S4 | ux | Intel Phase | Its end tells the table nothing | fixed |
+| F-342 | S4 | ux | Roll request | The pop-up has a Later button, where no modal has a Cancel | fixed |
+| F-343 | S4 | text | Cards and dialogs | "1 picks", "1 shots" (on a punch too), "Bianca Weller haven't rolled", "1 standard NPCs cleared" | fixed |
+| F-344 | S4 | text | Conflicts | A side is named alphabetically, vehicle and all, so whoever rolls isn't first | fixed |
+| F-345 | S4 | rules | Attack dialog | "Aim at" offers a Resource pick, which isn't a thing | fixed |
+| F-346 | S4 | bug | Cover | A token in the scene's padding is behind total cover from one on the map | fixed |
+| F-347 | S4 | ux | Check dialog | "Made to decide surprise" wraps onto two lines, its tick far to the right | fixed |
+| F-348 | S4 | ux | Intel Phase, bundle | A kit's category select starts blank, with no word in it | fixed |
+| F-349 | S4 | ux | Saves | A special character's failed Takedown save waits for "Apply: sprawled" | left: by design |
+| F-350 | S4 | ux | Conflicts | A Lead Advantage taken a fourth time adds nothing, and nothing says so before Apply | left |
+| F-351 | S4 | ux | Conflicts, quick version | The task's card is posted before "A Dramatic Conflict begins" | left |
+| F-352 | S4 | ux | New conflict | A vehicle's passengers aren't put on its side | left: the GC's choice |
+| F-353 | S4 | ux | Attack dialog | A player sees an NPC's Defense in the read-out and on the card | left: Alex to say |
+
+### F-334 · S3 · bug · Checks, conflicts — A target left from a fight aims later checks at whoever was shot last
+- Steps: 1. Casey shoots a Bodyguard in a fight; the GC targets Bianca for the Hitman's attack. 2. The fight ends. 3. A chase: Casey rolls Ingrid's Maneuver check, the GC the Hitman's. 4. Later, Casey rolls a quick hack's Challenges.
+- Expected: a conflict's check is made against the other side, and a check with no target is aimed at no one
+- Got: Casey's Drive check is "Aimed at Bodyguard", with a "Bodyguard is Neutral" tick in the dialog; the Hitman's is "Aimed at Bianca Weller", and its card offers "Shift disposition". The Computers Challenges are aimed at the Bodyguard too.
+- Evidence: .smoke/live/c/p14/53-casey-roll.js, 54-gc-roll.js, 76-casey-challenge.js
+- Fixed: a fight's end releases every user's targets (module/actions/wrap-up.js), and a conflict's checks are aimed only at a targeted character on the other side, else at no one (module/actions/conflict/rolls.js `aimOf`, `aimedAt: false` in module/actions/check.js); smoke: conflict, m153-turn.
+
+### F-335 · S3 · ux · Conflicts, GC controls — End picks side A as the winner and asks nothing
+- Steps: 1. A seduction in round 2, Lead 3. 2. GC controls, End.
+- Expected: the GC says who wins, or no one, before the ending is posted
+- Got: the unlabelled select beside End starts on side A; one press ends it as the Predator's win and posts "The Prey's disposition toward the Predator becomes Helpful".
+- Evidence: .smoke/live/c/p14/71-gc-hack-quick.js; templates/apps/conflict/drawer.hbs
+- Fixed: the select starts on Nobody, and End asks first, naming the winner; smoke: conflict, layout.
+
+### F-336 · S3 · ux · Turn panel — No End turn, and the panel stands over the tracker's
+- Steps: 1. A 1280×900 window. A player's turn starts and the panel opens. 2. Look for a way to end the turn.
+- Expected: the turn ends from where it's played
+- Got: the panel has every action but that one. The only End Turn is the Combat Tracker's, which the panel covers.
+- Evidence: .smoke/live/c/p14/29-casey-turn.js, 33-casey-end.js; s/p14-short/shots/29-casey-turn.png
+- Fixed: End turn on the panel's strip, beside "Acting now", for the combatant's player and the GC; smoke: m153-turn, layout. The panel still opens in the middle of the map.
+
+### F-337 · S3 · ux · Intel Phase — Every player-owned agent is counted, waited for and handed gear, at the table or not
+- Steps: 1. Twelve agents of four players; two players logged in. 2. The GC opens the Intel Phase, offers the bundle, and ends the phase.
+- Expected: the phase is about the team at the table, as Start session is
+- Got: "0 of 12 ready"; the vote reads "12 waiting" and can't settle; the pistol's carrier is an absent player's agent; "Not everyone is ready" lists eleven names.
+- Evidence: .smoke/live/c/p14/05-gc-intel.js to 14-gc-end-phase.js
+- Fixed: the ready count, the votes that settle the bundle, the default carriers and the end's question read the agents of the players logged in (`teamInPlay`, module/actions/action-dice.js), every player's agent when none is. An absent player's agent keeps its card and its vote row, marked Away; smoke: m127-intel-phase, layout.
+
+### F-338 to F-348, in a line each
+- F-338: Apply on a damage card whose target's token the GC deleted warned "Select the tokens to apply the damage to." (.smoke/live/c/p14/40 to 42). Fixed: it says the target is no longer on the scene.
+- F-339: Game Control's End scene ran with no question (78-gc-wrap.js), where Start session, End Combat and End the Intel Phase ask. Fixed: it asks; the fight's wrap-up card still ends the scene at a press.
+- F-340: "Quick version" pressed twice opened two dialogs (74-gc-quick2.js). Fixed: one question a conflict.
+- F-341: ending the Intel Phase posted nothing (14-gc-end-phase.js). Fixed: a card tells the table.
+- F-342: the roll request's pop-up had Roll and Later (18-sam-roll.js). Fixed: Later is gone; the ✕ puts it off and the card keeps its button.
+- F-343: counted words that didn't agree. Fixed with the strings' "(s)" plurals; a weapon with no ammunition lists its shots only past one; "Still to roll: {names}".
+- F-344: "Bianca Weller, Ingrid Ibarra, Car, sports (modern) (Prey)" named a helper first (51-casey-pick.js). Fixed: whoever rolls is first.
+- F-345: the Hitman's attack on Bianca could be aimed at "Skill training" and "Medical assistance" (37-gc-cover.js). Fixed: Resource picks aren't offered.
+- F-346: tokens placed in a scene's padding read as behind total cover, since core ends sight at the map's inner edge (38-gc-cover-why.js). Fixed: the map's own edges aren't walls to cover, hearing or movement.
+- F-347: the surprise box was a form row among tick rows (s/p14-short/shots/15-sam-check-dialog.png). Fixed: a tick row like the others.
+- F-348: a bundle kit's category select showed nothing until chosen (05-intel-gc.png). Fixed: it reads "Category".
+
+### Left
+- F-349: a failed save's consequence on a special character is a button so its player or the GC may boost the save first, and the round's end asks about cards still waiting. A standard NPC's is applied at once because it has no dice to spend.
+- F-350: the book's rule (every 2 picks past the first move the Lead 1 more) is counted right, and the picker's text shows the result as it's stepped.
+- F-351: the card order needs the conflict saved twice; only the in-Foundry suite would catch a break, for a cosmetic gain.
+- F-352: the dialog says who starts on which side, and who rides along is the GC's call.
+- F-353: whether players should see an NPC's Defense is a table rule for Alex.

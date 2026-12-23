@@ -517,4 +517,23 @@ describe("m153-turn", () => {
 		expect(at(5), "after a Standard Move").toBe("second");
 		release();
 	}, SLOW);
+
+	// Live test 2026-12-22: the panel stood over the tracker's End Turn and had none of its own.
+	it("the strip's End turn ends the turn, and is gone while another acts", async () => {
+		const { combat, combatant } = await agentsTurn();
+		const app = await FluidInitiativeApp.open(combatant);
+		const end = await waitFor(() => app.element?.querySelector(".spycraft-turn-strip [data-action=endTurn]"), { message: "End turn on the strip" });
+		end.click();
+		await waitFor(() => combat.combatant?.id !== combatant.id, { message: "the next combatant's turn" });
+		await waitFor(() => app.rendered && !app.element.querySelector("[data-action=endTurn]"), { message: "End turn gone from the agent's panel" });
+		await app.close({ animate: false });
+		release();
+	}, SLOW);
+
+	it("a fight's end lets go of the targets (so later checks aren't aimed at who was shot last)", async () => {
+		const { combat } = await agentsTurn();
+		expect(game.user.targets.size, "the Thug targeted").toBe(1);
+		await combat.delete();
+		await waitFor(() => game.user.targets.size === 0, { message: "the targets released" });
+	}, SLOW);
 });

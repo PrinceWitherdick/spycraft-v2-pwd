@@ -707,7 +707,10 @@ function applyHere(message, critical) {
 		const state = damageState(message);
 		const target = cardTarget(state);
 		if (!target) {
-			warn("spycraft.damage.noTargets");
+			// A target the card names but the world no longer holds (its token deleted) is gone: selecting tokens, which a
+			// player can't do to an NPC anyway, isn't what's wrong.
+			if (state?.target) warn("spycraft.damage.targetGone", { name: state.targetName || t("spycraft.damage.theTarget") });
+			else warn("spycraft.damage.noTargets");
 			return false;
 		}
 		if (state.applied.some((entry) => entry.uuid === target.uuid)) return false;

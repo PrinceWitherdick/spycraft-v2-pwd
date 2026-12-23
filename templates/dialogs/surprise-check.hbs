@@ -1,7 +1,7 @@
-{{!-- The roll dialog's surprise box on the checks that may decide surprise (module/actions/check-side-rules.js, p170, p325). --}}
-<div class="form-group">
-	<label for="spycraft-check-surprise">{{localize "spycraft.campaign.surpriseCheck"}}</label>
-	<div class="form-fields"><input id="spycraft-check-surprise" type="checkbox" name="surprise"></div>
-	{{#if bonus}}<p class="hint">{{localize "spycraft.check.surpriseBonusHint" bonus=bonus}}</p>{{/if}}
-	{{#if paranoid}}<p class="hint">{{localize "spycraft.campaign.surpriseHint"}}</p>{{/if}}
+{{!-- The roll dialog's surprise box on the checks that may decide surprise (module/actions/check-side-rules.js, p170, p325):
+      a tick row like the dialog's others, its words beside its tick. --}}
+<div class="spycraft-check-dialog__ticks">
+	<label class="checkbox"><input id="spycraft-check-surprise" type="checkbox" name="surprise"> <span>{{localize "spycraft.campaign.surpriseCheck"}}</span></label>
 </div>
+{{#if bonus}}<p class="hint">{{localize "spycraft.check.surpriseBonusHint" bonus=bonus}}</p>{{/if}}
+{{#if paranoid}}<p class="hint">{{localize "spycraft.campaign.surpriseHint"}}</p>{{/if}}

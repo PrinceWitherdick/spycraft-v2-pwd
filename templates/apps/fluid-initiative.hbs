@@ -109,6 +109,8 @@
 		</div>
 		{{/if}}
 		<span class="spycraft-turn-strip__state{{#if acting}} spycraft-turn-strip__state--acting{{/if}}">{{#if acting}}{{localize "spycraft.turnPanel.acting"}}{{else}}{{localize "spycraft.turnPanel.waiting"}}{{/if}}</span>
+		{{!-- The turn ends from here too: the panel often stands over the tracker's own End Turn. --}}
+		{{#if canEndTurn}}<button type="button" class="spycraft-turn-strip__end" data-action="endTurn" data-tooltip="{{localize 'spycraft.turnPanel.endTurnHint'}}"><i class="fa-solid fa-forward-step" inert></i> {{localize "spycraft.turnPanel.endTurn"}}</button>{{/if}}
 		{{/if}}
 	</header>
 

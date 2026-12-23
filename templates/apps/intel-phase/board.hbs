@@ -11,10 +11,14 @@
 			<header class="spycraft-ops__bar spycraft-intel-card__head">
 				<img src="{{img}}" alt="" width="36" height="36">
 				{{#if canView}}<a class="spycraft-intel-card__name" data-action="openSheet" data-actor="{{id}}">{{name}}</a>{{else}}<span class="spycraft-intel-card__name">{{name}}</span>{{/if}}
+				{{!-- An agent whose player isn't logged in: shown, but not counted or waited for. --}}
+				{{#if away}}<span class="spycraft-pill spycraft-tag spycraft-tag--muted" data-tooltip="{{localize 'spycraft.intelPhase.awayHint'}}">{{localize "spycraft.intelPhase.away"}}</span>{{/if}}
 				{{#if owner}}
 				<label class="spycraft-intel-card__ready"><input type="checkbox" data-ready="{{id}}" data-lost="{{lost}}"{{#if ready}} checked{{/if}}{{#unless @root.inPhase}} disabled{{/unless}}{{#unless @root.canAsk}} disabled{{/unless}}> <span {{#unless @root.canAsk}} data-tooltip="{{localize 'spycraft.intelPhase.gcAwayHint'}}"{{/unless}}>{{localize "spycraft.intelPhase.ready"}}</span></label>
-				{{else}}
-				<span class="spycraft-pill spycraft-tag{{#if ready}} spycraft-tag--good{{/if}}">{{#if ready}}{{localize "spycraft.intelPhase.isReady"}}{{else}}{{localize "spycraft.intelPhase.notReady"}}{{/if}}</span>
+				{{else if ready}}
+				<span class="spycraft-pill spycraft-tag spycraft-tag--good">{{localize "spycraft.intelPhase.isReady"}}</span>
+				{{else unless away}}
+				<span class="spycraft-pill spycraft-tag">{{localize "spycraft.intelPhase.notReady"}}</span>
 				{{/if}}
 			</header>
 			{{!-- The steps, in order. Their owner's are buttons. --}}

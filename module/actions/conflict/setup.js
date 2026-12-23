@@ -170,7 +170,8 @@ function buildSide(type, { actors = [], roller = "", label = "", bonus = 0, unli
 	const stats = { ...read, computer: null, careerLevel: null };
 	const helpers = [...new Set([...found.filter((actor) => actor.system.isCharacter), ...drivers.filter(Boolean)].filter((actor) => actor !== rollerActor).map((actor) => actor.uuid))];
 	const side = {
-		label: label.trim() || found.map((actor) => actor.name).join(", ") || t("spycraft.conflict.gcSide"),
+		// Whoever rolls is named first, so "Pick a Strategy for …" starts with the one who picks.
+		label: label.trim() || [...new Set([rollerActor, ...found].filter(Boolean))].map((actor) => actor.name).join(", ") || t("spycraft.conflict.gcSide"),
 		actors: uuids,
 		roller: rollerActor?.uuid ?? "",
 		helpers,

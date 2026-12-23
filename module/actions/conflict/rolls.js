@@ -4,9 +4,10 @@ import { t, warn } from "../../i18n.js";
 import { cardOutcome } from "../../rules/check-card.js";
 import { sideHelp } from "../../rules/conflict-play.js";
 import { activeHelpers } from "../../rules/conflict-table.js";
-import { PROMPT_TAGS, crisisCheck, promptCheck, promptModifiers, roleOf, sidePowerItems } from "../../rules/conflicts.js";
+import { PROMPT_TAGS, crisisCheck, otherSide, promptCheck, promptModifiers, roleOf, sidePowerItems } from "../../rules/conflicts.js";
 import { rollSkillCheck } from "../check.js";
 import { rollSave } from "../save.js";
+import { targetedActor } from "../scene.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
 import { helpId } from "./constants.js";
 import { controlsSide, sideCheck, sideHelpers, sideModifiers, sideRoller } from "./reading.js";
@@ -165,6 +166,24 @@ export async function syncHelp(conflict, side) {
 // ---------- Rolling (any user, for a side they control) ----------
 
 /**
+ * Whom a side's check in the conflict is aimed at: the character this user has targeted when they're on the other
+ * side, and otherwise no one. A target left over from a fight, or anyone outside the conflict, isn't whom the check is
+ * made against, so their disposition, conditions and rules stay off it.
+ * @param {object} conflict
+ * @param {string} side The side rolling.
+ * @returns {Actor|false} False for no one, which rollSkillCheck doesn't fill in from the targets.
+ */
+function aimOf(conflict, side) {
+	const target = targetedActor();
+	if (!target) return false;
+	const other = conflict.sides[otherSide(side)];
+	const against = new Set([...(other?.actors ?? []), other?.roller].filter(Boolean));
+	// A side may hold an NPC by its world actor while the map shows its unlinked token.
+	const base = target.isToken ? target.token?.baseActor?.uuid : null;
+	return against.has(target.uuid) || (base && against.has(base)) ? target : false;
+}
+
+/**
  * Roll a side's opposed check for the round. A cooperating side's leader
  * may take Tactics synergy (p365).
  * @param {object} conflict
@@ -184,6 +203,7 @@ export async function rollForSide(conflict, side, twist = null) {
 	return rollSkillCheck(actor, skill, {
 		check: check ?? "",
 		attribute,
+		aimedAt: aimOf(conflict, side),
 		conflict: {
 			id: conflict.id, round: conflict.round, side, modifier: modifier - called, called, error, tags,
 			// What widened the error range, named on the card (a paced round's Breaking Points or Hold Out, F-168).
@@ -226,6 +246,7 @@ export async function rollForHelper(conflict, side, uuid) {
 		check: leader.check ?? "",
 		attribute: leader.attribute,
 		dc: help.helperDc,
+		aimedAt: aimOf(conflict, side),
 		conflict: { id: conflict.id, round: conflict.round, side, prompt: helpId(uuid), role: "helper", modifier: modifier - called, called, error, tags }
 	});
 }
@@ -256,7 +277,7 @@ export async function rollForPrompt(conflict, prompt, save, pick = 0) {
 		const rolled = crisisCheck(conflict, role);
 		if (rolled.saves) return rollSave(actor, save ?? "will", { dc: prompt.dc, reason, conflict: link });
 		const { skill, check, attribute } = rolled.maneuver ? sideCheck({ ...conflict, strategies: {} }, prompt.side) : rolled;
-		return rollSkillCheck(actor, skill, { check: check ?? "", attribute, dc: prompt.dc, conflict: { ...link, ...every(Boolean(rolled.maneuver)) } });
+		return rollSkillCheck(actor, skill, { check: check ?? "", attribute, dc: prompt.dc, aimedAt: aimOf(conflict, prompt.side), conflict: { ...link, ...every(Boolean(rolled.maneuver)) } });
 	}
 	// A streamlined interrogation's one Intimidate check (p382), with Table 6.11's modifiers fixed as the GC set them.
 	if (prompt.kind === "quick") {
@@ -266,5 +287,5 @@ export async function rollForPrompt(conflict, prompt, save, pick = 0) {
 	}
 	// A Profile's check is Canvass Area or Perception, the roller's pick (p387; M143).
 	const { skill, check, attribute } = promptCheck(prompt.kind, pick);
-	return rollSkillCheck(actor, skill, { check: check ?? "", attribute, dc: prompt.dc, conflict: { ...link, tags: PROMPT_TAGS[prompt.kind] ?? null, ...every(false) } });
+	return rollSkillCheck(actor, skill, { check: check ?? "", attribute, dc: prompt.dc, aimedAt: aimOf(conflict, prompt.side), conflict: { ...link, tags: PROMPT_TAGS[prompt.kind] ?? null, ...every(false) } });
 }

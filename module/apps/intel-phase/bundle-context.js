@@ -17,8 +17,9 @@ const VOTE_TONES = Object.freeze({ accept: "spycraft-tag--good", refuse: "spycra
  * @param {number} options.missionCaliber
  * @param {Actor[]} [options.agents] The team, for the votes and the choice of who carries each entry. The ledger shows
  *   neither, and leaves it out.
+ * @param {Actor[]} [options.voters] Those of the team at the table, whose votes settle the offer; everyone by default.
  */
-export function bundleContext(bundle, { missionCaliber, agents = null }) {
+export function bundleContext(bundle, { missionCaliber, agents = null, voters = agents }) {
 	const cost = bundleCost(bundle);
 	const nameOf = (id) => game.actors.get(id)?.name ?? "";
 	const counted = bundle.status !== "refused";
@@ -52,18 +53,20 @@ export function bundleContext(bundle, { missionCaliber, agents = null }) {
 				holderOptions
 			};
 		}),
-		...(agents ? votingContext(bundle, agents) : {})
+		...(agents ? votingContext(bundle, agents, voters ?? agents) : {})
 	};
 }
 
 /**
  * How the team has voted on the bundle.
  * @param {import("../../rules/intel-phase.js").Bundle} bundle
- * @param {Actor[]} agents
+ * @param {Actor[]} agents Everyone on the team, each with a row.
+ * @param {Actor[]} voters Those at the table, whom the tally counts.
  * @returns {{tally: {line: string}, votes: object[]}}
  */
-function votingContext(bundle, agents) {
-	const tally = voteTally(bundle.votes, agents.map((actor) => actor.id));
+function votingContext(bundle, agents, voters) {
+	const tally = voteTally(bundle.votes, voters.map((actor) => actor.id));
+	const present = new Set(voters);
 	return {
 		tally: { line: t("spycraft.bundle.tally", { accept: tally.accept.length, refuse: tally.refuse.length, waiting: tally.waiting.length }) },
 		votes: agents.map((actor) => {
@@ -73,10 +76,12 @@ function votingContext(bundle, agents) {
 				name: actor.name,
 				img: actor.img,
 				vote,
-				voteLabel: t(vote ? `spycraft.bundle.vote.${vote}` : "spycraft.bundle.vote.waiting"),
+				// An absent player's agent isn't waited for.
+				voteLabel: t(vote ? `spycraft.bundle.vote.${vote}` : present.has(actor) ? "spycraft.bundle.vote.waiting" : "spycraft.bundle.vote.away"),
 				tone: VOTE_TONES[vote] ?? "spycraft-tag--muted",
-				// The GC owns every agent, and may vote for a player who's away.
+				// The GC owns every agent, and may vote for a player who's away: their row says so beside its buttons.
 				mine: actor.isOwner,
+				away: !present.has(actor),
 				accepted: vote === "accept",
 				refused: vote === "refuse"
 			};

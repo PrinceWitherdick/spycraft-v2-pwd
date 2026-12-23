@@ -82,6 +82,9 @@ function corners(token) {
 	return [{ x: left, y: top }, { x: right, y: top }, { x: left, y: bottom }, { x: right, y: bottom }];
 }
 
+/** The kinds of edge that mark where a scene and its padding end (core's canvas edges). */
+const SCENE_EDGES = new Set(["innerBounds", "outerBounds"]);
+
 /**
  * Whether a wall stands between two points, for sight, sound or movement.
  * @param {{x: number, y: number}} from
@@ -91,7 +94,13 @@ function corners(token) {
  */
 function walled(from, to, type = "sight") {
 	try {
-		return Boolean(CONFIG.Canvas.polygonBackends[type].testCollision(from, to, { type, mode: "any" }));
+		const backend = CONFIG.Canvas.polygonBackends[type];
+		if (!backend.testCollision(from, to, { type, mode: "any" })) return false;
+		// The map's own edges aren't walls: a token parked in the scene's padding isn't behind total cover from one on
+		// the map, though core ends sight there. Only something else in the way counts.
+		const hits = backend.testCollision(from, to, { type, mode: "all" });
+		if (!Array.isArray(hits)) return true;
+		return hits.some((hit) => !hit.edges?.size || [...hit.edges].some((edge) => !SCENE_EDGES.has(edge.type)));
 	} catch {
 		return false;
 	}

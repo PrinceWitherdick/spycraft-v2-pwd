@@ -397,9 +397,11 @@ function attackContext(state, outcome) {
 			? criticalMissOptions(attack.kind, state.errorDice, state.error, state.errorCost ?? 1, state.strayCost ?? 0, { safe: Boolean(attack.safeAction) })
 				.map((row) => t(`spycraft.attack.criticalMisses.${row.key}`))
 			: [],
+		// A weapon that fires says what it fired. One with no ammunition says so only past a single shot: a punch or a
+		// knife's one "shot" is no news.
 		shots: !attack.shots ? ""
 			: attack.ammo ? t("spycraft.attack.shotsLeft", { count: attack.shots, left: attack.ammo.left, capacity: attack.ammo.capacity })
-				: t("spycraft.attack.shots", { count: attack.shots })
+				: attack.shots > 1 ? t("spycraft.attack.shots", { count: attack.shots }) : ""
 	};
 }
 

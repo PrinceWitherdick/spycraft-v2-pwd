@@ -296,6 +296,14 @@ to the box's height and centres its words, which are trimmed in a span of their 
 	color: var(--spycraft-on-ink);
 }
 
+/* End turn, beside whose turn it is: as wide as its words. */
+.spycraft-fluid-app .spycraft-turn-strip__end {
+	flex: none;
+	width: auto;
+	font-size: 0.85rem;
+	white-space: nowrap;
+}
+
 /* The columns (M193), laid out as the wide forms' are (rolls.css). The first two are a little wider, for the weapons'
 names and Prepare and defend's. */
 .spycraft-fluid-app .spycraft-turn-columns {

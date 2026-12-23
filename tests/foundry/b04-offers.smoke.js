@@ -206,6 +206,8 @@ describe("B4 tricks offered where they can't apply", () => {
 
 	it("F-117: a broad sword Finesse Basics may lend finesse lists Impale and Remiss, the finesse being the player's choice (p180)", async () => {
 		const agent = await agentWithGear(["Sword, broad"]);
+		// Trained with the sword: the finesse box is only for a weapon its wielder is proficient with.
+		await agent.update({ "system.proficiencies": ["edged"] });
 		await giveFeats(agent, ["Finesse Basics", "Fencing Basics", "Sword Basics"]);
 		await waitFor(() => agent.system.rules.some((rule) => rule.key === "addQualities"), { message: "Finesse Basics' rules" });
 		await besideThug(agent);
@@ -215,6 +217,11 @@ describe("B4 tricks offered where they can't apply", () => {
 			// Picking Impale declines the finesse (p182): its box is cleared and held, and given back once another trick is.
 			const select = element.querySelector("[name=trick]");
 			const finesse = element.querySelector("[name=finesse]");
+			// With no box the test fails with what the dialog did offer, not by timing out.
+			if (!finesse) {
+				seen.noFinesse = [...element.querySelectorAll("input[type=checkbox]")].map((box) => box.name).join(", ");
+				return "cancel";
+			}
 			// The finesse box as its standard, so the Advanced fold counts the trick alone.
 			finesse.checked = finesse.dataset.standard === "on";
 			const count = () => element.querySelector(".spycraft-check-dialog__advanced-count")?.textContent ?? "";
@@ -230,6 +237,7 @@ describe("B4 tricks offered where they can't apply", () => {
 			return "cancel";
 		});
 		await rollAttack(agent, { weapon: agent.items.find((item) => item.type === "weapon").id });
+		expect(seen.noFinesse, "the finesse box is offered").toBeUndefined();
 		expect(seen.tricks).toContain("impale");
 		expect(seen.tricks).toContain("remiss");
 		expect(seen.impale, "Impale goes without the finesse").toMatchObject({ checked: false, disabled: true });

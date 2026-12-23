@@ -1688,6 +1688,24 @@ export class ConflictTracker extends SingletonApp {
 	 */
 	static async askQuick(conflict) {
 		if (!conflict || !quickOpen(conflict)) return;
+		// One question a conflict: a second press while it's up asks nothing more.
+		if (ConflictTracker.#askingQuick.has(conflict.id)) return;
+		ConflictTracker.#askingQuick.add(conflict.id);
+		try {
+			await ConflictTracker.#askQuickNow(conflict);
+		} finally {
+			ConflictTracker.#askingQuick.delete(conflict.id);
+		}
+	}
+
+	/** @type {Set<string>} The conflicts whose quick version is being asked about now. */
+	static #askingQuick = new Set();
+
+	/**
+	 * The work of askQuick.
+	 * @param {object} conflict
+	 */
+	static async #askQuickNow(conflict) {
 		if (conflict.type === "chase") {
 			if (chaseFeet(conflict).mismatched) await conflictAction("singleCheck", { id: conflict.id });
 			else warn("spycraft.conflict.starting.notMismatched");
@@ -1822,8 +1840,14 @@ export class ConflictTracker extends SingletonApp {
 
 	static async #onEnd() {
 		const winner = this.element.querySelector("[name=endWinner]")?.value ?? "none";
-		const left = pendingChanges(getConflict(this.selected) ?? {}).length;
+		const conflict = getConflict(this.selected);
+		if (!conflict) return;
+		const left = pendingChanges(conflict).length;
 		if (left && !await this.#goOn("spycraft.conflict.table.changesTitle", t("spycraft.conflict.table.changesLeft", { count: left }))) return;
+		// An ending posts its card and its outcome at once, so the GC is asked, with the winner named.
+		const text = conflict.sides[winner] ? t("spycraft.conflict.endConfirm", { name: conflict.name, winner: conflict.sides[winner].label })
+			: t("spycraft.conflict.endConfirmNobody", { name: conflict.name });
+		if (!await this.#goOn("spycraft.conflict.end", text)) return;
 		// The ending takes the controls' place.
 		this.showControls(false);
 		await conflictAction("end", { id: this.selected, winner });

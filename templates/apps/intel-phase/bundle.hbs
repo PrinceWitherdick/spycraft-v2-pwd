@@ -23,7 +23,7 @@
 			<span class="spycraft-pill spycraft-tag spycraft-tag--good">{{issuedTo}}</span>
 			<button type="button" class="spycraft-button" data-action="reclaim" data-id="{{id}}" data-tooltip="{{localize 'spycraft.bundle.reclaimHint'}}"><i class="fa-solid fa-rotate-left" inert></i> {{localize "spycraft.bundle.reclaim"}}</button>
 			{{else}}
-			{{#if kit}}<select data-bundle-field="category" data-id="{{id}}" aria-label="{{localize 'spycraft.intelPhase.kitCategory'}}">{{selectOptions @root.categoryOptions selected=category valueAttr="value" labelAttr="label" blank=""}}</select>{{/if}}
+			{{#if kit}}<select data-bundle-field="category" data-id="{{id}}" aria-label="{{localize 'spycraft.intelPhase.kitCategory'}}">{{selectOptions @root.categoryOptions selected=category valueAttr="value" labelAttr="label" blank=(localize "spycraft.intelPhase.kitCategory")}}</select>{{/if}}
 			<select data-bundle-field="holder" data-id="{{id}}" aria-label="{{localize 'spycraft.bundle.holder'}}">{{selectOptions holderOptions selected=holder valueAttr="value" labelAttr="label"}}</select>
 			<a class="spycraft-icon" data-action="removeEntry" data-id="{{id}}" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a>
 			{{/if}}
@@ -52,6 +52,7 @@
 			<img src="{{img}}" alt="" width="28" height="28">
 			<span class="spycraft-ops__grow">{{name}}</span>
 			{{#if mine}}
+			{{#if away}}<span class="spycraft-pill spycraft-tag spycraft-tag--muted" data-tooltip="{{localize 'spycraft.intelPhase.awayHint'}}">{{localize "spycraft.bundle.vote.away"}}</span>{{/if}}
 			<button type="button" class="spycraft-button spycraft-button--toggle" data-action="vote" data-actor="{{id}}" data-vote="accept" aria-pressed="{{#if accepted}}true{{else}}false{{/if}}"{{#unless @root.canAsk}} disabled data-tooltip="{{localize 'spycraft.intelPhase.gcAwayHint'}}"{{/unless}}><i class="fa-solid fa-check" inert></i> {{localize "spycraft.bundle.accept"}}</button>
 			<button type="button" class="spycraft-button spycraft-button--toggle" data-action="vote" data-actor="{{id}}" data-vote="refuse" aria-pressed="{{#if refused}}true{{else}}false{{/if}}"{{#unless @root.canAsk}} disabled data-tooltip="{{localize 'spycraft.intelPhase.gcAwayHint'}}"{{/unless}}><i class="fa-solid fa-xmark" inert></i> {{localize "spycraft.bundle.refuse"}}</button>
 			{{else}}
