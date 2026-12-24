@@ -651,6 +651,11 @@ describe("deriveAgent: gear (Chapter 4)", () => {
 		expect(large.defense).toMatchObject({ size: -1 });
 		expect(large.combat.sizeModifier).toBe(-1);
 		expect(large.attack.melee).toBe(agent().attack.melee - 1);
+		// Wounds are Con scaled by Size (Table 5.13, p351): 1.5 × Con rounded down, 2/3 × Con rounded up.
+		const con = agent().attributes.con.value;
+		expect(agent().wounds.max).toBe(con);
+		expect(agent({ size: "L" }).wounds.max).toBe(Math.floor(con * 1.5));
+		expect(agent({ size: "S" }).wounds.max).toBe(Math.ceil((con * 2) / 3));
 	});
 });
 

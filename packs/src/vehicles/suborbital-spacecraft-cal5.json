@@ -29,6 +29,7 @@
 		"cargo": "75 lbs.",
 		"rangeFuel": "2/U",
 		"qualities": "HOB (thermal H), PVI (–2), LSP (12 man-hours), UNF",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

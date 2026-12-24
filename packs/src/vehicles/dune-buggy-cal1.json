@@ -29,6 +29,7 @@
 		"cargo": "200 lbs.",
 		"rangeFuel": "4/G",
 		"qualities": "ENV (desert), OPN (1/4 cover), ORD",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { daysWithout, hungerDamage, mayShedFatigue, needMet, restfulSleep, savesDue, sleepFatigued } from "../../module/rules/needs.js";
+import { DAILY_NEEDS, daysWithout, fluidQuarts, hungerDamage, mayShedFatigue, needMet, restfulSleep, savesDue, sleepFatigued } from "../../module/rules/needs.js";
 
 const DAY = 86400;
 const HOUR = 3600;
@@ -48,5 +48,20 @@ describe("starvation and thirst (p351)", () => {
 	it("keeps the fatigue until the character eats or drinks", () => {
 		expect(mayShedFatigue({ food: { fatigued: true } })).toBe(false);
 		expect(mayShedFatigue({ food: { fatigued: false }, water: {} })).toBe(true);
+	});
+});
+
+describe("a day's food and fluids (p351)", () => {
+	it("is 1,500 or 2,000 calories, or an MRE", () => {
+		expect(DAILY_NEEDS.calories).toEqual({ female: 1500, male: 2000 });
+		expect(DAILY_NEEDS.mres).toBe(1);
+	});
+
+	it("is a quart of fluids, or 2 in any heat over 90°F", () => {
+		expect(fluidQuarts()).toBe(1);
+		expect(fluidQuarts(null)).toBe(1);
+		expect(fluidQuarts(90)).toBe(1);
+		expect(fluidQuarts(91)).toBe(2);
+		expect(fluidQuarts(120)).toBe(2);
 	});
 });

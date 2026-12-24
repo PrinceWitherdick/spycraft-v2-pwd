@@ -29,6 +29,7 @@
 		"cargo": "500 lbs.",
 		"rangeFuel": "6/B",
 		"qualities": "DEP, LOB (sonar M), LSP (3 man-days), WPN (1 × light torpedo tube)",
+		"maxDepth": "500 ft.",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

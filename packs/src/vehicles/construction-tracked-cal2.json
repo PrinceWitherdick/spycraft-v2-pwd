@@ -29,6 +29,7 @@
 		"cargo": "1,000 lbs.",
 		"rangeFuel": "8/D",
 		"qualities": "OPN (1/2 cover), TRK",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

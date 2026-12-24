@@ -4,6 +4,7 @@
  * kept out of the tabs, a slow conflict's next round and the dialog's memory. Hand-made facts: no actor or conflict
  * stands behind them.
  */
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
 	CLOCK_ASK,
@@ -24,9 +25,11 @@ import {
 	rememberStart,
 	sortCandidates,
 	splitEnded,
+	START_CONDITIONS,
+	startCondition,
 	startRole
 } from "../../module/rules/conflict-start.js";
-import { CONFLICT_KEYS } from "../../module/rules/conflicts.js";
+import { CONFLICT_KEYS, MANHUNT_RADIUS } from "../../module/rules/conflicts.js";
 import { QUICK_VERSIONS } from "../../module/rules/conflict-endings.js";
 
 describe("sides from the map (item 1)", () => {
@@ -179,5 +182,23 @@ describe("the dialog remembers (item 7)", () => {
 		expect(lastStart(memory, "hacking")).toBeNull();
 		memory = rememberStart(memory, { type: "manhunt", labels: { predator: "Police" }, setup: {} });
 		expect(lastStart(memory, "manhunt").labels.predator).toBe("Police");
+	});
+});
+
+describe("what must hold before a conflict can start (p384–385)", () => {
+	const en = JSON.parse(readFileSync(new URL("../../languages/en.json", import.meta.url), "utf8"));
+
+	it("asks a manhunt for the Prey's whereabouts within 24 hours, narrowed to a continent or less", () => {
+		expect(startCondition("manhunt")).toEqual({ key: "spycraft.conflict.starting.conditions.manhunt", data: { hours: 24 } });
+		const text = en.spycraft.conflict.starting.conditions.manhunt;
+		expect(text).toContain("{hours} hours");
+		expect(text).toMatch(/continent/);
+		// The widest search area a manhunt may start from is the continent (p385).
+		expect(Object.keys(MANHUNT_RADIUS).at(-1)).toBe("continent");
+	});
+
+	it("asks the other types for nothing of the kind", () => {
+		for (const type of CONFLICT_KEYS.filter((key) => key !== "manhunt")) expect(startCondition(type)).toBeNull();
+		expect(Object.keys(START_CONDITIONS)).toEqual(["manhunt"]);
 	});
 });

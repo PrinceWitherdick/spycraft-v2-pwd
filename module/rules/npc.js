@@ -9,12 +9,13 @@
 import { ATTRIBUTES, PROFICIENCIES, SKILLS } from "../config.js";
 import { gcDie } from "./action-dice.js";
 import { permanentLoss } from "./attribute-damage.js";
+import { classBanned } from "./campaign-bans.js";
 import { combatProfile, defenseParts, initiativeParts, injurySpeed, saveParts, skillBonuses, temporaryAttributes } from "./character.js";
 import { checkRanges, focusRanks, formatRanges } from "./checks.js";
 import { sizeModifier } from "./combat.js";
 import { conditionModifiers, losesDexForRanks, vulnerableOnlyFlatFooted, withClimbingFeats } from "./conditions.js";
 import { actionDice, attributeModifier, resultCap } from "./core-tables.js";
-import { buildUpTracks, deathThreshold, itemCondition } from "./damage.js";
+import { buildUpTracks, deathThreshold, itemCondition, sizedWounds } from "./damage.js";
 import { grantNames, totalGrants } from "./grants.js";
 import { heldGear } from "./gear-rules.js";
 import { abilitySource, derivedContextOf, derivedModifiers, featCountByTree, expandSourceRules, heldFeats, heldOrigins, readCell, resolveSourceRules, ruleEffects, sourceGrants, withRuleResistances } from "./feat-rules.js";
@@ -279,6 +280,22 @@ export const SPECIAL_XP_MULTIPLIER = 4;
 export const XP_ADJUSTMENT_LIMIT = 10;
 
 /**
+ * What brings a sample NPC's reward to the one its stat block prints (p455–458). The book's rewards don't all follow
+ * its formula (p454): most stand within the GC's ±10 (p457) and are stored as that adjustment, but a few stand
+ * further off with nothing in the block to account for it (the black bear's 36 XP against 61, p458). Those keep the
+ * printed reward as written: the adjustment goes as far as it may, and the rest is the print's own gap.
+ * @param {number|null} printed  The block's XP, or null when it prints none.
+ * @param {number} computed      The formula's reward, with no adjustment.
+ * @returns {{adjustment: number, printGap: number}}
+ */
+export function xpAsPrinted(printed, computed) {
+	if (printed === null || printed === undefined || !Number.isFinite(Number(printed))) return { adjustment: 0, printGap: 0 };
+	const gap = Math.trunc(Number(printed)) - Math.trunc(Number(computed) || 0);
+	const adjustment = Math.max(-XP_ADJUSTMENT_LIMIT, Math.min(XP_ADJUSTMENT_LIMIT, gap));
+	return { adjustment, printGap: gap - adjustment };
+}
+
+/**
  * A 'full' special NPC antagonist adds 300 XP to the mission for each scene
  * it appears in (p454), and so does a standard NPC the GC promotes (p400).
  */
@@ -321,6 +338,8 @@ export function countedGrades(category) {
  * @property {boolean} [talent=false]
  * @property {EquipmentInput} [equipment]
  * @property {number} [adjustment=0]            The GC's nudge, ±10 (p457).
+ * @property {number} [printGap=0]              A sample NPC's printed reward, where it stands further from the formula
+ *   than the GC's nudge reaches (xpAsPrinted).
  * @property {{cost: number}[]} [reputationCosts] Reputation costs it has paid this mission (p454).
  * @property {boolean} [promoted=false]          A standard NPC the GC promoted for the mission (p400).
  */
@@ -356,7 +375,8 @@ export function npcXp(input) {
 	if (floored) reward = Math.min(beforeQualities, floor);
 	const adjustment = Math.max(-XP_ADJUSTMENT_LIMIT, Math.min(XP_ADJUSTMENT_LIMIT, Math.trunc(input.adjustment ?? 0)));
 	const reputation = (input.reputationCosts ?? []).reduce((sum, entry) => sum + reputationXp(entry.cost), 0);
-	const total = Math.max(0, reward + adjustment) + reputation;
+	const printGap = Math.trunc(Number(input.printGap) || 0);
+	const total = Math.max(0, reward + adjustment + printGap) + reputation;
 	const promoted = Boolean(input.promoted) && category !== "special";
 	return {
 		base,
@@ -365,6 +385,7 @@ export function npcXp(input) {
 		qualities,
 		floored,
 		adjustment,
+		printGap,
 		reputation,
 		total,
 		perScene: promoted,
@@ -396,6 +417,7 @@ export function npcXp(input) {
  * @property {boolean} [specialty=false]
  * @property {boolean} [talent=false]
  * @property {number} [xpAdjustment=0]
+ * @property {number} [xpPrintGap=0]         A sample NPC's printed reward beyond the adjustment's reach (xpAsPrinted).
  * @property {{damage: number}} [vitality]
  * @property {{damage: number}} [wounds]
  * @property {string[]} [conditions]
@@ -490,6 +512,9 @@ function npcSkills({ skilledBy, animal, ranksOf, training, lentTraining, disguis
  *   a standard NPC's or animal's Damage save moves by 1 per wound point or 2
  *   vitality points instead (p454). Con does the same, since wound points
  *   follow Con.
+ * - A special NPC's wounds are scaled by its Size (Table 5.13, p351): the
+ *   table's figure with the Con shift, times the Size's fraction. A standard
+ *   NPC's or animal's Damage save is unaffected by Size (p349).
  * - A standard NPC or animal the GC promotes takes damage as a special
  *   character for the mission (p400), its vitality and wounds read at the
  *   grade its stat block gives "Damage save or v/wp" (p445).
@@ -604,7 +629,12 @@ export function deriveNpc(input) {
 	const healthGrade = promoted && !partner ? grade("damageSave") : partner ? partnerVitalityGrade(grade("vitality")) : grade("vitality");
 	const health = special ? gradeHealth(healthGrade, threatLevel) : { vitality: 0, wounds: 0 };
 	const vitalityMax = special ? Math.max(0, health.vitality + grants.vitality + fromRules("vitality")) : 0;
-	const woundsMax = special ? Math.max(1, health.wounds + woundShift) : 0;
+	// A special character's wounds are scaled by Size (Table 5.13, p351; p349): the table's figure and the Con shift stand
+	// for the Con a Medium character's wounds equal, and wounds an option adds come on top. A standard NPC's or animal's
+	// Damage save is unaffected by Size (p349), so woundShift carries no Size term.
+	const woundsMax = special
+		? Math.max(1, sizedWounds(health.wounds + (attributes.con.value - NPC_ATTRIBUTE), effects.size) + grants.wounds + fromRules("wounds"))
+		: 0;
 	const damageSave = stats.damageSave + (special ? 0 : woundShift + Math.trunc(grants.vitality / 2));
 
 	const saves = Object.fromEntries(Object.entries(saveParts({ base: { fortitude: stats.resilience, reflex: stats.resilience, will: stats.resilience }, mod, insight, conditions }))
@@ -641,6 +671,7 @@ export function deriveNpc(input) {
 		talent: input.talent,
 		equipment: input.equipment,
 		adjustment: input.xpAdjustment,
+		printGap: input.xpPrintGap,
 		reputationCosts: input.reputationCosts,
 		promoted
 	});
@@ -759,6 +790,18 @@ export function deriveNpc(input) {
 }
 
 /**
+ * An NPC's class ability qualities that only classes left out of the campaign have (p67).
+ * @param {{classes?: string[]}|null|undefined} bans What the GC left out (module/rules/campaign-bans.js).
+ * @param {{choice: string, definition: {classes?: string[]}|null}[]} [abilities] The qualities, with their written data.
+ * @returns {string[]} The abilities' names as the qualities give them.
+ */
+export function bannedClassAbilities(bans, abilities = []) {
+	if (!bans?.classes?.length) return [];
+	return [...new Set(abilities.filter(({ definition }) => definition?.classes?.length && definition.classes.every((name) => classBanned(bans, name)))
+		.map(({ choice }) => choice))];
+}
+
+/**
  * Problems with an NPC's build, as localization keys under
  * spycraft.npc.warnings with data.
  * @param {NpcInput & {scores: Record<string, number>, keys: Set<string>}} input
@@ -785,5 +828,9 @@ export function npcWarnings(input) {
 	const feats = featLimit(keys);
 	if ((input.feats ?? 0) > feats) warnings.push({ key: "tooManyFeats", data: { max: feats } });
 	if (input.commander && !keys.has("commander")) warnings.push({ key: "commanderQuality" });
+	// A class the GC left out for the agents is left out for NPCs too, unless the setting or the story gives a reason
+	// (p67): a class ability quality whose classes are all left out is named, and still works.
+	const banned = bannedClassAbilities(input.bans, input.classAbilities);
+	if (banned.length) warnings.push({ key: "classAbilityBanned", data: { names: banned.join(", ") } });
 	return warnings;
 }

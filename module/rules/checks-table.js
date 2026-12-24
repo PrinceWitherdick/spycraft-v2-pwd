@@ -41,6 +41,8 @@
  *   belongs to. `optional`: an optional rule from a sidebar.
  */
 
+import { ATTRIBUTES } from "../config.js";
+
 /**
  * Skill tag codes, in the book's order (definitions p103).
  */
@@ -951,6 +953,18 @@ export function checksFor(skill) {
  */
 export function findCheck(skill, key) {
 	return CHECKS.find(check => (check.skill === skill) && (check.key === key));
+}
+
+/**
+ * The attributes a check with no scripted description may be made with, in the order a roll offers them: the skill's own
+ * key attributes first, as an undefined check named with one of them uses it (p89), then every other, since the GC may
+ * call for a check with any skill and attribute together when no scripted check fits (p89–90, "License to Improvise").
+ * @param {string[]} own The skill's key attributes.
+ * @returns {string[]}
+ */
+export function improvisedAttributes(own) {
+	const first = [...new Set(own ?? [])].filter((key) => ATTRIBUTES.includes(key));
+	return [...first, ...ATTRIBUTES.filter((key) => !first.includes(key))];
 }
 
 /**

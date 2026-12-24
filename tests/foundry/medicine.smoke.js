@@ -234,9 +234,15 @@ describe("medicine", () => {
 		stage("on themselves");
 		await refused(healer, "medicine", "therapy");
 		aimAt(patient);
+		// The patient must concentrate too (p145): one already concentrating on another check can't sit the session (p103).
+		stage("a patient concentrating on something else");
+		await patient.toggleStatusEffect("concentrating", { active: true });
+		await refused(healer, "medicine", "therapy");
+		await patient.toggleStatusEffect("concentrating", { active: false });
 		stage("the first try");
 		const first = await rollGcCheck(healer, "medicine", "therapy", { more: [{ choice: "stress" }], natural: 5 });
 		expect(current(first).dc, "Shaken II").toBe(30);
+		expect(current(first).reason ?? "", "the patient's own concentration, named").toContain(loc("spycraft.medicine.reasons.therapyConcentrates", { name: patient.name }));
 		await setDc(first, 99);
 		await applyResult(first);
 		await waitFor(() => medicineOf(patient).therapy, { message: "the try counted" });

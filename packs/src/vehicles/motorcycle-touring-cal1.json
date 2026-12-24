@@ -29,6 +29,7 @@
 		"cargo": "75 lbs.",
 		"rangeFuel": "3/G",
 		"qualities": "OPN (no cover)",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

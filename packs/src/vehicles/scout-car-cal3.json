@@ -29,6 +29,7 @@
 		"cargo": "200 lbs.",
 		"rangeFuel": "8/D",
 		"qualities": "CMF (any one), FMP (1), ORD, PVI (–2), SEN (thermal 5)",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

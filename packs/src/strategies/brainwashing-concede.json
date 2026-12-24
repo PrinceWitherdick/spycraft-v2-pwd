@@ -5,7 +5,7 @@
 	"type": "strategy",
 	"img": "icons/svg/card-hand.svg",
 	"system": {
-		"description": "<p>Only the Prey may play this Brainwashing Strategy, at +0 to the opposed check. It has no requirements. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li><li><strong>Revelation:</strong> The winner reveals 1 secret(s) about their own organization and gains 1 bonus action dice.</li></ul>",
+		"description": "<p>Only the Prey may play this Brainwashing Strategy, at +0 to the opposed check. It has no requirements. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor. Every 2 extra picks in the same round move it 1 more.</li><li><strong>Revelation:</strong> The winner reveals 1 secret about their own organization and gains 1 action die as a bonus. Each extra pick in the same round reveals 1 more secret, for 1 action die more.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p479",
 		"conflict": "brainwashing",
 		"key": "concede"

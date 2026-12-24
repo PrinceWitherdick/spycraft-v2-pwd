@@ -8,6 +8,8 @@ import {
 	drAgainst,
 	insideMinimumRange,
 	strengthToDamage,
+	UNDERWATER_DAMAGE,
+	underwaterHalves,
 	unarmedDamage
 } from "../../rules/combat.js";
 import { DAMAGE_KINDS, maximizeDice, parseDamage, perDieDamage } from "../../rules/damage.js";
@@ -75,7 +77,8 @@ export function damageFor(actor, {
 	const improvised = Boolean(form.improvised);
 	const finesse = Boolean(form.finesse) && has("FIN") && basics.trained;
 	// Darts and shuriken add no Strength to their damage (p306–307).
-	let flat = strengthToDamage(kind, types, improvised) && !effects.noStrengthDamage
+	const strengthApplied = strengthToDamage(kind, types, improvised) && !effects.noStrengthDamage;
+	let flat = strengthApplied
 		? attributeDamage({ strength, dexMod: actor.system.attributes.dex.mod, twoHands, finesse, kick: action === "kick" })
 		: 0;
 	if (improvised && !effects.noImprovisedPenalty) flat -= 2;
@@ -86,8 +89,9 @@ export function damageFor(actor, {
 	const featFlat = stackModifiers(featDamage.filter((modifier) => typeof modifier.value === "number"));
 	flat += featFlat.total;
 	const featDice = featDamage.filter((modifier) => typeof modifier.value === "string" && modifier.value).map((modifier) => modifier.value);
-	// Underwater, a melee weapon's Strength damage is halved, rounded up (p351).
-	if (kind === "melee" && flat > 0 && underwaterOf(actor)) flat = Math.ceil(flat / 2);
+	// Underwater, the damage of a melee weapon that takes the wielder's Strength is halved, rounded up (p351): the whole
+	// damage, not the Strength bonus alone (`scaled`, below).
+	const submerged = underwaterHalves({ kind, strengthApplied, underwater: underwaterOf(actor) });
 	// Pummel doubles; an illumination round's hit deals twice its burn (p360, p323). Two multipliers add, less 1 (p331).
 	const multiplier = combineMultipliers([action === "pummel" ? 2 : 1, effects.damageScale ?? 1]);
 	// Sneak attack dice join a Standard Attack's damage against a flanked or vulnerable target (p341), but not one
@@ -132,6 +136,8 @@ export function damageFor(actor, {
 		if (!part) return part;
 		// A scale below 1 takes the whole damage down, rounded up; a hit still deals at least 1 (p331).
 		if (multiplier > 0 && multiplier < 1) part = `ceil((${part}) * ${multiplier})`;
+		// Underwater, a melee weapon's damage is half, rounded up (p351).
+		if (submerged) part = `ceil((${part}) * ${UNDERWATER_DAMAGE})`;
 		// A minimum range weapon's rounds haven't armed inside its range: half damage, rounded down, at least 1 (MIN; F-063).
 		if (unarmedRound) part = `max(1, floor((${part}) / 2))`;
 		// A blank hurts only up close: all in the same square, then half, a quarter, nothing (p322).
@@ -143,7 +149,7 @@ export function damageFor(actor, {
 	};
 	// What One-Two's ×2 and Impale's bonus join (combat.js marginDamage): the core before its multiplier, and the rolled
 	// bonuses after it. Only while nothing scales the whole damage.
-	const parts = text && core && multiplier >= 1 && !effects.blank && !unarmedRound ? { core, scale: Math.max(1, multiplier), after: text.slice(head.length) } : null;
+	const parts = text && core && multiplier >= 1 && !effects.blank && !unarmedRound && !submerged ? { core, scale: Math.max(1, multiplier), after: text.slice(head.length) } : null;
 	text = scaled(text);
 	plain = scaled(plain);
 	const ap = spec.ap ?? (apQuality ? Number(apQuality.param) || null : null);

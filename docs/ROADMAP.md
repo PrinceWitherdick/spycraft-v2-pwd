@@ -7221,5 +7221,55 @@ and its triage (step 8) are still to do.**
   with no new failures and no deprecation warnings; the bundle boot on both (`npm run smoke -- --bundle --batch boot`,
   with and without `FOUNDRY_APP`); the API re-check script. Record the counts here.
 
+## M212: The December 2026 gap audit (built 2026-12-24; unit-tested, not smoke-tested)
+Every chapter was read against the packs and the code (nine slices, PDF p13–470 and the cards). No item, feat, class
+ability, Strategy, campaign quality, NPC quality or stock NPC was missing, and the tables compared matched. These are
+the gaps it found, fixed as written. No errata list could be found online (the second printing folds the errata in), so
+where the book disagrees with itself the ruling is written beside the rule. Nothing here has run in Foundry.
+
+- **Size (Table 5.13, p351).** A special character's Con-based wounds are scaled by Size, 1/8 to 6× (`sizedWounds`,
+  `module/rules/damage.js`), for agents and special NPCs; a standard NPC's Damage save isn't (p349). Small carries
+  ×3/4, not p219's ×1/2 (the text's list drops Tiny), and Small and smaller loads round up. The Squares column is kept
+  as a rule (`sizeSquares`) but nothing resizes a token: the column is the largest footprint and real ones vary.
+- **Underwater (p351, Q4 answered).** A melee weapon that adds Strength deals half its whole damage, rounded up.
+- **Needs (p351).** The Rest dialog gives the food and fluid amounts, 2 quarts in heat over 90°F.
+- **Triumph (p90).** Unchanged: Example 2 adds the dice to the capped result, which `resolveCheck` already did. A test
+  pins it.
+- **Automatic grenade launchers (Table 4.57 Ω, p272).** The AGS-17 and Mk. 19 fire only from the tripod or a vehicle,
+  in Single-Shot, Burst or Full Auto, 1 shot a volley (`mountOnly`, `volleyShots`).
+- **Items the tables leave out.** Optic mount (bows only, p319) and tactical goggles (p287) are entries, with the
+  values the book doesn't print left blank for the GC. "Bow or crossbow" ammunition now fits crossbows.
+- **81mm illumination (Table 4.62, p277).** The misprinted blast is read as 750 ft., as the 120mm round that burns as
+  long lights (Table 4.29), not 550.
+- **Vehicles.** A Maximum depth column (submarines, the submersible sled); wind- and Skydiving-driven speeds show that
+  word; the assault boat's 3-minute inflation is a note. Mechanics/Optimize reaches a vehicle's Acceleration or
+  Turning, one at a time (p142).
+- **Notes** for convertible and compatible firearms (p307–311) and the Bouncing Betty (p314). The Common Items fields
+  suggest the book's sample list (p215). Net Worth divides by 5, 10, 100 or 1,000 (p223, p442).
+- **Dragon's Fury.** The six rounds the book gives no text read the paragraph of the weapon that fires them.
+- **NPCs.** A bare "seek on command" keeps the quality, its target left to the GC (p452, p458). Natural attacks follow
+  Table 7.12 (p451): each keeps its own kind and is a Standard Attack or a Kick action; squeeze and swallow only in a
+  grapple, their ranges on its Athletics checks; trample and swallow need a smaller target; poison links to an attack,
+  which gains injector. The Academic, Tool-Pusher and Black Bear show their printed XP (`xpPrintGap`). Seductive's +4
+  counts on every check p459 or the check's own text names, Persuasion included (F-329 partly reversed).
+- **Checks.** An "Other use" takes any of the six attributes (p89–90). Task-based Knowledge checks can be group checks
+  (p101; a directed one goes by career level, our reading). A Streetwise Bribe's time rises with what's bought off its
+  DC (p165). Therapy needs a patient who can concentrate (p145). An invented contagion's stopped bleeding rolls 1 in 6
+  an hour to start again (Table 2.41, p155). Persuasion's hint bars risking a life (p135).
+- **The GC's bans (p43, p67, p210).** Classes, feat trees and feats left out of the campaign, on the Campaign page
+  (`campaignBans`): not offered, and a warning on whoever holds one.
+- **Characters.** A class granting a feat already held gives a pick from the same tree (p173). The Virtuoso's entry
+  checks for 6 ranks in a skill (p86). The Snoop's Level 20 cell reads 2/mission; `docs/rules/characters.md` tables
+  every cell that differs from print. Martial arts styles (p188–189) are data and a wiki page.
+- **Dramatic Conflicts.** Strategy descriptions and the tracker read right at one pick and say what each extra pick
+  adds. The new-conflict dialog says when a manhunt can start (p384–385). The infiltration Crisis is recorded as the
+  sixth card-against-chapter disagreement.
+- **Left:** Concentration outside a fight (so Therapy's patient and therapist get no standing status); a banned feat
+  dropped on a sheet only warns; the styles have no select in the feat tree; tactical goggles' DR is the GC's to enter
+  and apply.
+- **To run on the Foundry machine:** `npm run smoke -- --batch layout` (the Campaign page's bans, the NPC Reward
+  panel's "As printed", the vehicle sheet's Maximum depth, the new-conflict hint, the Common Items suggestions), then
+  `npm run smoke:all -- --changed`.
+
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

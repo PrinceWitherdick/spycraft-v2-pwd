@@ -31,7 +31,18 @@
 		"upgrades": 0,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "compatible",
+				"kind": "note",
+				"when": {
+					"item": true
+				},
+				"text": "Also takes the Beretta 92's standard 15-shot magazines (its 15M4 ammunition choice)."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "c9c5196336c9a7e2",

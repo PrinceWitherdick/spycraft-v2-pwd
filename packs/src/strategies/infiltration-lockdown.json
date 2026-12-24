@@ -5,7 +5,7 @@
 	"type": "strategy",
 	"img": "icons/svg/card-hand.svg",
 	"system": {
-		"description": "<p>Only the Prey may play this Infiltration Strategy, at −4 to the opposed check. The side rolls Search (Int) for it instead of the conflict's usual check, without tags. To play it, the side needs Goals Rating 4+. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li><li><strong>Pause:</strong> Nothing moves for the next 1 round(s). Outside actions still happen.</li></ul>",
+		"description": "<p>Only the Prey may play this Infiltration Strategy, at −4 to the opposed check. The side rolls Search (Int) for it instead of the conflict's usual check, without tags. To play it, the side needs Goals Rating 4+. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor. Every 2 extra picks in the same round move it 1 more.</li><li><strong>Pause:</strong> Nothing moves for the next round. Outside actions still happen. Each extra pick in the same round adds 1 more round.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p486",
 		"conflict": "infiltration",
 		"key": "lockdown"

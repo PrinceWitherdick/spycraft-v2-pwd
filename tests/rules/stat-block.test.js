@@ -87,6 +87,35 @@ describe("parseStatBlock", () => {
 		expect(npc.attributes).toEqual({ int: 2 });
 	});
 
+	it("keeps a seek on command that names no target, for the GC to name (p452, p458)", () => {
+		// The work dog's block lists the quality bare; it's priced per target, so it has at least 1.
+		const bare = parseQualities("improved scent, seek on command, superior attribute (Int 12)");
+		expect(bare.qualities).toEqual([
+			{ key: "improvedScent", rank: 1, choice: "" },
+			{ key: "seekOnCommand", rank: 1, choice: "" }
+		]);
+		expect(bare.review).toEqual(["seek on command"]);
+		expect(bare.unknown).toEqual([]);
+		// It writes back out as it was read.
+		expect(formatQuality(bare.qualities[1], "seek on command")).toBe("seek on command");
+		// Named targets are an entry each, with nothing to check.
+		const named = parseQualities("seek on command (drugs, explosives)");
+		expect(named.qualities).toEqual([
+			{ key: "seekOnCommand", rank: 1, choice: "drugs" },
+			{ key: "seekOnCommand", rank: 1, choice: "explosives" }
+		]);
+		expect(named.review).toEqual([]);
+	});
+
+	it("keeps which attack of a shared row a natural attack is (Table 7.12, p451)", () => {
+		const { qualities, unknown } = parseQualities("natural attack (kick III, slam III), natural attack (claws II, talons I, tail slap II, tentacle slap I)");
+		expect(unknown).toEqual([]);
+		expect(qualities.map((entry) => `${entry.choice} ${entry.rank}`)).toEqual(["kick 3", "slam 3", "claw 2", "talon 1", "tail 2", "tentacle 1"]);
+		// And writes each back as itself.
+		expect(formatQuality(qualities[0], "natural attack")).toBe("natural attack (kick III)");
+		expect(parseQualities(formatQuality(qualities[5], "natural attack")).qualities).toEqual([qualities[5]]);
+	});
+
 	it("lists what it doesn't understand", () => {
 		const npc = parseStatBlock("Init IV; Charm VI; Qualities: sparkly, damage reduction 3");
 		expect(npc.name).toBe("");

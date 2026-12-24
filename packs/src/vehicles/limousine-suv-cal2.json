@@ -31,6 +31,7 @@
 		"cargo": "400 lbs.",
 		"rangeFuel": "3/G",
 		"qualities": "LUX",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

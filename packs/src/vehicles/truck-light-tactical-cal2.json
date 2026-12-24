@@ -29,6 +29,7 @@
 		"cargo": "2,500 lbs.",
 		"rangeFuel": "5/D",
 		"qualities": "CMF (any one), DEP, FMP (1), ORD",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

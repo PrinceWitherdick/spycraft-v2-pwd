@@ -82,5 +82,35 @@
 				</p>
 			</div>
 		</section>
+
+		{{!-- What the GC leaves out of the campaign (p43, p67, p210; module/rules/campaign-bans.js): a run of ticks for the base
+		      classes, the expert classes and the feat trees, drawn as the Settings page draws a run of ticks (settings-tab.hbs:
+		      data-settings-kind and the kinds before and after, which rule the rows), and single feats by name in one field.
+		      Each is written as it's changed: a tick says what it is in data-campaign-ban, the field in
+		      data-campaign-banned-feats (GmToolkitSheet's _onChangeForm). --}}
+		<section class="spycraft-settings__group" data-campaign-bans>
+			<h2 class="spycraft-heading"><span>{{localize "spycraft.bans.title"}}</span></h2>
+			{{#each campaign.bans.groups}}
+			<div class="spycraft-settings__section" data-ruled-columns data-campaign-ban-group="{{id}}">
+				<h3 class="spycraft-settings__subhead">{{title}}</h3>
+				{{#each entries}}
+				<div class="spycraft-settings__row" data-settings-kind="tick"{{#unless @first}} data-settings-after="tick"{{/unless}}{{#unless @last}} data-settings-before="tick"{{/unless}}>
+					<label class="spycraft-settings__label spycraft-settings__label--check">
+						<input type="checkbox" data-campaign-ban="{{../kind}}" value="{{key}}" {{checked banned}}>
+						<span>{{name}}</span>
+					</label>
+				</div>
+				{{/each}}
+			</div>
+			{{/each}}
+			<div class="spycraft-settings__section" data-ruled-columns data-campaign-ban-group="feats">
+				<div class="spycraft-settings__row spycraft-gm-toolkit__campaign-wide">
+					<label class="spycraft-settings__label" for="{{rootId}}-banned-feats">{{localize "spycraft.bans.feats"}}</label>
+					<input id="{{rootId}}-banned-feats" type="text" data-campaign-banned-feats value="{{campaign.bans.feats}}" maxlength="{{campaign.bans.nameMax}}"
+					       placeholder="{{localize 'spycraft.bans.featsPlaceholder'}}" autocomplete="off">
+					<p class="spycraft-hint">{{localize "spycraft.bans.hint"}}</p>
+				</div>
+			</div>
+		</section>
 	</div>
 </section>

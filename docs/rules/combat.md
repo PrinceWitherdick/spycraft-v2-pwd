@@ -379,6 +379,19 @@ Points that are easy to miss:
   is an ally or helpless (and so on), the mover is Tiny or smaller or 3 Sizes apart, or by Tumble. A Small or
   smaller character killed passes its leftover damage to another random character in its square. A Small
   character can't use a 2-handed weapon, and holds a 1-handed one in both hands.
+- **Size's other columns (Table 5.13, p351; p349):**
+  - **Wounds:** a special character's wounds are scaled by Size (`sizedWounds`, `module/rules/damage.js`): 1/8, 1/4,
+    1/3, 1/2 and 2/3 × Con for Nuisance to Small (rounded up), 1.5 × Con for Large (rounded down), then 2, 3, 4, 5 and
+    6 × Con for Huge to Vast. A standard character's Damage save is unaffected. We scale the wounds Con gives (for a
+    special NPC, its grade's wounds with the Con shift) and add wounds from feats and other options afterwards, as
+    written. The Small and smaller rows scale the −10 death threshold the same way (the table's note).
+  - **Encumbrance:** see `docs/rules/gear.md` for the carrying multipliers, and where the gear text disagrees.
+  - **Squares:** the basic footprint is 3 × 3 at Large, 6 × 6 Huge, 12 × 12 Gargantuan, 25 × 25 Colossal, 50 × 50
+    Enormous and 51 × 51 or more Vast (`sizeSquares`). The column is the most a Size takes up, and real footprints
+    vary (p349), so the GC sizes an agent's or NPC's token by hand; nothing resizes it. Vehicles use the footprint
+    printed in their own Size column.
+  - **Underwater (p351):** a melee weapon that adds the wielder's Strength deals half damage, rounded up (the whole
+    damage, not the Strength bonus alone); unarmed attacks are unaffected.
 - **Vehicle combat:**
   - A vehicle's Defense adds the driver's Dex, plus any Acceleration/Turning advantage over the
     attacker.

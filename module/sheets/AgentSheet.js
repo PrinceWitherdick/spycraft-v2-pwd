@@ -61,6 +61,7 @@ import { qualityTags } from "./quality-tags.js";
 import { dialogClasses, spycraftDialog } from "../dialogs.js";
 import { featEntry } from "../data-models/agent.js";
 import { featsInForce } from "../actions/lent-feats.js";
+import { suggestCommonItems } from "../apps/common-item-suggestions.js";
 
 /**
  * The button that buys a pick with Reputation or Net Worth (p223), whichever the agent has.
@@ -1098,7 +1099,8 @@ export class AgentSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(Ha
 			// A tractor-trailer's are the rig's, with its sleeper cab and trailers (Table 4.19, p240; M120).
 			case "vehicle": {
 				const columns = system.equipped ?? system;
-				return parts(columns.size, columns.mph && `${columns.mph} MPH`, columns.defenseSave);
+				// A speed given by the wind or the Skydiving check has no MPH to print (Tables 4.20, 4.25, p241, p244).
+				return parts(columns.size, columns.mph && (/\d/.test(columns.mph) ? `${columns.mph} MPH` : columns.mph), columns.defenseSave);
 			}
 			// The Power Rating as it counts now: a scene's Perfect Cover, a dossier's Permanent Record (F-231).
 			default: return parts(categoryLabel(system.category), system.powerRating && `PR ${heldPowerOf(item) ?? system.powerRating}`, system.cap);
@@ -1408,6 +1410,8 @@ export class AgentSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(Ha
 	/** @override */
 	async _onRender(context, options) {
 		await super._onRender(context, options);
+		// The book's sample Common Items, as suggestions where they're typed (p215).
+		suggestCommonItems(this.element);
 		// One the user opened or closed stays that way (module/sheets/file-parts.js).
 		keepDetailsOpen(this.element, this.#openDetails);
 		// A class's arrow follows its abilities as they're opened and closed one by one.

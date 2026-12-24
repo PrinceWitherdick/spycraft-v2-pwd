@@ -26,6 +26,47 @@ export const KNOWLEDGE_TABLE = Object.freeze([
 	{ key: "lost", dc: 50, relay: "3d4+3" }
 ]);
 
+/**
+ * The name a Knowledge check goes by where a group check names a skill: it has no skill of its own (p101), so a group
+ * check's entry reads `{skill: "knowledge", check: <kind>, attribute: "int"}`.
+ */
+export const KNOWLEDGE_SKILL = "knowledge";
+
+/**
+ * The kinds of Knowledge check that may become opposed, directed, team or cooperative checks (p101): those made for a
+ * task. One made to see whether a character has a piece of information may become none of them.
+ */
+export const KNOWLEDGE_GROUP_KINDS = Object.freeze(KNOWLEDGE_KINDS.filter((kind) => kind !== "question"));
+
+/**
+ * A task-based Knowledge check as a group check's entry (p101), made with Intelligence.
+ * @param {string} kind A KNOWLEDGE_KINDS key.
+ * @returns {{skill: "knowledge", check: string, attribute: "int"}|null} Null for a question, which is never a group check.
+ */
+export function knowledgeGroupCheck(kind) {
+	return KNOWLEDGE_GROUP_KINDS.includes(kind) ? { skill: KNOWLEDGE_SKILL, check: kind, attribute: "int" } : null;
+}
+
+/**
+ * Read a group check's choice of a Knowledge check, "knowledge|kind|int".
+ * @param {string} value
+ * @returns {{skill: "knowledge", check: string, attribute: "int"}|null} Null for anything else.
+ */
+export function parseKnowledgeCheck(value) {
+	const [skill, kind] = String(value ?? "").split("|");
+	return skill === KNOWLEDGE_SKILL ? knowledgeGroupCheck(kind) : null;
+}
+
+/**
+ * What stands for skill ranks when a Knowledge check is directed (p94, p101). A directed check teaches only those whose
+ * ranks are 4 or more under the tutor's, and lasts the tutor's ranks in minutes, but a Knowledge check has no ranks: its
+ * "skill bonus" is career level + Intelligence modifier where a skill's is ranks + attribute modifier, so the career
+ * level takes the ranks' place. The book doesn't say; this is our reading.
+ * @param {number} careerLevel
+ * @returns {number}
+ */
+export const knowledgeRanks = (careerLevel) => Math.max(0, Math.trunc(Number(careerLevel)) || 0);
+
 /** A critical success's shortcut takes 10% off a die, to 60% at least (p101). */
 export const SHORTCUT = Object.freeze({ step: 10, floor: 60 });
 

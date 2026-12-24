@@ -29,6 +29,7 @@
 		"cargo": "70 tons",
 		"rangeFuel": "8/V",
 		"qualities": "CHF, CMF (sea), FMP (2), GEV, UNF",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

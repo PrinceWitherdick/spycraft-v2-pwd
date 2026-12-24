@@ -29,10 +29,19 @@
 		"cargo": "1,800 lbs.",
 		"rangeFuel": "8/G",
 		"qualities": "LOB (radar F, sonar S), OPN (no cover)",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,
-		"optionRows": []
+		"optionRows": [],
+		"rules": [
+			{
+				"id": "inflatable",
+				"kind": "note",
+				"text": "Inflatable: blowing it up or letting the air out takes 3 minutes."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "7117001a0609d441",

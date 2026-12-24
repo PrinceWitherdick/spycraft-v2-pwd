@@ -5,7 +5,7 @@
 	"type": "class",
 	"img": "systems/spycraft-v2-pwd/assets/icons/classes/virtuoso.svg",
 	"system": {
-		"description": "<p>A top expert in one chosen skill, whose deep knowledge makes that skill faster, more precise and more innovative, and who shares much of that expertise with teammates.</p><p><strong>Key skill:</strong> besides Intelligence 15+ and any 1 Advanced Skill feat, you need 6 or more ranks in the skill you will choose as your key skill (see Field of Expertise). The class's prerequisites can't check this before the key skill is picked; once it is, the agent sheet warns while the key skill has fewer than 6 ranks.</p>",
+		"description": "<p>A top expert in one chosen skill, whose deep knowledge makes that skill faster, more precise and more innovative, and who shares much of that expertise with teammates.</p><p><strong>Key skill:</strong> besides Intelligence 15+ and any 1 Advanced Skill feat, you need 6 or more ranks in the skill you will choose as your key skill (see Field of Expertise). Any skill may be the key skill, so entry asks for 6 ranks in at least one skill; once the key skill is picked, the agent sheet warns while that skill has fewer than 6 ranks.</p>",
 		"source": "Spycraft 2.0 Rulebook p86",
 		"tier": "expert",
 		"abbreviation": "Vrtu",
@@ -27,7 +27,7 @@
 			"search"
 		],
 		"coreAbility": "Meticulous",
-		"prerequisites": "Int 15, 1 Advanced Skill feat",
+		"prerequisites": "Int 15, Any skill 6, 1 Advanced Skill feat",
 		"table": [
 			{
 				"bab": 0,

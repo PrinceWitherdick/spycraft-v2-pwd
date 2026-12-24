@@ -34,6 +34,14 @@
 		"installedIn": "",
 		"rules": [
 			{
+				"id": "compatible",
+				"kind": "note",
+				"when": {
+					"item": true
+				},
+				"text": "Also takes the QBZ-95's standard 30-shot magazines (its 30M2 ammunition choice)."
+			},
+			{
 				"id": "upg-sightTelescopic15x4x-1",
 				"kind": "effect",
 				"key": "ignoredIncrements",
@@ -60,7 +68,7 @@
 				"text": "Bipod: Brace as a free action while prone or with the bipod on a flat surface."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "dc666d389cc69ee5",

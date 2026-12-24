@@ -348,6 +348,10 @@ export const WARNING_STEPS = Object.freeze({
 	classFeatMissing: "feats",
 	originFeatTree: "feats",
 	abilityPicksOpen: "class",
+	// Left out of the campaign by the GC (p43, p67, p210): one held before stays, as any warning the agent had does.
+	classBanned: "class",
+	crossClassBanned: "class",
+	featBanned: "feats",
 	// A feat's own option or pick, made on the Feats step (M209).
 	featChoice: "feats",
 	interestsOver: "interests",

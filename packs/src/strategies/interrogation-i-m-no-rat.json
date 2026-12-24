@@ -5,7 +5,7 @@
 	"type": "strategy",
 	"img": "icons/svg/card-hand.svg",
 	"system": {
-		"description": "<p>Only the Prey may play this Interrogation Strategy, at −4 to the opposed check. The side rolls Networking (Wis) for it instead of the conflict's usual check, without tags. It has no requirements. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li></ul>",
+		"description": "<p>Only the Prey may play this Interrogation Strategy, at −4 to the opposed check. The side rolls Networking (Wis) for it instead of the conflict's usual check, without tags. It has no requirements. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor. Every 2 extra picks in the same round move it 1 more.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p488",
 		"conflict": "interrogation",
 		"key": "imNoRat"

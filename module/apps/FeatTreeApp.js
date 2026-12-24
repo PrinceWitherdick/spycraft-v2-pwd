@@ -1,4 +1,5 @@
 import { activeCampaign } from "../actions/campaign.js";
+import { campaignBans } from "../actions/campaign-bans.js";
 import { t } from "../i18n.js";
 import { featFitsChoice } from "../rules/campaign-qualities.js";
 import { boostedFacts, prerequisitesWithBoost } from "../rules/feat-picks.js";
@@ -6,7 +7,7 @@ import { claimKeyboard } from "../sheets/actor-sheets.js";
 import { SYSTEM_ID, packId, templatePath } from "../system-id.js";
 import { openEntry } from "./catalog-filters.js";
 import { enrichOnce } from "./enrich-once.js";
-import { featRow, loadFeatCatalog, plainCheck } from "./feat-catalog.js";
+import { barredCheck, featRow, loadFeatCatalog, plainCheck } from "./feat-catalog.js";
 import { activateFeatTree, featTreeContext, showFeatNode, shownFeatTree } from "./feat-tree-view.js";
 import { SingletonApp } from "./SingletonApp.js";
 
@@ -136,7 +137,9 @@ export class FeatTreeApp extends SingletonApp {
 	 */
 	#rows(feats) {
 		const actor = this.#actor;
-		if (!actor) return feats.map((entry) => featRow(entry, plainCheck(entry.requirements), []));
+		// A feat the GC left out of the campaign reads as barred, unless the agent holds it already (p210).
+		const bans = campaignBans();
+		if (!actor) return feats.map((entry) => featRow(entry, barredCheck(plainCheck(entry.requirements), entry, bans), []));
 		const system = actor.system;
 		const owned = actor.items.filter((item) => item.type === "feat").map((item) => ({ id: item.id, name: item.name }));
 		const campaign = activeCampaign();
@@ -159,7 +162,7 @@ export class FeatTreeApp extends SingletonApp {
 			const { facts, boost } = factsFor(entry.system.tree ?? "");
 			// A feat held is marked as the agent's own check reads it, which leaves the feat itself out of the count.
 			const check = (held && system.featChecks?.[held.id]) || prerequisitesWithBoost(entry.requirements, facts, boost).result;
-			return featRow(entry, check, owned);
+			return featRow(entry, barredCheck(check, entry, bans, Boolean(held)), owned);
 		});
 	}
 

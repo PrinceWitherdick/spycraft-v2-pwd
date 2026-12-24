@@ -5,7 +5,7 @@
 	"type": "strategy",
 	"img": "icons/svg/card-hand.svg",
 	"system": {
-		"description": "<p>Only the Prey may play this Hacking Strategy, at −8 to the opposed check. To play it, the side needs Lead 1–2. A win with it offers these Advantages:</p><ul><li><strong>Core Command:</strong> The winner runs 1 of the target computer's core commands, though not a purge, a shutdown or a lockout.</li><li><strong>Pause:</strong> Nothing moves for the next 1 round(s). Outside actions still happen.</li></ul>",
+		"description": "<p>Only the Prey may play this Hacking Strategy, at −8 to the opposed check. To play it, the side needs Lead 1–2. A win with it offers these Advantages:</p><ul><li><strong>Core Command:</strong> The winner runs 1 of the target computer's core commands, though not a purge, a shutdown or a lockout. Each extra pick in the same round runs 1 more.</li><li><strong>Pause:</strong> Nothing moves for the next round. Outside actions still happen. Each extra pick in the same round adds 1 more round.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p484",
 		"conflict": "hacking",
 		"key": "coreCounterMeasures"

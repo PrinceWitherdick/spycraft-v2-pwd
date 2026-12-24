@@ -171,8 +171,9 @@ export async function commandAnimal(animal, quality) {
 	const target = game.user.targets.first();
 	const say = (key) => postNote(animal, t(`spycraft.npc.commands.${key}`, {
 		name: animal.name, trainer: trainerName(animal), target: target?.name ?? t("spycraft.npc.commands.noTarget"),
+		// A seek with no target named yet (the work dog's, p458) says so.
 		choice: animal.system.qualities.filter((entry) => entry.key === quality && entry.choice)
-			.map((entry) => t(`spycraft.npc.seekTargets.${entry.choice}`)).join(", ")
+			.map((entry) => t(`spycraft.npc.seekTargets.${entry.choice}`)).join(", ") || t("spycraft.npc.commands.seekUnnamed")
 	}));
 	switch (command) {
 		case "attack":

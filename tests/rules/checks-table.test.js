@@ -6,6 +6,7 @@ import {
 	CHECKS,
 	checksFor,
 	findCheck,
+	improvisedAttributes,
 	startingCheck,
 	PJI_LEVELS,
 	RETRY_PERIODS,
@@ -224,6 +225,25 @@ describe("startingCheck", () => {
 
 	it("has nothing to start on with nothing offered", () => {
 		expect(startingCheck([])).toBe(undefined);
+	});
+});
+
+describe("improvised checks (p89–90)", () => {
+	it("offers the skill's own attributes first, then every other", () => {
+		expect(improvisedAttributes(SKILLS.athletics.attributes)).toEqual(["str", "con", "dex", "int", "wis", "cha"]);
+		expect(improvisedAttributes(SKILLS.sneak.attributes).slice(0, SKILLS.sneak.attributes.length)).toEqual(SKILLS.sneak.attributes);
+	});
+
+	it("offers all six attributes with every skill, each once", () => {
+		for (const [key, skill] of Object.entries(SKILLS)) {
+			const offered = improvisedAttributes(skill.attributes);
+			expect([...offered].sort(), key).toEqual([...ATTRIBUTES].sort());
+			expect(offered[0], key).toBe(skill.attributes[0]);
+		}
+	});
+
+	it("offers all six with no attribute of its own", () => {
+		expect(improvisedAttributes(undefined)).toEqual(ATTRIBUTES);
 	});
 });
 

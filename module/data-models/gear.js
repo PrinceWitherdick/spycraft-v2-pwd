@@ -1,6 +1,6 @@
 import { ARMOR_SLOTS, ATTRIBUTES, CATEGORY_LETTERS, PROFICIENCIES, UPGRADE_TARGETS, VEHICLE_TYPES } from "../config.js";
 import { AMMO_KINDS, AMMO_LOADS, ammoKind, ammoState, ammoTubes, chosenAmmo, cylinderRounds, npcStockpiles } from "../rules/ammo.js";
-import { AMMO_PAYMENTS, ARMOR_TYPES, PICK_MODES, PICK_SOURCES, defaultPickCategory } from "../rules/gear.js";
+import { AMMO_PAYMENTS, ARMOR_TYPES, DR_ONLY, PICK_MODES, PICK_SOURCES, defaultPickCategory } from "../rules/gear.js";
 import {
 	parseAmmo,
 	parseArmorDr,
@@ -16,6 +16,7 @@ import {
 	parseSizeName,
 	parseStreetValue,
 	parseVehicleSize,
+	vehicleMaxDepth,
 	SIZE_ORDER
 } from "../rules/gear-codes.js";
 import { WEAPON_CATEGORIES, attackAsOf, scarredQualities } from "../rules/weapons.js";
@@ -99,9 +100,10 @@ function deriveArmorColumns(system) {
 	system.defense = parseNumber(system.defensePenalty) ?? 0;
 	system.acp = parseNumber(system.armorCheckPenalty) ?? 0;
 	system.speedModifier = parseNumber(system.speed) ?? 0;
-	// DR that counts only against attacks at the eyes or head (tactical glasses, p235, p287; M137).
+	// DR that counts only against attacks at the eyes or head (tactical glasses, p235, p287; M137), or at the eyes alone
+	// (tactical goggles, p287; module/rules/gear.js DR_ONLY).
 	const own = upgradeEffects([], { own: system.rules ?? [] });
-	system.drOnly = own.drOnly?.against === "calledShot" ? "calledShot" : "";
+	system.drOnly = DR_ONLY.includes(own.drOnly?.against) ? own.drOnly.against : "";
 	// Made for one wearer: a hobbyist's plate harness, personal tailoring (p286–287; M146). Who it was made for is
 	// `fittedTo`, and the loadout reads it (module/rules/gear.js deriveLoadout).
 	system.fitsOne = Boolean(own.fittedWearer);
@@ -1183,7 +1185,9 @@ export function vehicleStatFields() {
 		upgrades: countField(),
 		cargo: textField(),
 		rangeFuel: textField(),
-		qualities: textField()
+		qualities: textField(),
+		// The deepest it can travel, e.g. "500 ft.": a submarine's and the submersible sled's (Tables 4.24 †, 4.27 *, p244, p246).
+		maxDepth: textField()
 	};
 }
 
@@ -1220,6 +1224,8 @@ export function deriveVehicleStats(system, upgrades = [], columns = system) {
 	const upgraded = upgradedVehicle({ acceleration, turning, cruise, top, save, range, qualityList: printed, vehicleType: system.vehicleType }, upgrades);
 	Object.assign(system, parseOccupancy(columns.occupancy), {
 		fuel, sizeCategory: size, footprint, defense,
+		// Its maximum depth in feet, from its own column or a submarine's Size column (p244, p246); null with none.
+		maxDepthFeet: vehicleMaxDepth(system.maxDepth, columns.size),
 		acceleration: upgraded.acceleration, turning: upgraded.turning, cruise: upgraded.cruise, top: upgraded.top,
 		save: upgraded.save, range: upgraded.range, qualityList: upgraded.qualityList, printedQualityList: printed,
 		upgradedQualities: upgrades.length && upgraded.qualities !== qualitiesText(printed) ? upgraded.qualities : "",

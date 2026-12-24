@@ -5,6 +5,7 @@
  */
 
 import { t } from "../i18n.js";
+import { featBanned } from "../rules/campaign-bans.js";
 import { featGraph } from "../rules/feat-tree.js";
 import { parsePrerequisites } from "../rules/prerequisites.js";
 import { featTreeLabel } from "../sheets/feat-labels.js";
@@ -34,6 +35,22 @@ export async function loadFeatCatalog() {
 	const feat = [...packed, ...worldEntries(["feat"])]
 		.map((entry) => ({ ...entry, requirements: parsePrerequisites(entry.system.prerequisites ?? "") }));
 	return { feat, ...featLookups(feat) };
+}
+
+/**
+ * A feat's check with the campaign's say on top (p210): one the GC left out reads as barred, a term of its own unmet
+ * beside its prerequisites, in the table and both trees. One held already is left as it stands; the agent's own
+ * warning names it.
+ * @param {{met: boolean, unmet: string[], unknown: string[], terms: object[]}} check
+ * @param {{name: string, system: {tree?: string}}} entry A catalog feat.
+ * @param {{trees?: string[], feats?: string[]}|null} bans What the campaign leaves out (campaignBans).
+ * @param {boolean} [held=false]
+ * @returns {{met: boolean, unmet: string[], unknown: string[], terms: object[]}}
+ */
+export function barredCheck(check, entry, bans, held = false) {
+	if (held || !featBanned(bans, { name: entry.name, tree: entry.system?.tree ?? "" })) return check;
+	const text = t("spycraft.bans.featLeftOut");
+	return { ...check, met: false, unmet: [...check.unmet, text], terms: [...check.terms, { text, status: "unmet" }] };
 }
 
 /**

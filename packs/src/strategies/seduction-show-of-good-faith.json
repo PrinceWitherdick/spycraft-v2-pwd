@@ -5,7 +5,7 @@
 	"type": "strategy",
 	"img": "icons/svg/card-hand.svg",
 	"system": {
-		"description": "<p>Either side may play this Seduction Strategy, at −6 to the opposed check. To play it, the side needs Lead 3–5. When the Predator plays it, the round lasts 10 minute(s). A win with it offers these Advantages:</p><ul><li><strong>Favor:</strong> The loser does one thing for the winner as if persuaded with a penalty of up to −6. Calling it in moves the Lead 1 against the winner.</li><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li></ul>",
+		"description": "<p>Either side may play this Seduction Strategy, at −6 to the opposed check. To play it, the side needs Lead 3–5. When the Predator plays it, the round lasts 10 minutes. A win with it offers these Advantages:</p><ul><li><strong>Favor:</strong> The loser does one thing for the winner as if persuaded with a penalty of up to −6. Calling it in moves the Lead 1 against the winner. Each extra pick in the same round deepens the penalty limit by 2.</li><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor. Every 2 extra picks in the same round move it 1 more.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p491",
 		"conflict": "seduction",
 		"key": "showOfGoodFaith"

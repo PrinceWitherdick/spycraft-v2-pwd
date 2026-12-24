@@ -5,7 +5,7 @@
 	"type": "strategy",
 	"img": "icons/svg/card-hand.svg",
 	"system": {
-		"description": "<p>Only the Predator may play this Brainwashing Strategy, at −12 to the opposed check. To play it, the side needs Base Will save 8+. A win with it offers these Advantages:</p><ul><li><strong>Slip:</strong> The winner draws out 1 clue(s) or secret(s), or has a lie believed as if Bluffed with a penalty of up to −6.</li><li><strong>Victory:</strong> The winner wins the conflict.</li></ul>",
+		"description": "<p>Only the Predator may play this Brainwashing Strategy, at −12 to the opposed check. To play it, the side needs Base Will save 8+. A win with it offers these Advantages:</p><ul><li><strong>Slip:</strong> The winner draws out 1 clue or secret, or has a lie believed as if Bluffed with a penalty of up to −6. Every 2 extra picks in the same round draw out 1 more clue or secret; each extra pick deepens the lie's penalty limit by 2.</li><li><strong>Victory:</strong> The winner wins the conflict.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p478",
 		"conflict": "brainwashing",
 		"key": "ultimatum"

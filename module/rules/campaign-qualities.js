@@ -303,8 +303,12 @@ export const PROGRESSIONS = Object.freeze({
  * @property {boolean} honorableBribes   The GC may spend dice to make a bribe's target honorable; not under corrupt.
  */
 
-/** The Net Worth scales the GC may play at (p442): standard, 1/100 or 1/1,000. */
-export const NET_WORTH_SCALES = Object.freeze([1, 100, 1000]);
+/**
+ * The Net Worth scales the GC may play at: standard, or every value divided by 5, 10, 100 or 1,000, the numbers the
+ * Net Worth sidebar suggests (p223; the mission rewards' note names the last two, p442). The same list as
+ * module/rules/wealth.js NET_WORTH_DIVISORS.
+ */
+export const NET_WORTH_SCALES = Object.freeze([1, 5, 10, 100, 1000]);
 
 /**
  * The multiplier on every Net Worth amount (p409, p442; M125): Historical money's, divided by the GC's scale, so all Net

@@ -174,7 +174,11 @@ export const CELL_FIXES = Object.freeze([
 	{ table: "4.36", name: "Makarov PM, 9x18mm Makarov", field: "streetValue", from: "S180", to: "$180" },
 	// The MP5K's Qualities cell prints "2", which isn't a quality.
 	{ table: "4.42", name: "H&K MP5K, 9mm P", field: "qualities", from: "2", to: "" },
-	{ table: "4.62", name: "81mm illumination", field: "qualities", from: "BLS 7550 ft., special)", to: "BLS (550 ft., special)" },
+	// p277 prints "BLS 7550 ft., special)": the opening bracket is missing and a digit is wrong. Read as 750 ft., not the
+	// 550 ft. a "7" standing for the bracket would give: 550 ft. is the 60mm round's (3d6), the launcher rounds' radii
+	// rise with their size (40mm 400 ft., 60mm 550 ft., Carl Gustav 1,000 ft.), and the book's only other illumination
+	// round burning 5d6 rounds, the 120mm artillery's (Table 4.29, p248), lights 750 ft. No errata settles it.
+	{ table: "4.62", name: "81mm illumination", field: "qualities", from: "BLS 7550 ft., special)", to: "BLS (750 ft., special)" },
 	// p260: the Thompson M1928's Ammo cell prints "special*", and the table's note lists the capacities it may come with.
 	{ table: "4.43", name: "Thompson M1928, .45 ACP", field: "ammo", from: "special", to: "20M6 or 30M4 or 50D3 or 100D1" },
 	// p249: the 25mm Gatling gun alone of the three prints no gatling quality, which every Gatling gun has (p303; M119).
@@ -218,6 +222,18 @@ export const EXTRA_AMMUNITION = Object.freeze([
 	{ name: "Missiles (RSA SA-7)", availableFor: "RSA SA-7", cost: "2", each: 22, rounds: 2, page: 273 },
 	{ name: "Extra grenade (RSA BS-1)", availableFor: "RSA BS-1", cost: "1", each: 0.4, rounds: 1, streetValue: "R$80", page: 272 },
 	{ name: "Reloads (vehicle weapon without listed ammunition)", availableFor: "special", cost: "", each: 0, rounds: 0, page: 251, vehicle: true }
+]);
+
+/**
+ * Upgrades the book describes but its tables don't list, as rows of their table: the bows' optic mount (p319), which
+ * Table 4.60 leaves out, and tactical goggles (p287), other protective gear that Table 4.14 leaves out beside the
+ * tactical glasses it does list. Each has a description and nothing else. The book gives no upgrade cost, time,
+ * weight, DR, Complexity or street value, so those stay blank for the GC to set, as each one's written rule note says
+ * (packs/src/upgrades).
+ */
+export const EXTRA_UPGRADES = Object.freeze([
+	{ table: "4.60", name: "Optic mount (bows only)", page: 319, fields: { target: "weapon", availableFor: "any bow", group: "Melee and Hurled Weapon Upgrades" } },
+	{ table: "4.14", name: "Tactical goggles", page: 287, fields: { target: "armor", slot: "other" } }
 ]);
 
 /**
@@ -332,7 +348,10 @@ export const GEAR_TABLES = Object.freeze([
 	{ id: "4.11", pack: "gear", family: "gear", category: "R", folder: "Resources", noun: "Resource pick", icon: "resource", text: ["resources"] },
 	{ id: "4.12", pack: "gear", family: "gear", category: "S", folder: "Security", noun: "Security pick", icon: "security", text: ["security"] },
 	{ id: "4.13", pack: "armor", family: "armor", folder: null, noun: "piece of armor or protective gear", icon: "armor", text: ["armor"] },
-	{ id: "4.14", pack: "upgrades", family: "armorUpgrade", folder: "Armor Upgrades", noun: "armor upgrade", icon: "armorUpgrade", text: ["armor"] },
+	{
+		id: "4.14", pack: "upgrades", family: "armorUpgrade", folder: "Armor Upgrades", noun: "armor upgrade", icon: "armorUpgrade", text: ["armor"],
+		extraUpgrades: EXTRA_UPGRADES.filter((extra) => extra.table === "4.14")
+	},
 	{ id: "4.15", pack: "gear", family: "gear", category: "T", folder: "Tradecraft", noun: "Tradecraft pick", icon: "tradecraft", text: ["tradecraft"] },
 	...VEHICLE_TABLES,
 	{
@@ -348,7 +367,8 @@ export const GEAR_TABLES = Object.freeze([
 	})),
 	{
 		id: "4.60", pack: "upgrades", family: "weaponUpgrade", folder: "Weapon Upgrades", noun: "weapon upgrade", icon: "weaponUpgrade",
-		text: ["weapon-upgrades"], groups: /^(?:Melee and Hurled Weapon Upgrades|Firearm Upgrades(?: Continued)?|Explosives Upgrades \(Detonators\))$/
+		text: ["weapon-upgrades"], groups: /^(?:Melee and Hurled Weapon Upgrades|Firearm Upgrades(?: Continued)?|Explosives Upgrades \(Detonators\))$/,
+		extraUpgrades: EXTRA_UPGRADES.filter((extra) => extra.table === "4.60")
 	},
 	{ id: "4.61", pack: "upgrades", family: "detonator", folder: "Explosive Detonators", noun: "explosive detonator", icon: "detonator", text: ["weapons"], scope: "§ Raw Explosives" },
 	{
@@ -675,6 +695,55 @@ const POISON = /comes with 12 doses of any Caliber I poison/i;
 const TRAUMA_PLATES = /can accept trauma plates/i;
 const REPUTATION_UPGRADES = /left of the slash is the vehicle.s Reputation cost/i;
 const TRAILER_OPTIONS = /If the sleeper cab is chosen/i;
+/**
+ * Footnotes the vehicle tables print against a cell (p241–246):
+ * - a speed "per the wind" (Tables 4.20, 4.25, 4.26; the WND quality, p297) or "per the Acrobatics/Skydiving check"
+ *   (Table 4.20; p110): the cell has no number, so it takes the pointer's word in the number's place;
+ * - a maximum depth: Table 4.27's is the feet in its Size cell, the submersible sled's is in its note (Table 4.24 †);
+ * - the inflatable assault boat (Table 4.25 *), whose 3 minutes its written rule note gives (packs/src/vehicles).
+ * Table 4.25 prints the racing yacht's Acceleration as "*", the inflatable note's mark; on a speed cell that can only
+ * be the wind's "**" misprinted, as the yacht's WND quality bears out.
+ */
+const PER_WIND = /^Per the wind/i;
+const PER_SKYDIVING = /^Per the Acrobatics\/Skydiving check/i;
+const INFLATABLE = /is inflatable/i;
+const DEPTH_IN_SIZE = /^This is the vehicle.s maximum depth/i;
+const DEPTH_IN_NOTE = /maximum depth of ([\d,]+ ft\.)/i;
+const SPEED_FIELDS = Object.freeze(["accelerationTurning", "mph"]);
+/** The word a speed cell's pointer puts where its number would be: "Wind/1", "Skydiving". */
+export const SPEED_POINTERS = Object.freeze({ wind: "Wind", skydiving: "Skydiving" });
+
+/**
+ * A vehicle's speed cell with its footnote's pointer in the place of the number it doesn't print.
+ * @param {string} cell The cell without its marks: "/1", "", "0/2".
+ * @param {{field: string, text: string}[]} notes The row's footnotes.
+ * @param {string} field "accelerationTurning" or "mph".
+ * @returns {string}
+ */
+export function speedCell(cell, notes, field) {
+	const mine = notes.filter((note) => note.field === field);
+	const word = mine.some((note) => PER_WIND.test(note.text) || INFLATABLE.test(note.text)) ? SPEED_POINTERS.wind
+		: mine.some((note) => PER_SKYDIVING.test(note.text)) ? SPEED_POINTERS.skydiving : "";
+	if (!word) return cell ?? "";
+	const value = String(cell ?? "");
+	return value.startsWith("/") || value === "" ? `${word}${value}` : value;
+}
+
+/**
+ * A vehicle's maximum depth as its column holds it, e.g. "500 ft.": the feet a submarine's Size cell prints (Table
+ * 4.27 *, p246), or what the submersible sled's note gives (Table 4.24 †, p244). "" for a vehicle with none.
+ * @param {string} size The Size cell.
+ * @param {{field: string, text: string}[]} notes The row's footnotes.
+ * @returns {string}
+ */
+export function maxDepthCell(size, notes) {
+	const mine = notes.filter((note) => note.field === "size");
+	const noted = mine.map((note) => DEPTH_IN_NOTE.exec(note.text)?.[1]).find(Boolean);
+	if (noted) return noted;
+	if (!mine.some((note) => DEPTH_IN_SIZE.test(note.text))) return "";
+	return String(size ?? "").match(/([\d,]+ ft\.)\s*\)/)?.[1] ?? "";
+}
+
 /** Footnotes marking the ammunition a weapon comes with, which set `firstStockpile` (p249, p275). */
 const FIRST_STOCKPILE = /first stockpile that comes with|automatically comes with any 1 ammunition type bearing/i;
 
@@ -695,6 +764,9 @@ export function buildGearEntries(read) {
 				if (POISON.test(note.text) || FIRST_STOCKPILE.test(note.text)) continue;
 				if (config.family === "armor" && note.field === "name" && TRAUMA_PLATES.test(note.text)) continue;
 				if (config.family === "vehicle" && note.field === "upgrades" && (REPUTATION_UPGRADES.test(note.text) || TRAILER_OPTIONS.test(note.text))) continue;
+				if (config.family === "vehicle" && SPEED_FIELDS.includes(note.field) && (PER_WIND.test(note.text) || PER_SKYDIVING.test(note.text) || INFLATABLE.test(note.text))) continue;
+				if (config.family === "vehicle" && note.field === "size" && (DEPTH_IN_SIZE.test(note.text) || DEPTH_IN_NOTE.test(note.text))) continue;
+				if (config.family === "vehicle" && note.field === "name" && INFLATABLE.test(note.text)) continue;
 				used.add(`${note.mark} ${note.text.slice(0, 60)}`);
 			}
 			return notes;
@@ -713,6 +785,7 @@ export function buildGearEntries(read) {
 		}
 		for (const note of used) report.footnotes.push(`${config.id} ${note}`);
 		entries.push(...(config.extras ?? []).map((extra) => extraAmmunition(config, extra)));
+		entries.push(...(config.extraUpgrades ?? []).map((extra) => extraUpgrade(config, extra)));
 	}
 	return { entries: dedupe(entries, report), report };
 }
@@ -887,6 +960,17 @@ function extraAmmunition(config, extra) {
 	return { table: config.id, pack: config.pack, caliberKey: 0, group: "Launcher Reloads", config, name: extra.name, type: "ammunition", icon: config.icon, system };
 }
 
+/**
+ * One of EXTRA_UPGRADES' rows as an entry of its table, in the group it names.
+ * @param {object} config The table's.
+ * @param {(typeof EXTRA_UPGRADES)[number]} extra
+ * @returns {object}
+ */
+function extraUpgrade(config, extra) {
+	const system = upgradeSystem(baseSystem({ page: extra.page, caliber: 0 }), extra.fields);
+	return { table: config.id, pack: config.pack, caliberKey: 0, group: extra.fields.group, config, name: extra.name, type: "upgrade", icon: config.icon, system };
+}
+
 /** p275 prints no Available For column; its group headings say what each group fits. */
 const GROUP_AVAILABILITY = Object.freeze({
 	"Grenade Launcher Ammunition": "any grenade launcher",
@@ -947,13 +1031,16 @@ function vehicleEntries(config, row, notes, common, caliber) {
 				vehicleType: config.vehicleType,
 				size: v.size,
 				occupancy: v.occupancy,
-				accelerationTurning: v.accelerationTurning,
-				mph: v.mph,
+				// A speed its note gives by the wind or the Skydiving check takes the pointer (p241, p244–245).
+				accelerationTurning: source === row ? speedCell(v.accelerationTurning, notes, "accelerationTurning") : v.accelerationTurning,
+				mph: source === row ? speedCell(v.mph, notes, "mph") : v.mph,
 				defenseSave: v.defenseSave,
 				upgrades: countOf(v.upgrades),
 				cargo: v.cargo,
 				rangeFuel: v.rangeFuel,
 				qualities: tidyQualities(v.qualities),
+				// A submarine's maximum depth, and the submersible sled's (p244, p246); blank for every other vehicle.
+				maxDepth: source === row ? maxDepthCell(v.size, notes) : "",
 				perTeam: false,
 				// A Reputation-only vehicle's Upg cell is "Reputation/upgrades"; its Net Worth is the Reputation × $50,000
 				// (p242–246; M120).

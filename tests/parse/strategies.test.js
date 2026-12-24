@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { findStrategy } from "../../module/rules/conflict-strategies.js";
+import { STRATEGIES, findStrategy } from "../../module/rules/conflict-strategies.js";
+import { advantageMoreMessage } from "../../module/rules/conflict-view.js";
+import { advantageStep } from "../../module/rules/conflicts.js";
 import { ROOT } from "../../scripts/files.js";
 import { documentId } from "../../scripts/parse/documents.js";
 import { formatter, strategyDocuments, strategySummary } from "../../scripts/parse/strategies.js";
@@ -51,5 +53,47 @@ describe("formatter", () => {
 		expect(format("a.b", { n: 3 })).toBe("x 3 y");
 		expect(has("a.c")).toBe(false);
 		expect(() => format("a.c")).toThrow();
+	});
+});
+
+describe("every Strategy's description", () => {
+	const items = strategyDocuments(lang).filter(({ document }) => document.type === "strategy").map(({ document }) => document);
+	const { format, has } = formatter(lang);
+
+	it("reads as English at one pick: no unsettled plural, and no number that comes to nothing", () => {
+		for (const item of items) {
+			const text = item.system.description;
+			expect(text, item.name).not.toMatch(/\(s\)|\b0 (more|lower|wider)\b|\{\w+\}/);
+			expect(text, item.name).not.toMatch(/\b1 (rounds|hours|events|grades|files|secrets|clues|Sites|Profiles|dice|times|minutes|days)\b/);
+		}
+	});
+
+	it("says what each extra pick in the same round adds, for every Advantage that grows (p369–390)", () => {
+		let grown = 0;
+		for (const row of STRATEGIES) {
+			if (row.advantages === "any") continue;
+			const html = strategySummary(row, lang);
+			for (const key of row.advantages) {
+				if (!advantageStep(row.conflict, key)) continue;
+				grown += 1;
+				const entry = html.split("<li>").find((part) => part.startsWith(`<strong>${format(`spycraft.conflict.advantages.${key}`)}:`));
+				expect(entry, `${row.conflict} ${row.key} ${key}`).toMatch(/extra picks?\b/);
+			}
+		}
+		expect(grown).toBeGreaterThan(100);
+	});
+
+	it("writes the growth from the tracker's numbers", () => {
+		const more = advantageMoreMessage("infiltration", "accessPoint", has);
+		expect(format(more.text, more.data)).toBe("Every 2 extra picks in the same round add 1 more hour, to 4 at most.");
+		expect(strategySummary(findStrategy("chase", "clip"), lang)).toContain("Each extra pick in the same round adds +2 more");
+	});
+
+	it("matches the pack's sources", () => {
+		for (const { file, document } of strategyDocuments(lang)) {
+			if (document.type !== "strategy") continue;
+			const stored = JSON.parse(readFileSync(join(ROOT, "packs", "src", "strategies", file), "utf8"));
+			expect(stored.system.description, file).toBe(document.system.description);
+		}
 	});
 });

@@ -7,8 +7,14 @@ import {
 	QUALITY_RESTRICTIONS,
 	featLimit,
 	naturalAttack,
+	naturalAttackAllows,
+	naturalAttackSize,
+	naturalGrappleRanges,
+	poisonLinked,
 	qualityEffects,
 	qualityRestriction,
+	qualityWarnings,
+	sharedRowAttacks,
 	canOpenDoors,
 	qualityXp
 } from "../../module/rules/npc-qualities.js";
@@ -80,10 +86,73 @@ describe("Table 7.12 (p451)", () => {
 	});
 
 	it("reads an attack as a weapon's columns", () => {
-		expect(naturalAttack("bite", 3)).toEqual({ damage: "1d10", errorThreat: "1–2/17–20", qualities: "", action: "standard" });
+		expect(naturalAttack("bite", 3)).toEqual({ damage: "1d10", errorThreat: "1–2/17–20", qualities: "", action: "standardAttack", grapple: false, smaller: 0 });
 		expect(naturalAttack("gore", 1).qualities).toBe("BLD");
 		expect(naturalAttack("tail", 5).damage).toBe("2d6 subdual");
 		expect(naturalAttack("wing", 1)).toBeNull();
+		expect(naturalAttack("constructor", 1)).toBeNull();
+	});
+
+	it("gives each attack its Attack Type, the shared rows split by their notes", () => {
+		const type = (attack) => NATURAL_ATTACKS[attack].action;
+		for (const attack of ["bite", "gore", "squeeze", "swallow", "claw", "slam", "tentacle"]) expect(type(attack), attack).toBe("standardAttack");
+		for (const attack of ["sting", "trample", "kick", "talon", "tail"]) expect(type(attack), attack).toBe("kick");
+		expect(type("poison")).toBe("linked");
+		// Claw, kick, slam and talon read one row of the table, and so do the two slaps.
+		for (const attack of ["kick", "slam", "talon"]) expect(naturalAttack(attack, 4).damage, attack).toBe(naturalAttack("claw", 4).damage);
+		expect(naturalAttack("tentacle", 2)).toMatchObject({ damage: "1d8 subdual", errorThreat: "—/20" });
+	});
+
+	it("holds an attack to its action", () => {
+		expect(naturalAttackAllows("bite", "standardAttack")).toBe(true);
+		expect(naturalAttackAllows("bite", "kick")).toBe(false);
+		expect(naturalAttackAllows("kick", "kick")).toBe(true);
+		expect(naturalAttackAllows("kick", "standardAttack")).toBe(false);
+		expect(naturalAttackAllows("trample", "pummel")).toBe(false);
+		expect(naturalAttackAllows("claw", "pummel")).toBe(false);
+		// A Grapple, a Disarm or a Coup de Grace is left to its own rules.
+		for (const action of ["grapple", "disarm", "coupDeGrace"]) expect(naturalAttackAllows("claw", action), action).toBe(true);
+		// A squeeze or swallow deals its damage only in a grapple.
+		for (const attack of ["squeeze", "swallow"]) {
+			expect(naturalAttackAllows(attack, "grapple"), attack).toBe(true);
+			for (const action of ["standardAttack", "kick", "coupDeGrace"]) expect(naturalAttackAllows(attack, action), `${attack} ${action}`).toBe(false);
+		}
+		// A weapon that isn't a natural attack is none of this rule's business.
+		expect(naturalAttackAllows("", "kick")).toBe(true);
+	});
+
+	it("gives a squeeze's and a swallow's ranges to the grapple's Athletics checks", () => {
+		expect(naturalGrappleRanges("squeeze", 1)).toEqual({ error: 0, threat: 20 });
+		expect(naturalGrappleRanges("squeeze", 4)).toEqual({ error: 0, threat: 18 });
+		expect(naturalGrappleRanges("swallow", 2)).toEqual({ error: 1, threat: 17 });
+		expect(naturalGrappleRanges("bite", 2)).toBeNull();
+	});
+
+	it("wants a trample's target 1 Size smaller and a swallow's 2", () => {
+		// The second number is how many Sizes bigger the target is (negative when smaller).
+		expect(naturalAttackSize("trample", -1)).toEqual({ allowed: true, smaller: 1 });
+		expect(naturalAttackSize("trample", 0)).toEqual({ allowed: false, smaller: 1 });
+		expect(naturalAttackSize("swallow", -1).allowed).toBe(false);
+		expect(naturalAttackSize("swallow", -2).allowed).toBe(true);
+		expect(naturalAttackSize("bite", 3)).toEqual({ allowed: true, smaller: 0 });
+	});
+
+	it("gives the attack a poison is linked to the injector quality", () => {
+		expect(poisonLinked("")).toBe("INJ");
+		expect(poisonLinked("—")).toBe("INJ");
+		expect(poisonLinked("BLD")).toBe("BLD, INJ");
+		expect(poisonLinked("INJ")).toBe("INJ");
+		expect(NATURAL_ATTACKS.poison.calibers.every(([damage]) => damage === "")).toBe(true);
+	});
+
+	it("flags more than one attack from a shared row", () => {
+		const entry = (choice) => ({ key: "naturalAttack", rank: 1, choice });
+		expect(sharedRowAttacks([entry("bite"), entry("claw")])).toEqual([]);
+		expect(sharedRowAttacks([entry("kick"), entry("slam"), entry("tail")])).toEqual([["kick", "slam"]]);
+		const warned = (entries) => qualityWarnings(entries, { category: "animal" }).map((warning) => warning.key);
+		expect(warned([entry("kick"), entry("slam")])).toContain("sharedRow");
+		expect(warned([entry("tail"), entry("tentacle")])).toContain("sharedRow");
+		expect(warned([entry("bite"), entry("claw")])).not.toContain("sharedRow");
 	});
 });
 

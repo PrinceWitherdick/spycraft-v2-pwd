@@ -29,6 +29,7 @@
 		"cargo": "700 lbs.",
 		"rangeFuel": "12/V",
 		"qualities": "CAP, DUC, SEN (radar 1), VTL",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

@@ -4,10 +4,10 @@ import { CALIBER_KEYS } from "../data-models/npc.js";
 import { t } from "../i18n.js";
 import { abilityKey, classAbilityLevels } from "../rules/classes.js";
 import { EQUIPMENT_KINDS, defaultAttributes } from "../rules/npc.js";
-import { naturalAttack } from "../rules/npc-qualities.js";
+import { NATURAL_KIND_FLAG, NATURAL_POISON_FLAG, naturalAttack, poisonLinked } from "../rules/npc-qualities.js";
 import { importedGrades, importedXpFit, parseStatBlock } from "../rules/stat-block.js";
-import { packId } from "../system-id.js";
-import { formDialog } from "./check.js";
+import { SYSTEM_ID, packId } from "../system-id.js";
+import { chooseOption, formDialog } from "./check.js";
 import { sourceFor } from "../rules/books.js";
 
 /**
@@ -120,20 +120,46 @@ export async function importStatBlock(actor) {
 async function fitImportedXp(actor, printed) {
 	if (printed === null || printed === undefined) return null;
 	const groups = actor.system.category === "special" ? [false] : [true, false];
-	const totals = new Map(groups.map((group) => [group, actor.clone({ system: { group, xpAdjustment: 0 } }).system.xp.total]));
+	const totals = new Map(groups.map((group) => [group, actor.clone({ system: { group, xpAdjustment: 0, xpPrintGap: 0 } }).system.xp.total]));
 	const preferred = groups.includes(actor.system._source.group) ? actor.system._source.group : false;
 	const fit = importedXpFit(printed, totals, preferred);
 	if (fit) {
-		await actor.update({ system: { group: fit.group, xpAdjustment: fit.adjustment } });
+		await actor.update({ system: { group: fit.group, xpAdjustment: fit.adjustment, xpPrintGap: 0 } });
 		return null;
 	}
-	await actor.update({ system: { ...(groups.length === 1 ? { group: false } : {}), xpAdjustment: 0 } });
+	await actor.update({ system: { ...(groups.length === 1 ? { group: false } : {}), xpAdjustment: 0, xpPrintGap: 0 } });
 	return { printed, total: actor.system.xp.total };
 }
 
 /**
+ * Link a natural poison to one of the NPC's attacks (Table 7.12's note, p451): another natural attack, or another
+ * unarmed attack, which gains the injector quality to deliver a poison of the Caliber. The GC picks the attack when
+ * there's more than one, and still names the poison and loads it as any injector's.
+ * @param {Actor} actor
+ * @param {number} caliber The poison's.
+ * @returns {Promise<Item|null>} The attack's weapon, or null when there's none to link, or none was picked.
+ */
+async function linkNaturalPoison(actor, caliber) {
+	const attacks = actor.items.filter((item) => item.type === "weapon" && item.system.category === "unarmed" && !item.getFlag(SYSTEM_ID, NATURAL_POISON_FLAG));
+	if (!attacks.length) return void ui.notifications.warn(t("spycraft.npc.natural.noAttackToPoison", { name: actor.name }));
+	const picked = attacks.length === 1 ? attacks[0].id : await chooseOption({
+		title: t("spycraft.npc.natural.poisonWhich", { name: actor.name }), label: t("spycraft.npc.natural.poisonAttack"),
+		options: attacks.map((item) => ({ value: item.id, label: item.name }))
+	});
+	const item = picked ? actor.items.get(picked) : null;
+	if (!item) return null;
+	await item.update({ "system.qualities": poisonLinked(item.system.qualities), [`flags.${SYSTEM_ID}.${NATURAL_POISON_FLAG}`]: Number(caliber) || 1 });
+	ui.notifications.info(t("spycraft.npc.natural.poisonLinked", { weapon: item.name, caliber: Number(caliber) || 1 }));
+	return item;
+}
+
+/**
  * Add a natural attack quality entry to the NPC as an unarmed weapon, with
- * Table 7.12's damage, ranges and quality at its Caliber (p451).
+ * Table 7.12's damage, ranges and quality at its Caliber (p451). The weapon
+ * names which attack it is, so the attack roll holds it to its attack type
+ * (a Standard Attack or a Kick action), its grapple and its target's Size
+ * (module/actions/attack/roll.js). A poison makes no weapon: it's linked to
+ * one of the NPC's other attacks.
  * @param {Actor} actor
  * @param {number} index The entry's place in `system.qualities`.
  * @returns {Promise<Item|null>}
@@ -141,6 +167,7 @@ async function fitImportedXp(actor, printed) {
 export async function makeNaturalWeapon(actor, index) {
 	const entry = actor.system.qualities[index];
 	const attack = entry && naturalAttack(entry.choice, entry.rank);
+	if (attack?.action === "linked") return linkNaturalPoison(actor, entry.rank);
 	if (!attack?.damage) return null;
 	const name = t(`spycraft.npc.naturalAttacks.${entry.choice}`);
 	const [item] = await actor.createEmbeddedDocuments("Item", [{
@@ -154,7 +181,8 @@ export async function makeNaturalWeapon(actor, index) {
 			errorThreat: attack.errorThreat,
 			qualities: attack.qualities,
 			source: sourceFor(451)
-		}
+		},
+		flags: { [SYSTEM_ID]: { [NATURAL_KIND_FLAG]: entry.choice } }
 	}]);
 	if (item) ui.notifications.info(t("spycraft.npc.weaponMade", { name }));
 	return item ?? null;

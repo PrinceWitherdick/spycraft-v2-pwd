@@ -11,6 +11,7 @@ import { DART_POISON_FLAG, dartPoisonUpgrades } from "../rules/covert-gear.js";
 import { isShield } from "../rules/shields.js";
 import { shieldDrLostNow } from "../actions/shield-bash.js";
 import { activeCampaign, missionGearRules } from "../actions/campaign.js";
+import { campaignBans } from "../actions/campaign-bans.js";
 import { organizationById } from "../actions/membership.js";
 import { AGENT_DETAILS, ATTRIBUTES, CALIBERS, CATEGORY_LETTERS, CONTACT_GRADES, GEAR_TYPES, ORIGIN_TYPES, PROFICIENCIES, SKILLS } from "../config.js";
 import { deriveAgent } from "../rules/agent.js";
@@ -559,6 +560,7 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			actionDiceHeld: actionDiceHeld({ pool: this.actionDice.value, apart: diceIn(this.actionDice.extra), goalDice: this.organization?.id ? this.organization.goalDice : [] }),
 			fortuneDice: this.actionDice.fortune,
 			campaign: activeCampaign(),
+			bans: campaignBans(),
 			crossroads: this.crossroads,
 			toolLimits: this.toolLimits,
 			size: this.size,

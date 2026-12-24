@@ -29,6 +29,7 @@
 		"cargo": "75 lbs.",
 		"rangeFuel": "",
 		"qualities": "ENV (arctic), OPN (no cover), ORD",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

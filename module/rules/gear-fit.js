@@ -30,8 +30,9 @@ const HURLED = ["hurled", "exoticHurled"];
 
 /**
  * The weapons each noun of the Available For column names, by category, longest phrase first so "assault rifle" wins
- * over "rifle". A SAW is a light machine gun, so "machine gun" takes it in too. Bows and crossbows are exotic hurled
- * weapons of the bow sub-category (BW).
+ * over "rifle". A SAW is a light machine gun, so "machine gun" takes it in too. Bows are exotic hurled weapons of the
+ * bow sub-category (BW); crossbows print the thrown sub-category (TW, Table 4.35, p254), as other exotic hurled weapons
+ * do, so a crossbow goes by the word in its name (the fourth entry).
  */
 const NOUNS = Object.freeze([
 	["exotic edged weapon", ["exoticEdged"]],
@@ -69,7 +70,7 @@ const NOUNS = Object.freeze([
 	["saw", ["saw"]],
 	["gpmg", ["gpmg"]],
 	["mortar", ["mortar"]],
-	["crossbow", ["exoticHurled"], "BW"],
+	["crossbow", ["exoticHurled"], null, "crossbow"],
 	["bow", ["exoticHurled"], "BW"],
 	["weapon", null]
 ]);
@@ -103,11 +104,13 @@ const NAMED_FAMILIES = Object.freeze({
  * @property {string[]} [fireModes]   "S", "B", "F".
  * @property {{type: string}[]} [ammoOptions]
  * @property {number|null} [errorRange]
+ * @property {{optics: number}|null} [locations] Its upgrade locations, after its upgrades.
  */
 
 /**
  * @typedef {object} FitTest What an Available For entry asks of a weapon.
- * @property {{categories: string[]|null, sub?: string, hands?: number}[]} kinds  Any of these; null categories are any weapon.
+ * @property {{categories: string[]|null, sub?: string, word?: string, hands?: number}[]} kinds  Any of these; null
+ *   categories are any weapon, and `word` is one its name must hold (a crossbow).
  * @property {string[]} withQualities   Qualities it must have.
  * @property {string[]} withoutQualities Qualities it must not have.
  * @property {string[]} except          Categories ruled out.
@@ -139,7 +142,7 @@ function kindOf(phrase) {
 	text = text.replace(NEUTRAL_MODIFIERS, "");
 	const noun = NOUNS.find(([words]) => text === words);
 	if (!noun) return null;
-	return { categories: noun[1], ...(noun[2] ? { sub: noun[2] } : {}), ...(hands ? { hands } : {}) };
+	return { categories: noun[1], ...(noun[2] ? { sub: noun[2] } : {}), ...(noun[3] ? { word: noun[3] } : {}), ...(hands ? { hands } : {}) };
 }
 
 /**
@@ -243,6 +246,7 @@ export function weaponFit(availableFor, weapon) {
 	}
 	const kindFits = test.kinds.some((kind) => (kind.categories === null || kind.categories.includes(category))
 		&& (!kind.sub || String(weapon.subCategory ?? "").toUpperCase() === kind.sub)
+		&& (!kind.word || String(weapon.name ?? "").toLowerCase().includes(kind.word))
 		&& (!kind.hands || weapon.hands === kind.hands));
 	if (!kindFits || test.except.includes(category)) return { fits: false, reason: "kind" };
 	const missing = test.withQualities.filter((code) => !codes.has(code));
@@ -272,6 +276,19 @@ export function upgradeBarred(category, upgrade, qualities = []) {
 	return NO_UPGRADE_CATEGORIES.includes(category) && !upgrade.detonator && Boolean(String(upgrade.availableFor ?? "").trim());
 }
 
+/**
+ * Whether a bow's optic mount takes an upgrade (Optic Mount (Bows Only), p319): with the mount fitted the bow gains
+ * any 1 firearm optics upgrade, so an upgrade for the optics location goes on it whatever its Available For says. The
+ * mount gives the bow its one optics location (`extraOptics`, upgradedWeapon), which holds it to 1 (locationsOverfilled).
+ * @param {{location?: string}} upgrade
+ * @param {Partial<FitWeapon>} weapon
+ * @returns {boolean}
+ */
+export function opticMountTakes(upgrade, weapon) {
+	return String(upgrade?.location ?? "").toLowerCase() === "optics" && !FIREARM_CATEGORIES.includes(weapon?.category ?? "")
+		&& String(weapon?.subCategory ?? "").toUpperCase() === "BW" && (weapon?.locations?.optics ?? 0) > 0;
+}
+
 /** The locations a limited upgrades weapon has no room for (LUG, Bag Full of Guns: This Is My Rifle p4; F-063). */
 export const LIMITED_LOCATIONS = Object.freeze(["optics", "rail", "underbarrel"]);
 
@@ -290,7 +307,8 @@ export function limitedUpgradeBarred(upgrade, weapon) {
 /**
  * Whether an owned item may be tied to another of its owner's items (F-065): ammunition to a weapon its Available For
  * allows (Table 4.62, p322), and an upgrade to an item of its target (p214): a weapon upgrade to a weapon its Available
- * For allows and not an explosive or launcher (Table 4.60, p317), an armor upgrade to armor or protective gear that's
+ * For allows and not an explosive or launcher (Table 4.60, p317) or an optics upgrade to a bow with an optic mount
+ * (p319), an armor upgrade to armor or protective gear that's
  * itself an upgrade (a helmet), a vehicle upgrade to a vehicle. An entry the rules can't read doesn't rule a weapon out.
  * @param {{type: string, target?: string, availableFor?: string, detonator?: boolean}} item
  * @param {{type: string} & Partial<FitWeapon>} host
@@ -304,7 +322,7 @@ export function hostFits(item, host) {
 	if (item.type === "ammunition") return host.type === "weapon" && fitsWeapon();
 	if (item.type !== "upgrade") return true;
 	switch (item.target ?? "weapon") {
-		case "weapon": return host.type === "weapon" && !upgradeBarred(host.category ?? "", item, host.qualityList ?? []) && !limitedUpgradeBarred(item, host) && fitsWeapon();
+		case "weapon": return host.type === "weapon" && (opticMountTakes(item, host) || !upgradeBarred(host.category ?? "", item, host.qualityList ?? []) && !limitedUpgradeBarred(item, host) && fitsWeapon());
 		case "armor": return host.type === "armor" || (host.type === "upgrade" && host.target === "armor");
 		case "vehicle": return host.type === "vehicle";
 		default: return true;
@@ -320,7 +338,8 @@ export function fitHost(item) {
 	const system = item.system;
 	return {
 		id: item.id, type: item.type, target: system.target, name: item.name, category: system.category, subCategory: system.subCategory, qualityList: system.qualityList,
-		hands: system.hands, sizeCategory: system.sizeCategory, fireModes: system.fireModes, ammoOptions: system.ammoOptions, errorRange: system.errorRange
+		hands: system.hands, sizeCategory: system.sizeCategory, fireModes: system.fireModes, ammoOptions: system.ammoOptions, errorRange: system.errorRange,
+		locations: system.locations ?? null
 	};
 }
 

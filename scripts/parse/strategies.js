@@ -8,7 +8,8 @@
 import { STRATEGIES } from "../../module/rules/conflict-strategies.js";
 import { signed } from "../../module/i18n.js";
 import { CONFLICT_KEYS, durationMessage } from "../../module/rules/conflicts.js";
-import { advantageMessage, describeTerm } from "../../module/rules/conflict-view.js";
+import { advantageMessage, advantageMoreMessage, describeTerm } from "../../module/rules/conflict-view.js";
+import { settlePlurals } from "../../module/plurals.js";
 import { folderDocument, itemDocument, sourceFor } from "./documents.js";
 import { slugify } from "./text.js";
 
@@ -18,7 +19,7 @@ export const STRATEGY_PACK = "strategies";
 export const STRATEGY_ICON = "icons/svg/card-hand.svg";
 
 /**
- * A formatter over a language file, as game.i18n.format would be.
+ * A formatter over a language file, as module/i18n.js's `t` would be.
  * @param {object} lang The parsed languages/en.json.
  * @returns {{format: (key: string, data?: object) => string, has: (key: string) => boolean}}
  */
@@ -28,7 +29,8 @@ export function formatter(lang) {
 	const format = (key, data = {}) => {
 		const text = lookup(key);
 		if (typeof text !== "string") throw new Error(`No string for ${key}.`);
-		return text.replace(/\{(\w+)\}/g, (match, name) => (name in data ? String(data[name]) : match));
+		// "word(s)" settled by its number, as module/i18n.js does in play.
+		return settlePlurals(text, data).replace(/\{(\w+)\}/g, (match, name) => (name in data ? String(data[name]) : match));
 	};
 	return { format, has };
 }
@@ -39,7 +41,7 @@ const escape = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").repla
 /**
  * A Strategy described in our own words: who may play it, its modifier, the
  * check it rolls, what it needs, how long the round runs, and what a win
- * offers.
+ * offers: each Advantage at one pick, and what each extra pick adds.
  * @param {object} row A STRATEGIES row.
  * @param {object} lang The parsed languages/en.json.
  * @returns {string} HTML.
@@ -67,8 +69,11 @@ export function strategySummary(row, lang) {
 	}
 	sentences.push(summary("advantages"));
 	const items = row.advantages.map((key) => {
+		// What one pick comes to, then what each extra pick in the same round adds, from the tracker's own numbers.
 		const message = advantageMessage(row.conflict, key, 1, has);
-		return `<li><strong>${escape(format(message.name))}:</strong> ${escape(format(message.text, message.data))}</li>`;
+		const more = advantageMoreMessage(row.conflict, key, has);
+		const text = [format(message.text, message.data), ...(more ? [format(more.text, more.data)] : [])].join(" ");
+		return `<li><strong>${escape(format(message.name))}:</strong> ${escape(text)}</li>`;
 	});
 	return `<p>${escape(sentences.join(" "))}</p><ul>${items.join("")}</ul>`;
 }

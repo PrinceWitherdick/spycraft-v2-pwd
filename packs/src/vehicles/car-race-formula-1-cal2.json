@@ -31,6 +31,7 @@
 		"cargo": "",
 		"rangeFuel": "0.5/A",
 		"qualities": "APP (30), HOT, UNC, UNF",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

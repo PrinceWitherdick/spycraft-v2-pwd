@@ -29,6 +29,7 @@
 		"cargo": "25 lbs.",
 		"rangeFuel": "1/J",
 		"qualities": "APP (20), UNF, HOB (sonar G, thermal E)",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

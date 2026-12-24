@@ -16,8 +16,11 @@ export const DOPPELGANGER_KEY = "doppelganger";
 /** The flag on a copy: {of, from, persona, mission}, the Faceman's and the source's uuids, the persona's item id. */
 export const DOPPELGANGER_FLAG = "doppelganger";
 
-/** The item flags that mark what's built into a character (module/actions/readiness.js, module/actions/test-subject.js). */
-const IMPLANT_FLAGS = Object.freeze(["fitted", "naturalAttack"]);
+/**
+ * The item flags that mark what's built into a character (module/actions/readiness.js, module/actions/test-subject.js),
+ * an NPC's natural attack weapons among them (module/actions/npc.js, the NATURAL_KIND_FLAG of rules/npc-qualities.js).
+ */
+const IMPLANT_FLAGS = Object.freeze(["fitted", "naturalAttack", "naturalKind"]);
 
 /** The NPC quality whose items are fitted into the character (p448). */
 const AUGMENTED = "augmented";

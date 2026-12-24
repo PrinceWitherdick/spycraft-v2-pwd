@@ -52,6 +52,8 @@ const LAY_DOWN = Object.freeze(["coverFire", "suppressiveFire"]);
  * @property {boolean} cylinder  A cylinder whose rounds may be mixed in a set order (the Hawk MM-1, Milkor MGL, p316; M146).
  * @property {boolean} returns   Thrown, it comes back on a miss that isn't an error (a boomerang, p307; M146).
  * @property {number} switchHalves The half actions its switch takes: 1, or a day/night sight's 2 (p318; M146).
+ * @property {number} volleyShots The shots each Autofire volley or square strafed uses in place of 3 (an automatic
+ *   grenade launcher's 1, Table 4.57 Ω, p272); 0 for the action's own.
  */
 
 /**
@@ -77,6 +79,7 @@ export function weaponQuirks(effects = {}) {
 		cylinder: Boolean(effects.cylinder),
 		returns: Boolean(effects.returns),
 		switchHalves: Math.max(1, Math.trunc(Number(effects.operationSwitch?.halves) || 1)),
+		volleyShots: Math.max(0, Math.trunc(Number(effects.volleyShots) || 0)),
 		reportMuffle: muffle && Number.isFinite(Number(muffle.normal)) ? { normal: Number(muffle.normal), subsonic: Number(muffle.subsonic ?? muffle.normal) } : null
 	};
 }

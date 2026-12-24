@@ -5,6 +5,7 @@ import { DISPOSITIONS, moveDisposition } from "../rules/disposition.js";
 import {
 	DECEPTION,
 	DECEPTION_DEFAULTS,
+	BRIBE,
 	OPPOSED_BY,
 	PACES,
 	PACE_TIMES,
@@ -15,6 +16,7 @@ import {
 	bribeDc,
 	bribeMinimum,
 	bribeMultiplier,
+	bribeTime,
 	deceptionModifiers,
 	harassmentFloor,
 	harassmentStress,
@@ -243,7 +245,7 @@ const PROMPTS = {
 	async harassment() {
 		return {};
 	},
-	async bribe(actor, target, { typedDc, insteadOf, ruleEffects = {} }) {
+	async bribe(actor, target, { typedDc, insteadOf, ruleEffects = {}, skill = "" }) {
 		const record = recordToward(actor, target);
 		const count = Math.max(1, game.user.targets.size);
 		const minimum = bribeMinimum({
@@ -257,10 +259,13 @@ const PROMPTS = {
 			...(typedDc == null ? [{ name: "dc", label: t("spycraft.social.bribe.original"), value: insteadOf?.dc ?? 15, min: 0 }] : []),
 			...(free ? [] : [{ name: "offer", label: t("spycraft.social.bribe.offer"), value: minimum, min: 0 }])
 		];
+		// Streetwise's Bribe buys the DC down with time as well as money (p165); Bureaucracy's with money alone (p123).
+		const timed = BRIBE.timeSkills.includes(skill);
+		const hint = t(free ? "spycraft.social.bribe.freeHint" : "spycraft.social.bribe.hint", { minimum: money(minimum), multiplier: record.bribe });
 		const form = fields.length ? await askFields({
 			title: t("spycraft.social.bribe.title", { name: target.name }),
 			icon: "fa-solid fa-sack-dollar",
-			hint: t(free ? "spycraft.social.bribe.freeHint" : "spycraft.social.bribe.hint", { minimum: money(minimum), multiplier: record.bribe }),
+			hint: timed && !free ? `${hint} ${t("spycraft.social.bribe.hintTime")}` : hint,
 			fields,
 			ok: t("spycraft.check.roll")
 		}) : {};
@@ -271,10 +276,17 @@ const PROMPTS = {
 		if (result.short) return refuse("spycraft.social.bribe.short", { minimum: money(minimum) });
 		// An agent pays from cash on hand (p219).
 		if (!free && !hasCash(actor, offer)) return false;
+		// With the DC typed, nothing is bought down here, so the time stands.
+		const time = bribeTime({ skill, cut: typedDc == null ? result.cut : 0 });
+		const longer = time.count > BRIBE.time.count;
 		return {
 			dc: typedDc == null ? result.dc : null,
 			reasonData: { offer: money(offer), minimum: money(minimum), cut: result.cut },
-			...(free ? { lines: [t("spycraft.social.bribe.free")] } : {}),
+			...(longer ? { time } : {}),
+			...(free || longer ? { lines: [
+				...(free ? [t("spycraft.social.bribe.free")] : []),
+				...(longer ? [t("spycraft.social.bribe.time", { count: time.count })] : [])
+			] } : {}),
 			offer: free ? 0 : offer
 		};
 	}
@@ -385,7 +397,7 @@ function recruitSituation(actor, npc) {
  * @param {string} kind
  */
 function socialSituation(kind) {
-	return async (actor, { aimedAt, typedDc, insteadOf, ruleEffects = {} }) => {
+	return async (actor, { aimedAt, typedDc, insteadOf, ruleEffects = {} }, key) => {
 		const target = aimedAt && aimedAt !== actor && ["agent", "npc"].includes(aimedAt.type) ? aimedAt : null;
 		// Aimed at no one, the check is the GC's to settle, as before.
 		if (!target) return null;
@@ -395,7 +407,7 @@ function socialSituation(kind) {
 			return refuse(`spycraft.social.barred.${barred(record, kind) ? kind : "coercion"}`, { name: target.name });
 		}
 		if (kind === "slander" && targetRecord(target).slander === missionEpoch()) return refuse("spycraft.social.barred.slander", { name: target.name });
-		const extra = await PROMPTS[kind](actor, target, { typedDc, insteadOf, ruleEffects });
+		const extra = await PROMPTS[kind](actor, target, { typedDc, insteadOf, ruleEffects, skill: String(key ?? "").split(".")[0] });
 		if (!extra) return false;
 		const retries = (RETRY_ERROR[kind] ?? 0) * (record.fails[kind] ?? 0);
 		const range = rangeOf(record, kind);
@@ -415,7 +427,8 @@ function socialSituation(kind) {
 			modifier: extra.modifier ?? 0,
 			error: (extra.error ?? 0) + range,
 			// The pace's time, which the check's rules then cut: Charmer's and Hard Core's 1/10 (p204–205; F-096).
-			...(extra.pace && PACE_TIMES[kind]?.[extra.pace] ? { time: PACE_TIMES[kind][extra.pace] } : {}),
+			// A Streetwise Bribe's, longer for each 5 bought off its DC (p165).
+			...(extra.pace && PACE_TIMES[kind]?.[extra.pace] ? { time: PACE_TIMES[kind][extra.pace] } : extra.time ? { time: extra.time } : {}),
 			reason: reasons.join(" · "),
 			// The target's record counts this check's failures, so the roll adds no retry error of its own.
 			retryHandled: true,

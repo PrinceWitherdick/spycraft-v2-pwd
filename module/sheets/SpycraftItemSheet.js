@@ -15,6 +15,7 @@ import {
 	VITALITY_DICE
 } from "../config.js";
 import { activeCampaign } from "../actions/campaign.js";
+import { campaignBans } from "../actions/campaign-bans.js";
 import { setDoomDeadline } from "../actions/impending-doom.js";
 import { currentThreatLevel } from "../actions/threat-level.js";
 import { postItemCard } from "../actions/item-card.js";
@@ -645,6 +646,8 @@ export class SpycraftItemSheet extends EditModeMixin(HandlebarsApplicationMixin(
 				const lines = system.cruise === null && system.defense === null ? [] : [t("spycraft.gear.vehicleSummary", {
 					cruise: system.cruise ?? "—", top: system.top ?? "—", defense: system.defense ?? "—", save: system.save === null ? "—" : signed(system.save)
 				})];
+				// A submarine's or submersible's maximum depth (Tables 4.24 †, 4.27 *, p244, p246).
+				if (system.maxDepthFeet) lines.push(t("spycraft.gear.vehicleDepth", { feet: system.maxDepthFeet.toLocaleString("en-US") }));
 				// A tractor-trailer as taken: its columns with the sleeper cab and trailers, and what they cost (p240; M120).
 				if (system.equipped) {
 					lines.push(t("spycraft.gear.equipped", {
@@ -719,7 +722,7 @@ export class SpycraftItemSheet extends EditModeMixin(HandlebarsApplicationMixin(
 		const classLevel = this.item.parent?.system.classes?.find((entry) => entry.id === this.item.id)?.level ?? 0;
 		const careerLevel = this.item.parent?.system.careerLevel ?? 1;
 		const parts = localizedPickParts(abilityPickParts(classPickInput(system, classLevel, this.item.parent?.system.proficiencies ?? null,
-			this.item.parent?.type === "agent" ? heldClassSkillsOf(this.item.parent.system.skills) : null)));
+			this.item.parent?.type === "agent" ? heldClassSkillsOf(this.item.parent.system.skills) : null, campaignBans())));
 		return Promise.all(system.abilities.map(async (ability, index) => {
 			const { key, levels, picks, crossPicks, optionPicks, ownPicks } = parts[index];
 			return {

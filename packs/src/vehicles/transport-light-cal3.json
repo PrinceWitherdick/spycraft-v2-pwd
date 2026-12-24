@@ -29,6 +29,7 @@
 		"cargo": "3 tons",
 		"rangeFuel": "12/V",
 		"qualities": "DUC, SEN (radar 1)",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

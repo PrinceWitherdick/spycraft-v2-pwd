@@ -10,6 +10,7 @@
  */
 import { PROFICIENCIES, SKILLS } from "../config.js";
 import { abilityKey, abilityLevels, countPicks, optionSlots, optionsForSlot } from "./classes.js";
+import { crossClassBarred } from "./campaign-bans.js";
 import { crossClassSlots } from "./cross-class.js";
 import { FIELD_SLOTS } from "./expertise.js";
 import { OWN_PICKS, optionPickKey, ownPickCount } from "./feat-rules.js";
@@ -59,9 +60,11 @@ export const proficiencyChoices = (keys) => keys.map((value) => ({ value, labelK
  * @param {Iterable<string>|null} [heldClassSkills] The holder's class skills now; null off an agent.
  * @returns {Parameters<typeof abilityPickParts>[0]}
  */
-export const classPickInput = (cls, classLevel, proficiencies = null, heldClassSkills = null) => ({
+export const classPickInput = (cls, classLevel, proficiencies = null, heldClassSkills = null, bans = null) => ({
 	abilities: cls.abilities ?? [], rows: cls.rows ?? cls.table ?? [], classLevel, picks: cls.picks ?? [], classSkills: cls.classSkills ?? [], proficiencies,
-	heldClassSkills
+	heldClassSkills,
+	// The Cross-Class Ability's entries of a base class the GC ruled out, which are off its list (p43).
+	barred: crossClassBarred(bans, (cls.abilities ?? []).flatMap((ability) => ability.crossClass ?? []))
 });
 
 /**
@@ -92,9 +95,11 @@ export const picksCrossClassSkills = (ability) => !(ability?.rules ?? []).length
  * @param {Iterable<string>|null} [input.proficiencies] The proficiencies the holder has; null or empty for any.
  * @param {Iterable<string>|null} [input.heldClassSkills] The holder's class skills; null off an agent.
  * @param {Set<string>|null} [input.only] Only these abilities, by key; the rest are left out unbuilt.
+ * @param {Set<string>|null} [input.barred] Option keys the campaign leaves out (crossClassBarred, p43): each is offered
+ *   only where it's picked already.
  * @returns {AbilityPicks[]}
  */
-export function abilityPickParts({ abilities, rows, classLevel, picks = [], classSkills = [], proficiencies = null, heldClassSkills = null, only = null }) {
+export function abilityPickParts({ abilities, rows, classLevel, picks = [], classSkills = [], proficiencies = null, heldClassSkills = null, only = null, barred = null }) {
 	const levelsOf = new Map(abilityLevels(rows ?? []).map(({ key, levels }) => [key, levels]));
 	// Each ability's latest table entry so far, for the picks its parentheses allow.
 	const latestText = new Map(abilityLevels((rows ?? []).slice(0, classLevel)).map((entry) => [entry.key, entry.text]));
@@ -114,7 +119,8 @@ export function abilityPickParts({ abilities, rows, classLevel, picks = [], clas
 		// (the origin's "always a class skill", p20–23, or another class's, p30) isn't one, unless it's this slot's pick.
 		// Those this ability gave aren't counted against it.
 		const crossClassOnly = (entry, taken, slot) => {
-			const options = optionsForSlot(entry, taken, slot);
+			// An option the campaign leaves out isn't offered, unless it's this slot's pick already (p43).
+			const options = optionsForSlot(entry, taken, slot).filter((option) => !barred?.has(option.key) || option.key === taken[slot]);
 			if (!heldClassSkills || !picksCrossClassSkills(entry)) return options;
 			const elsewhere = new Set([...heldClassSkills].filter((skill) => !taken.includes(skill)));
 			return options.filter((option) => option.key === taken[slot] || !elsewhere.has(option.key));

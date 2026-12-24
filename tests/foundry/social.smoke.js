@@ -92,6 +92,22 @@ describe("social", () => {
 		expect(game.messages.size).toBe(count);
 	});
 
+	it("a Streetwise bribe takes longer as its DC is bought down; a Bureaucracy bribe doesn't (p123, p165)", async () => {
+		const { agent, npc } = await agentAndMark({ system: { threatLevel: 4 } });
+		const minimum = 50 * npc.system.careerLevel;
+		// Two further minimums: 10 off the DC either way.
+		const office = await rollGcCheck(agent, "bureaucracy", "bribe", { more: [{ dc: 20, offer: minimum * 3 }] });
+		expect(cardState(office).dc).toBe(20);
+		// At the bare minimum, the check's own full action (times the target's disposition, as any such check's is).
+		const plain = await rollGcCheck(agent, "streetwise", "bribe", { more: [{ dc: 20, offer: minimum }] });
+		const base = cardState(plain).time;
+		expect(base.unit).toBe("full");
+		expect(cardState(office).time, "Bureaucracy: money alone").toMatchObject(base);
+		const street = await rollGcCheck(agent, "streetwise", "bribe", { more: [{ dc: 20, offer: minimum * 3 }] });
+		expect(cardState(street).dc).toBe(20);
+		expect(cardState(street).time, "Streetwise: 1 full action more for each 5").toMatchObject({ count: base.count * 3, unit: "full" });
+	});
+
 	it("Harassment deals stress that rest won't heal for 3 days (p140)", async () => {
 		const agent = await makeActor("agent", linked);
 		const victim = await makeActor("agent", { name: "Smoke Harassed", ...linked });

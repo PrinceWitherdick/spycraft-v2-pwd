@@ -29,6 +29,7 @@
 		"cargo": "500 tons",
 		"rangeFuel": "21 days/F",
 		"qualities": "CAP, FSS, LVQ, TRO, SEN (radar 1)",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "20/$1,000,000",
 		"reputationOnly": true,

@@ -3,6 +3,7 @@ import { itemCondition } from "../rules/damage.js";
 import { attributeModifier } from "../rules/core-tables.js";
 import { hasQuality, parseVehicleSize } from "../rules/gear-codes.js";
 import { footprintSquares } from "../rules/gear-fit.js";
+import { optimizedVehicle } from "../rules/repair.js";
 import { harmedVehicle } from "../rules/vehicle-damage.js";
 import { musclePower, vtlRatings } from "../rules/vehicle-qualities.js";
 import { boostedVehicle } from "../rules/vehicle-upgrades.js";
@@ -10,6 +11,7 @@ import { WIND_HEADINGS, cargoOnRecord, currentSpeed, vehicleSeats, windPower } f
 import { scarredQualities } from "../rules/weapons.js";
 import { SOUPED_FLAG, soupCounts, soupedNumbers } from "../rules/vehicle-feats.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { epochs } from "../actions/feat-rules.js";
 import { deriveVehicleStats, vehicleStatFields, vehicleUpgradesIn } from "./gear.js";
 import { countField, htmlField, signedField, textField } from "./fields.js";
 
@@ -69,6 +71,9 @@ export class VehicleModel extends foundry.abstract.TypeDataModel {
 			// An acceleration boost: the Acceleration it still adds, and whether a natural 1 emptied it (p298).
 			boost: countField(),
 			boostEmpty: new fields.BooleanField({ initial: false }),
+			// A Mechanics/Optimize check's boost to one of its two Power Ratings, for the scene (p142): {rating, boost,
+			// noSaves, saved, scene}. One record, so only one rating is ever optimized (module/rules/repair.js).
+			optimized: new fields.ObjectField({ required: true, nullable: true, initial: null }),
 			// Jamming gear switched on (p296).
 			jamming: new fields.BooleanField({ initial: false }),
 			// A VTOL aircraft's Acceleration traded for Turning (positive) or back, up to 2 (p297).
@@ -194,6 +199,9 @@ export class VehicleModel extends foundry.abstract.TypeDataModel {
 			if (hasQuality(this.qualityList, "VTL")) Object.assign(this, vtlRatings(this, this.vtlShift));
 			if (this.hasBoost) Object.assign(this, boostedVehicle(this, this.boost));
 		}
+		// An Optimize check's boost to its Acceleration or Turning Rating, until the scene ends (p142). Most vehicles were
+		// never optimized, so the scene is only read for those that were.
+		if (this.optimized && !this.immobilized) Object.assign(this, optimizedVehicle(this, this.optimized, epochs().scene));
 		// A Wheelman's improvements count while they drive it (Soup Her Up, p54; module/actions/vehicle-feats.js).
 		const souped = this.parent?.flags?.[SYSTEM_ID]?.[SOUPED_FLAG];
 		if (souped?.by && souped.by === this.driver && this.vehicleType !== "mount") Object.assign(this, soupedNumbers(this, soupCounts(souped)));

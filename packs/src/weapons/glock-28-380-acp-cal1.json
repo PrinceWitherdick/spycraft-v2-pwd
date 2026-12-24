@@ -31,7 +31,18 @@
 		"upgrades": 0,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "compatible",
+				"kind": "note",
+				"when": {
+					"item": true
+				},
+				"text": "Its ammunition and parts fit no other Glock pistol."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "3f728612ba24e098",

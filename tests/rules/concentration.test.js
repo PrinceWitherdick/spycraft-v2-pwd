@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { concentrationDc, concentrationRounds, interrupts, recentDamage, weatherDistraction } from "../../module/rules/concentration.js";
+import {
+	SHARED_CONCENTRATION, canShareConcentration, concentrationDc, concentrationRounds, interrupts, recentDamage, sharesConcentration,
+	weatherDistraction
+} from "../../module/rules/concentration.js";
 
 describe("Concentration (p103, p149)", () => {
 	it("is interrupted by 5 vitality or any wounds", () => {
@@ -50,5 +53,20 @@ describe("Concentration (p103, p149)", () => {
 		expect(concentrationRounds({ count: 1, unit: "full" })).toBe(0);
 		expect(concentrationRounds({ count: 8, unit: "hour" })).toBeNull();
 		expect(concentrationRounds({ count: null, unit: "varies" })).toBeNull();
+	});
+});
+
+describe("a check its target concentrates on too (p145)", () => {
+	it("is Medicine/Therapy alone", () => {
+		expect(SHARED_CONCENTRATION).toEqual(["medicine.therapy"]);
+		expect(sharesConcentration("medicine", "therapy")).toBe(true);
+		expect(sharesConcentration("medicine", "surgery")).toBe(false);
+		expect(sharesConcentration("medicine", null)).toBe(false);
+	});
+
+	it("needs a patient who can act and isn't concentrating on another check (p103)", () => {
+		expect(canShareConcentration({})).toEqual({ allowed: true, reason: null });
+		expect(canShareConcentration({ noActions: true })).toEqual({ allowed: false, reason: "noActions" });
+		expect(canShareConcentration({ concentrating: true })).toEqual({ allowed: false, reason: "busy" });
 	});
 });

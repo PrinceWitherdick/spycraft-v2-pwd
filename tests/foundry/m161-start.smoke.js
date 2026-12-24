@@ -46,6 +46,9 @@ describe("m161-start", () => {
 			fill(element, { type: "manhunt", name: "M161 hunt", "setup.manhunt.radius": "country", "predator.label": "M161 Bureau" });
 			expect(element.querySelector("[data-setup-type=manhunt]").hidden, "the manhunt's setup").toBe(false);
 			expect(element.querySelector("[data-setup-type=chase]").hidden, "the chase's setup").toBe(true);
+			// A manhunt's conditions (p384–385) stand under its fields, and no other type has any.
+			expect(element.querySelector("[data-setup-type=manhunt] [data-start-condition]")?.textContent, "the manhunt's conditions").toMatch(/24 hours/);
+			expect(element.querySelectorAll("[data-start-condition]").length, "only the manhunt's").toBe(1);
 			expect(element.querySelector("[data-quiet]").hidden, "the quiet tick").toBe(false);
 			const search = element.querySelector("[name=search]");
 			search.value = "M161 hun";

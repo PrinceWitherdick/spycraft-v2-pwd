@@ -34,6 +34,14 @@
 		"installedIn": "",
 		"rules": [
 			{
+				"id": "convert",
+				"kind": "note",
+				"when": {
+					"item": true
+				},
+				"text": "Modular: converting it into the AUG Carbine, the 9mm AUG Para or the AUG Hbar squad automatic weapon takes 10 minutes."
+			},
+			{
 				"id": "upg-sightTelescopic15x4x-1",
 				"kind": "effect",
 				"key": "ignoredIncrements",
@@ -52,7 +60,7 @@
 				"value": -1
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "a7bac17d0aa764f1",

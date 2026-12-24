@@ -5,7 +5,7 @@
 	"type": "strategy",
 	"img": "icons/svg/card-hand.svg",
 	"system": {
-		"description": "<p>Either side may play this Interrogation Strategy, at −12 to the opposed check. To play it, the side needs Base Will save 7+. When the Predator plays it, the round lasts 15 minute(s). A win with it offers these Advantages:</p><ul><li><strong>Stress:</strong> Everyone but the winner takes 1d4 stress damage, which no one recovers until the conflict ends.</li><li><strong>Victory:</strong> The winner wins the conflict.</li></ul>",
+		"description": "<p>Either side may play this Interrogation Strategy, at −12 to the opposed check. To play it, the side needs Base Will save 7+. When the Predator plays it, the round lasts 15 minutes. A win with it offers these Advantages:</p><ul><li><strong>Stress:</strong> Everyone but the winner takes 1d4 stress damage, which no one recovers until the conflict ends. Each extra pick in the same round adds 1d4.</li><li><strong>Victory:</strong> The winner wins the conflict.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p487",
 		"conflict": "interrogation",
 		"key": "wereDoneHere"

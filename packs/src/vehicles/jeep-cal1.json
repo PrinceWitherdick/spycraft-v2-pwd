@@ -29,6 +29,7 @@
 		"cargo": "800 lbs.",
 		"rangeFuel": "5/G",
 		"qualities": "DEP, OPN (1/2 cover), ORD",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

@@ -29,6 +29,7 @@
 		"cargo": "175 tons",
 		"rangeFuel": "5 days/V",
 		"qualities": "CAP, DUC, LVQ, VTL, SEN (radar 1)",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

@@ -29,6 +29,7 @@
 		"cargo": "500 lbs.",
 		"rangeFuel": "10/B",
 		"qualities": "DEP, LSP (9 man-days), UNF, SEN (sonar 3)",
+		"maxDepth": "15,000 ft.",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

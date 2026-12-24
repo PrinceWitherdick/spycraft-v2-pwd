@@ -29,6 +29,7 @@
 		"cargo": "50 lbs.",
 		"rangeFuel": "3/V",
 		"qualities": "DUC",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

@@ -331,6 +331,44 @@ describe("repair", () => {
 		await waitFor(() => scanner.system.powerValue === 3, { message: "the Power Rating back" });
 	}, SLOW);
 
+	it("Mechanics/Optimize boosts one of a vehicle's two Power Ratings, and a second boost replaces the first (p142)", async () => {
+		const agent = await makeActor("agent", FUNDED);
+		const car = await makeActor("vehicle", { name: "Smoke tuned car", system: { driver: agent.uuid, complexity: "17/+0", accelerationTurning: "3/2", defenseSave: "10/+5" } });
+		const { vehicleAboard } = await import("../../module/actions/vehicle-qualities.js");
+		await waitFor(() => vehicleAboard(agent)?.vehicle?.uuid === car.uuid, { message: "the agent aboard" });
+		stage("the Turning Rating");
+		const turning = await rollGcCheck(agent, "mechanics", "optimize", { ...KIT, more: [{ choice: `${car.uuid}|turning` }] });
+		expect(current(turning).apply).toMatchObject({ kind: "optimize", item: car.uuid, rating: "turning" });
+		expect(current(turning).dc, "15 + 2 × 5").toBe(25);
+		await setDc(turning, 1);
+		// Beating the DC by 10 or more: one benefit, here the other +1.
+		fillNext({ choice: "extra" });
+		await applyResult(turning);
+		await waitFor(() => car.system.turning === 4, { message: "+2 to the Turning Rating" });
+		expect(car.system.acceleration, "the other rating as printed").toBe(3);
+		stage("then the Acceleration Rating");
+		const acceleration = await rollGcCheck(agent, "mechanics", "optimize", { ...KIT, more: [{ choice: `${car.uuid}|acceleration` }] });
+		expect(current(acceleration).dc, "15 + 3 × 5").toBe(30);
+		await setDc(acceleration, 1);
+		// This time the other benefit: no more saves after the first it makes.
+		fillNext({ choice: "noSaves" });
+		await applyResult(acceleration);
+		await waitFor(() => car.system.acceleration === 4, { message: "+1 to the Acceleration Rating" });
+		expect(car.system.turning, "only one rating optimized at a time").toBe(2);
+		expect(car.system.optimized.rating).toBe("acceleration");
+		stage("the save after use, from the card");
+		// 15 + 3 × 3, against 20 + 5.
+		await withDice([[20, 20]], async () => {
+			const count = game.messages.size;
+			await clickCard(acceleration, "[data-card-extra=optimizedSave]");
+			await newMessage(count, () => true, "the save's report");
+		});
+		expect(car.system.failedSaves).toBe(0);
+		stage("a new scene");
+		await endScene();
+		await waitFor(() => car.system.acceleration === 3, { message: "the boost over" });
+	}, SLOW);
+
 	it("Electronics leaves computers to the Computers check, at 15 + 3 × the Power Rating (p122)", async () => {
 		const agent = await makeActor("agent", FUNDED);
 		const laptop = await own(agent, electronic("Computer, laptop", { powerRating: "4" }));

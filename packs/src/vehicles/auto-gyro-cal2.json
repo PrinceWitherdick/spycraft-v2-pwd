@@ -29,6 +29,7 @@
 		"cargo": "50 lbs.",
 		"rangeFuel": "2/G",
 		"qualities": "OPN (1/4 cover), UNF, VTL",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

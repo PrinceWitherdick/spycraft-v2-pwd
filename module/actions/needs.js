@@ -1,11 +1,12 @@
 import { safeSetting } from "../settings.js";
 import { t } from "../i18n.js";
-import { NEEDS, NEED_RULES, daysWithout, hungerDamage, mayShedFatigue, needMet, restfulSleep, savesDue, sleepFatigued } from "../rules/needs.js";
+import { DAILY_NEEDS, NEEDS, NEED_RULES, daysWithout, fluidQuarts, hungerDamage, mayShedFatigue, needMet, restfulSleep, savesDue, sleepFatigued } from "../rules/needs.js";
 import { TIME_UNITS } from "../rules/time.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { postResult, rollAmount } from "./check-results.js";
 import { addStatus, gainConditionOn, removeStatuses } from "./conditions.js";
 import { applyDamage, registerSaveConsequence } from "./damage.js";
+import { heatOf } from "./environment.js";
 import { registerRestPart } from "./rest.js";
 import { rollSave } from "./save.js";
 import { onClockTick } from "./scene.js";
@@ -227,6 +228,17 @@ async function resolveNeeds(actor, consequence, { lines, rolls }) {
 	lines.push(t(`spycraft.needs.suffered.${consequence.need}`, { name: actor.name, damage }));
 }
 
+/**
+ * The fluids box's hint: the day's quarts (p351), 2 for a character exposed to heat over 90°F.
+ * @param {Actor} actor
+ * @returns {string}
+ */
+function drankHint(actor) {
+	const degrees = heatOf(actor);
+	const quarts = fluidQuarts(degrees);
+	return quarts > DAILY_NEEDS.quarts ? t("spycraft.needs.drankHintHot", { name: actor.name, quarts, degrees }) : t("spycraft.needs.drankHint");
+}
+
 /** Called during init. */
 export function registerNeeds() {
 	game.settings.register(SYSTEM_ID, NEEDS_SETTING, {
@@ -245,7 +257,8 @@ export function registerNeeds() {
 			boxes: [
 				{ name: "sleptFull", label: t("spycraft.needs.sleptFull"), hint: t("spycraft.needs.sleptFullHint") },
 				{ name: "ate", label: t("spycraft.needs.ate"), hint: t("spycraft.needs.ateHint") },
-				{ name: "drank", label: t("spycraft.needs.drank"), hint: t("spycraft.needs.drankHint") }
+				// A day's fluids are 2 quarts in heat over 90°F (p351): said outright for a character the Hazards tool has in it.
+				{ name: "drank", label: t("spycraft.needs.drank"), hint: drankHint(actor) }
 			],
 			hint: needsSummary(actor)
 		} : null),

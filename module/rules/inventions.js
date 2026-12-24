@@ -142,12 +142,41 @@ export const DAMAGE_AMOUNTS = Object.freeze({
 });
 
 /**
+ * Table 2.41's ** note (p155): a contagion's bleeding lasts until it's stopped, and once it is, each hour after has a
+ * 1 in 6 chance that it begins again. `on` is the d6's face that restarts it, and `seconds` the time between rolls.
+ * The table sets no end to the hours.
+ */
+export const BLEEDING_RELAPSE = Object.freeze({ on: 1, faces: 6, seconds: 3600 });
+
+/**
+ * The whole hours gone by since a stopped bleed was last rolled for, each owed a roll (BLEEDING_RELAPSE).
+ * @param {number} checked Game time, in seconds, when it was stopped or last rolled for.
+ * @param {number} now Game time now.
+ * @returns {number}
+ */
+export function relapseHours(checked, now) {
+	const passed = (Number(now) || 0) - (Number(checked) || 0);
+	return passed > 0 ? Math.floor(passed / BLEEDING_RELAPSE.seconds) : 0;
+}
+
+/**
+ * The hour a stopped bleed begins again, from one d6 rolled for each hour in turn (p155 **): the first to show a 1.
+ * The hours after it aren't rolled for, the bleeding being back.
+ * @param {number[]} rolls One d6 for each hour, in order.
+ * @returns {number} The hour, counted from 1, or 0 when it stays stopped.
+ */
+export function firstRelapse(rolls) {
+	return (rolls ?? []).findIndex((face) => face === BLEEDING_RELAPSE.on) + 1;
+}
+
+/**
  * The conditions a contagion may inflict (p155): grade, Challenges, DC modifier, error range increase. Those
  * marked `secondaryOnly` may not be chosen for the primary phase (∆). Bleeding and fatigue keep their own
- * durations; the others last 1d6 days (disease) or rounds (poison) unless made longer.
+ * durations; the others last 1d6 days (disease) or rounds (poison) unless made longer. Bleeding, once stopped, may
+ * begin again (`relapse`, the table's ** note).
  */
 export const CONTAGION_CONDITIONS = Object.freeze({
-	bleeding: { grade: 1, challenges: 1, dc: 0, error: 0, timed: false },
+	bleeding: { grade: 1, challenges: 1, dc: 0, error: 0, timed: false, relapse: BLEEDING_RELAPSE },
 	fatigued: { grade: 1, challenges: 1, dc: 5, error: 0, timed: false },
 	drunk: { grade: 2, challenges: 1, dc: 5, error: 1, timed: true },
 	frightened: { grade: 2, challenges: 1, dc: 5, error: 1, timed: true },

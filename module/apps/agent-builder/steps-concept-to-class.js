@@ -2,8 +2,10 @@ import { ATTRIBUTES, ORIGIN_CATEGORIES, ORIGIN_TYPES, SAVES } from "../../config
 import { regionOptions } from "../../sheets/region-options.js";
 import { archetypeCards } from "../../actions/archetypes.js";
 import { activeCampaign } from "../../actions/campaign.js";
+import { campaignBans } from "../../actions/campaign-bans.js";
 import { signed, t } from "../../i18n.js";
 import { ARCHETYPE_LEVELS } from "../../rules/archetypes.js";
+import { classBanned } from "../../rules/campaign-bans.js";
 import { abilityKey, abilityTitles, givesAbility, tierRules } from "../../rules/classes.js";
 import { classPickInput, heldClassSkillsOf, heldPickGroups, openAbilityPicks } from "../../rules/ability-picks.js";
 import { localizedPickParts } from "../../sheets/ability-pick-labels.js";
@@ -158,7 +160,11 @@ export async function classContext(app) {
 	const kit = internals(app);
 	const [chosen] = draftItems(app, "class");
 	const source = chosen?._stats?.compendiumSource;
-	const classes = await Promise.all(kit.catalog.class.filter((entry) => tierRules(entry.system.tier).canBeFirst).map(async (entry) => ({
+	// A class the GC left out of the campaign isn't offered (p67), unless it's the one chosen already.
+	const bans = campaignBans();
+	const isChosen = (entry) => Boolean(chosen) && (entry.uuid === source || entry.name === chosen.name);
+	const classes = await Promise.all(kit.catalog.class.filter((entry) => tierRules(entry.system.tier).canBeFirst
+		&& (!classBanned(bans, entry.name) || isChosen(entry))).map(async (entry) => ({
 		...entry,
 		line: t("spycraft.builder.classLine", {
 			die: entry.system.vitalityDie ?? "—",
@@ -168,7 +174,7 @@ export async function classContext(app) {
 		about: await classAbout(app, entry, entry.uuid),
 		// The book's picture of the class, when the GC's import saved one; else its icon.
 		...(await classImage(entry)),
-		chosen: Boolean(chosen) && (entry.uuid === source || entry.name === chosen.name)
+		chosen: isChosen(entry)
 	})));
 	return {
 		levelZero: app.draft.startingLevel < 1,
@@ -237,7 +243,7 @@ function abilityLine(app, item, cell) {
  * @returns {object[]}
  */
 const heldClassPicks = (app, system, classLevel, held) => heldPickGroups(classPickInput(system, classLevel, app.preview.system.proficiencies ?? null,
-	heldClassSkillsOf(app.preview.system.skills)),
+	heldClassSkillsOf(app.preview.system.skills), campaignBans()),
 	(held?.abilities ?? []).map((ability) => ability.key));
 
 /**
@@ -348,8 +354,10 @@ export async function levelClassContext(app) {
 	// The classes the agent has, then those it may enter at this Career Level: a base class, an expert
 	// class from Level 5 (p67). One the agent has isn't offered again.
 	const heldCards = await Promise.all(held.map((item) => card(item, { classId: item._id })));
+	// One the GC left out of the campaign isn't offered either (p67); a class held already keeps its card.
+	const bans = campaignBans();
 	const newCards = await Promise.all(kit.catalog.class
-		.filter((entry) => !heldSources.has(entry.uuid) && !heldSources.has(entry.name))
+		.filter((entry) => !heldSources.has(entry.uuid) && !heldSources.has(entry.name) && !classBanned(bans, entry.name))
 		.filter((entry) => level >= tierRules(entry.system.tier).minCareerLevel && (level > 1 || tierRules(entry.system.tier).canBeFirst))
 		.map((entry) => card(entry, { uuid: entry.uuid })));
 	const row = app.preview.system.levels[index];

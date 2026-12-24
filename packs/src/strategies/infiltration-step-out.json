@@ -5,7 +5,7 @@
 	"type": "strategy",
 	"img": "icons/svg/card-hand.svg",
 	"system": {
-		"description": "<p>Only the Predator may play this Infiltration Strategy, at −4 to the opposed check. To play it, the side needs Cover identity Power Rating 2+. A win with it offers these Advantages:</p><ul><li><strong>Free Time:</strong> The Predator can go unwatched for 1 hour(s). Leaving the organization and not coming back in time takes a Bluff check to explain.</li><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li></ul>",
+		"description": "<p>Only the Predator may play this Infiltration Strategy, at −4 to the opposed check. To play it, the side needs Cover identity Power Rating 2+. A win with it offers these Advantages:</p><ul><li><strong>Free Time:</strong> The Predator can go unwatched for 1 hour. Leaving the organization and not coming back in time takes a Bluff check to explain. Every 2 extra picks in the same round add 1 more hour, to 3 at most.</li><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor. Every 2 extra picks in the same round move it 1 more.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p485",
 		"conflict": "infiltration",
 		"key": "stepOut"

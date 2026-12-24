@@ -40,9 +40,11 @@ describe("readying a weapon from a holster, sheath, sling or case (p318–321)",
 			{ name: "Bipod", rules: [{ kind: "effect", key: "bipodBrace", value: true }] }
 		]);
 		expect(weaponHandling(effects)).toEqual({
-			readyTime: "full", readyCount: -2, firstReadyCount: 2, sights: ["thermal"], bipod: true, tripod: false, assembly: 0
+			readyTime: "full", readyCount: -2, firstReadyCount: 2, sights: ["thermal"], bipod: true, tripod: false, assembly: 0, mountOnly: false
 		});
-		expect(weaponHandling({})).toEqual({ readyTime: null, readyCount: 0, firstReadyCount: 0, sights: [], bipod: false, tripod: false, assembly: 0 });
+		expect(weaponHandling({})).toEqual({
+			readyTime: null, readyCount: 0, firstReadyCount: 0, sights: [], bipod: false, tripod: false, assembly: 0, mountOnly: false
+		});
 	});
 
 	it("takes a full action from a holdout holster or case, never free beside a move", () => {

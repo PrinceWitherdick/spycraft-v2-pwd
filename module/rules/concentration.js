@@ -17,6 +17,33 @@ export const INTERRUPTION = Object.freeze({ vitality: 5, wounds: 1 });
 export const interrupts = (lost) => (lost?.vitality ?? 0) >= INTERRUPTION.vitality || (lost?.wounds ?? 0) >= INTERRUPTION.wounds;
 
 /**
+ * Checks that hold the character they're made on to the Concentration rules along with their maker: Medicine/Therapy
+ * needs its target to concentrate as well (p145), so for the session the patient too is flat-footed, may make no other
+ * Concentration check, and is interrupted by 5 vitality or any wounds lost (p103).
+ */
+export const SHARED_CONCENTRATION = Object.freeze(["medicine.therapy"]);
+
+/**
+ * Whether a check's target must concentrate too (SHARED_CONCENTRATION).
+ * @param {string} skill
+ * @param {string|null|undefined} check
+ * @returns {boolean}
+ */
+export const sharesConcentration = (skill, check) => SHARED_CONCENTRATION.includes(`${skill}.${check}`);
+
+/**
+ * Whether a character can give such a check their attention (p103, p145): not while unable to act, nor while
+ * concentrating on something else, since no one makes more than one Concentration check at a time.
+ * @param {{noActions?: boolean, concentrating?: boolean}} state
+ * @returns {{allowed: boolean, reason: "noActions"|"busy"|null}}
+ */
+export function canShareConcentration({ noActions = false, concentrating = false } = {}) {
+	if (noActions) return { allowed: false, reason: "noActions" };
+	if (concentrating) return { allowed: false, reason: "busy" };
+	return { allowed: true, reason: null };
+}
+
+/**
  * Table 2.37's combat conditions (p149): the DC and error range each adds. "Several DC and error range modifiers may
  * apply", so they add up, one row from each family (CONCENTRATION_CONDITION_FAMILIES; M141).
  */

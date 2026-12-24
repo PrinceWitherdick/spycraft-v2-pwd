@@ -5,7 +5,7 @@
 	"type": "strategy",
 	"img": "icons/svg/card-hand.svg",
 	"system": {
-		"description": "<p>Only the Prey may play this Manhunt Strategy, at −8 to the opposed check. To play it, the side needs Spending Cash 5+ or Tools Rating 5+. Playing it moves the manhunt's publicity +1. A win with it offers these Advantages:</p><ul><li><strong>Outcry:</strong> The manhunt's publicity rises by 1.</li><li><strong>Shred:</strong> The opponent's weakest cover identity loses 1 Power Rating. At 0 it's blown and the rest moves to the next one.</li></ul>",
+		"description": "<p>Only the Prey may play this Manhunt Strategy, at −8 to the opposed check. To play it, the side needs Spending Cash 5+ or Tools Rating 5+. Playing it moves the manhunt's publicity +1. A win with it offers these Advantages:</p><ul><li><strong>Outcry:</strong> The manhunt's publicity rises by 1. Every 2 extra picks in the same round raise it 1 more.</li><li><strong>Shred:</strong> The opponent's weakest cover identity loses 1 Power Rating. At 0 it's blown and the rest moves to the next one. Every 2 extra picks in the same round take 1 more off, from the next weakest once one is blown.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p490",
 		"conflict": "manhunt",
 		"key": "disgrace"

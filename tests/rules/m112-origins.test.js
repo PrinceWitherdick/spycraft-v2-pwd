@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import { deriveAgent } from "../../module/rules/agent.js";
 import { legacyAbilities } from "../../module/rules/classes.js";
 import { crossClassLegacy, foldedCrossClass } from "../../module/rules/cross-class.js";
+import { SHIFT_CHECKS } from "../../module/rules/disposition.js";
 import { apartBest, apartModifiers, derivedModifiers, heldOrigins, ruleEffects, sourceRules, withApartResistances } from "../../module/rules/feat-rules.js";
 import { focusLimitMatches, grantedProficiencies, namedFocus, totalGrants, unmetFocusLimits } from "../../module/rules/grants.js";
 import { originPickProblems, originPickSlots, withOriginPick } from "../../module/rules/origin-options.js";
@@ -219,9 +220,10 @@ describe("Test Subject's NPC qualities (p27, p448–453)", () => {
 		expect(effect(steady, "morale")).toEqual([4]);
 		for (const check of ["resistImpress", "resistIntimidate", "resistManipulate"]) expect(effect(steady, check)).toEqual([4]);
 		const seductive = rules([{ option: "seductive" }, { option: "fleet" }]).filter((rule) => rule.ref.includes(":seductive/"));
-		// Checks made to shift disposition, not every check a disposition changes (p452; F-329).
+		// Checks made to shift disposition, not every check a disposition changes (p452; F-329): the same list an NPC's
+		// quality goes by (module/rules/disposition.js), Persuasion in it by p459's own list.
 		expect(seductive.map((rule) => rule.when)).toEqual([
-			{ check: ["impress.influence", "impress.performance", "intimidate.domination", "manipulate.slander", "networking.endorsement"], conflict: false },
+			{ check: [...SHIFT_CHECKS], conflict: false },
 			{ conflict: "seduction" }
 		]);
 	});

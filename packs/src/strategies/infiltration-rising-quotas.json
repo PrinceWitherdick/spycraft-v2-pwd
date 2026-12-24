@@ -5,7 +5,7 @@
 	"type": "strategy",
 	"img": "icons/svg/card-hand.svg",
 	"system": {
-		"description": "<p>Only the Prey may play this Infiltration Strategy, at −2 to the opposed check. To play it, the side needs Goals Rating 4+. A win with it offers these Advantages:</p><ul><li><strong>Stress:</strong> Everyone but the winner takes 1d4 stress damage, which no one recovers until the conflict ends.</li></ul>",
+		"description": "<p>Only the Prey may play this Infiltration Strategy, at −2 to the opposed check. To play it, the side needs Goals Rating 4+. A win with it offers these Advantages:</p><ul><li><strong>Stress:</strong> Everyone but the winner takes 1d4 stress damage, which no one recovers until the conflict ends. Each extra pick in the same round adds 1d4.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p487",
 		"conflict": "infiltration",
 		"key": "risingQuotas"

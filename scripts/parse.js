@@ -55,7 +55,7 @@ import { unknownQualities } from "../module/rules/gear-codes.js";
 import { GEAR_RULE_FIELDS } from "../module/rules/gear-rules.js";
 import { VEHICLE_QUALITIES, WEAPON_QUALITIES } from "../module/rules/weapons.js";
 import { EXTRACT, PACKS_SRC, ROOT, folderChain, pagePath, readPack, readText } from "./files.js";
-import { CLASS_OVERRIDES, CLASS_PAGES, classSection, parseClassProse, parseClassTables, tableAbilities } from "./parse/classes.js";
+import { CLASS_OVERRIDES, CLASS_PAGES, classSection, fixTableCells, parseClassProse, parseClassTables, tableAbilities } from "./parse/classes.js";
 import { classDocument, featDocument, fileName, folderDocument, originDocument } from "./parse/documents.js";
 import { parseFeats } from "./parse/feats.js";
 import { npcDocument, splitStatBlocks } from "./parse/npcs.js";
@@ -90,7 +90,8 @@ function parseClasses() {
 	const tablesByPage = new Map();
 	return CLASS_PAGES.map((entry, index) => {
 		if (!tablesByPage.has(entry.tablePage)) tablesByPage.set(entry.tablePage, parseClassTables(readPage("table", entry.tablePage)));
-		const rows = tablesByPage.get(entry.tablePage).shift() ?? [];
+		// Where the printed table and the ability's own text disagree, the cell holds the text's value (TABLE_CELL_FIXES).
+		const rows = fixTableCells(entry.name, tablesByPage.get(entry.tablePage).shift() ?? []);
 		const expected = maxClassLevel(entry.tier);
 		if (rows.length !== expected) throw new Error(`${entry.name}: found ${rows.length} table rows on p${entry.tablePage}, expected ${expected}.`);
 

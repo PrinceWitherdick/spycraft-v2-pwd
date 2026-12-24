@@ -1,4 +1,4 @@
-import { bonusAndRanks, checkGroups, chooseOption, parseCheck, previewCheck } from "../actions/check.js";
+import { checkGroups, chooseOption, groupEntryNumbers, knowledgeGroup, parseCheck } from "../actions/check.js";
 import { activeAgents } from "../actions/action-dice.js";
 import { postGroupCard } from "../chat/group-card.js";
 import { checkName, parseDc, t, warn } from "../i18n.js";
@@ -7,6 +7,7 @@ import { SIZE_ORDER } from "../rules/gear-codes.js";
 import {
 	GROUP_BARRED_CHECKS, GROUP_MODES, GROUP_MODE_RULES, TEAM_NEEDS, assignRoles, cooperativeSizeAllows, npcGroupBarred, npcTeamNeed, withCommanders
 } from "../rules/group-checks.js";
+import { parseKnowledgeCheck } from "../rules/knowledge.js";
 import { INNUENDO_GRADES, innuendoMessage } from "../rules/talk.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { SingletonApp } from "./SingletonApp.js";
@@ -104,7 +105,8 @@ export class GroupCheckApp extends SingletonApp {
 			// Table 2.42's messages, but for the monologue it can't carry (p161).
 			gradeOptions: Object.fromEntries(INNUENDO_GRADES.map((grade) => [grade, `spycraft.dcTables.innuendo.groups.message.rows.${grade}`])),
 			needOptions: Object.fromEntries(TEAM_NEEDS.map((need) => [need, `spycraft.group.needs.${need}`])),
-			checkGroups: checkGroups(),
+			// Every skill's checks, then the task-based Knowledge checks, which may be group checks too (p101).
+			checkGroups: [...checkGroups(), knowledgeGroup()],
 			agents: game.actors.filter((actor) => actor.type === "agent").map((actor) => ({
 				id: actor.id,
 				name: actor.name,
@@ -142,7 +144,9 @@ export class GroupCheckApp extends SingletonApp {
 		const rules = GROUP_MODE_RULES[mode];
 		// An Innuendo exchange is always Sense Motive/Innuendo, its DC and error range from Table 2.42 (p160–161).
 		const innuendo = mode === "innuendo" ? innuendoMessage(data.grade) : null;
-		const groupCheck = rules.check ? { ...rules.check } : parseCheck(data.check);
+		// A choice is a skill's check, or a Knowledge check made for a task (p101).
+		const parse = (value) => parseKnowledgeCheck(value) ?? parseCheck(value);
+		const groupCheck = rules.check ? { ...rules.check } : parse(data.check);
 		if (!groupCheck) return warn("spycraft.group.noCheck");
 		// No group rule may apply to a Profession/Accomplishment check (p442; M116).
 		if (GROUP_BARRED_CHECKS.includes(`${groupCheck.skill}.${groupCheck.check}`)) return warn("spycraft.group.barredCheck", { check: checkName(`${groupCheck.skill}.${groupCheck.check}`) });
@@ -196,13 +200,13 @@ export class GroupCheckApp extends SingletonApp {
 		const roles = assignRoles(mode, chosen.map(({ key }) => key), lead?.key ?? null);
 		const participants = chosen.map(({ key, actor, row }) => {
 			// Each side of an opposed check may use its own check (p93).
-			const own = rules.ownChecks ? parseCheck(row.check) ?? groupCheck : groupCheck;
+			const own = rules.ownChecks ? parse(row.check) ?? groupCheck : groupCheck;
 			return {
 				actor: actor.uuid,
 				name: actor.name,
 				role: roles[key],
 				...own,
-				...bonusAndRanks(previewCheck(actor, own.skill, own.check, own.attribute))
+				...groupEntryNumbers(actor, own)
 			};
 		});
 		await postGroupCard({

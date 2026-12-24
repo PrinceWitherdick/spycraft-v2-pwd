@@ -29,6 +29,7 @@
 		"cargo": "35 tons",
 		"rangeFuel": "",
 		"qualities": "UNP",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

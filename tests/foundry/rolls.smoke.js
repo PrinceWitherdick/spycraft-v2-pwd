@@ -390,6 +390,69 @@ describe("rolls", () => {
 		expectClean(await rendered(leaderCard), "the leader's card");
 	}, { timeout: 30_000 });
 
+	it("runs a task-based Knowledge check as a cooperative check (p101)", async () => {
+		const leader = await roller({ name: "Smoke Navigator" });
+		const helper = await roller({ name: "Smoke Map Reader" });
+		const app = await game.system.api.openGroupCheck();
+		await waitFor(() => app.rendered, { message: "the Group Check window" });
+		const form = app.element;
+		// Finding the way and another simple task are offered; a question, which may be no group check, isn't.
+		const offered = [...form.querySelectorAll("#spycraft-group-check option")].map((option) => option.value).filter((value) => value.startsWith("knowledge|"));
+		expect(offered).toEqual(["knowledge|navigate|int", "knowledge|task|int"]);
+		change(form.querySelector("[name=mode]"), "cooperative");
+		form.querySelector("[name=check]").value = "knowledge|navigate|int";
+		form.querySelector("[name=dc]").value = "20";
+		form.querySelector(`[name="agents.${leader.id}.include"]`).checked = true;
+		form.querySelector(`[name="agents.${helper.id}.include"]`).checked = true;
+		form.querySelector(`[name=lead][value="${leader.id}"]`).checked = true;
+		const count = game.messages.size;
+		form.querySelector("button[type=submit]").click();
+		await waitFor(() => game.messages.size > count, { message: "the group card" });
+		await waitFor(() => !app.rendered, { message: "the window to close" });
+		const group = game.messages.contents.at(-1);
+		const entries = group.flags[SYSTEM_ID].group.participants;
+		expect(entries.map((entry) => [entry.skill, entry.check, entry.attribute])).toEqual([["knowledge", "navigate", "int"], ["knowledge", "navigate", "int"]]);
+		// Career level + Int modifier, and the career level standing for ranks.
+		expect(entries[0].ranks).toBe(leader.system.careerLevel);
+
+		let card = await rendered(group, (el) => el.querySelector("[data-group-action=roll]"));
+		expectClean(card, "the group card");
+		let buttons = [...card.querySelectorAll("[data-group-action=roll]")];
+		expect(buttons.map((button) => button.dataset.actor)).toEqual([leader.uuid]);
+		// The dialog names the one thing the check is for, and the group's DC in place of the DC choice.
+		let seen = null;
+		answerDialog((_dialog, element) => {
+			seen = {
+				kinds: [...element.querySelectorAll("[name=kind] option")].map((option) => option.value),
+				dcField: Boolean(element.querySelector("[name=dc]"))
+			};
+		});
+		await withDice([[14, 20]], async () => {
+			buttons[0].click();
+			await waitFor(() => game.messages.size > count + 1, { message: "the leader's card" });
+		});
+		expect(seen).toEqual({ kinds: ["navigate"], dcField: false });
+		const leaderCard = game.messages.contents.at(-1);
+		const leaderState = stateOf(leaderCard);
+		expect(leaderState.knowledge).toBe(true);
+		expect(leaderState.knowledgeKind).toBe("navigate");
+		expect(leaderState.group).toEqual({ message: group.id, role: "leader" });
+		expect(leaderState.dc).toBe(20);
+
+		card = await rendered(group, (el) => el.querySelector(`[data-group-action=roll][data-actor="${helper.uuid}"]`));
+		buttons = [...card.querySelectorAll("[data-group-action=roll]")];
+		await withDice([[18, 20]], async () => {
+			buttons[0].click();
+			await waitFor(() => game.messages.size > count + 2, { message: "the helper's card" });
+		});
+		const helperState = stateOf(game.messages.contents.at(-1));
+		expect(helperState.group.role).toBe("helper");
+		// A set DC: each helper's is 15 (p93).
+		expect(helperState.dc).toBe(15);
+		await waitFor(() => stateOf(leaderCard).cooperative?.synergy === 1, { message: "the help to reach the leader's card" });
+		expectClean(await rendered(leaderCard), "the leader's card");
+	}, { timeout: 30_000 });
+
 	it("runs an opposed check against the GC's side", async () => {
 		const first = await roller({ name: "Smoke Runner" });
 		const second = await roller({ name: "Smoke Chaser" });
@@ -722,6 +785,16 @@ describe("rolls", () => {
 		expect(seen).toEqual({ modeField: false, note: "", hailMaryActive: false });
 		expect(stateOf(untyped).mode).toBe("active");
 		expect(untyped.blind, "an untyped check posts openly").toBeFalsy();
+
+		// An Other use takes any attribute, the skill's own first (p89–90): Athletics lists Str and Con, and offers the
+		// other four after them.
+		answerDialog((_dialog, element) => {
+			const values = [...element.querySelectorAll("[name=check] option")].map((option) => option.value).filter((value) => value.startsWith("|"));
+			seen = { values };
+		});
+		const improvised = await withDice([[11, 20]], () => rollSkillCheck(actor, "athletics", { check: "", attribute: "cha" }));
+		expect(seen.values, "an Other use with each attribute").toEqual(["|str", "|con", "|dex", "|int", "|wis", "|cha"]);
+		expect(stateOf(improvised).attribute, "the Other use made with Charisma").toBe("cha");
 
 		// (d) Bribe instead shows for Black Market (Bribe-tagged), and changing to Streetwise's own Bribe check hides it,
 		// resets it and drops it from the fold's count.

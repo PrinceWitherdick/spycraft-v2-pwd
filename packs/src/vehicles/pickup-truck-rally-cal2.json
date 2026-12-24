@@ -29,6 +29,7 @@
 		"cargo": "1,500 lbs.",
 		"rangeFuel": "8/G",
 		"qualities": "APP (20), ENV (desert), ORD",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

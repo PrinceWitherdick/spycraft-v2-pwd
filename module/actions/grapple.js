@@ -34,6 +34,7 @@ import {
 	withoutGone
 } from "../rules/grapple.js";
 import { attackKind } from "../rules/combat.js";
+import { NATURAL_KIND_FLAG, naturalGrappleRanges } from "../rules/npc-qualities.js";
 import { ROUNDS_PER_MINUTE } from "../rules/areas.js";
 import { atemiLoss } from "../rules/hit-triggers.js";
 import { SLEEPER_HOLD, clobberPenalty, clobberWeaponHits, sleeperMinutes, sleeperUse } from "../rules/holds.js";
@@ -1453,6 +1454,20 @@ const whileResolving = (resolve) => async (...args) => {
 	}
 };
 
+/**
+ * The error and threat ranges of a grapple check made with a squeeze or swallow (Table 7.12's note, p451): the natural
+ * attack's own, for the Athletics check of the one who made the Grapple action with it.
+ * @param {object} state The contest's.
+ * @param {import("./contest.js").ContestSide} side
+ * @returns {{error: number, threat: number}|null} Null for any other check.
+ */
+function naturalRanges(state, side) {
+	if (!state.weapon || side.key !== state.sides[0]?.key) return null;
+	const weapon = fromUuidSync(side.members[0]?.uuid ?? "")?.items?.get(state.weapon);
+	const kind = weapon?.getFlag(SYSTEM_ID, NATURAL_KIND_FLAG);
+	return kind ? naturalGrappleRanges(kind, weapon.system.caliber) : null;
+}
+
 /** What a grapple check's card is and rolls (p359), shared by the grapple and Clobber (p178) kinds. */
 const GRAPPLE_CHECK = {
 	title: (state) => t(`spycraft.grapple.title.${state.phase}`),
@@ -1465,6 +1480,7 @@ const GRAPPLE_CHECK = {
 		// Feats about "skill checks made as part of a Grapple action" read it (module/rules/feat-conditions.js).
 		action: "grapple",
 		...((state.untrained ?? []).includes(side.members[0]?.uuid) ? { errorIncrease: UNTRAINED_ERROR } : {}),
+		...(naturalRanges(state, side) ? { extra: naturalRanges(state, side) } : {}),
 		reason: t("spycraft.grapple.reason", { name: state.sides.find((entry) => entry.key !== side.key)?.name ?? "" })
 	})
 };

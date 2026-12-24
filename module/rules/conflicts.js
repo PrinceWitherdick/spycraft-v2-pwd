@@ -1657,6 +1657,38 @@ export function advantageNumbers(type, key, count) {
 	}
 }
 
+/** How far advantageStep looks for an Advantage's growth, and the pick count it reads a cap at. */
+const STEP_EVERY = [1, 2, 3];
+const STEP_FAR = 99;
+
+/**
+ * What each extra pick of an Advantage in the same round adds (p369, p371–372, p375–376, p379–382, p384, p387–390),
+ * read off the numbers the tracker itself uses: for each number that grows, how many extra picks it takes (`every`),
+ * what they add (`amount`), and the most it reaches where it's capped (`max`). A Crisis lowers the winner's DC to a
+ * floor, Trace and Probe raise their DC, and a Profile counts the Lead lower.
+ * @param {string} type
+ * @param {string} key
+ * @returns {Record<string, {every: number, amount: number, max?: number}>|null} Null when extra picks add nothing.
+ */
+export function advantageStep(type, key) {
+	if (key === "crisis") return CRISIS[type] ? { dc: { every: 1, amount: CRISIS[type].step, floor: CRISIS[type].floor } } : null;
+	if (key === "trace" || key === "probe") return { dc: { every: 1, amount: softwareDc(0, 2) - softwareDc(0, 1) } };
+	if (key === "profile") {
+		const every = STEP_EVERY.find((picks) => profileLead({ lead: 0, count: 1 + picks }) !== profileLead({ lead: 0, count: 1 }));
+		return every ? { lead: { every, amount: profileLead({ lead: 0, count: 1 }) - profileLead({ lead: 0, count: 1 + every }) } } : null;
+	}
+	const base = advantageNumbers(type, key, 1);
+	const steps = {};
+	for (const [name, first] of Object.entries(base)) {
+		const every = STEP_EVERY.find((picks) => advantageNumbers(type, key, 1 + picks)[name] !== first);
+		if (!every) continue;
+		const far = advantageNumbers(type, key, STEP_FAR)[name];
+		const capped = far === advantageNumbers(type, key, STEP_FAR + 2 * every)[name];
+		steps[name] = { every, amount: advantageNumbers(type, key, 1 + every)[name] - first, ...(capped ? { max: far } : {}) };
+	}
+	return Object.keys(steps).length ? steps : null;
+}
+
 /**
  * How many of the opponent's a hack's Back Door or Silhouette Advantage
  * could wipe out (p375): Back Door wipes the Prey's silhouettes, and

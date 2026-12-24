@@ -29,6 +29,7 @@
 		"cargo": "100 lbs.",
 		"rangeFuel": "6/G",
 		"qualities": "",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

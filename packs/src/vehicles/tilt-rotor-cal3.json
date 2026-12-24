@@ -29,6 +29,7 @@
 		"cargo": "1,200 lbs.",
 		"rangeFuel": "2/V",
 		"qualities": "DUC, FMP (2), TRO, SEN (radar 1), UNR, VTL",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

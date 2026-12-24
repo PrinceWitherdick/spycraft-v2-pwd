@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+	BLEEDING_RELAPSE,
 	CONTAGION_CONDITIONS,
 	DAMAGE_GRADES,
 	INVENTION_FOCUSES,
 	ONSET_GRADES,
 	STRUCTURE_MATERIALS,
 	contagionTask,
+	firstRelapse,
 	inventedContagion,
+	relapseHours,
 	saveDcOf,
 	structureTask
 } from "../../module/rules/inventions.js";
@@ -106,5 +109,28 @@ describe("Table 2.41: Contagion Invention (p155)", () => {
 describe("what each Science focus invents (p153)", () => {
 	it("is a structure, a disease or a poison", () => {
 		expect(INVENTION_FOCUSES).toEqual({ engineering: "structure", genetics: "disease", pharmacology: "poison" });
+	});
+});
+
+describe("Table 2.41's ** note: bleeding that begins again (p155)", () => {
+	it("gives a stopped bleed a 1 in 6 chance each hour", () => {
+		expect(BLEEDING_RELAPSE).toEqual({ on: 1, faces: 6, seconds: 3600 });
+		expect(CONTAGION_CONDITIONS.bleeding.relapse).toBe(BLEEDING_RELAPSE);
+		// No other condition carries the note.
+		expect(Object.entries(CONTAGION_CONDITIONS).filter(([, row]) => row.relapse).map(([key]) => key)).toEqual(["bleeding"]);
+	});
+
+	it("owes a roll for each whole hour since it was stopped or last rolled for", () => {
+		expect(relapseHours(1000, 1000 + 3599)).toBe(0);
+		expect(relapseHours(1000, 1000 + 3600)).toBe(1);
+		expect(relapseHours(1000, 1000 + 5 * 3600 + 30)).toBe(5);
+		expect(relapseHours(1000, 500), "the clock set back").toBe(0);
+	});
+
+	it("begins again in the first hour to roll a 1", () => {
+		expect(firstRelapse([4, 6, 2])).toBe(0);
+		expect(firstRelapse([4, 1, 1])).toBe(2);
+		expect(firstRelapse([1])).toBe(1);
+		expect(firstRelapse([])).toBe(0);
 	});
 });

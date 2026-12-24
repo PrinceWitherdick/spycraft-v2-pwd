@@ -29,6 +29,7 @@
 		"cargo": "50 lbs.",
 		"rangeFuel": "5/J",
 		"qualities": "CHF, CMF (any one), DUC, EJS, HDP (4), SEN (radar 5)",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "15/$750,000",
 		"reputationOnly": true,

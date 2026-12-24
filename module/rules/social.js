@@ -59,6 +59,10 @@ export function crowdRow(count) {
  * $100), each standard NPC $50 × its Career Level, a crowd Table 2.7's
  * minimum × its average Career Level. The DC is the original check's + 10,
  * 5 less for each further minimum added to the offer, 25 less at most.
+ *
+ * The two Bribe checks differ in one thing. Bureaucracy's (p123) cuts the DC for each further minimum of money alone.
+ * Streetwise's (p165) cuts it each time the money and the time spent both rise by their base minimums, so each 5 off
+ * the DC also adds the check's base time, 1 full action (`timeSkills`, `time`).
  */
 export const BRIBE = Object.freeze({
 	special: 250,
@@ -67,6 +71,10 @@ export const BRIBE = Object.freeze({
 	dc: 10,
 	cut: 5,
 	maxCut: 25,
+	// The Bribe checks whose DC comes down only as the time rises with the money (Streetwise's, p165), and the base time
+	// each step adds: the check's own, 1 full action.
+	timeSkills: Object.freeze(["streetwise"]),
+	time: Object.freeze({ count: 1, unit: "full" }),
 	// A failure, error or critical failure multiplies the minimum until the mission ends or a bribe succeeds (p123–124).
 	multipliers: Object.freeze({ failure: 5, error: 20, criticalFailure: 50 })
 });
@@ -106,6 +114,20 @@ export function bribeDc({ dc, offer, minimum }) {
 	if (!(offer >= minimum) || !(minimum > 0)) return { dc: base, cut: 0, short: true };
 	const cut = Math.min(BRIBE.maxCut, BRIBE.cut * (Math.floor(offer / minimum) - 1));
 	return { dc: base - cut, cut, short: false };
+}
+
+/**
+ * How long a Bribe check takes once its DC is bought down. Streetwise's takes its base time again for each 5 off the
+ * DC, since the money and the time rise together (p165); Bureaucracy's rises with the money alone, so it keeps its
+ * 1 full action (p123).
+ * @param {object} input
+ * @param {string} input.skill "streetwise" or "bureaucracy".
+ * @param {number} [input.cut=0] What the offer took off the DC (bribeDc).
+ * @returns {{count: number, unit: string}}
+ */
+export function bribeTime({ skill, cut = 0 }) {
+	const steps = BRIBE.timeSkills.includes(skill) ? Math.max(0, Math.floor((Number(cut) || 0) / BRIBE.cut)) : 0;
+	return { count: BRIBE.time.count * (1 + steps), unit: BRIBE.time.unit };
 }
 
 /**

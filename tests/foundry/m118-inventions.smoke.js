@@ -9,18 +9,19 @@
 import { pickCatalog } from "../../module/apps/pack-entries.js";
 import { cashOf } from "../../module/actions/cash.js";
 import { rollSkillCheck } from "../../module/actions/check.js";
-import { exposeTo, hazardsOf } from "../../module/actions/hazards.js";
+import { removeStatuses } from "../../module/actions/conditions.js";
+import { contagionEffect, exposeTo, hazardsOf } from "../../module/actions/hazards.js";
 import { VACCINE_FLAG, repairStructure } from "../../module/actions/inventions.js";
 import { TEAM_GEAR_FLAG } from "../../module/actions/team-gear.js";
 import { cardState, commitCheckChange } from "../../module/chat/check-card.js";
 import { postTaskCard } from "../../module/chat/task-card.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { POISON_FLAG } from "../../module/rules/covert-gear.js";
-import { vaccineTask } from "../../module/rules/inventions.js";
+import { inventedContagion, vaccineTask } from "../../module/rules/inventions.js";
 import { gearPlayContext, runGearPlay } from "../../module/sheets/gear-play.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, expect, it, makeActor, stage, waitFor } from "./harness.js";
-import { applyResult, cardWith, clickCard, closeGameControl, everyDie, fillNext, loc, newMessage, openGameControl, releaseTargets, rollGcCheck, withDice } from "./helpers.js";
+import { advanceClock, applyResult, cardWith, clickCard, closeGameControl, everyDie, fillNext, loc, newMessage, openGameControl, releaseTargets, rollGcCheck, withDice } from "./helpers.js";
 
 /** A task card's state. */
 const taskOf = (message) => game.messages.get(message.id)?.flags?.[SYSTEM_ID]?.complexTask ?? null;
@@ -226,5 +227,39 @@ describe("m118 inventions", () => {
 		const plain = await rollGcCheck(agent, "resolve", "rAndR", { natural: 10 });
 		const helped = await rollGcCheck(other, "resolve", "rAndR", { values: { rAndRInterest: true }, natural: 10 });
 		expect(cardOutcome(cardState(helped)).result - cardOutcome(cardState(plain)).result).toBe(1);
+	});
+
+	it("a contagion's bleeding, once stopped, may begin again each hour on a 1 in 6 (Table 2.41 **, p155)", async () => {
+		const agent = await makeActor("agent", { name: "Smoke Bleeder" });
+		// The secondary phase of an invented poison: bleeding, until stopped.
+		await contagionEffect(agent, inventedContagion(POISON).secondary.effect, "Smoke Venom");
+		expect(agent.statuses.has("bleeding")).toBe(true);
+		stage("stopped");
+		const count = game.messages.size;
+		await removeStatuses(agent, ["bleeding"]);
+		await waitFor(() => agent.getFlag(SYSTEM_ID, "bleedRelapse"), { message: "the stopped bleed noted" });
+		const card = await newMessage(count, (message) => message.flags?.[SYSTEM_ID]?.bleedRelapseCard, "the GC's card");
+		expect(card.content).toContain("Smoke Venom");
+		stage("two hours, neither a 1");
+		const noted = agent.getFlag(SYSTEM_ID, "bleedRelapse").checked;
+		await withDice([[4, 6], [6, 6]], () => advanceClock(2 * 3600 + 60));
+		await waitFor(() => agent.getFlag(SYSTEM_ID, "bleedRelapse")?.checked === noted + 2 * 3600, { message: "two hours rolled for" });
+		expect(agent.statuses.has("bleeding"), "still stopped").toBe(false);
+		stage("the next hour's 1");
+		await withDice([[1, 6]], () => advanceClock(3600));
+		await waitFor(() => agent.statuses.has("bleeding"), { message: "the bleeding back" });
+		expect(agent.getFlag(SYSTEM_ID, "bleedRelapse"), "the hours start over when it's next stopped").toBeFalsy();
+		stage("stopped again, and ended by the GC");
+		await removeStatuses(agent, ["bleeding"]);
+		await waitFor(() => agent.getFlag(SYSTEM_ID, "bleedRelapse"), { message: "noted again" });
+		const again = game.messages.contents.findLast((message) => message.flags?.[SYSTEM_ID]?.bleedRelapseCard);
+		await clickCard(again, "[data-bleed-relapse-action=end]");
+		await waitFor(() => !agent.getFlag(SYSTEM_ID, "bleedRelapse"), { message: "the relapses ended" });
+		await withDice([[1, 6]], () => advanceClock(3600));
+		expect(agent.statuses.has("bleeding")).toBe(false);
+		// Bleeding from a wound carries no such flag.
+		await agent.toggleStatusEffect("bleeding", { active: true });
+		await agent.toggleStatusEffect("bleeding", { active: false });
+		expect(agent.getFlag(SYSTEM_ID, "bleedRelapse")).toBeFalsy();
 	});
 });

@@ -4,7 +4,7 @@
  * play. Pure, with no Foundry globals: words come back as localization keys,
  * or through a `format(key, data)` the caller passes in.
  */
-import { ROLES, advantageNumbers, durationMessage, involvement } from "./conflicts.js";
+import { ROLES, advantageNumbers, advantageStep, durationMessage, involvement } from "./conflicts.js";
 
 /** The stages the window steps through each round, in order. */
 export const STAGES = Object.freeze(["choose", "reveal", "roll", "advantages", "checks", "next"]);
@@ -342,11 +342,36 @@ export function cantTellHint(missing, playable, format) {
  */
 export function advantageMessage(type, key, count, has) {
 	const specific = `spycraft.conflict.advantageText.${type}.${key}`;
+	// Chosen once, an Advantage whose extra picks add a second number reads without it ("threat range 0 wider").
+	const once = count === 1 ? [`spycraft.conflict.advantageOnce.${type}.${key}`, `spycraft.conflict.advantageOnce.any.${key}`].find(has) : null;
 	return {
 		name: `spycraft.conflict.advantages.${key}`,
-		text: has(specific) ? specific : `spycraft.conflict.advantageText.any.${key}`,
+		text: once ?? (has(specific) ? specific : `spycraft.conflict.advantageText.any.${key}`),
 		data: { count, ...advantageNumbers(type, key, count) }
 	};
+}
+
+/**
+ * What each extra pick of an Advantage in the same round adds, as a message (advantageStep): each number that grows
+ * by its name, with `<name>Every` the extra picks it takes and `<name>Max` or `<name>Floor` where it stops.
+ * @param {string} type
+ * @param {string} key
+ * @param {(key: string) => boolean} has Whether a localization key exists.
+ * @returns {{text: string, data: Record<string, number>}|null} Null when extra picks add nothing, or nothing is written for it.
+ */
+export function advantageMoreMessage(type, key, has) {
+	const steps = advantageStep(type, key);
+	if (!steps) return null;
+	const text = [`spycraft.conflict.advantageMore.${type}.${key}`, `spycraft.conflict.advantageMore.any.${key}`].find(has);
+	if (!text) return null;
+	const data = {};
+	for (const [name, step] of Object.entries(steps)) {
+		data[name] = step.amount;
+		data[`${name}Every`] = step.every;
+		if (step.max !== undefined) data[`${name}Max`] = step.max;
+		if (step.floor !== undefined) data[`${name}Floor`] = step.floor;
+	}
+	return { text, data };
 }
 
 /**

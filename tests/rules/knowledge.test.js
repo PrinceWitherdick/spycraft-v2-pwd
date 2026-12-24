@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-	FALSE_INFORMATION, KNOWLEDGE_KINDS, KNOWLEDGE_TABLE, SHORTCUT, TASK_RETRY_MINUTES, knowledgeResult, knowledgeRow
+	FALSE_INFORMATION, KNOWLEDGE_GROUP_KINDS, KNOWLEDGE_KINDS, KNOWLEDGE_SKILL, KNOWLEDGE_TABLE, SHORTCUT, TASK_RETRY_MINUTES,
+	knowledgeGroupCheck, knowledgeRanks, knowledgeResult, knowledgeRow, parseKnowledgeCheck
 } from "../../module/rules/knowledge.js";
 
 describe("Knowledge constants (module/rules/knowledge.js, p101)", () => {
@@ -157,5 +158,26 @@ describe("knowledgeResult: dice spent", () => {
 	it("drops fractions of a die", () => {
 		expect(knowledgeResult({ tier: "criticalSuccess", dice: 2.9 }).questions).toBe(2);
 		expect(knowledgeResult({ kind: "navigate", tier: "criticalSuccess", dice: 2.5 }).travel).toBe(80);
+	});
+});
+
+describe("Knowledge checks as group checks (p101)", () => {
+	it("lets only a task-based check become an opposed, directed, team or cooperative check", () => {
+		expect(KNOWLEDGE_GROUP_KINDS).toEqual(["navigate", "task"]);
+		expect(knowledgeGroupCheck("navigate")).toEqual({ skill: KNOWLEDGE_SKILL, check: "navigate", attribute: "int" });
+		expect(knowledgeGroupCheck("task")).toEqual({ skill: KNOWLEDGE_SKILL, check: "task", attribute: "int" });
+		expect(knowledgeGroupCheck("question"), "a check for information").toBe(null);
+	});
+
+	it("reads a group check's choice of one", () => {
+		expect(parseKnowledgeCheck("knowledge|navigate|int")).toEqual({ skill: "knowledge", check: "navigate", attribute: "int" });
+		expect(parseKnowledgeCheck("knowledge|question|int")).toBe(null);
+		expect(parseKnowledgeCheck("athletics|climb|str"), "a skill's check").toBe(null);
+		expect(parseKnowledgeCheck("")).toBe(null);
+	});
+
+	it("has the career level stand for ranks in a directed check (p94; our reading)", () => {
+		expect(knowledgeRanks(7)).toBe(7);
+		expect(knowledgeRanks(undefined)).toBe(0);
 	});
 });

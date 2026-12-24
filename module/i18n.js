@@ -5,6 +5,7 @@
 import { settlePlurals } from "./plurals.js";
 import { withoutTables } from "./rules/book-tables.js";
 import { damageFormulaWords } from "./rules/formula-words.js";
+import { KNOWLEDGE_SKILL } from "./rules/knowledge.js";
 
 /**
  * A localized string, formatted when there's data. Its "word(s)" plurals are settled by the numbers it's filled with
@@ -126,6 +127,8 @@ export const unitText = (count, unit) => `${count} ${t(count === 1 ? `spycraft.b
  * @returns {string}
  */
 export function checkTitle(skill, check) {
+	// A task-based Knowledge check in a group check has no skill (p101): "Knowledge check / Finding the way".
+	if (skill === KNOWLEDGE_SKILL) return `${t("spycraft.check.knowledge")} / ${t(`spycraft.knowledge.kinds.${check || "task"}`)}`;
 	return `${t(`spycraft.skills.${skill}`)} / ${check ? t(`spycraft.checks.${check}`) : t("spycraft.check.untyped")}`;
 }
 

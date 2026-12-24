@@ -2,6 +2,7 @@ import { epochs, runningCombats } from "../actions/feat-rules.js";
 import { lentInForce } from "../rules/lent-feats.js";
 import { LENT_TRAINING_FLAG, lentTrainingInForce } from "../rules/team-marks.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { campaignBans } from "../actions/campaign-bans.js";
 import { classAbilityDefinition } from "../actions/class-abilities.js";
 import { currentThreatLevel } from "../actions/threat-level.js";
 import { partnerThreatLevel } from "../rules/partners.js";
@@ -105,6 +106,9 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 			xpAdjustment: new fields.NumberField({
 				required: true, nullable: false, integer: true, initial: 0, min: -XP_ADJUSTMENT_LIMIT, max: XP_ADJUSTMENT_LIMIT
 			}),
+			// A sample NPC whose printed reward stands further from the formula than the adjustment reaches (the black
+			// bear, p458): the rest of the gap, so the pack shows the reward as printed (module/rules/npc.js xpAsPrinted).
+			xpPrintGap: new fields.NumberField({ required: true, nullable: false, integer: true, initial: 0 }),
 			// Special NPCs only; damage taken is stored, as for agents.
 			// Temporary vitality (Blood of Heroes, p84; M94), which a hit's vitality damage takes first and the combat's end clears.
 			vitality: new fields.SchemaField({ damage: countField(), temp: countField() }),
@@ -365,6 +369,8 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 			// Class ability qualities with their written data, once the classes compendium is read (p448).
 			classAbilities: this.qualities.filter((entry) => entry.key === "classAbility" && entry.choice)
 				.map((entry) => ({ choice: entry.choice, definition: classAbilityDefinition(entry.choice) })),
+			// The classes the GC left out for the agents, which count for NPCs too (p67).
+			bans: campaignBans(),
 			// A feat lent for a session or combat that's over does nothing (module/rules/lent-feats.js).
 			featItems: items.filter((item) => item.type === "feat" && lentInForce(item.flags?.[SYSTEM_ID]?.lent, now, running)).map((item) => ({
 				id: item.id, name: item.name, tree: item.system.tree, grants: item.system.grants, rules: item.system.rules, choice: item.system.choice, pick: item.system.pick,
@@ -376,6 +382,7 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 			specialty: origins.some((item) => item.type === "specialty"),
 			talent: origins.some((item) => item.type === "talent"),
 			xpAdjustment: this.xpAdjustment,
+			xpPrintGap: this.xpPrintGap,
 			vitality: this.vitality,
 			wounds: this.wounds,
 			...characterInputs(this, now, items),

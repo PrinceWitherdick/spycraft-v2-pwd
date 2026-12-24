@@ -295,6 +295,39 @@ export function optimizeOutcome(tier, { result, dc }) {
 export const optimizedBoost = (optimized, scene) => (optimized && String(optimized.scene) === String(scene) ? Math.max(0, optimized.boost ?? 0) : 0);
 
 /**
+ * A vehicle's Power Ratings (p291, p366, p368): Acceleration and Turning. It's the one kind of item with more than one,
+ * so of the two only one may be optimized at any time (p129, p142). A gear item's or a computer's Power Rating column
+ * holds a single rating, so that rule never binds for them.
+ */
+export const VEHICLE_POWER_RATINGS = Object.freeze(["acceleration", "turning"]);
+
+/**
+ * The one Power Rating of a vehicle that an Optimize check boosts now (p142), or null. The vehicle's `system.optimized`
+ * names a single rating, and a new check's outcome replaces the last (p142, Retry), so two are never boosted at once.
+ * @param {{rating?: string, boost?: number, scene?: string}|null|undefined} optimized
+ * @param {string} scene The current scene's epoch.
+ * @returns {"acceleration"|"turning"|null}
+ */
+export function optimizedRating(optimized, scene) {
+	return optimizedBoost(optimized, scene) > 0 && VEHICLE_POWER_RATINGS.includes(optimized.rating) ? optimized.rating : null;
+}
+
+/**
+ * A vehicle's two Power Ratings with an Optimize check's boost on the one it names (p142), never past 10.
+ * @param {{acceleration: number, turning: number}} ratings As they stand without it.
+ * @param {{rating?: string, boost?: number, scene?: string}|null|undefined} optimized
+ * @param {string} scene The current scene's epoch.
+ * @returns {{acceleration: number, turning: number}}
+ */
+export function optimizedVehicle(ratings, optimized, scene) {
+	const rating = optimizedRating(optimized, scene);
+	const out = { acceleration: ratings.acceleration ?? 0, turning: ratings.turning ?? 0 };
+	// A rating already past 10 some other way isn't cut back.
+	if (rating) out[rating] = Math.max(out[rating], Math.min(OPTIMIZE_MAX, out[rating] + optimizedBoost(optimized, scene)));
+	return out;
+}
+
+/**
  * An item's Power Rating with its boost and its faults: never past 10 from a
  * boost, never below 0 from a fault.
  * @param {number|null} power The rating before either.

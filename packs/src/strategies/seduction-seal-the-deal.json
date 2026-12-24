@@ -5,7 +5,7 @@
 	"type": "strategy",
 	"img": "icons/svg/card-hand.svg",
 	"system": {
-		"description": "<p>Only the Predator may play this Seduction Strategy, at −12 to the opposed check. To play it, the side needs Spending Cash 7+ or Image Rating 6+. When the Predator plays it, the round lasts 1 hour(s). A win with it offers these Advantages:</p><ul><li><strong>Victory:</strong> The winner wins the conflict.</li></ul>",
+		"description": "<p>Only the Predator may play this Seduction Strategy, at −12 to the opposed check. To play it, the side needs Spending Cash 7+ or Image Rating 6+. When the Predator plays it, the round lasts 1 hour. A win with it offers these Advantages:</p><ul><li><strong>Victory:</strong> The winner wins the conflict.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p492",
 		"conflict": "seduction",
 		"key": "sealTheDeal"

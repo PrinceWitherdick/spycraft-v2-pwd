@@ -5,7 +5,7 @@
 	"type": "strategy",
 	"img": "icons/svg/card-hand.svg",
 	"system": {
-		"description": "<p>Only the Prey may play this Chase Strategy, at −12 to the opposed check. To play it, the side needs Acceleration 7+ or Turning 7+. A win with it offers these Advantages:</p><ul><li><strong>Defense:</strong> For 1 round the winner has +4 Defense against other chase participants, and attacks on them err on 0 more.</li><li><strong>Victory:</strong> The winner wins the conflict.</li></ul>",
+		"description": "<p>Only the Prey may play this Chase Strategy, at −12 to the opposed check. To play it, the side needs Acceleration 7+ or Turning 7+. A win with it offers these Advantages:</p><ul><li><strong>Defense:</strong> For 1 round the winner has +4 Defense against other chase participants. Each extra pick in the same round adds +2 more and widens the error range of attacks on the winner by 1.</li><li><strong>Victory:</strong> The winner wins the conflict.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p482",
 		"conflict": "chase",
 		"key": "longGone"

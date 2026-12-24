@@ -5,7 +5,7 @@
 	"type": "strategy",
 	"img": "icons/svg/card-hand.svg",
 	"system": {
-		"description": "<p>Only the Prey may play this Manhunt Strategy, at −12 to the opposed check. To play it, the side needs Spending Cash 7+ or Tools Rating 7+. A win with it offers these Advantages:</p><ul><li><strong>Pause:</strong> Nothing moves for the next 1 round(s), and publicity drops by 1. Outside actions still happen.</li><li><strong>Victory:</strong> The winner wins the conflict.</li></ul>",
+		"description": "<p>Only the Prey may play this Manhunt Strategy, at −12 to the opposed check. To play it, the side needs Spending Cash 7+ or Tools Rating 7+. A win with it offers these Advantages:</p><ul><li><strong>Pause:</strong> Nothing moves for the next round, and publicity drops by 1. Outside actions still happen. Each extra pick in the same round adds 1 more round and takes 1 more off the publicity.</li><li><strong>Victory:</strong> The winner wins the conflict.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p491",
 		"conflict": "manhunt",
 		"key": "withoutATrace"

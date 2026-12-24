@@ -29,6 +29,7 @@
 		"cargo": "200 lbs.",
 		"rangeFuel": "7/G",
 		"qualities": "",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

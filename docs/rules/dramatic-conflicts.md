@@ -68,14 +68,24 @@ Trace, Victory.
   no use left they can't be chosen (M108). Insane Stunt (p83) and The Getaway (p85, as Prey only) open That's
   Impossible! too, and a Getaway win gains 2 more Advantages, 3 from Level 8.
 - **The cards' own text** comes only from Import Book, which reads each card from the GC's PDF and
-  shows it under "From the book". It's shown as printed, so the five cards below still read as the
-  book has them, though the rules use the tables.
-- **The cards and tables disagree in five places**, and the chapter's tables win:
+  shows it under "From the book". It's shown as printed, so the cards below still read as the
+  book has them, though the rules use the chapter.
+- **The cards and the chapter disagree in six places**, and the chapter wins:
   - "Go, Go, Go!" is Lead/Crisis and Parting Shot is Attack/Crisis; the cards swap them.
   - Attack Run is Attack/Lead and Close In is Pause/Stress; the cards swap them too.
   - Detour and Double Back need Acceleration *and* Turning; the cards say "or".
   - Fluster gives Lead and Shred; the card says Stress.
   - Show of Strength needs Goals 5+; the card says Lead 4–6.
+  - The infiltration **Crisis**. The chapter (p379) has the Predator roll Impress (Cha) against 25 + the
+    organization's two highest Ratings, and the Prey roll Security (Int) against 25 + the Predator's career level.
+    The three cards that offer it (Risky Declaration, p485; Mantrap and Inner Circle Trial, p486) have the Prey roll
+    Sense Motive (Wis), and give both checks a DC of 25 + the opponent's career level. The rest agrees: the winner's
+    DC drops 4 for each extra pick, to 20 at least, and skipping costs 3 Lead. The code follows the chapter
+    (`crisisDc` and `crisisCheck` in `module/rules/conflicts.js`).
+- **Inner Circle Trial's requirement** is read as plain Lead 1–3. Table 6.9 (p378) prints "Lead 1–3**", where ** is the
+  table's pointer to the organization's Ratings (p389); a Lead isn't a Rating, so the mark adds nothing to test, and the
+  card (p486) prints plain "Lead 1–3". The table and the card agree on the requirement itself
+  (`requires: [lead(1, 3)]` in `module/rules/conflict-strategies.js`).
 
 ## Organizations (p391–397)
 

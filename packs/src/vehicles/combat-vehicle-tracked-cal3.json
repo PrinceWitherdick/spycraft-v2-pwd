@@ -29,6 +29,7 @@
 		"cargo": "700 lbs.",
 		"rangeFuel": "10/D",
 		"qualities": "CMF (any one), FMP (1), HAR (1), PVI (–8), TRK",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

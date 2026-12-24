@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { animalAllows, checkNoCritical, deriveNpc, equipmentToPick, equipmentXp, npcXp, squadEquipment, startingEquipment } from "../../module/rules/npc.js";
+import { animalAllows, checkNoCritical, deriveNpc, equipmentToPick, equipmentXp, npcXp, squadEquipment, startingEquipment, xpAsPrinted } from "../../module/rules/npc.js";
 
 // p454's worked example: Init IV, Atk III, Def IV, Resilience VIII, Damage save VI, Competence IX, Wealth III.
 const EXAMPLE = { initiative: 4, attack: 3, defense: 4, resilience: 8, damageSave: 6, vitality: 1, competence: 9, wealth: 3 };
@@ -73,6 +73,35 @@ describe("npcXp (p454)", () => {
 		expect(npcXp({ category: "standard", grades, equipment: { weapon: [], gear: [], vehicle: [] } }).total).toBe(2);
 		expect(npcXp({ category: "standard", grades, equipment: START, adjustment: -25 }).total).toBe(0);
 		expect(npcXp({ category: "standard", grades, equipment: START, adjustment: 25 }).adjustment).toBe(10);
+	});
+
+	it("shows a sample's reward as printed, past the nudge's reach (p455–458)", () => {
+		// Within ±10 it's all the GC's adjustment.
+		expect(xpAsPrinted(38, 46)).toEqual({ adjustment: -8, printGap: 0 });
+		expect(xpAsPrinted(70, 60)).toEqual({ adjustment: 10, printGap: 0 });
+		// The black bear prints 36 XP where its block's formula gives 61 (p458): the adjustment's 10, and 15 more.
+		expect(xpAsPrinted(36, 61)).toEqual({ adjustment: -10, printGap: -15 });
+		expect(xpAsPrinted(40, 25)).toEqual({ adjustment: 10, printGap: 5 });
+		// A block with no reward printed (the security drone's, p285) changes nothing.
+		expect(xpAsPrinted(null, 30)).toEqual({ adjustment: 0, printGap: 0 });
+		// The bear's block, as the pack holds it.
+		const bear = {
+			category: "animal", group: true,
+			grades: { initiative: 2, attack: 4, defense: 1, resilience: 5, damageSave: 2, vitality: 1, competence: 1, wealth: 0 },
+			attributes: { str: 10, dex: 10, con: 10, int: 2, wis: 10, cha: 10 },
+			qualities: [
+				{ key: "damageReduction", rank: 1 }, { key: "fleet", rank: 1 }, { key: "improvedScent", rank: 1 },
+				{ key: "naturalAttack", rank: 3, choice: "bite" }, { key: "naturalAttack", rank: 3, choice: "claw" }, { key: "tough", rank: 3 }
+			],
+			skilled: [{ skill: "athletics", grade: 4 }, { skill: "notice", grade: 3 }, { skill: "survival", grade: 4 }]
+		};
+		expect(npcXp(bear).total).toBe(61);
+		const printed = npcXp({ ...bear, ...xpAsPrinted(36, 61) });
+		expect(printed.total).toBe(36);
+		expect(printed.adjustment).toBe(-10);
+		expect(printed.printGap).toBe(-15);
+		// Still never negative.
+		expect(npcXp({ ...bear, printGap: -200 }).total).toBe(0);
 	});
 });
 
@@ -187,6 +216,16 @@ describe("deriveNpc", () => {
 		expect(npc.checkBonuses).toEqual({ morale: 8, resistImpress: 4, resistIntimidate: 4, resistManipulate: 4 });
 	});
 
+	it("scales a special NPC's wounds by its Size, and leaves a standard NPC's Damage save alone (Table 5.13, p349, p351)", () => {
+		const special = { ...GUARD, category: "special" };
+		const medium = deriveNpc(special).wounds.max;
+		expect(deriveNpc({ ...special, qualities: [{ key: "hulking", rank: 1 }] }).wounds.max).toBe(Math.floor(medium * 1.5));
+		expect(deriveNpc({ ...special, qualities: [{ key: "hulking", rank: 2 }] }).wounds.max).toBe(medium * 2);
+		const small = deriveNpc({ ...special, qualities: [{ key: "undersized", rank: 1 }] });
+		expect(small.wounds).toMatchObject({ max: Math.ceil((medium * 2) / 3), dead: -7 });
+		expect(deriveNpc({ ...GUARD, qualities: [{ key: "hulking", rank: 2 }] }).damageSaveTotal).toBe(deriveNpc(GUARD).damageSaveTotal);
+	});
+
 	it("narrows threats against henchmen and masterminds (p449–450)", () => {
 		const npc = deriveNpc({ ...GUARD, category: "special", qualities: [{ key: "mastermind" }] });
 		expect(npc.criticalDefense).toEqual({ threat: 2, criticalCost: 2 });
@@ -291,7 +330,7 @@ describe("deriveNpc", () => {
 		const npc = deriveNpc(GUARD);
 		const stored = [
 			"category", "group", "threatLevel", "tier", "commander", "grades", "qualities", "skilled", "equipment",
-			"xpAdjustment", "sceneDamage", "toughUsed", "stress", "subdual", "injuries", "notes"
+			"xpAdjustment", "xpPrintGap", "sceneDamage", "toughUsed", "stress", "subdual", "injuries", "notes"
 		];
 		for (const key of stored) expect(Object.keys(npc), key).not.toContain(key);
 		for (const attribute of Object.values(npc.attributes)) expect(Object.keys(attribute)).not.toContain("base");

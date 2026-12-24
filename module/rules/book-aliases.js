@@ -67,7 +67,12 @@ export const BOOK_ALIASES = Object.freeze({
 		[/^QL[GL]91/, ["NORINCO QLG91 and QLL91 35mm Grenade Launchers"]],
 		[/^QLB06/, ["Poly Technologies Ltd. QLB06 35mm Anti-Materiel Grenade Launcher"]],
 		[/^QLT-89/, ["NORINCO QLT-89 Mortar"]],
-		[/^3[58]mm (dye|stun|tear gas|rubber buckshot)$/, ["Riot Control Grenades"]]
+		[/^3[58]mm (dye|stun|tear gas|rubber buckshot)$/, ["Riot Control Grenades"]],
+		// Dragon's Fury writes nothing up for its lethal launcher rounds: Table 2 (p10) is all it gives them. The one place
+		// its text names them is the weapon that fires them: the QLB06's paragraph lists the 35mm HE, HE-DP and HE-I
+		// rounds, and the QLT-89's the 50mm rounds it takes (p6).
+		[/^35mm HE(-DP|-I)?$/, ["Poly Technologies Ltd. QLB06 35mm Anti-Materiel Grenade Launcher"]],
+		[/^50mm (high explosive|smoke|white phosphorous)$/, ["NORINCO QLT-89 Mortar"]]
 	]
 });
 

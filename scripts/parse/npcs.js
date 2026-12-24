@@ -5,7 +5,7 @@
  * sheet's import uses, and its feats, Specialty and Talent are copied in
  * from the item packs.
  */
-import { EQUIPMENT_KINDS, NPC_GRADES, XP_ADJUSTMENT_LIMIT, defaultAttributes, npcXp } from "../../module/rules/npc.js";
+import { EQUIPMENT_KINDS, NPC_GRADES, defaultAttributes, npcXp, xpAsPrinted } from "../../module/rules/npc.js";
 import { parseStatBlock } from "../../module/rules/stat-block.js";
 import { packId } from "../../module/system-id.js";
 import { documentId, iconPath, sourceFor } from "./documents.js";
@@ -123,7 +123,8 @@ export function npcDocument(block, { lookup, abilityLevel = () => null, folder, 
 		});
 	}
 
-	// The book's printed reward, within the GC's ±10 (p457), where the formula comes out differently.
+	// The book's printed reward where the formula comes out differently: the GC's ±10 (p457) as far as it goes, and
+	// past that the print's own gap, so every sample shows the reward its block prints (xpAsPrinted).
 	const found = items.map((item) => item.type);
 	const computed = npcXp({
 		category: parsed.category,
@@ -137,7 +138,7 @@ export function npcDocument(block, { lookup, abilityLevel = () => null, folder, 
 		talent: found.includes("talent"),
 		equipment
 	}).total;
-	const xpAdjustment = parsed.xp === null ? 0 : Math.max(-XP_ADJUSTMENT_LIMIT, Math.min(XP_ADJUSTMENT_LIMIT, parsed.xp - computed));
+	const { adjustment: xpAdjustment, printGap: xpPrintGap } = xpAsPrinted(parsed.xp, computed);
 	// Its portrait and token, drawn by scripts/icons.js.
 	const img = iconPath("npcs", parsed.name);
 
@@ -164,6 +165,8 @@ export function npcDocument(block, { lookup, abilityLevel = () => null, folder, 
 				ammo: 0
 			},
 			xpAdjustment,
+			// Only where the print stands past the adjustment's reach, so the other samples' documents stay as they were.
+			...(xpPrintGap ? { xpPrintGap } : {}),
 			vitality: { damage: 0 },
 			wounds: { damage: 0 },
 			sceneDamage: 0,

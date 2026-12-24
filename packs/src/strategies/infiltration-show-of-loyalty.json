@@ -5,7 +5,7 @@
 	"type": "strategy",
 	"img": "icons/svg/card-hand.svg",
 	"system": {
-		"description": "<p>Only the Predator may play this Infiltration Strategy, at +0 to the opposed check. It has no requirements. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li><li><strong>Transfer:</strong> The Predator finds 1 of the organization's Sites (or its HQ, once all are known) and may arrange a transfer there.</li></ul>",
+		"description": "<p>Only the Predator may play this Infiltration Strategy, at +0 to the opposed check. It has no requirements. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor. Every 2 extra picks in the same round move it 1 more.</li><li><strong>Transfer:</strong> The Predator finds 1 of the organization's Sites (or its HQ, once all are known) and may arrange a transfer there. Every 3 extra picks in the same round find 1 more Site.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p485",
 		"conflict": "infiltration",
 		"key": "showOfLoyalty"

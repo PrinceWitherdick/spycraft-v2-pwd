@@ -9,6 +9,12 @@ and drafts the release with that section as its notes.
 Nothing has been released yet. This is everything built so far, by roadmap milestone (docs/ROADMAP.md).
 
 - Runs on Foundry VTT v13 as well as v14 (M211).
+- Fixes from a chapter-by-chapter audit against the book (M212): wounds and carrying capacity follow the Size table;
+  underwater melee deals half damage; automatic grenade launchers fire bursts from a mount, 1 shot a volley; natural
+  attacks follow their table (Kick actions, grapple-only squeeze and swallow, linked poison); "seek on command" survives
+  a stat block that names no target; an improvised check takes any attribute; Knowledge checks can be group checks; the
+  GC can leave classes, feat trees and feats out of the campaign; a vehicle has a Maximum depth; Strategy descriptions
+  say what each extra pick adds. New entries: optic mount (bows only) and tactical goggles.
 
 ### Books
 - The four Bag Full of Guns supplements (Crafty Games, 2006–2008) join the compendiums (M210): 144 weapons, 36 rounds

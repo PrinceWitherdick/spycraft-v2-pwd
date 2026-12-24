@@ -24,6 +24,26 @@ export const NEED_RULES = Object.freeze({
 });
 
 /**
+ * A day's food and fluids for an active character (p351):
+ * - food: 1,500 calories for a woman, 2,000 for a man, or 1 MRE for either;
+ * - fluids: 1 quart, or 2 when exposed to any heat over 90°F.
+ */
+export const DAILY_NEEDS = Object.freeze({
+	calories: Object.freeze({ female: 1500, male: 2000 }),
+	mres: 1,
+	quarts: 1,
+	hotQuarts: 2,
+	hotOver: 90
+});
+
+/**
+ * The quarts of fluids a character needs in a day (p351): 1, or 2 when exposed to any heat over 90°F.
+ * @param {number|null} [degrees] The heat they're exposed to, in °F; none when not in any.
+ * @returns {number}
+ */
+export const fluidQuarts = (degrees) => (Number(degrees) > DAILY_NEEDS.hotOver ? DAILY_NEEDS.hotQuarts : DAILY_NEEDS.quarts);
+
+/**
  * A need as stored: when it was last met (world time, seconds; null until the
  * clock starts tracking it) and the saves made since.
  * @typedef {{since: number|null, saves: number}} NeedState

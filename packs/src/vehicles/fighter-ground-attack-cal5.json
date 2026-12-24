@@ -29,6 +29,7 @@
 		"cargo": "50 lbs.",
 		"rangeFuel": "3/J",
 		"qualities": "CHF, CMF (any one), DUC, EJS, HDP (6), SEN (radar 6, thermal 6)",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

@@ -343,19 +343,23 @@ describe("carrying (Tables 4.3–4.4, p220)", () => {
 		expect(loadFor(10, 201)).toBe("overloaded");
 	});
 
-	it("scales the table by Size, since it's for a Medium character (p219)", () => {
-		expect(carryingCapacity(10, "S")).toEqual({ light: 16.5, medium: 33, heavy: 50, extreme: 100 });
+	it("scales the table by Size, since it's for a Medium character (Table 5.13, p351)", () => {
+		// Small is 3/4 and Tiny 1/2 by the Size table, rounded up; the gear text's Small ×1/2 (p219) is not followed.
+		expect(carryingCapacity(10, "S")).toEqual({ light: 25, medium: 50, heavy: 75, extreme: 150 });
+		expect(carryingCapacity(10, "T")).toEqual({ light: 17, medium: 33, heavy: 50, extreme: 100 });
+		expect(carryingCapacity(10, "D")).toEqual({ light: 9, medium: 17, heavy: 25, extreme: 50 });
 		expect(carryingCapacity(10, "L")).toEqual({ light: 66, medium: 132, heavy: 200, extreme: 400 });
-		expect(carryingCapacity(10, "F").heavy).toBe(12.5);
+		expect(carryingCapacity(10, "F").heavy).toBe(13);
 		expect(carryingCapacity(36, "H").light).toBe(4896);
-		expect(loadFor(10, 34, "S")).toBe("heavy");
+		expect(loadFor(10, 34, "S")).toBe("medium");
+		expect(loadFor(10, 34, "T")).toBe("heavy");
 		expect(loadFor(10, 34, "L")).toBe("light");
 	});
 
 	it("carries 50% more at each load on 4 or more legs, rounded up (p349)", () => {
 		expect(carryingCapacity(10, "M", { legs: 4 })).toEqual({ light: 50, medium: 99, heavy: 150, extreme: 300 });
-		// After Size: a Small dog's 16.5 lb. light load becomes 24.75, rounded up.
-		expect(carryingCapacity(10, "S", { legs: 4 }).light).toBe(25);
+		// After Size: a Small dog's 25 lb. light load becomes 37.5, rounded up.
+		expect(carryingCapacity(10, "S", { legs: 4 }).light).toBe(38);
 		expect(carryingCapacity(10, "L", { legs: 6 }).heavy).toBe(300);
 		expect(carryingCapacity(10, "M", { legs: 2 })).toEqual(carryingCapacity(10));
 		expect(carryingCapacity(10, "M", { legs: 0 })).toEqual(carryingCapacity(10));
@@ -681,10 +685,10 @@ describe("deriveLoadout", () => {
 		expect(loadout.warnings).toEqual([]);
 	});
 
-	it("carries by the agent's Size (p219)", () => {
+	it("carries by the agent's Size (Table 5.13, p351)", () => {
 		const inventory = [item({ name: "pack", weight: 40 })];
 		expect(deriveLoadout({ ...base, inventory }).carrying.load).toBe("medium");
-		expect(deriveLoadout({ ...base, size: "S", inventory }).carrying).toMatchObject({ load: "heavy", capacity: { heavy: 50 } });
+		expect(deriveLoadout({ ...base, size: "T", inventory }).carrying).toMatchObject({ load: "heavy", capacity: { heavy: 50 } });
 	});
 
 	it("wears armor and carries weight, leaving vehicles and fixed kits out", () => {

@@ -29,6 +29,7 @@
 		"cargo": "50 lbs.",
 		"rangeFuel": "3/V",
 		"qualities": "CHF, CMF (any one), DUC, SEN (radar 1, thermal 7), HDP (4), UNF, WPN (25mm machine gun)",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

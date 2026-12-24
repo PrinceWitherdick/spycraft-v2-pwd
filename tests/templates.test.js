@@ -104,7 +104,7 @@ const MISSION_WARNINGS = ["overScene", "overAverage", "secondary", "gearRestrict
 
 // Warnings deriveNpc can give (module/rules/npc.js, module/rules/npc-qualities.js).
 const NPC_WARNINGS = [
-	"unknownQuality", "tooManyEntries", "overMax", "repeatedChoice", "villainRanks", "attributeRange", "animalInt",
+	"unknownQuality", "tooManyEntries", "overMax", "repeatedChoice", "sharedRow", "villainRanks", "attributeRange", "animalInt",
 	"animalSkill", "animalOrigin", "animalGear", "tooManySkills", "tooManyFeats", "commanderQuality",
 	...QUALITY_RESTRICTIONS.map((key) => `restriction.${key}`)
 ];

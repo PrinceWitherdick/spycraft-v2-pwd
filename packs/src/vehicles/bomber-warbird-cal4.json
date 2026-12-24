@@ -29,6 +29,7 @@
 		"cargo": "500 lbs.",
 		"rangeFuel": "5/V",
 		"qualities": "CMF (any one), DUC, HDP (4), WPN",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

@@ -17,7 +17,7 @@
  */
 
 import { stashFits } from "./detection.js";
-import { SIZE_ORDER } from "./gear-codes.js";
+import { SIZE_ORDER, parseErrorThreat } from "./gear-codes.js";
 import { wholeNumber } from "./modifiers.js";
 import { BASE_THREAT } from "./skills.js";
 import { SHIFT_CHECKS } from "./disposition.js";
@@ -259,6 +259,8 @@ export function qualityWarnings(entries, context) {
 			const choices = mine.map((entry) => entry.choice);
 			if (new Set(choices).size < choices.length) warnings.push({ key: "repeatedChoice", data: { quality: key } });
 		}
+		// Of claw, kick, slam and talon, and of tail and tentacle slap, an NPC gains only 1 (Table 7.12's note, p451).
+		if (key === "naturalAttack" && sharedRowAttacks(mine).length) warnings.push({ key: "sharedRow", data: { quality: key } });
 	}
 	if (VILLAIN_RANKS.filter((key) => keys.has(key)).length > 1) warnings.push({ key: "villainRanks" });
 	return warnings;
@@ -629,7 +631,7 @@ export const CLUMSY_ERROR = 2;
  * with attacks and skill checks in the wrong light; improved hearing's +6
  * with Notice/Awareness and Search/Perception against surprise unless
  * deafened; improved scent's +6 with Survival/Tracking; seductive's +4 with
- * checks made to shift disposition (SHIFT_CHECKS, p452; F-329) and in seductions.
+ * checks made to shift disposition (SHIFT_CHECKS, p452, p459; F-329) and in seductions.
  */
 export const SITUATIONAL = Object.freeze({
 	camouflage: { bonus: 4, checks: ["stealth", "hide"] },
@@ -738,50 +740,55 @@ export function internalDamageAttribute(random = Math.random) {
 	return from[Math.min(from.length - 1, Math.floor(random() * from.length))];
 }
 
+/** Table 7.12's damage and error/threat columns by Caliber I–V, for the rows several attacks share (p451). */
+const CLAW_CALIBERS = Object.freeze([["1d4", "—/20"], ["1d6", "—/20"], ["1d8", "—/19–20"], ["1d10", "—/19–20"], ["2d6", "—/18–20"]]);
+const SLAP_CALIBERS = Object.freeze([["1d6 subdual", "—/20"], ["1d8 subdual", "—/20"], ["1d10 subdual", "—/19–20"], ["1d12 subdual", "—/19–20"], ["2d6 subdual", "—/18–20"]]);
+
 /**
- * Table 7.12: Natural Attacks (p451), by attack and Caliber I–V. `action` is
- * how the attack is made ("standard" for an unarmed Standard Attack, "kick",
- * or "either"); `damage` is a roll formula with "subdual" where it deals
- * subdual; `quality` is a weapon quality code. Poison has no dice of its own:
- * it gives another attack the injector quality to deliver a poison of its
- * Caliber.
+ * Table 7.12: Natural Attacks (p451), by attack and Caliber I–V.
+ * - `action` is the table's Attack Type: "standardAttack" for an unarmed Standard Attack, "kick" for a Kick action,
+ *   or "linked" for poison, which has no attack of its own. The two shared rows are split by their footnotes: claw
+ *   and slam are Standard Attacks and kick and talon Kick actions; a tentacle slap is a Standard Attack and a tail
+ *   slap a Kick action. `row` names the shared row, of which an NPC gains only one attack.
+ * - `damage` is a roll formula with "subdual" where it deals subdual; `quality` is a weapon quality code.
+ * - `grapple`: the damage is dealt only during a grapple, and the ranges are those of the Athletics checks made in
+ *   a Grapple action.
+ * - `smaller`: the target must be at least this many Sizes smaller.
+ * - Poison is linked to another natural attack, or another unarmed Standard Attack, Kick or Grapple attack, which
+ *   gains the injector quality to deliver a poison of the Caliber.
  */
 export const NATURAL_ATTACKS = Object.freeze({
 	bite: {
-		action: "standard", quality: "",
+		action: "standardAttack", quality: "",
 		calibers: [["1d6", "1–2/18–20"], ["1d8", "1–2/18–20"], ["1d10", "1–2/17–20"], ["2d6", "1–2/17–20"], ["2d8", "1–2/16–20"]]
 	},
-	claw: {
-		action: "either", quality: "",
-		calibers: [["1d4", "—/20"], ["1d6", "—/20"], ["1d8", "—/19–20"], ["1d10", "—/19–20"], ["2d6", "—/18–20"]]
-	},
+	claw: { action: "standardAttack", quality: "", row: "claw", calibers: CLAW_CALIBERS },
+	kick: { action: "kick", quality: "", row: "claw", calibers: CLAW_CALIBERS },
+	slam: { action: "standardAttack", quality: "", row: "claw", calibers: CLAW_CALIBERS },
+	talon: { action: "kick", quality: "", row: "claw", calibers: CLAW_CALIBERS },
 	gore: {
-		action: "standard", quality: "BLD",
+		action: "standardAttack", quality: "BLD",
 		calibers: [["1d4", "1/19–20"], ["1d6", "1/19–20"], ["1d8", "1/18–20"], ["1d10", "1/18–20"], ["2d6", "1/17–20"]]
 	},
 	poison: {
 		action: "linked", quality: "INJ",
 		calibers: [["", "1/—"], ["", "1/—"], ["", "1/—"], ["", "1/—"], ["", "1/—"]]
 	},
-	// Only in a grapple; its ranges are for the grapple's Athletics checks.
 	squeeze: {
-		action: "standard", quality: "", grapple: true,
+		action: "standardAttack", quality: "", grapple: true,
 		calibers: [["1d6+1 subdual", "—/20"], ["1d8+1 subdual", "—/19–20"], ["1d10+1 subdual", "—/19–20"], ["1d12+2 subdual", "—/18–20"], ["1d12+4 subdual", "—/18–20"]]
 	},
 	sting: {
 		action: "kick", quality: "INJ",
 		calibers: [["1d2", "1/19–20"], ["1d2", "1/19–20"], ["1d3", "1/18–20"], ["1d4", "1/18–20"], ["1d6", "1/17–20"]]
 	},
-	// Only in a grapple, and against a target 2 Sizes smaller.
 	swallow: {
-		action: "standard", quality: "", grapple: true, smaller: 2,
+		action: "standardAttack", quality: "", grapple: true, smaller: 2,
 		calibers: [["1d6+1", "1/18–20"], ["1d8+1", "1/17–20"], ["1d10+1", "1/17–20"], ["1d12+2", "1/16–20"], ["1d12+4", "1/16–20"]]
 	},
-	tail: {
-		action: "either", quality: "",
-		calibers: [["1d6 subdual", "—/20"], ["1d8 subdual", "—/20"], ["1d10 subdual", "—/19–20"], ["1d12 subdual", "—/19–20"], ["2d6 subdual", "—/18–20"]]
-	},
-	// Only against a target 1 Size smaller.
+	// A tail slap. The key is the one the row went by before it was split.
+	tail: { action: "kick", quality: "", row: "tail", calibers: SLAP_CALIBERS },
+	tentacle: { action: "standardAttack", quality: "", row: "tail", calibers: SLAP_CALIBERS },
 	trample: {
 		action: "kick", quality: "TKD", smaller: 1,
 		calibers: [["1d6", "1/—"], ["1d8", "1/20"], ["1d10", "1/20"], ["2d6", "1/19–20"], ["2d8", "1/19–20"]]
@@ -789,16 +796,117 @@ export const NATURAL_ATTACKS = Object.freeze({
 });
 
 /**
+ * The flag on a weapon made for a natural attack, naming which it is (a key of NATURAL_ATTACKS): the attack roll reads
+ * its attack type, its grapple and its target's Size from it (module/actions/attack/roll.js).
+ */
+export const NATURAL_KIND_FLAG = "naturalKind";
+
+/** The flag on a weapon a natural poison is linked to: the poison's Caliber (p451). */
+export const NATURAL_POISON_FLAG = "naturalPoison";
+
+/**
+ * @typedef {object} NaturalAttack
+ * @property {string} damage
+ * @property {string} errorThreat
+ * @property {string} qualities
+ * @property {"standardAttack"|"kick"|"linked"} action The table's Attack Type.
+ * @property {boolean} grapple Its damage is dealt only in a grapple.
+ * @property {number} smaller How many Sizes smaller its target must be, or 0.
+ */
+
+/**
  * A natural attack at a Caliber, as a weapon's columns (p451).
  * @param {string} attack A key of NATURAL_ATTACKS.
  * @param {number} caliber 1–5.
- * @returns {{damage: string, errorThreat: string, qualities: string, action: string}|null}
+ * @returns {NaturalAttack|null}
  */
 export function naturalAttack(attack, caliber) {
-	const row = NATURAL_ATTACKS[attack];
+	const row = Object.hasOwn(NATURAL_ATTACKS, attack) ? NATURAL_ATTACKS[attack] : null;
 	const cell = row?.calibers[wholeNumber(caliber, { min: 1, max: 5 }) - 1];
 	if (!cell) return null;
-	return { damage: cell[0], errorThreat: cell[1], qualities: row.quality, action: row.action };
+	return { damage: cell[0], errorThreat: cell[1], qualities: row.quality, action: row.action, grapple: Boolean(row.grapple), smaller: row.smaller ?? 0 };
+}
+
+/** The attack actions a natural attack's Attack Type sorts out (p451, p450): the rest aren't its business. */
+const NATURAL_ACTIONS = Object.freeze({
+	standardAttack: Object.freeze(["standardAttack", "finalAttack"]),
+	kick: Object.freeze(["kick"])
+});
+
+/**
+ * Whether a natural attack may be made with an attack action (p450–451). Every natural attack is an unarmed Standard
+ * Attack or a Kick action, as Table 7.12 says, so one never stands in for the other, nor is either a Pummel. One
+ * that deals its damage only in a grapple is made with the Grapple action alone. A Grapple, a Disarm or a Coup de
+ * Grace is left to its own rules.
+ * @param {string} attack A key of NATURAL_ATTACKS.
+ * @param {string} action A key of ACTIONS (module/rules/combat.js).
+ * @returns {boolean}
+ */
+export function naturalAttackAllows(attack, action) {
+	const row = Object.hasOwn(NATURAL_ATTACKS, attack) ? NATURAL_ATTACKS[attack] : null;
+	if (!row) return true;
+	if (row.grapple) return action === "grapple";
+	const sorted = Object.values(NATURAL_ACTIONS).flat();
+	if (!sorted.includes(action) && action !== "pummel") return true;
+	return (NATURAL_ACTIONS[row.action] ?? []).includes(action);
+}
+
+/**
+ * Whether a natural attack's target is small enough (p451): a trample's is at least 1 Size smaller than the
+ * attacker, and a swallow's at least 2.
+ * @param {string} attack A key of NATURAL_ATTACKS.
+ * @param {number} sizesAbove How many Sizes bigger the target is than the attacker (negative when smaller), as
+ *   module/rules/grapple.js sizeSteps counts.
+ * @returns {{allowed: boolean, smaller: number}} `smaller`: the Sizes smaller the attack asks.
+ */
+export function naturalAttackSize(attack, sizesAbove) {
+	const smaller = (Object.hasOwn(NATURAL_ATTACKS, attack) ? NATURAL_ATTACKS[attack].smaller : 0) ?? 0;
+	return { allowed: !smaller || -Math.trunc(Number(sizesAbove) || 0) >= smaller, smaller };
+}
+
+/**
+ * The error and threat ranges of the Athletics checks made in a Grapple action with a squeeze or a swallow (p451):
+ * the attack's own columns, in place of a skill check's.
+ * @param {string} attack A key of NATURAL_ATTACKS.
+ * @param {number} caliber 1–5.
+ * @returns {{error: number, threat: number}|null} `error`: the highest roll that's an error (0 for none); `threat`:
+ *   the lowest that threatens. Null for an attack that isn't made only in a grapple.
+ */
+export function naturalGrappleRanges(attack, caliber) {
+	const made = naturalAttack(attack, caliber);
+	if (!made?.grapple) return null;
+	const { error, threat } = parseErrorThreat(made.errorThreat);
+	return { error: error ?? 0, threat: threat ?? NO_NATURAL_THREAT };
+}
+
+/** A threat range no d20 reaches, for a column printed with a dash. */
+const NO_NATURAL_THREAT = 21;
+
+/**
+ * The qualities of an attack a natural poison is linked to (p451): the attack gains the injector quality.
+ * @param {string} qualities The attack's printed qualities, e.g. "BLD".
+ * @returns {string}
+ */
+export function poisonLinked(qualities) {
+	const codes = String(qualities ?? "").split(",").map((code) => code.trim()).filter((code) => code && code !== "—" && code !== "-");
+	const injector = NATURAL_ATTACKS.poison.quality;
+	return (codes.some((code) => code.split(/\s|\(/)[0] === injector) ? codes : [...codes, injector]).join(", ");
+}
+
+/**
+ * The natural attacks an NPC has taken from one shared row of Table 7.12 (p451): of claw, kick, slam and talon, and
+ * of tail and tentacle slap, it gains only 1.
+ * @param {{key: string, choice?: string}[]} entries Its quality entries.
+ * @returns {string[][]} Each row's attacks, where it has more than 1 of them.
+ */
+export function sharedRowAttacks(entries) {
+	const rows = new Map();
+	for (const entry of entries ?? []) {
+		if (entry.key !== "naturalAttack" || !Object.hasOwn(NATURAL_ATTACKS, entry.choice ?? "")) continue;
+		const { row } = NATURAL_ATTACKS[entry.choice];
+		if (row) rows.set(row, [...(rows.get(row) ?? []), entry.choice]);
+	}
+	return [...rows.values()].filter((attacks) => attacks.length > 1);
 }
 
 /**

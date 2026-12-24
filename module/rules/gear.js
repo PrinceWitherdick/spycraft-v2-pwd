@@ -15,7 +15,7 @@ import { unbuckledDr } from "./grapple.js";
 import { toolLimit } from "./organizations.js";
 import { vehicleGearProblems } from "./vehicle-upgrades.js";
 import { WEALTH_STAT_MIN, personalVehicles, possessionPicks, raisedStat } from "./wealth.js";
-import { LARGE_SCALE_UPGRADES, installedCost, limitedUpgradeBarred, locationsOverfilled, upgradeBarred, weaponFit } from "./gear-fit.js";
+import { LARGE_SCALE_UPGRADES, installedCost, limitedUpgradeBarred, locationsOverfilled, opticMountTakes, upgradeBarred, weaponFit } from "./gear-fit.js";
 import { possessionKindOf } from "./requested-gear.js";
 
 /**
@@ -761,11 +761,12 @@ export const LOADS = Object.freeze(["light", "medium", "heavy", "extreme", "over
 
 /**
  * What Size multiplies Table 4.3's figures by, since they're for a Medium
- * character (p219). The book's list skips Tiny; we give it ×1/2, the d20
- * figure the rest of the list follows, the same as Small.
+ * character: Table 5.13's Encumbrance column (p351). The gear chapter's own
+ * list (p219) gives Small ×1/2 and has no Tiny; the Size table has every row
+ * (Tiny ×1/2, Small ×3/4), so it is the one followed.
  */
 export const CARRY_SIZE_FACTORS = Object.freeze({
-	N: 1 / 16, F: 1 / 8, D: 1 / 4, T: 1 / 2, S: 1 / 2, M: 1, L: 2, H: 4, G: 8, C: 16, E: 32, V: 64
+	N: 1 / 16, F: 1 / 8, D: 1 / 4, T: 1 / 2, S: 3 / 4, M: 1, L: 2, H: 4, G: 8, C: 16, E: 32, V: 64
 });
 
 /** A character or animal with 4 or more legs carries 50% more at each load, rounded up (p349). */
@@ -775,8 +776,9 @@ export const LEGGED_CARRY = Object.freeze({ legs: 4, factor: 1.5 });
  * The most a Strength score carries at each load. Above 29, each 10 points
  * multiplies the figures for the score 10 lower by 4 (Table 4.3 note, p220).
  * A character other than Medium multiplies them by their Size's factor
- * (p219), to the nearest tenth of a pound. With 4 or more legs, each load is
- * 50% more again, rounded up (p349).
+ * (Table 5.13, p351), a Small or smaller character's rounded up to the pound
+ * (the table's first note). With 4 or more legs, each load is 50% more
+ * again, rounded up (p349).
  * @param {number} strength
  * @param {string} [size="M"] A Size letter.
  * @param {object} [options]
@@ -794,7 +796,8 @@ export function carryingCapacity(strength, size = "M", { legs = 2 } = {}) {
 	}
 	const legged = legs >= LEGGED_CARRY.legs;
 	const [light, medium, heavy, extreme] = CARRYING_CAPACITY[row - 1].map((pounds) => {
-		const sized = Math.round(pounds * factor * 10) / 10;
+		// The Small and smaller rows round up (Table 5.13 note, p351); the bigger rows' figures are whole.
+		const sized = factor < 1 ? Math.ceil(pounds * factor - 1e-9) : Math.round(pounds * factor * 10) / 10;
 		return legged ? Math.ceil(sized * LEGGED_CARRY.factor) : sized;
 	});
 	return { light, medium, heavy, extreme };
@@ -954,6 +957,13 @@ export function upgradedPiece(piece, upgrades) {
 }
 
 /**
+ * What a piece of protective gear's DR may be held to (the `drOnly` effect's `against`): attacks at the eyes or head,
+ * which every Called Shot is taken for (tactical glasses, p235, p287; M137), or at the eyes alone, which the GC
+ * applies (tactical goggles, p287).
+ */
+export const DR_ONLY = Object.freeze(["calledShot", "eyes"]);
+
+/**
  * Worn armor and protective gear together (p286). DR and resistances stack,
  * though a helmet's DR counts only over partial, moderate or full armor.
  * Defense and armor check penalties don't stack with each other or with
@@ -987,6 +997,9 @@ export function wornProtection(pieces, load = "light") {
 		if (reduction && drOnly === "calledShot") {
 			calledShotDr.melee += reduction.melee;
 			calledShotDr.ranged += reduction.ranged;
+		} else if (reduction && drOnly === "eyes") {
+			// Tactical goggles' DR counts only against attacks at the eyes (p287). A Called Shot names no part of the body
+			// (p357), so it stays out of both totals and the GC applies it to an attack aimed there.
 		} else if (reduction && (!helmet || armored)) {
 			dr.melee += reduction.melee;
 			dr.ranged += reduction.ranged;
@@ -1134,7 +1147,7 @@ export const restrictedName = (name) => String(name ?? "").trim().replace(/\s+/g
 const fitWeapon = (item) => ({
 	name: item.name ?? "", category: item.weaponCategory ?? "", subCategory: item.subCategory ?? "", qualityList: item.qualityList ?? [],
 	hands: item.hands ?? null, sizeCategory: item.size ?? "", fireModes: item.fireModes ?? [], ammoOptions: item.ammoOptions ?? [],
-	errorRange: item.errorRange ?? null
+	errorRange: item.errorRange ?? null, locations: item.locations ?? null
 });
 
 /**
@@ -1472,6 +1485,8 @@ function installWarnings(inventory, byId, vehicleProblems, warning) {
 		const host = hostId ? byId.get(hostId) : null;
 		if (host?.type !== "weapon") continue;
 		const data = { upgrade: item.name ?? "", weapon: host.name ?? "" };
+		// A bow with an optic mount takes any 1 firearm optics upgrade (p319); the locations check below holds it to 1.
+		if (item.type === "upgrade" && opticMountTakes(item, fitWeapon(host))) continue;
 		if (item.type === "upgrade" && upgradeBarred(host.weaponCategory, item, host.qualityList)) {
 			warning("spycraft.warnings.upgradeBarred", data);
 			continue;

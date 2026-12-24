@@ -20,6 +20,22 @@ export const DIALOG_SETUP = Object.freeze({
 	seduction: Object.freeze([])
 });
 
+/**
+ * What must hold before a type of conflict can start at all, for the dialog to say beside the type's setup. A manhunt
+ * needs the Prey's whereabouts known within the last 24 hours (p384), and their location narrowed to a single
+ * continent or less (p385), which is the widest starting search area there is (MANHUNT_RADIUS).
+ */
+export const START_CONDITIONS = Object.freeze({
+	manhunt: Object.freeze({ key: "spycraft.conflict.starting.conditions.manhunt", data: Object.freeze({ hours: 24 }) })
+});
+
+/**
+ * The hint the dialog shows for a type's conditions.
+ * @param {string} type
+ * @returns {{key: string, data: object}|null} None for a type with no conditions of its own.
+ */
+export const startCondition = (type) => START_CONDITIONS[type] ?? null;
+
 /** The types the dialog offers to settle the quick way at once (p366, p373, p382, p384): a chase only when mismatched. */
 export const QUICK_TYPES = Object.freeze(["chase", "hacking", "interrogation", "manhunt"]);
 

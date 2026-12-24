@@ -29,6 +29,7 @@
 		"cargo": "225 tons",
 		"rangeFuel": "21 days/D",
 		"qualities": "DEP, LVQ, SEN (radar 1, sonar 1)",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

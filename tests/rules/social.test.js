@@ -6,6 +6,7 @@ import {
 	bribeDc,
 	bribeMinimum,
 	bribeMultiplier,
+	bribeTime,
 	crowdRow,
 	deceptionModifiers,
 	endedHolds,
@@ -38,6 +39,21 @@ describe("crowds (Table 2.7, p104)", () => {
 		expect(crowdRow(51)).toMatchObject({ rating: 3, bonus: 15, error: 1 });
 		expect(crowdRow(5000)).toMatchObject({ rating: 6, bonus: 30, error: 2, bribe: 50000 });
 		expect(crowdRow(1e7)).toMatchObject({ rating: 10, bonus: 50, error: 3, bribe: 10000000 });
+	});
+});
+
+describe("a bribe's time (p123, p165)", () => {
+	it("adds a Streetwise Bribe's full action for each 5 off its DC (p165)", () => {
+		expect(bribeTime({ skill: "streetwise", cut: 0 })).toEqual({ count: 1, unit: "full" });
+		expect(bribeTime({ skill: "streetwise", cut: 5 })).toEqual({ count: 2, unit: "full" });
+		expect(bribeTime({ skill: "streetwise", cut: 25 })).toEqual({ count: 6, unit: "full" });
+		// With the offer's cut read by bribeDc: three further minimums.
+		expect(bribeTime({ skill: "streetwise", cut: bribeDc({ dc: 20, offer: 200, minimum: 50 }).cut }).count).toBe(4);
+	});
+
+	it("keeps a Bureaucracy Bribe at 1 full action, its DC cut by money alone (p123)", () => {
+		expect(bribeTime({ skill: "bureaucracy", cut: 0 })).toEqual({ count: 1, unit: "full" });
+		expect(bribeTime({ skill: "bureaucracy", cut: 25 })).toEqual({ count: 1, unit: "full" });
 	});
 });
 

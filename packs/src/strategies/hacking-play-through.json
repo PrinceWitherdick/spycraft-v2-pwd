@@ -5,7 +5,7 @@
 	"type": "strategy",
 	"img": "icons/svg/card-hand.svg",
 	"system": {
-		"description": "<p>Either side may play this Hacking Strategy, at +0 to the opposed check. It has no requirements. A win with it offers these Advantages:</p><ul><li><strong>Elude:</strong> Trace software aimed at the winner is 3 weaker until the end of the next 1 round(s).</li></ul>",
+		"description": "<p>Either side may play this Hacking Strategy, at +0 to the opposed check. It has no requirements. A win with it offers these Advantages:</p><ul><li><strong>Elude:</strong> Trace software aimed at the winner is 3 weaker until the end of the next round. Each extra pick in the same round makes it last 1 more round; the software is never more than 3 weaker.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p483",
 		"conflict": "hacking",
 		"key": "playThrough"

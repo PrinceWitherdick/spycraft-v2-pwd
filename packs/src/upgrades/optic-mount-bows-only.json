@@ -1,0 +1,81 @@
+{
+	"_id": "569a998ba32b893e",
+	"_key": "!items!569a998ba32b893e",
+	"name": "Optic mount (bows only)",
+	"type": "upgrade",
+	"img": "icons/commodities/tech/pipe-metal.webp",
+	"system": {
+		"description": "<p>The bow gains any 1 firearm optics upgrade.</p>",
+		"source": "Spycraft 2.0 Rulebook p319",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "",
+		"worn": false,
+		"target": "weapon",
+		"cost": 0,
+		"availableFor": "any bow",
+		"location": "",
+		"time": "",
+		"group": "Melee and Hurled Weapon Upgrades",
+		"ground": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"air": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"water": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"damageReduction": "",
+		"resistances": "",
+		"defensePenalty": "",
+		"armorCheckPenalty": "",
+		"speed": "",
+		"noticeDc": "",
+		"damage": "",
+		"errorThreat": "",
+		"sizeHands": "",
+		"qualities": "",
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "optics",
+				"kind": "effect",
+				"key": "extraOptics",
+				"value": 1
+			},
+			{
+				"id": "mount",
+				"kind": "note",
+				"when": {
+					"item": true
+				},
+				"text": "Gives the bow 1 optics location, which takes any one firearm optics upgrade. Table 4.60 doesn't list this upgrade, so the book gives it no upgrade cost, installation time or street value: the GC sets them."
+			}
+		],
+		"rulesVersion": 1
+	},
+	"effects": [],
+	"folder": "9d7bf5079150f074",
+	"sort": 1500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -29,6 +29,7 @@
 		"cargo": "400 lbs.",
 		"rangeFuel": "5/G",
 		"qualities": "OPN (1/2 cover)",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

@@ -5,7 +5,7 @@
 	"type": "strategy",
 	"img": "icons/svg/card-hand.svg",
 	"system": {
-		"description": "<p>Either side may play this Interrogation Strategy, at +0 to the opposed check. It has no requirements. When the Predator plays it, the round lasts 1 hour(s). A win with it offers these Advantages:</p><ul><li><strong>Pause:</strong> Nothing moves for the next 1 round(s). Outside actions still happen.</li><li><strong>Stress:</strong> Everyone but the winner takes 1d4 stress damage, which no one recovers until the conflict ends.</li></ul>",
+		"description": "<p>Either side may play this Interrogation Strategy, at +0 to the opposed check. It has no requirements. When the Predator plays it, the round lasts 1 hour. A win with it offers these Advantages:</p><ul><li><strong>Pause:</strong> Nothing moves for the next round. Outside actions still happen. Each extra pick in the same round adds 1 more round.</li><li><strong>Stress:</strong> Everyone but the winner takes 1d4 stress damage, which no one recovers until the conflict ends. Each extra pick in the same round adds 1d4.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p487",
 		"conflict": "interrogation",
 		"key": "waitingGame"

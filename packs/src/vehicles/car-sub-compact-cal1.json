@@ -29,6 +29,7 @@
 		"cargo": "75 lbs.",
 		"rangeFuel": "7/G",
 		"qualities": "UNC",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

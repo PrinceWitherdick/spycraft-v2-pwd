@@ -5,7 +5,7 @@
 	"type": "strategy",
 	"img": "icons/svg/card-hand.svg",
 	"system": {
-		"description": "<p>Only the Predator may play this Brainwashing Strategy, at −6 to the opposed check. To play it, the side needs Lead 6–9. A win with it offers these Advantages:</p><ul><li><strong>Crisis:</strong> A test of wills: each side makes a Fortitude or Will save against 10 + half the opponent's Career Level, the winner's DC lower. A failure costs 1d3 temporary Wisdom and Charisma; if only one fails, the other wins. Skipping gives the opponent 3 Lead.</li><li><strong>New Approach:</strong> The Predator switches between the mental and physical approaches.</li></ul>",
+		"description": "<p>Only the Predator may play this Brainwashing Strategy, at −6 to the opposed check. To play it, the side needs Lead 6–9. A win with it offers these Advantages:</p><ul><li><strong>Crisis:</strong> A test of wills: each side makes a Fortitude or Will save against 10 + half the opponent's Career Level, the winner's DC lower. A failure costs 1d3 temporary Wisdom and Charisma; if only one fails, the other wins. Skipping gives the opponent 3 Lead. Each extra pick in the same round lowers the winner's DC by 2, to 5 at least.</li><li><strong>New Approach:</strong> The Predator switches between the mental and physical approaches.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p478",
 		"conflict": "brainwashing",
 		"key": "newTactic"

@@ -115,7 +115,7 @@ const facemanLevel = (actor) => (actor.system.classes ?? []).find((entry) => /^f
  * @returns {string[]}
  */
 function builtInNames(actor) {
-	const flagged = actor.items.filter((item) => item.getFlag(SYSTEM_ID, "fitted") || item.getFlag(SYSTEM_ID, "naturalAttack")).map((item) => item.name);
+	const flagged = actor.items.filter((item) => item.getFlag(SYSTEM_ID, "fitted") || item.getFlag(SYSTEM_ID, "naturalAttack") || item.getFlag(SYSTEM_ID, "naturalKind")).map((item) => item.name);
 	const augmented = (actor.system.qualities ?? []).filter((entry) => entry.key === "augmented").map((entry) => entry.choice);
 	return [...flagged, ...augmented];
 }

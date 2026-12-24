@@ -309,6 +309,8 @@ function quirksPlay(item, { actor, editable }) {
 		if (editable) buttons.push(button("switchOperation", item.system.switched ? `spycraft.quirks.switchBack.${way}` : `spycraft.quirks.switchTo.${way}`, "fa-solid fa-right-left"));
 	}
 	if (quirks.slowSingle) lines.push(t("spycraft.quirks.slowLine"));
+	// An automatic grenade launcher's 1-shot volleys (Table 4.57 Ω, p272).
+	if (quirks.volleyShots) lines.push(t("spycraft.quirks.volleyLine", { shots: quirks.volleyShots }));
 	if (quirks.subsonicSuppressor) lines.push(t("spycraft.quirks.suppressorLine"));
 	if (quirks.lastingFire) lines.push(t(`spycraft.quirks.lastingLine.${quirks.lastingFire}`));
 	// M119: Clockwork Action, a duckbill, and an underbarrel launcher and the rifle it's mounted on (p272, p318).

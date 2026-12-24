@@ -269,15 +269,48 @@ export function changedHealthTracks(typed, current) {
 }
 
 /**
+ * Table 5.13's Wounds column (p351): what a special character's Size multiplies their wounds by, a Medium character's
+ * being their Constitution score. Each is `[numerator, denominator]`, so the fractions round exactly.
+ */
+export const WOUND_SIZE_FRACTIONS = Object.freeze({
+	N: [1, 8], F: [1, 4], D: [1, 3], T: [1, 2], S: [2, 3], M: [1, 1], L: [3, 2], H: [2, 1], G: [3, 1], C: [4, 1], E: [5, 1], V: [6, 1]
+});
+
+/**
+ * A figure scaled by a Size's fraction of Table 5.13's Wounds column (p351). The Small and smaller rows round up (the
+ * table's first note) and Large's 1.5 rounds down (its second); the bigger rows are whole.
+ * @param {number} value
+ * @param {string} [size="M"] A SIZES letter; anything else counts as Medium.
+ * @returns {number}
+ */
+function scaledBySize(value, size = "M") {
+	const [numerator, denominator] = WOUND_SIZE_FRACTIONS[size] ?? WOUND_SIZE_FRACTIONS.M;
+	const scaled = (value * numerator) / denominator;
+	return numerator < denominator ? Math.ceil(scaled) : Math.floor(scaled);
+}
+
+/**
+ * A special character's wounds for their Size (Table 5.13, p351; "Wounds", p349): the figure a Medium character has
+ * (their Constitution score), times the Size's fraction. A standard character's Damage save is unaffected by Size.
+ * @param {number} base The wounds a Medium character would have.
+ * @param {string} [size="M"] A SIZES letter.
+ * @returns {number}
+ */
+export function sizedWounds(base, size = "M") {
+	return scaledBySize(Math.trunc(Number(base) || 0), size);
+}
+
+/**
  * The negative wounds at which a character of some Size dies: −10, scaled
  * down for Small and smaller characters as their wounds are (Table 5.13
- * note, p351: a Small character dies at −7).
+ * note, p351: a Small character dies at −7). The note covers only the rows
+ * it marks, so a Large or bigger character still dies at −10.
  * @param {string} [size="M"] A SIZES letter.
  * @returns {number}
  */
 export function deathThreshold(size = "M") {
-	const fraction = { S: 2 / 3, T: 1 / 2, D: 1 / 3, F: 1 / 4, N: 1 / 8 }[size];
-	return fraction ? -Math.ceil(10 * fraction) : WOUND_THRESHOLDS.dead;
+	const [numerator, denominator] = WOUND_SIZE_FRACTIONS[size] ?? WOUND_SIZE_FRACTIONS.M;
+	return numerator < denominator ? -scaledBySize(-WOUND_THRESHOLDS.dead, size) : WOUND_THRESHOLDS.dead;
 }
 
 /**

@@ -31,7 +31,18 @@
 		"upgrades": 0,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "compatible",
+				"kind": "note",
+				"when": {
+					"item": true
+				},
+				"text": "Its ammunition and parts are interchangeable with those of the Glock 21."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "04d0ad88dc30134d",

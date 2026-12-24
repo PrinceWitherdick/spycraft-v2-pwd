@@ -52,6 +52,40 @@ export function bonusFeatSlots(rules, classNames = {}) {
 }
 
 /**
+ * The picks a class ability gives in place of a feat it names that the agent held already (p173): 1 feat of the same
+ * tree, its prerequisites met as any chosen feat's are. The agent "already possesses" the feat when it was taken at a
+ * Career Level before the one the ability came at (`takenAt`); a feat with no level kept, or taken as the agent was
+ * made, is read as the grant's own, since nothing says otherwise.
+ * @param {object} input
+ * @param {{type: string, text?: string, source?: string, sourceName?: string}[]} input.grants From sourceGrants.
+ * @param {{id: string, name: string, tree: string, takenAt?: number|null, held?: string}[]} input.feats The feats held.
+ * @param {(grant: object) => {classId: string, careerLevel: number}|null} input.arrival When a grant came
+ *   (module/rules/ability-class-skills.js abilityGrantArrival).
+ * @param {Record<string, string>} [input.classNames] Class names by class id.
+ * @returns {(BonusFeatSlot & {replaces: string})[]} `replaces` is the id of the feat held already, which never fills
+ *   its own replacement.
+ */
+export function replacementFeatSlots({ grants, feats, arrival, classNames = {} }) {
+	const slots = [];
+	const used = new Set();
+	for (const grant of grants ?? []) {
+		if (grant.type !== "feat" || !grant.text || /^any /i.test(grant.text)) continue;
+		const came = arrival(grant);
+		if (!came || !Number.isFinite(came.careerLevel)) continue;
+		const name = grant.text.toLowerCase();
+		const feat = (feats ?? []).find((entry) => !used.has(entry.id) && (entry.held ?? "permanent") === "permanent"
+			&& entry.name.toLowerCase() === name && Number.isFinite(entry.takenAt) && entry.takenAt >= 1 && entry.takenAt < came.careerLevel);
+		if (!feat || !feat.tree) continue;
+		used.add(feat.id);
+		slots.push({
+			ref: grant.source, name: grant.sourceName ?? "", className: classNames[came.classId] ?? "", trees: [feat.tree], count: 1,
+			careerLevel: 0, replaces: feat.id
+		});
+	}
+	return slots;
+}
+
+/**
  * Fit the feats held to the class bonus feats: as many as can go, each pick
  * taking one feat of its trees. A feat that needs a pick's higher career
  * level for its prerequisites (`boosted`) may go only in such a pick, and is

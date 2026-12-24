@@ -29,6 +29,7 @@
 		"cargo": "6 tons",
 		"rangeFuel": "",
 		"qualities": "OPN (1/4 cover), ORD",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

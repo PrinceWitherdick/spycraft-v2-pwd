@@ -76,10 +76,12 @@ export const READY_TIMES = Object.freeze({ 1: "half", 2: "full" });
  * - `sights`: the optics that see in the dark (night vision, thermal, p319–321);
  * - `bipodBrace`: Brace as a free action while prone or on a flat surface (p318);
  * - `tripodBrace`: set up as a half action to count as Braced without a stable surface (p321);
- * - `assemblyActions`: the half actions it takes to assemble or take apart (a mortar, p317).
+ * - `assemblyActions`: the half actions it takes to assemble or take apart (a mortar, p317);
+ * - `mountOnly`: fired only from its integral tripod or mounted on a vehicle (an automatic grenade launcher,
+ *   Table 4.57 Ω, p272).
  * @param {object} effects
  * @returns {{readyTime: "half"|"full"|null, readyCount: number, firstReadyCount: number, sights: string[], bipod: boolean,
- *   tripod: boolean, assembly: number}}
+ *   tripod: boolean, assembly: number, mountOnly: boolean}}
  */
 export function weaponHandling(effects = {}) {
 	return {
@@ -89,7 +91,8 @@ export function weaponHandling(effects = {}) {
 		sights: [...new Set((effects.sights ?? []).filter((sight) => SIGHTS.includes(sight)))],
 		bipod: Boolean(effects.bipodBrace),
 		tripod: Boolean(effects.tripodBrace),
-		assembly: Math.max(0, Math.trunc(Number(effects.assemblyActions) || 0))
+		assembly: Math.max(0, Math.trunc(Number(effects.assemblyActions) || 0)),
+		mountOnly: Boolean(effects.mountOnly)
 	};
 }
 
@@ -466,11 +469,12 @@ const MOUNT_ONLY = Object.freeze(["hmg"]);
 
 /**
  * Whether a weapon must be set on its tripod (the braced status) before a character fires it: a heavy machine gun not
- * installed in a vehicle (p313). Its weight includes the tripod.
- * @param {{category?: string, installedIn?: string}} system
+ * installed in a vehicle (p313), whose weight includes the tripod, or a weapon whose own rules say so (`mountOnly`: an
+ * automatic grenade launcher's integral tripod, Table 4.57 Ω, p272).
+ * @param {{category?: string, installedIn?: string, handling?: {mountOnly?: boolean}}} system
  * @returns {boolean}
  */
-export const needsMount = (system) => MOUNT_ONLY.includes(system?.category) && !system?.installedIn;
+export const needsMount = (system) => (MOUNT_ONLY.includes(system?.category) || Boolean(system?.handling?.mountOnly)) && !system?.installedIn;
 
 /**
  * What a Brace action costs (p356, p318, p344): a free action while prone, whatever the weapon, or with a bipod rested

@@ -29,6 +29,7 @@
 		"cargo": "75 lbs.",
 		"rangeFuel": "3/B",
 		"qualities": "DRN (cable), TRK, SEN (thermal 1), WPN (12-gauge Remington 870P)",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

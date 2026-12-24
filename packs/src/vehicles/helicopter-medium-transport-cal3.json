@@ -29,6 +29,7 @@
 		"cargo": "10 tons",
 		"rangeFuel": "5/V",
 		"qualities": "DUC, FMP (2), SEN (radar 1), UNF, VTL",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

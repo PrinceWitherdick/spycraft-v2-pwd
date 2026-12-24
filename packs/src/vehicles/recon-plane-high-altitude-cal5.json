@@ -29,6 +29,7 @@
 		"cargo": "25 lbs.",
 		"rangeFuel": "12/J",
 		"qualities": "EJS, LSP (18 man-hours), SEN (radar 9, thermal 9), UNF",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

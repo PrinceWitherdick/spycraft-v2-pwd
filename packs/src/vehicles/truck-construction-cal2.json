@@ -29,6 +29,7 @@
 		"cargo": "10 tons",
 		"rangeFuel": "6/D",
 		"qualities": "ORD",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

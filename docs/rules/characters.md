@@ -196,18 +196,27 @@ at Level 1, rising to +9/+6/+12 at Level 20.
 
 ### Where class tables and ability text disagree
 
-In each case the compendium's ability description follows the ability's text, and the table row
-keeps what the table prints.
+The mechanics always follow the ability's own text, which is the specific rule. The table row then
+goes one of two ways:
 
-| Class | Ability | Table | Text |
-|---|---|---|---|
-| Advocate | Behind the Scenes | Request DC 10/20/30 | DC 20/30/40 at Levels 2/11/19 |
-| Hacker | Trap Door | per mission | starts per mission, then counts extra uses per session |
-| Sleuth | Global Search | 2/session at Level 20 | twice per mission |
-| Snoop | Big Brother | 2/session at Level 20 | twice per mission |
-| Schemer | Cunning Plan | 1/session, 2/session | once per scene, twice at Level 7 |
-| Schemer | Renaissance Man | 1/session, 2/session | once per mission, twice at Level 7 |
-| Triggerman | Eye of the Storm | ×2, ×3 | +3 dodge bonus; later +6 against adjacent opponents |
+- **The cell holds the text's value** where the cell says how often the ability works, over what
+  period, or to what DC. A cell is the ability's name on the sheet, and its uses are counted from it
+  (`@cell.uses`, `@numeral`), so a cell that kept the table's slip would mislead (live-test findings
+  F-215 and F-262; Alex's ruling of 2026-12-13 on Behind the Scenes). These are listed in
+  `scripts/parse/classes.js` (`TABLE_CELL_FIXES`), which puts them right on every parse, and
+  `tests/parse/class-cells.test.js` holds the pack to them.
+- **The cell keeps what the table prints** where its wording is only a label the mechanics don't
+  read.
+
+| Class | Ability | The table prints | The ability's text says | The pack's cell |
+|---|---|---|---|---|
+| Advocate | Behind the Scenes (p32; Table 1.4, p33) | DC 10 / 20 / 30 at Levels 2 / 11 / 19 | Request checks of DC 20 or less, 30 at Level 11, 40 at Level 19 | the text's: DC 20 / 30 / 40 (the rule's limit is `10 + 10 × numeral`) |
+| Schemer | Cunning Plan (p81) | 1/session, 2/session | once per scene, twice at Level 7 | the text's: 1/scene, 2/scene |
+| Schemer | Renaissance Man (p81) | 1/session, 2/session | once per mission, twice at Level 7 | the text's: 1/mission, 2/mission |
+| Sleuth | Global Search (p48; Table 1.12, p47) | 1/mission at Level 10, 2/session at Level 20 | once per mission, twice per mission at Level 20 | the text's: 2/mission |
+| Snoop | Big Brother (p50) | 1/mission at Level 10, 2/session at Level 20 | once per mission, twice per mission at Level 20 | the text's: 2/mission |
+| Hacker | Trap Door (p38) | 1/mission to 5/mission | once per mission, then "1 additional time per session" at Levels 7, 11, 15 and 19 | the table's, which the text's first sentence agrees with; uses are counted per mission |
+| Triggerman | Eye of the Storm (p86) | ×2, ×3 | +3 dodge bonus against adjacent opponents; at Level 8, +6 against them and +3 against everyone else | the table's; the bonuses come from the text |
 
 Other oddities:
 - The Guide's "Any Time, Any Place" is one ability whose name contains a comma.
@@ -238,6 +247,24 @@ are met:
 | Transporter | Wis 13, Drive 6, Defensive Driving |
 | Triggerman | Handgun proficiency, Combat Expertise, Two-Weapon Basics |
 | Virtuoso | Int 15, key skill 6, any Advanced Skill feat |
+
+
+- The Virtuoso's "Key Skill: 6+ ranks" (p86) names no skill: the key skill is any skill with 6 ranks, picked with
+  Field of Expertise once the class is entered (p87). Entry asks for 6 ranks in some skill (the prerequisite term
+  `Any skill 6`), and the agent's warning then holds the skill picked to its 6 ranks (`module/rules/expertise.js`).
+- **Classes and feats the GC leaves out** (p43, p67, p210; `module/rules/campaign-bans.js`). Expert classes are
+  optional, and the GC may leave out some or all classes; one left out for the agents is left out for NPCs too,
+  unless the setting or the story gives a reason. A base class ruled out takes its entries off the Pointman's (and so
+  the Schemer's) Cross-Class Ability list. The Tradecraft feats, or any tree or feat, may be left out the same way.
+  Game Control's Campaign page holds the ticks. A class left out isn't offered in the builder or at a new level; a
+  feat left out reads as barred in the feat table and both feat trees; a cross-class entry left out isn't in the pick
+  list. Whatever a character already holds stays and still works, with a warning (an NPC's class ability quality too,
+  when every class that has the ability is left out).
+- **A class that names a feat the agent already has** (p173) gives 1 feat of the same tree in its place, its
+  prerequisites met. The agent "already has" it when the feat was taken at an earlier Career Level than the ability
+  came (the feat's `takenAt`); the pick is then held to that tree like a class bonus feat
+  (`replacementFeatSlots` in `module/rules/feat-picks.js`). A feat taken as the agent was made carries no level, so
+  an agent built above Level 1 in one go isn't held to it.
 
 **Expert class rules:**
 - Bonuses gained inside the class can't be used to meet its prerequisites.

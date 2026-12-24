@@ -47,6 +47,8 @@
 					</div>
 					{{/if}}
 					{{/each}}
+					{{!-- What must hold before this type can start at all (a manhunt, p384–385). --}}
+					{{#if hint}}<p class="hint" data-start-condition>{{hint}}</p>{{/if}}
 				</div>
 				{{/each}}
 				<p class="hint">{{localize "spycraft.conflict.starting.setupHint"}}</p>

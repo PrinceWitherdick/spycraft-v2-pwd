@@ -56,6 +56,11 @@
 				"key": "naturalAttack",
 				"rank": 3,
 				"choice": "bite"
+			},
+			{
+				"key": "seekOnCommand",
+				"rank": 1,
+				"choice": ""
 			}
 		],
 		"skilled": [
@@ -94,7 +99,7 @@
 			},
 			"ammo": 0
 		},
-		"xpAdjustment": -6,
+		"xpAdjustment": -8,
 		"vitality": {
 			"damage": 0
 		},

@@ -13,6 +13,8 @@
  * - `Career Level 6`, or `Career Level 1 only` for a feat that must be taken
  *   at creation.
  * - `Tactics 4`: skill ranks. `Science (Genetics) 3` also needs that focus.
+ * - `Any skill 6`: that many ranks in some skill, whichever (the Virtuoso's key skill, which may be any skill with
+ *   6 ranks and is picked only once the class is entered, p86–87).
  * - `Drive focus (air)`: a focus, here any air vehicle one.
  * - `Proficiency (Exotic Edged)`: a weapon proficiency.
  * - `Lifestyle 3`: the Wealth statistic (p217).
@@ -89,6 +91,7 @@ function parseTerm(text) {
 	if ((match = /^proficiency \((.+)\)$/.exec(lower)) && match[1] in PROFICIENCY_KEYS) {
 		return { type: "proficiency", key: PROFICIENCY_KEYS[match[1]], text };
 	}
+	if ((match = /^any skill (\d+)$/.exec(lower))) return { type: "anySkill", value: Number(match[1]), text };
 	if ((match = /^([a-z ]+) focus \((.+)\)$/.exec(lower)) && match[1] in SKILL_KEYS) {
 		return { type: "focus", key: SKILL_KEYS[match[1]], value: text.slice(-match[2].length - 1, -1), text };
 	}
@@ -207,6 +210,7 @@ function checkTerm(term, facts) {
 			if ((skill?.ranks ?? 0) < term.value) return false;
 			return !term.focus || (skill.focuses ?? []).some((focus) => featKey(focus) === featKey(term.focus));
 		}
+		case "anySkill": return Object.values(facts.skills ?? {}).some((skill) => (skill?.ranks ?? 0) >= term.value);
 		case "focus": {
 			const focuses = facts.skills?.[term.key]?.focuses ?? [];
 			const kind = DRIVE_FOCUS_KINDS[term.value.toLowerCase()];

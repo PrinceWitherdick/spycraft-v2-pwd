@@ -1,5 +1,6 @@
 import { createBriefing, onBriefingPage, onJournalChange, openBriefingPage, openTransmitDialog, previewBriefing, setBriefingShown } from "../actions/briefing.js";
 import { adjustThreatLevel } from "../actions/threat-adjust.js";
+import { setBannedFeats, setCampaignBan } from "../actions/campaign-bans.js";
 import { setCampaignName } from "../actions/campaign-setup.js";
 import { setSeasonYear } from "../actions/campaign.js";
 import { CampaignQualitiesApp } from "../apps/CampaignQualitiesApp.js";
@@ -408,6 +409,15 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(DropPanelsMi
 		}
 		if (data.missionToggle) {
 			onMissionToggle(event.target).catch((error) => console.error(error));
+			return;
+		}
+		// What the campaign leaves out (p43, p67, p210): a class's or a feat tree's tick, and the feats named in their field.
+		if (data.campaignBan) {
+			saveOrWarn(setCampaignBan(data.campaignBan, event.target.value, event.target.checked));
+			return;
+		}
+		if ("campaignBannedFeats" in data) {
+			saveOrWarn(setBannedFeats(event.target.value));
 			return;
 		}
 		const field = data.campaignName;

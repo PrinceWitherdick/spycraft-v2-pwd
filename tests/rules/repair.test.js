@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-	SPOT_CHECKS, SPOT_REACH, itemSkills, complexityOf, disableOutcome, modifyCharge, modifyComplexity, modifyOutcome, optimizeDc, optimizeOutcome, optimizeSaveDc, optimizedBoost, optimizedSaveDue, repairErrorDc, repairOutcome, repairable, vehicleRepairable,
+	SPOT_CHECKS, SPOT_REACH, itemSkills, complexityOf, disableOutcome, modifyCharge, modifyComplexity, modifyOutcome, optimizeDc, optimizeOutcome, optimizeSaveDc, optimizedBoost, optimizedRating, optimizedSaveDue, optimizedVehicle, VEHICLE_POWER_RATINGS, repairErrorDc, repairOutcome, repairable, vehicleRepairable,
 	sabotageError, sabotageOutcome, tamperTell, workingPower
 } from "../../module/rules/repair.js";
 
@@ -212,5 +212,31 @@ describe("what a failed Sabotage or Disable gives away (p128–130, p141–143; 
 		expect(tamperTell("disable", "criticalFailure")).toBe("fooled");
 		expect(tamperTell("sabotage", "failure")).toBe(null);
 		expect(tamperTell("disable", "success")).toBe(null);
+	});
+});
+
+describe("optimizing a vehicle, which has two Power Ratings (p142; p291, p366)", () => {
+	const ratings = { acceleration: 3, turning: 2 };
+
+	it("names Acceleration and Turning as its Power Ratings", () => {
+		expect(VEHICLE_POWER_RATINGS).toEqual(["acceleration", "turning"]);
+	});
+
+	it("boosts only the one rating the check named", () => {
+		expect(optimizedVehicle(ratings, { rating: "turning", boost: 1, scene: "3" }, "3")).toEqual({ acceleration: 3, turning: 3 });
+		expect(optimizedVehicle(ratings, { rating: "acceleration", boost: 2, scene: "3" }, "3")).toEqual({ acceleration: 5, turning: 2 });
+		expect(optimizedRating({ rating: "acceleration", boost: 2, scene: "3" }, "3")).toBe("acceleration");
+	});
+
+	it("never takes it past 10, and ends with the scene", () => {
+		expect(optimizedVehicle({ acceleration: 9, turning: 2 }, { rating: "acceleration", boost: 2, scene: "3" }, "3").acceleration).toBe(10);
+		expect(optimizedVehicle(ratings, { rating: "acceleration", boost: 2, scene: "3" }, "4")).toEqual(ratings);
+		expect(optimizedRating({ rating: "acceleration", boost: 2, scene: "3" }, "4")).toBe(null);
+	});
+
+	it("boosts nothing with no record, or one that names no rating of a vehicle's", () => {
+		expect(optimizedVehicle(ratings, null, "3")).toEqual(ratings);
+		expect(optimizedVehicle(ratings, { boost: 1, scene: "3" }, "3")).toEqual(ratings);
+		expect(optimizedRating({ rating: "power", boost: 1, scene: "3" }, "3")).toBe(null);
 	});
 });

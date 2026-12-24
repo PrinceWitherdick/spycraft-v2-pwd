@@ -50,13 +50,59 @@ export const CLASS_PAGES = Object.freeze([
 ]);
 
 /**
- * Corrections the parser can't make on its own. Virtuoso's key skill depends
- * on a choice made in the class (Field of Expertise, p86), so it can't be a
- * checkable term; the class description covers it.
+ * Corrections the parser can't make on its own. The Virtuoso's "Key Skill: 6+ ranks" (p86) names no skill: the key
+ * skill is any skill with 6 ranks, picked with Field of Expertise once the class is entered (p87), so entry asks for
+ * 6 ranks in some skill ("Any skill 6", module/rules/prerequisites.js). The agent's warning then holds the one picked
+ * to its 6 ranks (module/rules/expertise.js).
  */
 export const CLASS_OVERRIDES = Object.freeze({
-	Virtuoso: { prerequisites: "Int 15, 1 Advanced Skill feat" }
+	Virtuoso: { prerequisites: "Int 15, Any skill 6, 1 Advanced Skill feat" }
 });
+
+/**
+ * Table cells that hold the ability text's value where the printed table disagrees with it (docs/rules/characters.md,
+ * "Where class tables and ability text disagree"). A cell is the ability's name on the sheet and its uses are counted
+ * from it (`@cell.uses`, `@numeral`), so one that printed the table's slip would mislead (F-215, F-262): the specific
+ * rule, the ability's own text, wins. Each entry is the printed cell's part and what the pack holds instead.
+ */
+export const TABLE_CELL_FIXES = Object.freeze({
+	// p32: Request checks of DC 20 or less, 30 at Level 11, 40 at Level 19; Table 1.4 (p33) prints DC 10, 20, 30.
+	Advocate: [
+		["Behind the scenes I (DC 10)", "Behind the scenes I (DC 20)"],
+		["Behind the scenes II (DC 20)", "Behind the scenes II (DC 30)"],
+		["Behind the scenes III (DC 30)", "Behind the scenes III (DC 40)"]
+	],
+	// p81: once per scene, twice at Level 7; once per mission, twice at Level 7. Table 1.31 prints "/session" for all four.
+	Schemer: [
+		["Cunning plan 1/session", "Cunning plan 1/scene"],
+		["Cunning plan 2/session", "Cunning plan 2/scene"],
+		["Renaissance man 1/session", "Renaissance man 1/mission"],
+		["renaissance man 2/session", "renaissance man 2/mission"]
+	],
+	// p48: up to 2 times per mission at Level 20; Table 1.12 (p47) prints "2/session".
+	Sleuth: [["global search 2/session", "global search 2/mission"]],
+	// p50: up to 2 times per mission at Level 20; Table 1.13 prints "2/session".
+	Snoop: [["Big brother 2/session", "Big brother 2/mission"]]
+});
+
+/**
+ * A class's table rows with the cells above put right.
+ * @param {string} name The class's name.
+ * @param {{abilities: string}[]} rows
+ * @returns {{abilities: string}[]}
+ * @throws {Error} When a printed cell it expects isn't in the table, so a fix can't go stale unseen.
+ */
+export function fixTableCells(name, rows) {
+	const fixes = TABLE_CELL_FIXES[name];
+	if (!fixes) return rows;
+	const fixed = rows.map((row) => ({ ...row }));
+	for (const [printed, held] of fixes) {
+		const row = fixed.find((entry) => String(entry.abilities ?? "").includes(printed));
+		if (!row) throw new Error(`${name}: the table has no cell "${printed}" to put right.`);
+		row.abilities = row.abilities.replace(printed, held);
+	}
+	return fixed;
+}
 
 /**
  * Ability names whose punctuation the parser loses, by ability key. Keys

@@ -29,6 +29,7 @@
 		"cargo": "750 lbs.",
 		"rangeFuel": "N/A",
 		"qualities": "CMF (any one), DUC, FLM (no blast), UNP, LOB (radar L, thermal S)",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

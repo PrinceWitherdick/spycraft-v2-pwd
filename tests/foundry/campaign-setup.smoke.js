@@ -91,6 +91,60 @@ describe("campaign setup", () => {
 		}
 	});
 
+	// What the GC leaves out (p43, p67, p210): a tick and the feats' field are written as they're changed, an agent holding
+	// a class left out keeps it with a warning, and the builder's catalog stops offering it.
+	it("leaves classes and feats out of the campaign from the Campaign page", async () => {
+		const before = setting(SETTINGS.campaignBans);
+		const made = [];
+		const toolkit = await game.system.api.openGmToolkit("campaign");
+		try {
+			await setSetting(SETTINGS.campaignBans, { classes: [], trees: [], feats: [] });
+			const page = await campaignPage(toolkit);
+			const tick = (kind, value) => waitFor(() => [...toolkit.element.querySelectorAll(`[data-campaign-ban=${kind}]`)].find((box) => box.value === value),
+				{ message: `the ${value} tick` });
+
+			stage("a tick for each of the book's classes and feat trees");
+			expect(page.querySelectorAll("[data-campaign-ban=classes]").length, "the classes").toBeGreaterThanOrEqual(30);
+			expect(page.querySelectorAll("[data-campaign-ban=trees]").length, "the feat trees").toBe(13);
+
+			stage("a class and a tree ticked, and a feat named");
+			const sniper = await tick("classes", "Sniper");
+			sniper.checked = true;
+			sniper.dispatchEvent(new Event("change", { bubbles: true }));
+			await waitFor(() => setting(SETTINGS.campaignBans)?.classes?.includes("Sniper"), { message: "the class left out" });
+			const tradecraft = await tick("trees", "tradecraft");
+			tradecraft.checked = true;
+			tradecraft.dispatchEvent(new Event("change", { bubbles: true }));
+			await waitFor(() => setting(SETTINGS.campaignBans)?.trees?.includes("tradecraft"), { message: "the tree left out" });
+			change(find(toolkit, "[data-campaign-banned-feats]"), " Brawl ,  Mole");
+			await waitFor(() => setting(SETTINGS.campaignBans)?.feats?.length === 2, { message: "the feats left out" });
+			expect(setting(SETTINGS.campaignBans)).toEqual({ classes: ["Sniper"], trees: ["tradecraft"], feats: ["Brawl", "Mole"] });
+			expect(toolkit.actor.toObject().system, "nothing written to the toolkit").toEqual({});
+
+			stage("an agent who holds the class keeps it, with a warning");
+			const agent = await makeActor("agent", { name: "Smoke left-out agent" });
+			made.push(agent);
+			const pack = game.packs.get(`${game.system.id}.classes`);
+			const entry = pack.index.find((row) => row.name === "Sniper");
+			const [cls] = await agent.createEmbeddedDocuments("Item", [(await pack.getDocument(entry._id)).toObject()]);
+			await agent.update({ "system.advancement": [{ class: cls.id, vitality: 8, attribute: "" }] });
+			expect(agent.system.warnings.map((warning) => warning.key), "the warning").toContain("spycraft.warnings.classBanned");
+			expect(agent.system.classes.find((held) => held.id === cls.id)?.level, "the class kept").toBe(1);
+
+			stage("unticked, the warning goes");
+			const again = await tick("classes", "Sniper");
+			again.checked = false;
+			again.dispatchEvent(new Event("change", { bubbles: true }));
+			await waitFor(() => !setting(SETTINGS.campaignBans)?.classes?.length, { message: "the class back in" });
+			await waitFor(() => !agent.system.warnings.some((warning) => warning.key === "spycraft.warnings.classBanned"), { message: "the warning gone" });
+		} finally {
+			await setSetting(SETTINGS.campaignBans, before);
+			toolkit.changeTab("agents", "primary", { force: true });
+			await toolkit.close({ animate: false });
+			for (const actor of made) await actor.delete();
+		}
+	});
+
 	// The historical quality's year: no row on the Campaign page without the quality, a row with it, written as it's
 	// changed with the qualities kept, and what money is worth then; the Campaign Qualities window has no year, and
 	// saving there keeps it.

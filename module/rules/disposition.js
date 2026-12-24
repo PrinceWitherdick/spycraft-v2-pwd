@@ -46,12 +46,18 @@ export const MISSION_SHIFT_LIMIT = 2;
 export const automaticShiftAllowed = (last, mission) => !Number(last) || Number(last) !== Number(mission);
 
 /**
- * The checks made to shift a disposition (p134–147): Impress/Influence and Performance, Intimidate/Domination,
- * Manipulate/Slander and Networking/Endorsement, as `skill.check` keys. Seductive's +4 is for these (p452; F-329); the
- * Disposition tag marks the checks a disposition changes, which is more.
+ * The checks made to shift a disposition, as `skill.check` keys. Seductive's +4 is for these (p452; F-329). Two
+ * places in the book say which they are, and they don't agree, so a check either names counts:
+ * - "Shifting Disposition" (p459) lists Impress/Influence, Impress/Persuasion, Impress/Seduction, Intimidate/
+ *   Domination, Manipulate/Slander and Networking/Endorsement. Seduction is a Dramatic Conflict rather than a check
+ *   (p387), and seductive names it apart.
+ * - The checks whose own text moves a disposition (p134–147) are Influence, Performance, Domination, Slander and
+ *   Endorsement: Performance does to a crowd what Influence does to one NPC, and Persuasion's text (p135) moves none.
+ * The Disposition tag is wider still: it marks every check a disposition changes.
  */
 export const SHIFT_CHECKS = Object.freeze([
-	"impress.influence", "impress.performance", "intimidate.domination", "manipulate.slander", "networking.endorsement"
+	"impress.influence", "impress.performance", "impress.persuasion", "intimidate.domination", "manipulate.slander",
+	"networking.endorsement"
 ]);
 
 /**

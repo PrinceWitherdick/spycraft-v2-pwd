@@ -29,6 +29,7 @@
 		"cargo": "7 tons",
 		"rangeFuel": "8 days/D",
 		"qualities": "FSS, LUX, LVQ, SEN (radar 1)",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

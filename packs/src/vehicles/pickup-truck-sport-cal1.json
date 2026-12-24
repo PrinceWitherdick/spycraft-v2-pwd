@@ -29,6 +29,7 @@
 		"cargo": "900 lbs.",
 		"rangeFuel": "4/G",
 		"qualities": "HOT",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

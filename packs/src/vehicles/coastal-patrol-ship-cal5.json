@@ -29,6 +29,7 @@
 		"cargo": "30 tons",
 		"rangeFuel": "10 days/D",
 		"qualities": "CHF, CMF (sea), FMP (4), FSS, LVQ, SEN (radar 5, sonar 3, thermal 4), WPN (2 × 25mm machine gun)",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

@@ -286,6 +286,20 @@
 				<span class="spycraft-stat__value">{{system.xpAdjustment}}</span>
 			</div>
 			{{/if}}
+			{{!-- A sample NPC's printed reward past the adjustment's reach (p455–458): shown only where there is one. --}}
+			{{#if system.xpPrintGap}}
+			{{#if editMode}}
+			<label class="spycraft-stat">
+				<span data-tooltip="{{localize 'spycraft.npc.xpPrintGapHint'}}" class="spycraft-stat__label">{{localize "spycraft.npc.xpPrintGap"}}</span>
+				<span class="spycraft-stat__value"><input type="number" name="system.xpPrintGap" value="{{system.xpPrintGap}}" step="1"></span>
+			</label>
+			{{else}}
+			<div class="spycraft-stat">
+				<span class="spycraft-stat__label" data-tooltip="{{localize 'spycraft.npc.xpPrintGapHint'}}">{{localize "spycraft.npc.xpPrintGap"}}</span>
+				<span class="spycraft-stat__value">{{system.xpPrintGap}}</span>
+			</div>
+			{{/if}}
+			{{/if}}
 		</div>
 	</section>
 

@@ -308,6 +308,10 @@ export const EFFECTS = Object.freeze({
 	bipodBrace: { scope: "item", merge: "any" },
 	tripodBrace: { scope: "item", merge: "any" },
 	assemblyActions: { scope: "item", merge: "max" },
+	// An automatic grenade launcher (Table 4.57 Ω, p272): fired only from its integral tripod or mounted on a vehicle
+	// (weaponHandling), and each Autofire volley or square strafed uses this many shots, not 3 (weaponQuirks).
+	mountOnly: { scope: "item", merge: "any" },
+	volleyShots: { scope: "item", merge: "min" },
 	// One-off weapon rules (module/rules/weapon-quirks.js weaponQuirks, M81): a spring wound after each reload (the
 	// Striker, p312), a way of working it switched to (the SPAS-12's pump action, p312), Single-Shot once every other
 	// round (the M2hB, p313), a suppressor only subsonic rounds spare (the Hecate II, p310), and a fire that lasts in
@@ -323,7 +327,8 @@ export const EFFECTS = Object.freeze({
 	// A weapon attacked with by another proficiency, key attribute and untrained penalty than its category's, and for a
 	// `ranged` one at its range increment, `maxIncrements` at most (pepper spray, the ranged stun gun, p252; M137).
 	attackAs: { scope: "item", merge: "last" },
-	// A piece of worn gear whose DR counts only against attacks at the eyes or head, {against: "calledShot"} (tactical glasses, p235; M137).
+	// A piece of worn gear whose DR counts only against attacks at the eyes or head, {against: "calledShot"} (tactical
+	// glasses, p235; M137), or at the eyes alone, {against: "eyes"} (tactical goggles, p287).
 	drOnly: { scope: "item", merge: "last" },
 	slowSingleShot: { scope: "item", merge: "any" },
 	subsonicSuppressor: { scope: "item", merge: "any" },

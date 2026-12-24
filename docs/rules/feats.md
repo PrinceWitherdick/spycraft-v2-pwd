@@ -208,8 +208,10 @@ What the system reads into a feat when it writes it as data (module/rules/feat-r
   interrogation; their Lead moves 1 in the holder's favor (Predator lower, Prey higher), as Jackrabbit Start's
   and Relentless Pursuit's move it 2 in chases and manhunts.
 - Dash's 5 × Speed Run is a quarter more than the usual 4 × (so 3¾ × in full armor).
-- Maneuvering room counted roomier "for you" (Dash, Lane Dancer, Mount Up, Wave Runner, Wind Rider) stays a
-  reminder: a chase has one room for both sides.
+- Maneuvering room counted roomier "for you" (Dash, Lane Dancer, Mount Up, Wave Runner, Wind Rider) is the feats'
+  `roomEase` effect: the chase keeps its one room, and the holder's role reads it a grade easier (tight as close,
+  close as open) for its top MPH bonus and its Crisis DC (`roomFor` in `module/rules/conflicts.js`; `withRoomEase` in
+  `module/actions/conflict/setup.js` works out which roles hold such a feat). The other side reads the room as it is.
 - Bail Out!'s "attempt the Long Gone strategy at any time" (M76) opens Long Gone whatever the Prey's ratings. The crash
   comes only when the feat was needed to choose it; a Prey who meets Long Gone's ratings anyway doesn't crash. "The end
   of the current Conflict round" is when the GC moves on to the next round, or the chase's end that round.

@@ -1,0 +1,81 @@
+{
+	"_id": "f0ebc44723ccea18",
+	"_key": "!items!f0ebc44723ccea18",
+	"name": "Tactical goggles",
+	"type": "upgrade",
+	"img": "icons/equipment/chest/breastplate-collared-steel-grey.webp",
+	"system": {
+		"description": "<p>Their DR applies only against attacks aimed at your eyes.</p>",
+		"source": "Spycraft 2.0 Rulebook p287",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "other",
+		"worn": false,
+		"target": "armor",
+		"cost": 0,
+		"availableFor": "",
+		"location": "",
+		"time": "",
+		"group": "",
+		"ground": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"air": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"water": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"damageReduction": "",
+		"resistances": "",
+		"defensePenalty": "",
+		"armorCheckPenalty": "",
+		"speed": "",
+		"noticeDc": "",
+		"damage": "",
+		"errorThreat": "",
+		"sizeHands": "",
+		"qualities": "",
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "eyes",
+				"kind": "effect",
+				"key": "drOnly",
+				"value": {
+					"against": "eyes"
+				},
+				"text": "Their DR counts only against attacks aimed at your eyes, so it stays out of your DR and the GC applies it to such an attack"
+			},
+			{
+				"id": "unlisted",
+				"kind": "note",
+				"text": "Table 4.14 lists tactical glasses but not these goggles, so the book gives them no DR, weight, upgrade cost or street value: the GC sets them."
+			}
+		],
+		"rulesVersion": 1
+	},
+	"effects": [],
+	"folder": "d8899945ded024b4",
+	"sort": 2300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

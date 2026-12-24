@@ -29,6 +29,7 @@
 		"cargo": "250 lbs.",
 		"rangeFuel": "18/J",
 		"qualities": "CHF, CMF (sky), DUC, EJS, HDP (45), JAM (5), SEN (radar 4)",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "15/$750,000",
 		"reputationOnly": true,

@@ -29,6 +29,7 @@
 		"cargo": "1 ton",
 		"rangeFuel": "6/D",
 		"qualities": "HAR (1)",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

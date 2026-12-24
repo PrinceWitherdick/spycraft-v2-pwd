@@ -3,7 +3,8 @@ import { checkTitle, signed, t } from "../i18n.js";
 import { directedBenefit } from "../rules/expertise.js";
 import { directedHolds, directedLasts } from "../rules/group-checks.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { ANY_CHECK, registerCheckSituation, skillBonusWith } from "./check.js";
+import { KNOWLEDGE_GROUP_KINDS, KNOWLEDGE_SKILL } from "../rules/knowledge.js";
+import { ANY_CHECK, registerCheckSituation, registerKnowledgePart, skillBonusWith } from "./check.js";
 import { sceneEpoch } from "./check-results.js";
 import { keyOf } from "./hazards.js";
 import { deletionUpdate } from "../foundry-compat.js";
@@ -42,7 +43,7 @@ const directedKey = (skill, check) => `${skill}.${check || "untyped"}`;
  * @param {string|null|undefined} check
  * @returns {string}
  */
-const directedName = (skill, check) => (check ? t(`spycraft.checks.${check}`) : checkTitle(skill, null));
+const directedName = (skill, check) => (skill === KNOWLEDGE_SKILL ? checkTitle(skill, check) : check ? t(`spycraft.checks.${check}`) : checkTitle(skill, null));
 
 /**
  * Give a successful directed check's synergy to those who watched it and benefit. The active GC.
@@ -120,9 +121,41 @@ async function directedSituation(actor, context, key) {
 	};
 }
 
+/**
+ * A task-based Knowledge check may be directed too (p101): the next Knowledge check for the same kind of task takes a
+ * kept directed synergy, once, and one under a directed error's dice takes their penalty. Brain Trust lends no bonus
+ * here, a Knowledge check being in no field's key skill (p87).
+ * @param {Actor} actor
+ * @param {object} _assembled
+ * @param {{kind?: string}} [made]
+ * @returns {{modifiers: object[], commit?: () => Promise<boolean>}|null}
+ */
+function directedKnowledge(actor, _assembled, { kind } = {}) {
+	if (!KNOWLEDGE_GROUP_KINDS.includes(kind)) return null;
+	const key = keyOf(directedKey(KNOWLEDGE_SKILL, kind));
+	const at = { scene: sceneNow(), now: game.time.worldTime };
+	const kept = actor.getFlag(SYSTEM_ID, FLAG)?.[key];
+	const penalty = actor.getFlag(SYSTEM_ID, PENALTY_FLAG)?.[key];
+	const bonus = directedHolds(kept, at) ? kept.bonus : 0;
+	const punished = penalty?.scene === at.scene ? penalty.value : 0;
+	if (!bonus && !punished) return null;
+	return {
+		modifiers: [
+			...(bonus ? [{ label: "feat", name: t("spycraft.group.directedSynergy", { bonus }), type: "synergy", value: bonus }] : []),
+			...(punished ? [{ label: "feat", name: t("spycraft.group.directedPenalty", { value: punished }), value: punished }] : [])
+		],
+		// The synergy is for the next identical check alone.
+		...(bonus ? { commit: async () => {
+			await actor.update(deletionUpdate(`flags.${SYSTEM_ID}.${FLAG}.${key}`));
+			return true;
+		} } : {})
+	};
+}
+
 /** Hook up the situation, which counts for every check. */
 export function registerDirected() {
 	// An Other use is directed too, and counts for the next Other use of the skill (p94; F-247).
 	registerCheckSituation(ANY_CHECK, directedSituation, { everyRoll: true, untyped: true });
+	registerKnowledgePart(directedKnowledge);
 }
 

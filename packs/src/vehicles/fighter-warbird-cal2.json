@@ -29,6 +29,7 @@
 		"cargo": "25 lbs.",
 		"rangeFuel": "4/V",
 		"qualities": "CMF (any one), HDP (1), HOT, LOB (radar L)",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

@@ -128,7 +128,8 @@ export class VehicleSheet extends EditModeMixin(HandlebarsApplicationMixin(Actor
 			typeLabel: t(`spycraft.vehicleTypes.${system.vehicleType}`),
 			// As typed, from the source data rather than what the model derives from it, to edit; read, the speeds and Ratings
 			// as its upgrades leave them, before harm (F-067).
-			columns: COLUMNS.map(({ key, number }) => ({
+			// A maximum depth is a submarine's or a submersible's alone (p244, p246): read, it shows only where there is one.
+			columns: COLUMNS.filter(({ key }) => key !== "maxDepth" || this.editMode || system._source.maxDepth).map(({ key, number }) => ({
 				key, label: t(`spycraft.gearColumns.${key}`), value: system._source[key], number: Boolean(number), shown: upgradedColumn(system, key)
 			})),
 			driver: driver?.name ?? "",

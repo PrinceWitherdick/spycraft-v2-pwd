@@ -29,6 +29,7 @@
 		"cargo": "500 lbs.",
 		"rangeFuel": "4/V",
 		"qualities": "DUC, SEN (radar 1)",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

@@ -24,7 +24,7 @@ export const GEAR_COLUMNS = {
 	armor: [...ARMOR_COLUMNS, { key: "upgrades", number: true }],
 	ammunition: ["availableFor", "damage", "errorThreat", "qualities", { key: "cost", label: "ammoCost" }],
 	vehicle: ["size", "occupancy", "accelerationTurning", "mph", "defenseSave", { key: "upgrades", number: true }, "cargo", "rangeFuel", "qualities",
-		"reputation"]
+		"maxDepth", "reputation"]
 };
 
 /**

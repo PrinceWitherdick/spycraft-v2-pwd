@@ -334,7 +334,8 @@ async function rollFor(message, sideKey) {
 	// Local Hero may oppose their check with Networking on home turf (p209; M111).
 	const swap = other ? await homeTurfSwap(actor, kind.check(state, other)?.skill) : null;
 	await rollQuickCheck(actor, {
-		...check, ...(swap ?? {}), modifiers: [...(check.modifiers ?? []), ...(side.modifiers ?? [])], extra: { contest }, opponent: opponent ?? null
+		// A kind may set fields of the roller's card, such as a squeeze's own error and threat ranges (p451).
+		...check, ...(swap ?? {}), modifiers: [...(check.modifiers ?? []), ...(side.modifiers ?? [])], extra: { ...(check.extra ?? {}), contest }, opponent: opponent ?? null
 	});
 }
 

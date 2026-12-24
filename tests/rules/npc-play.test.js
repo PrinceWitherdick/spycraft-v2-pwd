@@ -92,10 +92,12 @@ describe("npcCheckEffects (p447–452)", () => {
 		expect(effects(["improvedHearing"], { check: "awareness", situation: { surprise: true } }).bonus).toBe(6);
 		expect(effects(["improvedHearing"], { check: "awareness", situation: { surprise: true, deafened: true } }).bonus).toBe(0);
 		expect(effects(["improvedScent"], { check: "tracking" }).bonus).toBe(6);
-		// Only a check made to shift disposition (p452; F-329): Influence, not Persuasion, though both carry Disposition.
-		expect(effects(["seductive"], { check: "influence" }).bonus).toBe(4);
-		expect(effects(["seductive"], { check: "slander" }).bonus).toBe(4);
-		expect(effects(["seductive"], { check: "persuasion", tags: ["DSP"] }).bonus).toBe(0);
+		// Only a check made to shift disposition (p452; F-329), not every check with the Disposition tag. The checks p459
+		// lists and those whose own text shifts one (p134–147) all count: Persuasion by the first, Performance by the second.
+		for (const check of ["influence", "performance", "persuasion", "domination", "slander", "endorsement"]) {
+			expect(effects(["seductive"], { check }).bonus, check).toBe(4);
+		}
+		for (const check of ["coercion", "deception", "haggle", "bribe"]) expect(effects(["seductive"], { check, tags: ["DSP"] }).bonus, check).toBe(0);
 		expect(effects(["seductive"], { check: null, situation: { conflict: "seduction" } }).bonus).toBe(4);
 	});
 

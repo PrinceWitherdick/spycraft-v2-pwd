@@ -31,7 +31,40 @@
 		"upgrades": 1,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "mounted",
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "An automatic grenade launcher: can't be fired unless it's set on its own tripod or mounted on a vehicle. It fires in Single-Shot, Burst or Full Auto, and each Autofire volley or square strafed uses 1 shot, not 3."
+			},
+			{
+				"id": "mountOnly",
+				"kind": "effect",
+				"key": "mountOnly",
+				"value": true
+			},
+			{
+				"id": "modes",
+				"kind": "effect",
+				"key": "addFireModes",
+				"value": [
+					"B",
+					"F"
+				]
+			},
+			{
+				"id": "volley",
+				"kind": "effect",
+				"key": "volleyShots",
+				"value": 1
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "e19b8d7ceffe6dd3",

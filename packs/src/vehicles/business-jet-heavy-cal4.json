@@ -29,6 +29,7 @@
 		"cargo": "1,600 lbs.",
 		"rangeFuel": "10/J",
 		"qualities": "DUC, LUX, SEN (radar 1)",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

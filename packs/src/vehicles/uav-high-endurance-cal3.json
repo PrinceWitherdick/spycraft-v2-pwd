@@ -29,6 +29,7 @@
 		"cargo": "",
 		"rangeFuel": "42/J",
 		"qualities": "CMF (sky), DRN (radio), SEN (radar 2, thermal 7)",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

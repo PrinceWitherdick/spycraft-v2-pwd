@@ -54,11 +54,14 @@ export const FEAT_RENAMES = Object.freeze({
 	"Sword Style": "Sword Basics"
 });
 
-/** Table 7.12's attack names, and the row each belongs to (p451). */
+/**
+ * Table 7.12's attack names as stat blocks write them, and the attack each is (p451). Claw, kick, slam and talon
+ * share a row but not an attack type, and so do the tail and tentacle slaps, so each keeps its own key.
+ */
 const ATTACK_WORDS = Object.freeze({
-	bite: "bite", claw: "claw", claws: "claw", kick: "claw", slam: "claw", talon: "claw", talons: "claw",
+	bite: "bite", claw: "claw", claws: "claw", kick: "kick", kicks: "kick", slam: "slam", talon: "talon", talons: "talon",
 	gore: "gore", poison: "poison", squeeze: "squeeze", sting: "sting", swallow: "swallow",
-	tail: "tail", tentacle: "tail", tailSlap: "tail", tentacleSlap: "tail", trample: "trample"
+	tail: "tail", tailSlap: "tail", tentacle: "tentacle", tentacles: "tentacle", tentacleSlap: "tentacle", trample: "trample"
 });
 
 /** Size words, for hulking and undersized. */
@@ -224,9 +227,17 @@ export function parseQualities(text) {
 				for (const terrain of chosen.length ? chosen : [inner]) add(key, 1, terrain);
 				break;
 			}
-			case "seekOnCommand":
-				for (const target of SEEK_TARGETS.filter((entry) => new RegExp(`\\b${entry}\\b`, "i").test(inner))) add(key, 1, target);
+			case "seekOnCommand": {
+				// +2 XP per target (p452). A block that names none (the work dog's, p458) still has the quality, which
+				// trains it to seek at least 1: one entry is kept with its target left for the GC to name.
+				const targets = SEEK_TARGETS.filter((entry) => new RegExp(`\\b${entry}\\b`, "i").test(inner));
+				for (const target of targets) add(key, 1, target);
+				if (!targets.length) {
+					add(key, 1, "");
+					result.review.push(part);
+				}
 				break;
+			}
 			case "achillesHeel":
 			case "damageResistance": {
 				// A plain damage type is applied; anything longer stays as written for the GC.

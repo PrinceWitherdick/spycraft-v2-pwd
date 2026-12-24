@@ -29,6 +29,7 @@
 		"cargo": "125 lbs.",
 		"rangeFuel": "6/G",
 		"qualities": "HOT, LUX",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

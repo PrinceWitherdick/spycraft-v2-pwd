@@ -3084,6 +3084,9 @@ describe("layout", () => {
 		const campaignBefore = { setup: game.settings.get(SYSTEM_ID, "campaignSetup"), campaign: game.settings.get(SYSTEM_ID, "campaign") };
 		await game.settings.set(SYSTEM_ID, "campaignSetup", { done: true, organization: "Office of Strategic Affairs", campaign: "Operation Layout" });
 		await game.settings.set(SYSTEM_ID, "campaign", { qualities: ["gritty", "eliteOps"], year: null });
+		// What the campaign leaves out, some of each ticked and a feat named, so its runs of ticks and its field are drawn.
+		const bansBefore = game.settings.get(SYSTEM_ID, "campaignBans");
+		await game.settings.set(SYSTEM_ID, "campaignBans", { classes: ["Hacker", "Illuminatus"], trees: ["tradecraft"], feats: ["Personal Lieutenant"] });
 		const sheet = await game.system.api.openGmToolkit();
 		await waitFor(() => sheet?.rendered && sheet.element?.querySelector(`[data-agent-id="${agent.id}"]`), { message: "the toolkit with the agent" });
 		const findings = [];
@@ -3120,6 +3123,11 @@ describe("layout", () => {
 			if (id === "conflicts") await waitFor(() => sheet.element.querySelector(`[data-conflict-id="${chase.id}"]`), { message: "the chase's row" });
 			if (["conflicts", "dice", "mission", "campaign"].includes(id)) tally(id, sheet.element.querySelector(`.tab[data-tab="${id}"]`));
 			if (id === "dice") expect(sheet.element.querySelector("[data-holder=gc] [data-store=held] li"), "the GC's held d4 listed").toBeTruthy();
+			if (id === "campaign") {
+				expect(sheet.element.querySelectorAll("[data-campaign-bans] [data-campaign-ban]").length, "a tick for each class and feat tree").toBeGreaterThanOrEqual(43);
+				expect(sheet.element.querySelectorAll("[data-campaign-bans] [data-campaign-ban]:checked").length, "those left out ticked").toBe(3);
+				expect(sheet.element.querySelector("[data-campaign-banned-feats]").value, "the feat named").toBe("Personal Lieutenant");
+			}
 			// Create Dramatic Conflict, in sight (its window's cards are measured with the diagrams' test).
 			if (id === "conflicts") cells = sheet.element.querySelectorAll("[data-action=createConflict]").length;
 			if (id === "intel") {
@@ -3139,6 +3147,7 @@ describe("layout", () => {
 		await sheet.close({ animate: false });
 		await game.settings.set(SYSTEM_ID, "campaignSetup", campaignBefore.setup);
 		await game.settings.set(SYSTEM_ID, "campaign", campaignBefore.campaign);
+		await game.settings.set(SYSTEM_ID, "campaignBans", bansBefore);
 		await game.settings.set(SYSTEM_ID, "gcHeldDice", gcHeldBefore);
 		await conflictAction("delete", { id: chase.id });
 		await agent.delete();

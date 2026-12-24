@@ -29,6 +29,7 @@
 		"cargo": "",
 		"rangeFuel": "4/B",
 		"qualities": "DEP, DRN (cable)",
+		"maxDepth": "3,000 ft.",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

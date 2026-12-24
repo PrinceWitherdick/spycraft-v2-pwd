@@ -4,7 +4,7 @@ import { checkName, checkTitle, t } from "../i18n.js";
 import { CHECKS, findCheck } from "../rules/checks-table.js";
 import {
 	CONCENTRATION_ERROR_GROWTH, CONCENTRATION_SITUATION_KINDS, concentrationDc, concentrationRounds, interrupts, multitaskLong, recentDamage,
-	weatherDistraction
+	sharesConcentration, weatherDistraction
 } from "../rules/concentration.js";
 import { cardOutcome, succeeded } from "../rules/check-card.js";
 import { CONCENTRATION_TAG } from "../rules/checks.js";
@@ -73,23 +73,42 @@ const roundOf = (actor) => combatantOf(actor)?.combat?.round ?? null;
 
 /**
  * A check card with the Concentration tag starts the work, in a fight that has started (p103). Runs for the user who
- * rolled it. Starting another such check abandons the first, since only one may be made at a time.
+ * rolled it. Starting another such check abandons the first, since only one may be made at a time. A check whose
+ * target must concentrate too (Therapy, p145) holds them the same way, from the active GC's client, which may change
+ * a character the roller doesn't own.
  * @param {ChatMessage} message
  */
 async function onCheckPosted(message) {
-	if (!message.isAuthor) return;
 	const state = cardState(message);
 	if (!state?.skill || !state.check || state.attack || state.save || state.mode === "passive") return;
 	const row = findCheck(state.skill, state.check);
 	if (!row?.tags.includes(CONCENTRATION_TAG)) return;
 	const actor = fromUuidSync(state.actor);
-	if (!actor?.isOwner || !inCombat(actor)) return;
+	if (!actor || !inCombat(actor)) return;
 	const rounds = concentrationRounds(row.time);
 	if (rounds === 0) return;
-	if (concentrationOf(actor)) await removeStatuses(actor, [STATUS]);
-	// A check that failed leaves no work to keep at (F-038); one with no DC yet, the GC's to set, may still succeed.
-	if (cardOutcome(state).success === false) return;
-	await addStatus(actor, STATUS, { rounds: rounds ?? undefined, prompter: actor, flags: { concentration: { message: message.id, hits: [] } } });
+	const hold = async (held) => {
+		if (concentrationOf(held)) await removeStatuses(held, [STATUS]);
+		// A check that failed leaves no work to keep at (F-038); one with no DC yet, the GC's to set, may still succeed.
+		if (cardOutcome(state).success === false) return;
+		await addStatus(held, STATUS, { rounds: rounds ?? undefined, prompter: actor, flags: { concentration: { message: message.id, hits: [] } } });
+	};
+	if (message.isAuthor && actor.isOwner) await hold(actor);
+	if (game.user.isActiveGM && sharesConcentration(state.skill, state.check)) {
+		const patient = fromUuidSync(state.apply?.patient?.uuid ?? "");
+		if (patient && patient !== actor) await hold(patient);
+	}
+}
+
+/**
+ * The check a character is concentrating on, by name, or null when they're concentrating on none: a check that needs
+ * its target's attention too asks before it's made (Therapy, p145; module/actions/medicine.js).
+ * @param {Actor} actor
+ * @returns {string|null}
+ */
+export function concentratingOn(actor) {
+	const effect = concentrationOf(actor);
+	return effect ? ongoingName(effect) : null;
 }
 
 /**

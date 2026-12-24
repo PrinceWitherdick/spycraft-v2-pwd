@@ -1490,7 +1490,7 @@ Settings page), turns it off.
 - Coup de Grace (p358) is an attack action against a helpless target: a knockout, or a free critical
   (`freeCritical`) whose damage forces a Fortitude save (10 + damage) or death (−10 wounds).
 - Underwater is a status (p351): the penalty by Athletics ranks with attacks (not unarmed), Reflex
-  saves and skill checks but Swim; melee error +2 and half Str damage; only unarmed, melee and
+  saves and skill checks but Swim; melee error +2, and a melee weapon that adds Str deals half damage, rounded up; only unarmed, melee and
   explosive attacks; and the blast dialog's underwater box. Aquatic NPCs ignore it.
 - Suffocation (p351): a failed held-breath save drops a special character to 0 vitality or knocks
   anyone else out; next round they breathe if they can, else drop to 0 wounds and start dying.
@@ -1913,7 +1913,17 @@ abilities cost the level the class tables give, and anything not understood is r
 with the same stat block reader, with their feats and origins copied from the item packs. Each
 copy's `_stats.compendiumSource` names its pack entry (`scripts/parse/npcs.js`), so `syncRules`
 keeps it in step. Their names are generic; their statistics are Open Game Content. Where the
-book's printed XP differs from the formula, the difference (up to ±10) is their GC's adjustment.
+book's printed XP differs from the formula, the difference (up to ±10) is their GC's adjustment
+(`xpAdjustment`, p457). Three samples print a reward further off than that, with nothing in their
+blocks to account for it: the Academic (8 XP, p455; the formula gives 19), the Tool-Pusher (9 XP,
+p456; 22) and the black bear (36 XP, p458; 61, where the brown bear beside it comes out exact at
+79). Their blocks were checked against p445–453 grade by grade and quality by quality and are read
+as printed; no other pricing of meek, the skills or the gear brings the Academic, Tool-Pusher,
+Bystander and Clerk to their printed rewards together. So the pack shows what the book prints:
+the adjustment goes its 10, and the rest is `system.xpPrintGap` (`xpAsPrinted` in
+`module/rules/npc.js`), which the reward adds and the sheet's Reward panel shows as "As printed"
+only where it isn't 0. A GC may zero it to go by the formula. A stat block the GC pastes still
+warns when its XP is more than 10 off, and holds no gap.
 
 **Readings of the book to know about:**
 - Two Table 7.11 cells are misprinted and corrected: grade I vitality at TL 12 (26 for 36) and
@@ -1921,7 +1931,26 @@ book's printed XP differs from the formula, the difference (up to ±10) is their
 - The samples treat a standard NPC type as a group, starting with a vehicle; so does the sheet.
 - Qualities with a limit in "grades" take one rank per +4 (fearless, meek, strong-minded).
 - A few samples break their own rules (the Ninja's and Observer's skill counts, a commander
-  without the minion quality). The sheet flags them.
+  without the minion quality, the Martial Arts Mook's and Master's kick and slam from a row that
+  gives only one). The sheet flags them.
+- The work dog's "seek on command" names no target (p458), though the quality is priced per
+  target and trains the animal to seek "1 or more" (p452). The reader keeps one entry with its
+  target empty and lists it for the GC to check, rather than choosing a target for them; the
+  dog's printed 38 XP can't settle how many it has (its formula gives 44 without the quality).
+- Table 7.12's natural attacks (p451) keep which attack they are: claw, kick, slam and talon
+  share a row but claw and slam are unarmed Standard Attacks and kick and talon Kick actions, and
+  a tentacle slap is a Standard Attack where a tail slap is a Kick (`NATURAL_ATTACKS` in
+  `npc-qualities.js`; the `tail` key is the tail slap). "Make weapon" flags the weapon with its
+  attack (`NATURAL_KIND_FLAG`), and the attack dialog offers it only its own action
+  (`naturalAttackAllows`): an animal Kicks with such a weapon though Kick isn't among an animal's
+  usual actions (p447), since the quality says the attack is one (p450). A squeeze or swallow is
+  made with the Grapple action only, its damage the grapple's Use Weapon benefit, and its error
+  and threat ranges go on that grappler's Athletics check (`naturalGrappleRanges`, set on the
+  check card by `GRAPPLE_CHECK` in `module/actions/grapple.js`). A trample is refused against a
+  target less than 1 Size smaller and a swallow less than 2 (`naturalAttackSize`), as a grapple
+  is against one too big. A poison makes no weapon: "Make weapon" links it to one of the NPC's
+  unarmed attacks, which gains the injector quality (`poisonLinked`) and the poison's Caliber
+  (`NATURAL_POISON_FLAG`); the GC still names the poison and loads it as any injector's.
 - The samples name three feats as the first printing did: Garrote Style, Knife Style and Sword
   Style are the second printing's Garrote, Knife and Sword Basics (p180–182), as the martial arts
   sidebar's Fencing Style (p189) is Fencing Basics. `FEAT_RENAMES` in `stat-block.js` reads them

@@ -5,7 +5,7 @@
 	"type": "strategy",
 	"img": "icons/svg/card-hand.svg",
 	"system": {
-		"description": "<p>Only the Predator may play this Chase Strategy, at −12 to the opposed check. To play it, the side needs Acceleration 7+ or Turning 7+. A win with it offers these Advantages:</p><ul><li><strong>Attack:</strong> For 1 round the winner has +4 to attacks on other chase participants, and those attacks threaten on 0 more.</li><li><strong>Victory:</strong> The winner wins the conflict.</li></ul>",
+		"description": "<p>Only the Predator may play this Chase Strategy, at −12 to the opposed check. To play it, the side needs Acceleration 7+ or Turning 7+. A win with it offers these Advantages:</p><ul><li><strong>Attack:</strong> For 1 round the winner has +4 to attacks on other chase participants. Each extra pick in the same round adds +2 more and widens those attacks' threat range by 1.</li><li><strong>Victory:</strong> The winner wins the conflict.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p481",
 		"conflict": "chase",
 		"key": "cutOff"

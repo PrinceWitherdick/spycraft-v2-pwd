@@ -29,6 +29,7 @@
 		"cargo": "NPC",
 		"rangeFuel": "",
 		"qualities": "OPN (no cover), ORD",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

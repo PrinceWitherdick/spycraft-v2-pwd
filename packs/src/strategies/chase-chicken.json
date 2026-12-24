@@ -5,7 +5,7 @@
 	"type": "strategy",
 	"img": "icons/svg/card-hand.svg",
 	"system": {
-		"description": "<p>Only the Prey may play this Chase Strategy, at −4 to the opposed check. To play it, the side needs Acceleration 3+ or Turning 6+. A win with it offers these Advantages:</p><ul><li><strong>Attack:</strong> For 1 round the winner has +4 to attacks on other chase participants, and those attacks threaten on 0 more.</li><li><strong>Stress:</strong> Everyone but the winner takes 1d4 stress damage, which no one recovers until the conflict ends.</li></ul>",
+		"description": "<p>Only the Prey may play this Chase Strategy, at −4 to the opposed check. To play it, the side needs Acceleration 3+ or Turning 6+. A win with it offers these Advantages:</p><ul><li><strong>Attack:</strong> For 1 round the winner has +4 to attacks on other chase participants. Each extra pick in the same round adds +2 more and widens those attacks' threat range by 1.</li><li><strong>Stress:</strong> Everyone but the winner takes 1d4 stress damage, which no one recovers until the conflict ends. Each extra pick in the same round adds 1d4.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p482",
 		"conflict": "chase",
 		"key": "chicken"

@@ -7,6 +7,7 @@ import {
 	automaticShiftAllowed,
 	FONDNESS_CHECKS,
 	INTIMACY_CHECKS,
+	SHIFT_CHECKS,
 	dispositionCheck,
 	dispositionSteps,
 	endSceneDisposition,
@@ -27,8 +28,18 @@ describe("Table 7.14 (p459)", () => {
 		expect(DISPOSITION_ORDER).toEqual(["helpful", "supportive", "friendly", "intrigued", "neutral", "aloof", "unfriendly", "hostile", "adversarial"]);
 	});
 
+	it("counts as shifting checks those p459 lists and those whose own text shifts one (p134–147)", () => {
+		// p459: Influence, Persuasion, Domination, Slander, Endorsement (and Seduction, a Dramatic Conflict).
+		const listed = ["impress.influence", "impress.persuasion", "intimidate.domination", "manipulate.slander", "networking.endorsement"];
+		// The check descriptions: the same without Persuasion, and with Performance for a crowd.
+		const written = ["impress.influence", "impress.performance", "intimidate.domination", "manipulate.slander", "networking.endorsement"];
+		expect([...SHIFT_CHECKS].sort()).toEqual([...new Set([...listed, ...written])].sort());
+		// Not every check a disposition changes.
+		for (const key of ["intimidate.coercion", "bluff.deception", "streetwise.haggle"]) expect(SHIFT_CHECKS).not.toContain(key);
+	});
+
 	it("names only real checks", () => {
-		for (const key of [...INTIMACY_CHECKS, ...FONDNESS_CHECKS]) {
+		for (const key of [...INTIMACY_CHECKS, ...FONDNESS_CHECKS, ...SHIFT_CHECKS]) {
 			const [skill, check] = key.split(".");
 			expect(SKILLS, key).toHaveProperty(skill);
 			expect(findCheck(skill, check), key).toBeTruthy();

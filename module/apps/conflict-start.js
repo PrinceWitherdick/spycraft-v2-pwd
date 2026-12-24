@@ -4,7 +4,7 @@ import { SETUP } from "../actions/conflict/constants.js";
 import { keyOptions, t } from "../i18n.js";
 import { PURSUITS, PURSUIT_TYPES } from "../rules/conflict-play.js";
 import {
-	DIALOG_SETUP, QUICK_TYPES, QUIET_TYPES, combatSides, lastStart, matchesSearch, rememberStart, sortCandidates, startRole
+	DIALOG_SETUP, QUICK_TYPES, QUIET_TYPES, combatSides, lastStart, matchesSearch, rememberStart, sortCandidates, startCondition, startRole
 } from "../rules/conflict-start.js";
 import {
 	ACCESS, APPROACHES, CONFLICT_KEYS, INTERROGATION_RISK, MANHUNT_RADIUS, PUBLICITY, ROOM_GRADES
@@ -36,11 +36,13 @@ export const FIELD_OPTIONS = Object.freeze({
 
 /**
  * Each type's few setup fields, for the dialog (M161 item 2), at the type's starting setup.
- * @returns {{type: string, fields: object[]}[]}
+ * @returns {{type: string, hint: string, fields: object[]}[]}
  */
 function setupGroups() {
 	return CONFLICT_KEYS.filter((type) => DIALOG_SETUP[type]?.length).map((type) => ({
 		type,
+		// What must hold before this type can start at all (a manhunt, p384–385), said under its fields.
+		hint: startCondition(type) ? t(startCondition(type).key, startCondition(type).data) : "",
 		fields: DIALOG_SETUP[type].map((key) => {
 			const value = SETUP[type]?.[key];
 			return {

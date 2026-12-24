@@ -29,6 +29,7 @@
 		"cargo": "2 tons",
 		"rangeFuel": "3/J",
 		"qualities": "DUC, LUX, SEN (radar 3)",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "25/$1,250,000",
 		"reputationOnly": true,

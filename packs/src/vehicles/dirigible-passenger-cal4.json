@@ -29,6 +29,7 @@
 		"cargo": "100 tons",
 		"rangeFuel": "5 days/D",
 		"qualities": "CAP, CRW, FLM, LUX, LVQ, VTL",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

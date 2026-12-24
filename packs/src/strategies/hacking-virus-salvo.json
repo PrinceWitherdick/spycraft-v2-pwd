@@ -5,7 +5,7 @@
 	"type": "strategy",
 	"img": "icons/svg/card-hand.svg",
 	"system": {
-		"description": "<p>Only the Prey may play this Hacking Strategy, at −8 to the opposed check. To play it, the side needs Lead 7–9. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li><li><strong>Seize Control:</strong> The winner starts or stops 1 program(s) on the target computer, or controls 1 of its devices until the next round's roll.</li></ul>",
+		"description": "<p>Only the Prey may play this Hacking Strategy, at −8 to the opposed check. To play it, the side needs Lead 7–9. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor. Every 2 extra picks in the same round move it 1 more.</li><li><strong>Seize Control:</strong> The winner starts or stops 1 program on the target computer, or controls 1 of its devices until the next round's roll. Each extra pick in the same round takes 1 more program or device.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p484",
 		"conflict": "hacking",
 		"key": "virusSalvo"

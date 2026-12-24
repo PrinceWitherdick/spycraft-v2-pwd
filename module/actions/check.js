@@ -8,7 +8,7 @@ import {
 	BRIBE_SKILLS, CROSS_CHECK_TIME, INVESTMENT_SIZE_MULTIPLIERS, PRICED_LEVELS, crossCheckFor, investmentCharge, investmentMultiplier, retryCheck, retryReadyAt,
 	retryWait, tagsCrossCheck, withoutTags
 } from "../rules/check-fields.js";
-import { checksFor, findCheck, startingCheck } from "../rules/checks-table.js";
+import { checksFor, findCheck, improvisedAttributes, startingCheck } from "../rules/checks-table.js";
 import { doublesDice } from "../rules/classes.js";
 import { ACTIONS, COVER_LEVELS, dispositionSide } from "../rules/combat.js";
 import { checkConditions, conditionCosts, rageIntimidateMods, steadyModifiers, underwaterPenalty } from "../rules/conditions.js";
@@ -17,7 +17,7 @@ import { GROUP_ROLE_RULES } from "../rules/group-checks.js";
 import { synergyBonus } from "../rules/modifiers.js";
 import { ANIMAL_CHECKS, checkNoCritical } from "../rules/npc.js";
 import { ALL_THUMBS_ERROR, ALL_THUMBS_TAGS, villainCheck } from "../rules/npc-qualities.js";
-import { KNOWLEDGE_KINDS } from "../rules/knowledge.js";
+import { KNOWLEDGE_KINDS, KNOWLEDGE_GROUP_KINDS, KNOWLEDGE_SKILL, knowledgeRanks } from "../rules/knowledge.js";
 import { bonusWith } from "../rules/skills.js";
 import { cakewalkError, campaignCheck, campaignDcShift } from "../rules/campaign-qualities.js";
 import { HONORABLE, composeDc } from "../rules/check-card.js";
@@ -70,13 +70,12 @@ import { cashCommit, hasCash } from "./cash.js";
 const UNTYPED = "";
 
 /**
- * The attributes an untyped check with a skill may use (p90): the skill's own, and one a rule allows besides, such as a
- * Dramatic Conflict's Twist (p369).
+ * The attributes an untyped check with a skill may use: the skill's own first, then every other, since the GC may call
+ * for any skill and attribute together (p89–90; module/rules/checks-table.js improvisedAttributes).
  * @param {string} skill
- * @param {string} [extra]
  * @returns {string[]}
  */
-const untypedAttributes = (skill, extra) => [...new Set([...SKILLS[skill].attributes, ...(extra ? [extra] : [])])];
+const untypedAttributes = (skill) => improvisedAttributes(SKILLS[skill].attributes);
 
 /** Focus choice for a focus skill check made without the right focus. */
 const NO_FOCUS = "";
@@ -465,19 +464,17 @@ function synergyOptions(actor, skill, listed) {
 
 /**
  * A skill's checks as choices, each with every attribute it may use, then an
- * untyped check with each of the skill's attributes (p90). Values are
+ * untyped check with each attribute, the skill's own first (p89–90). Values are
  * "<prefix>check|attribute", with "" for the untyped check.
  * @param {string} skill
  * @param {string} [prefix=""] Put before each value, e.g. "stealth|" to name the skill too.
  * @param {object} [options]
  * @param {string[]} [options.only] The only checks allowed, as for an animal (p447); no untyped check then.
- * @param {string} [options.extraAttribute] An attribute the skill doesn't list that a rule allows for an
- *   untyped check, such as a Dramatic Conflict's Twist (p369).
  * @param {{attributes: string[], source: string}|null} [options.substitutes] Attributes a `keyAttribute` effect lets
  *   stand in for any check's key attribute, and the rules' names (All According to Plan, p81; M107).
  * @returns {{value: string, label: string}[]}
  */
-export function checkChoices(skill, prefix = "", { only, extraAttribute, substitutes = null } = {}) {
+export function checkChoices(skill, prefix = "", { only, substitutes = null } = {}) {
 	const option = (check, attribute, substitute = false) => {
 		const label = `${check ? t(`spycraft.checks.${check}`) : t("spycraft.check.untyped")} (${t(`spycraft.attributesAbbr.${attribute}`)})`;
 		return { value: `${prefix}${check}|${attribute}`, label: substitute ? t("spycraft.check.substitute", { label, source: substitutes.source }) : label };
@@ -486,7 +483,7 @@ export function checkChoices(skill, prefix = "", { only, extraAttribute, substit
 	const rows = checksFor(skill).filter((row) => !only || only.includes(row.key));
 	return [
 		...rows.flatMap((row) => each(row.key, row.attributes)),
-		...(only ? [] : each(UNTYPED, untypedAttributes(skill, extraAttribute)))
+		...(only ? [] : each(UNTYPED, untypedAttributes(skill)))
 	];
 }
 
@@ -520,6 +517,22 @@ export function checkGroups() {
 		label: t(`spycraft.skills.${skill}`),
 		options: checkChoices(skill, `${skill}|`)
 	}));
+}
+
+/**
+ * The task-based Knowledge checks as a group of choices, "knowledge|kind|int" (module/rules/knowledge.js
+ * parseKnowledgeCheck): they may become opposed, directed, team or cooperative checks, where a Knowledge check for a
+ * piece of information may not (p101). The Group Check window lists it after the skills.
+ * @returns {{label: string, options: {value: string, label: string}[]}}
+ */
+export function knowledgeGroup() {
+	return {
+		label: t("spycraft.check.knowledge"),
+		options: KNOWLEDGE_GROUP_KINDS.map((kind) => ({
+			value: `${KNOWLEDGE_SKILL}|${kind}|int`,
+			label: `${t(`spycraft.knowledge.kinds.${kind}`)} (${t("spycraft.attributesAbbr.int")})`
+		}))
+	};
 }
 
 /**
@@ -1882,6 +1895,19 @@ export function sheetSkillTotals(actor) {
  */
 export const bonusAndRanks = ({ bonus, ranks }) => ({ bonus, ranks });
 
+/**
+ * A group check's entry's bonus and ranks for a character, before anything is asked: a skill check's preview, or a
+ * task-based Knowledge check's bonus (p101), with the career level standing for ranks (module/rules/knowledge.js
+ * knowledgeRanks).
+ * @param {Actor} actor
+ * @param {{skill: string, check: string|null, attribute: string}} entry
+ * @returns {{bonus: number, ranks: number}}
+ */
+export function groupEntryNumbers(actor, entry) {
+	if (entry.skill === KNOWLEDGE_SKILL) return { bonus: knowledgeCheck(actor, { kind: entry.check }).assembled.bonus, ranks: knowledgeRanks(actor.system.careerLevel) };
+	return bonusAndRanks(previewCheck(actor, entry.skill, entry.check, entry.attribute));
+}
+
 /** rollSkillCheck's first step: the checks the skill offers this character, who it's aimed at, the rules that may apply and the dialog's parts. */
 async function checkOffers(state) {
 	const { skill, actor, commanded, group, conflict, request, preselect, preselectAttribute, standIn, fresh,
@@ -1904,8 +1930,6 @@ async function checkOffers(state) {
 	// untyped check, starts on its first.
 	const preselected = preselect === UNTYPED ? null
 		: startingCheck(checks, { check: preselect, attribute: only ? undefined : preselectAttribute });
-	// A conflict's Twist may name an attribute the skill doesn't list (p369).
-	const extraAttribute = preselect === UNTYPED && preselectAttribute && !config.attributes.includes(preselectAttribute) ? preselectAttribute : undefined;
 	// A driver's Maneuver check is made with their vehicle's focus, or none if they lack it; one they hold in another
 	// category isn't offered, as it does nothing (Table 4.71, p291, p100; F-046).
 	const { focuses, required: requiredFocus, borrowed: borrowedFocus } = countingFocuses(actor, skill);
@@ -1915,7 +1939,7 @@ async function checkOffers(state) {
 	// Each forte by its focus and the part of it studied (p100); only one counts, so the dialog asks only whether one does.
 	const fortes = [...(data.fortes ?? [])].map((forte) => [forte.focus, forte.detail].filter(Boolean).join(": "));
 	const dice = rollerDice(actor);
-	const allowedAttributes = preselected?.attributes ?? untypedAttributes(skill, extraAttribute);
+	const allowedAttributes = preselected?.attributes ?? untypedAttributes(skill);
 	const choiceAttribute = allowedAttributes.includes(preselectAttribute) ? preselectAttribute : allowedAttributes[0];
 	// A check the GC asked for is aimed at the one they named, or no one, whoever the player has targeted since (F-075).
 	const requestedAt = requestTarget(request);
@@ -1991,7 +2015,7 @@ async function checkOffers(state) {
 	const checkChoice = `${preselected?.key ?? UNTYPED}|${choiceAttribute}`;
 	// All According to Plan's Intelligence in place of any check's key attribute, while a use is left (p81; M107).
 	const substitutes = keyAttributeSubstitutes(actor, rules, ruleContext, taskEpoch);
-	const checkOptions = checkChoices(skill, "", { only, extraAttribute, substitutes });
+	const checkOptions = checkChoices(skill, "", { only, substitutes });
 	// The GC's request names the one check to make, if this character may make it; so does a check made in place of
 	// another.
 	const requested = request ? checkOptions.filter((option) => option.value === checkChoice)
@@ -2018,7 +2042,7 @@ async function checkOffers(state) {
 		const options = part.slot === "options";
 		return { fields: options ? "" : drawn, options: options ? drawn : "", section: await renderPart(part.section, part), hint: part.hint ?? "" };
 	}));
-	return { config, data, role, noTake, forceMode, preselected, extraAttribute, focuses, focusChoice, borrowedFocus, fortes, dice,
+	return { config, data, role, noTake, forceMode, preselected, focuses, focusChoice, borrowedFocus, fortes, dice,
 		disposed, grade, aimedAt, other, shared, target, campaign, dcShift, failed, retryWaits, waitHint, madeWithChoices,
 		presetItemId, held, roller, ruleContext, taskEpoch, usesLeft, rules, earlyRules, featToggles, checkChoice,
 		substitutes, checkOptions, requested, aimedUuid, offered, swappable, bribeable, building, gained, dialogParts,
@@ -2137,13 +2161,13 @@ function chosenRules(state, form) {
 
 /** rollSkillCheck's third step: the chosen check held to the rules, its retries, gear, conditions and situation, and the DC they leave. */
 async function checkChosen(state) {
-	const { form, skill, extraAttribute, substitutes, actor, held, conflict, complexTask, cardExtra, other, aimedUuid,
+	const { form, skill, substitutes, actor, held, conflict, complexTask, cardExtra, other, aimedUuid,
 		retryWaits, failed, forceMode, earlyRules, group, aimedAt, request, insteadOf, standIn, parts, campaign, disposed, shared } = state;
 	// The chosen check and attribute, and its rules (chosenRules). Its row sets the mode, an untyped check's is active,
 	// unless the GC or a group forces one (M187).
 	const { row, attribute, tagged, attempts, madeWith, checkContext, ticked, featRules } = chosenRules(state, form);
 	// An attribute picked in place of the check's own spends a use of the rule that allows it, as the card posts (p81; M107).
-	const ownAttributes = row ? row.attributes : untypedAttributes(skill, extraAttribute);
+	const ownAttributes = row ? row.attributes : untypedAttributes(skill);
 	const substituted = substitutes && !ownAttributes.includes(attribute) ? substitutes.rules.filter((rule) => [rule.value].flat().includes(attribute)) : [];
 	// A construct never makes Resolve/Morale checks (p449), a group helper's or a conflict's no more than one from the
 	// sheet; Morale's other exemptions are module/actions/morale.js moraleExemption's.
@@ -2568,9 +2592,12 @@ export async function rollSkillCheck(actor, skill, {
  * @param {RollRequest|null} [options.request] The GC's request: its modifier and ranges.
  * @param {number|string} [options.unnamed=0] The dialog's unnamed modifier.
  * @param {number} [options.interest=0] Interests claimed (p55).
+ * @param {string} [options.kind] What it's for (KNOWLEDGE_KINDS), which the parts read: a directed check's synergy is
+ *   for the next identical one (p94, p101). Left out, as on the sheet, no part that needs it counts.
+ * @param {number} [options.error=0] More error range, such as a group check's.
  * @returns {{featRules: ReturnType<typeof rollRules>, assembled: ReturnType<typeof assembleKnowledgeCheck>}}
  */
-export function knowledgeCheck(actor, { ruleContext = null, synergy = null, ticked = new Set(), target = null, request = null, unnamed = 0, interest = 0 } = {}) {
+export function knowledgeCheck(actor, { ruleContext = null, synergy = null, ticked = new Set(), target = null, request = null, unnamed = 0, interest = 0, kind = undefined, error = 0 } = {}) {
 	const context = ruleContext ?? { ...rollerContext(actor), knowledge: true };
 	const featRules = rollRules(actor, "knowledge", { ...context, synergy: synergy ?? "" }, { ticked, scope: "knowledge", target });
 	const assemble = (more = []) => assembleKnowledgeCheck({
@@ -2584,28 +2611,29 @@ export function knowledgeCheck(actor, { ruleContext = null, synergy = null, tick
 			synergy, discretionary: requestDiscretionary(request), unnamed: num(unnamed), interest,
 			featModifiers: [...featRules.modifiers, ...more],
 			threatIncrease: (request?.threat ?? 0) + featRules.threat,
-			errorIncrease: (request?.error ?? 0) + featRules.error,
+			errorIncrease: (request?.error ?? 0) + featRules.error + (Number(error) || 0),
 			errorToOne: featRules.errorToOne ?? 0
 		}
 	});
 	const plain = assemble();
 	// What the parts registered for Knowledge checks bring, read against the check as it stands (Breakthrough, p86).
-	const parts = KNOWLEDGE_PARTS.map((part) => part(actor, plain)).filter(Boolean);
+	const parts = KNOWLEDGE_PARTS.map((part) => part(actor, plain, { kind })).filter(Boolean);
 	const more = parts.flatMap((part) => part.modifiers ?? []).filter((modifier) => modifier.value);
 	return { featRules, assembled: more.length ? assemble(more) : plain, commits: parts.map((part) => part.commit).filter(Boolean) };
 }
 
 /**
  * What else a Knowledge check takes (registerKnowledgePart): each part is given the roller and the check as it stands,
- * and may return modifiers and a `commit` to run as it's rolled, or null.
- * @type {((actor: Actor, assembled: {bonus: number}) => {modifiers?: object[], commit?: () => Promise<boolean>}|null)[]}
+ * and what it's for (`kind`, undefined when nothing says), and may return modifiers and a `commit` to run as it's
+ * rolled, or null.
+ * @type {((actor: Actor, assembled: {bonus: number}, made: {kind?: string}) => {modifiers?: object[], commit?: () => Promise<boolean>}|null)[]}
  */
 const KNOWLEDGE_PARTS = [];
 
 /**
  * Add a part to every Knowledge check, its read-out and the sheet's total (knowledgeCheck), such as a readied
  * Breakthrough (p86; module/actions/class-extras.js).
- * @param {(actor: Actor, assembled: {bonus: number}) => {modifiers?: object[], commit?: () => Promise<boolean>}|null} part
+ * @param {(actor: Actor, assembled: {bonus: number}, made: {kind?: string}) => {modifiers?: object[], commit?: () => Promise<boolean>}|null} part
  */
 export function registerKnowledgePart(part) {
 	KNOWLEDGE_PARTS.push(part);
@@ -2619,9 +2647,19 @@ export function registerKnowledgePart(part) {
  * @param {RollRequest} [options.request] A Knowledge check the GC asked for, with its DC, ranges and modifier.
  * @param {{dc: number, hint: string, extra?: object}} [options.fixed] A DC an ability sets, which the dialog doesn't show
  *   (Digital Fingerprints', p39; M101): the hint stands in its place, and `extra` goes on the card.
+ * @param {{message: string, role: string, error?: number}} [options.group] The group check it belongs to (p101): a
+ *   task-based Knowledge check may be an opposed, directed, team or cooperative check. Its role rules out taking 10 or
+ *   20 (p93), and the group sets the DC (`dc`) and what the check is for (`kind`).
+ * @param {string} [options.kind] The one thing it's for (KNOWLEDGE_KINDS), where the caller has said.
+ * @param {number|null} [options.dc] The group's DC for this roller, null for none.
  * @returns {Promise<ChatMessage|null>}
  */
-export async function rollKnowledgeCheck(actor, { request, fixed = null } = {}) {
+export async function rollKnowledgeCheck(actor, { request, fixed = null, group = null, kind: fixedKind = null, dc: groupDc = null } = {}) {
+	// A group check's role may rule out taking 10 or 20 (p93).
+	const role = group ? GROUP_ROLE_RULES[group.role] ?? null : null;
+	const groupNoTake = Boolean(role?.opposed || role?.cooperative);
+	const kinds = KNOWLEDGE_KINDS.includes(fixedKind) ? [fixedKind] : KNOWLEDGE_KINDS;
+	const kindOf = (values) => (kinds.includes(values.kind) ? values.kind : kinds[0]);
 	// Feats' and abilities' rules: a Knowledge check "with" a skill is one that skill gives synergy to.
 	const ruleContext = { ...rollerContext(actor), knowledge: true };
 	const early = rollRules(actor, "knowledge", ruleContext, { scope: "knowledge" });
@@ -2630,19 +2668,21 @@ export async function rollKnowledgeCheck(actor, { request, fixed = null } = {}) 
 	// A Knowledge check about a targeted character reads their rules too (Plausible Deniability, p76).
 	const madeWith = (values, { quiet = false } = {}) => knowledgeCheck(actor, {
 		ruleContext, synergy: values.synergy || null, ticked: tickedRules(values, featToggles), target: request ? requestTarget(request) : targetedActor(),
-		request, unnamed: values.unnamed, interest: interestPlan(actor, values, { knowledge: true, quiet }).check
+		request, unnamed: values.unnamed, interest: interestPlan(actor, values, { knowledge: true, quiet }).check,
+		kind: kindOf(values), error: group?.error ?? 0
 	});
 	const form = await formDialog("knowledge", {
 		featToggles,
 		// Photographic Memory makes it active, so the line says so (p202; F-194).
 		knowledgeHint: early.effects.knowledgeActive ? "spycraft.check.knowledgeHintActive" : "spycraft.check.knowledgeHint",
 		// Photographic Memory takes 10 in 1 round or 20 in 1 minute (p202).
-		takeOptions: early.effects.knowledgeTake ? { 0: "spycraft.check.rollDie", 10: "spycraft.knowledge.take.10", 20: "spycraft.knowledge.take.20" } : null,
+		takeOptions: early.effects.knowledgeTake && !groupNoTake ? { 0: "spycraft.check.rollDie", 10: "spycraft.knowledge.take.10", 20: "spycraft.knowledge.take.20" } : null,
 		request: requestNote(request),
-		fixedDc: fixed ? fixed.hint : null,
+		// A group's DC isn't the roller's to change: the helpers' 15 or the leader's result less 10, or none for a side (p93).
+		fixedDc: fixed ? fixed.hint : group ? (groupDc === null ? t("spycraft.check.dcUnknown") : String(groupDc)) : null,
 		synergyOptions: [{ value: "", label: t("spycraft.check.synergyNone") }, ...synergyOptions(actor, null, [])],
 		// A question, a route or another task: what a critical result brings (p101).
-		kindOptions: KNOWLEDGE_KINDS.map((value) => ({ value, label: t(`spycraft.knowledge.kinds.${value}`) })),
+		kindOptions: kinds.map((value) => ({ value, label: t(`spycraft.knowledge.kinds.${value}`) })),
 		// One unnamed modifier stands above the Advanced fold (M185); the guide says what else counts (M187).
 		guideRows: guideRows("knowledge"),
 		interests: interestDialog(actor, { knowledge: true })
@@ -2677,11 +2717,14 @@ export async function rollKnowledgeCheck(actor, { request, fixed = null } = {}) 
 	ruleCosts(assembled, featRules, actor);
 	// Photographic Memory and Card Shark's gambling make it active, so action dice may boost it (p202–203).
 	if (featRules.effects.knowledgeActive) Object.assign(assembled, { mode: "active", boostable: true });
+	// A directed check is rolled in secret, one made active too (p94).
+	if (role?.mode && assembled.mode === "active") assembled.mode = role.mode;
 	// Overland Shortcut takes 10 with a Knowledge check to navigate (p75); Photographic Memory takes 10 or 20 (p202).
 	// A shaken character takes neither (p344): Overland Shortcut's check is rolled instead.
 	const noTake = actor.system.conditionEffects?.noTake;
 	const chosen = featRules.effects.knowledgeTake && [10, 20].includes(Number(form.take)) ? Number(form.take) : 0;
-	const take = featRules.effects.knowledgeTake10 && !noTake ? 10 : chosen;
+	// Neither counts in an opposed or cooperative check, where no one takes 10 or 20 (p93).
+	const take = groupNoTake ? 0 : featRules.effects.knowledgeTake10 && !noTake ? 10 : chosen;
 	// Taken as the player chose, not as Overland Shortcut takes it.
 	const takenAsChosen = Boolean(chosen) && take === chosen;
 	if (takenAsChosen) {
@@ -2706,7 +2749,7 @@ export async function rollKnowledgeCheck(actor, { request, fixed = null } = {}) 
 		knowledge: true,
 		...price,
 		...errorCostBy(price.errorCost, priced.applied),
-		knowledgeKind: KNOWLEDGE_KINDS.includes(form.kind) ? form.kind : "question",
+		knowledgeKind: kindOf(form),
 		...(ruleUses.spent.length ? { ruleUses: ruleUses.spent } : {}),
 		attribute: "int",
 		...assembled,
@@ -2715,8 +2758,10 @@ export async function rollKnowledgeCheck(actor, { request, fixed = null } = {}) 
 		...(take ? { boostable: false } : {}),
 		// How long Photographic Memory's take 10 or 20 took (p202).
 		...(takenAsChosen ? { reason: t(`spycraft.knowledge.takeTime.${take}`) } : {}),
-		dc: fixed ? fixed.dc : requestDc(request, form.dc),
+		dc: fixed ? fixed.dc : group ? groupDc : requestDc(request, form.dc),
 		...requestLink(request),
+		// The group check it's part of, whose card reads it (module/chat/group-card.js).
+		...(group ? { group } : {}),
 		...(fixed?.extra ?? {})
 	}, roll);
 }

@@ -5,7 +5,7 @@
 	"type": "strategy",
 	"img": "icons/svg/card-hand.svg",
 	"system": {
-		"description": "<p>Only the Predator may play this Brainwashing Strategy, at +0 to the opposed check. It has no requirements. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li><li><strong>Splinter:</strong> For 1 round(s) the Prey group rolls as a team check, with its lowest bonus.</li></ul>",
+		"description": "<p>Only the Predator may play this Brainwashing Strategy, at +0 to the opposed check. It has no requirements. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor. Every 2 extra picks in the same round move it 1 more.</li><li><strong>Splinter:</strong> For the next round the Prey group rolls as a team check, with its lowest bonus. Each extra pick in the same round adds 1 more round.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p478",
 		"conflict": "brainwashing",
 		"key": "seedsOfDoubt"

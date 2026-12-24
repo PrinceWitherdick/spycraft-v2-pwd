@@ -323,14 +323,31 @@ export function parsePair(text) {
 
 /**
  * A vehicle's Size and footprint, e.g. "L (2×3)"; aircraft add a wingspan or
- * rotorspan and watercraft a draft (p227), kept as text.
+ * rotorspan and watercraft a draft (p227), kept as text. Table 4.27 prints a
+ * submarine's maximum depth there in the draft's place, as bare feet: "H (2×13,
+ * 500 ft.)" (p246, its * note). That's no part of the footprint, so it comes
+ * back apart, in feet.
  * @param {string} text
- * @returns {{size: string, footprint: string}}
+ * @returns {{size: string, footprint: string, maxDepth: number|null}}
  */
 export function parseVehicleSize(text) {
 	const value = plain(text);
 	const size = value.match(/^([NFDTSMLHGCEV])\b/i)?.[1]?.toUpperCase() ?? "";
-	return { size, footprint: value.match(/\(([^)]*)\)/)?.[1] ?? "" };
+	const inside = value.match(/\(([^)]*)\)/)?.[1] ?? "";
+	// A draft has its letter ("D 2 ft."); a depth is the bare feet after the footprint's comma.
+	const depth = inside.match(/,\s*(\d[\d,]*)\s*ft\.?\s*$/i);
+	return { size, footprint: depth ? inside.slice(0, depth.index).trim() : inside, maxDepth: depth ? parseNumber(depth[1]) : null };
+}
+
+/**
+ * A vehicle's maximum depth in feet (Tables 4.24 † and 4.27 *, p244, p246): what its own column gives, or else what
+ * its Size column prints, as a submarine's does. Null for a vehicle with none.
+ * @param {string} maxDepth The column, e.g. "500 ft.".
+ * @param {string} [size] The Size column, e.g. "H (2×13, 500 ft.)".
+ * @returns {number|null}
+ */
+export function vehicleMaxDepth(maxDepth, size = "") {
+	return parseNumber(maxDepth) ?? parseVehicleSize(size).maxDepth;
 }
 
 /**

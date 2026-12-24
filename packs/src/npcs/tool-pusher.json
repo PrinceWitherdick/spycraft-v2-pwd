@@ -94,6 +94,7 @@
 			"ammo": 0
 		},
 		"xpAdjustment": -10,
+		"xpPrintGap": -3,
 		"vitality": {
 			"damage": 0
 		},

@@ -29,6 +29,7 @@
 		"cargo": "1,000 lbs.",
 		"rangeFuel": "9/G",
 		"qualities": "OPN (no cover), ORD",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

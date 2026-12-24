@@ -5,7 +5,7 @@
 	"type": "strategy",
 	"img": "icons/svg/card-hand.svg",
 	"system": {
-		"description": "<p>Either side may play this Chase Strategy, at −4 to the opposed check. It has no requirements. A win with it offers these Advantages:</p><ul><li><strong>Stress:</strong> Everyone but the winner takes 1d4 stress damage, which no one recovers until the conflict ends.</li><li><strong>Twist:</strong> The winner's next opposed check may use Blend (Dex), Bluff (Cha), Impress (Cha), Intimidate (Cha), Mechanics (Int), Sense Motive (Wis) or Streetwise (Wis), without tags.</li></ul>",
+		"description": "<p>Either side may play this Chase Strategy, at −4 to the opposed check. It has no requirements. A win with it offers these Advantages:</p><ul><li><strong>Stress:</strong> Everyone but the winner takes 1d4 stress damage, which no one recovers until the conflict ends. Each extra pick in the same round adds 1d4.</li><li><strong>Twist:</strong> The winner's next opposed check may use Blend (Dex), Bluff (Cha), Impress (Cha), Intimidate (Cha), Mechanics (Int), Sense Motive (Wis) or Streetwise (Wis), without tags.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p480",
 		"conflict": "chase",
 		"key": "setUp"

@@ -66,6 +66,17 @@ const flagOf = (actor, flag) => actor?.getFlag(SYSTEM_ID, flag) ?? null;
 export const inExposure = (actor) => ["cold", "heat"].includes(flagOf(actor, EXPOSURE_FLAG)?.kind);
 
 /**
+ * The heat a character is exposed to, in °F, or null when they're in none (p340). A day's fluids double over 90°F
+ * (p351; module/actions/needs.js).
+ * @param {Actor} actor
+ * @returns {number|null}
+ */
+export function heatOf(actor) {
+	const exposure = flagOf(actor, EXPOSURE_FLAG);
+	return exposure?.kind === "heat" && Number.isFinite(Number(exposure.degrees)) ? Number(exposure.degrees) : null;
+}
+
+/**
  * Fortitude saves come due against a hazard (module/actions/hazards.js hazardSave): a special character's on cards,
  * whose Apply the GC settles through the save consequence; a standard NPC's rolled at once, a failure carried out by
  * the same consequence's registered handler.

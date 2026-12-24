@@ -29,6 +29,7 @@
 		"cargo": "900 lbs.",
 		"rangeFuel": "5/J",
 		"qualities": "DUC, LUX",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

@@ -472,6 +472,8 @@ export function upgradedWeapon(weapon, effects = {}) {
 	modes = ["S", "B", "F"].filter((mode) => modes.includes(mode));
 
 	let locations = upgradeLocations(weapon.category, list);
+	// A bow's optic mount gives it the one optics location a firearm optics upgrade goes in (p319).
+	if (!locations && (effects.extraOptics ?? 0) > 0 && String(weapon.subCategory ?? "").toUpperCase() === "BW") locations = { optics: 0, rail: 0, underbarrel: 0 };
 	if (locations) {
 		// The cap limits what Extra Rail adds; it never cuts the rail a weapon prints (the M4 SOPMOD's 3R/1U).
 		const extra = effects.extraRail ?? 0;

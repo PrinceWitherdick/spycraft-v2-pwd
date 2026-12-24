@@ -44,12 +44,12 @@
 			{
 				"key": "naturalAttack",
 				"rank": 4,
-				"choice": "claw"
+				"choice": "kick"
 			},
 			{
 				"key": "naturalAttack",
 				"rank": 4,
-				"choice": "claw"
+				"choice": "slam"
 			}
 		],
 		"skilled": [],

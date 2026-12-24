@@ -29,6 +29,7 @@
 		"cargo": "800 lbs.",
 		"rangeFuel": "5/G",
 		"qualities": "LVQ",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

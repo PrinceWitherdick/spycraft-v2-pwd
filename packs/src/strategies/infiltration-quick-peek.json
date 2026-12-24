@@ -5,7 +5,7 @@
 	"type": "strategy",
 	"img": "icons/svg/card-hand.svg",
 	"system": {
-		"description": "<p>Only the Predator may play this Infiltration Strategy, at −2 to the opposed check. To play it, the side needs Lead 4–6. A win with it offers these Advantages:</p><ul><li><strong>Extraction:</strong> The Predator gets out of the organization, and the Prey can trigger nothing because of it.</li><li><strong>Reconnaissance:</strong> The Predator learns 1 of: an unknown Site, an unknown Rating, or a standard character's stat block.</li></ul>",
+		"description": "<p>Only the Predator may play this Infiltration Strategy, at −2 to the opposed check. To play it, the side needs Lead 4–6. A win with it offers these Advantages:</p><ul><li><strong>Extraction:</strong> The Predator gets out of the organization, and the Prey can trigger nothing because of it.</li><li><strong>Reconnaissance:</strong> The Predator learns 1 of: an unknown Site, an unknown Rating, or a standard character's stat block. Every 2 extra picks in the same round uncover 1 more.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p485",
 		"conflict": "infiltration",
 		"key": "quickPeek"

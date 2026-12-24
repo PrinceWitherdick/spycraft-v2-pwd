@@ -289,6 +289,15 @@ describe("resolveCheck (p91, p98–99)", () => {
 		expect(roll({ natural: 20, bonus: 50, cap: 60, boost: 10, dc: 50 }).triumph).toBe(true);
 		expect(roll({ natural: 19, bonus: 55, cap: 60, dc: 50 }).triumph).toBe(false);
 	});
+
+	it("judges a Triumph on the capped result plus the action dice (p90, Example 2: the dice go on 40, not 41)", () => {
+		// 19 + 22 = 41 against a cap of 40: 35 in dice makes 75 and a Triumph, whatever the rank.
+		expect(roll({ natural: 19, bonus: 22, cap: 40, boost: 35, dc: 30 })).toMatchObject({ result: 75, capped: true, triumph: true });
+		// 34 makes 74: the point the roll stood over its cap doesn't count.
+		expect(roll({ natural: 19, bonus: 22, cap: 40, boost: 34, dc: 30 })).toMatchObject({ result: 74, capped: true, triumph: false });
+		// Modifiers alone over the cap are cut to it (Example 1), so they score no Triumph.
+		expect(roll({ natural: 19, bonus: 56, cap: 40, dc: 30 })).toMatchObject({ result: 40, capped: true, triumph: false });
+	});
 });
 
 describe("assembleCheck", () => {

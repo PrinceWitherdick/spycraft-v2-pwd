@@ -11,6 +11,10 @@ PDF pages: action dice 63–65, skill check specials 98–99, combat criticals 3
 - **Result cap.** Skill checks can't exceed a cap set by the character's ranks: 15 / 20 / 30 / 40 /
   50 / 60 (see `resultCap` in `module/rules/core-tables.js`). A threat (which needs a success under the cap, p98) lifts it. Action dice
   spent on a capped roll are added on top of the cap, not the raw total.
+  The third exception (p90): a total of 75 or more is a Triumph whatever the rank. The total is the one the page's
+  Example 2 works out, the capped result plus the action dice ("to 40, not 41 … if the total breaks 75"), so
+  `resolveCheck` judges a Triumph on the result after the cap. What a roll stood over its cap doesn't count toward
+  the 75 (audited 2026-12-24; no errata found).
 
 ## Threats and errors
 
@@ -27,7 +31,7 @@ can't drop below 0.
 - Untrained checks widen the error range by 2.
 - Any negative result counts as an error.
 
-**Triumph.** A result of 75 or more (`TRIUMPH_RESULT`).
+**Triumph.** A result of 75 or more on a check that succeeds (`TRIUMPH_RESULT`; p99), whatever the rank (p90).
 - The team gains +10% XP, once per mission.
 - For skills, disposition shifts (p99). For attacks, a free 1-die critical hit, stress on witnesses
   and a morale check (p332–333).

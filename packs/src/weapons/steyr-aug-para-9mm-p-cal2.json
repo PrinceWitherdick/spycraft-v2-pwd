@@ -34,6 +34,14 @@
 		"installedIn": "",
 		"rules": [
 			{
+				"id": "convert",
+				"kind": "note",
+				"when": {
+					"item": true
+				},
+				"text": "The 9mm carbine configuration of the modular Steyr AUG, which converts into this one in 10 minutes."
+			},
+			{
 				"id": "upg-sightTelescopic15x4x-1",
 				"kind": "effect",
 				"key": "ignoredIncrements",
@@ -52,7 +60,7 @@
 				"value": -1
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "3e01779817c46bf9",

@@ -3,6 +3,7 @@ import {
 	applyToHealth,
 	reflexShare,
 	sharedDamage,
+	sizedWounds,
 	takesTenOnSave,
 	armorDrAgainst,
 	breakingPoint,
@@ -157,6 +158,23 @@ describe("special characters", () => {
 		expect(deathThreshold("M")).toBe(-10);
 		expect(deathThreshold("L")).toBe(-10);
 		expect(healthConditions({ vitality: 1, wounds: -7, woundsMax: 6, size: "S" })).toContain("dead");
+	});
+
+	it("scales a special character's wounds by Size (Table 5.13 Wounds column, p351)", () => {
+		// Con 10: 1/8, 1/4, 1/3, 1/2 and 2/3 round up; 1.5 rounds down; the rest are whole.
+		expect(Object.fromEntries(["N", "F", "D", "T", "S", "M", "L", "H", "G", "C", "E", "V"].map((size) => [size, sizedWounds(10, size)])))
+			.toEqual({ N: 2, F: 3, D: 4, T: 5, S: 7, M: 10, L: 15, H: 20, G: 30, C: 40, E: 50, V: 60 });
+		expect(sizedWounds(13, "S")).toBe(9);
+		expect(sizedWounds(13, "L")).toBe(19);
+		expect(sizedWounds(12, "D")).toBe(4);
+		expect(sizedWounds(12)).toBe(12);
+		expect(sizedWounds(12, "")).toBe(12);
+	});
+
+	it("leaves the death threshold at −10 for Large and bigger, whose rows the note doesn't mark (p351)", () => {
+		expect(["L", "H", "G", "C", "E", "V"].map((size) => deathThreshold(size))).toEqual([-10, -10, -10, -10, -10, -10]);
+		expect(deathThreshold("F")).toBe(-3);
+		expect(deathThreshold("N")).toBe(-2);
 	});
 
 	it("calls for a Fortitude save after a big hit (p333)", () => {

@@ -5,7 +5,7 @@
 	"type": "strategy",
 	"img": "icons/svg/card-hand.svg",
 	"system": {
-		"description": "<p>Only the Prey may play this Manhunt Strategy, at −2 to the opposed check. The side rolls Search (Int) for it instead of the conflict's usual check, without tags. It has no requirements. A win with it offers these Advantages:</p><ul><li><strong>Fade:</strong> The winner's weakest cover identity gains 1 Power Rating, to at most 7; with none, they gain one at 2.</li><li><strong>Pause:</strong> Nothing moves for the next 1 round(s), and publicity drops by 1. Outside actions still happen.</li></ul>",
+		"description": "<p>Only the Prey may play this Manhunt Strategy, at −2 to the opposed check. The side rolls Search (Int) for it instead of the conflict's usual check, without tags. It has no requirements. A win with it offers these Advantages:</p><ul><li><strong>Fade:</strong> The winner's weakest cover identity gains 1 Power Rating, to at most 7; with none, they gain one at 2. Every 2 extra picks in the same round add 1 more.</li><li><strong>Pause:</strong> Nothing moves for the next round, and publicity drops by 1. Outside actions still happen. Each extra pick in the same round adds 1 more round and takes 1 more off the publicity.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p491",
 		"conflict": "manhunt",
 		"key": "sanitize"

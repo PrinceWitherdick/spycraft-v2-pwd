@@ -2,6 +2,7 @@ import { isSeedingGM } from "../macros.js";
 import { SETUP_DEFAULT, agentDefaults, cleanSetup } from "../rules/campaign-setup.js";
 import { SETTINGS, patchSetting, safeSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { registerCampaignBansSetting } from "./campaign-bans.js";
 
 /**
  * The GC's campaign setup as the rest of the system reads it: the stored names, and what a new agent takes from them.
@@ -25,8 +26,9 @@ export function agentSetupUpdate(system = {}) {
 	};
 }
 
-/** Called during init: the setting. */
+/** Called during init: the setting, and the one for what the campaign leaves out (module/actions/campaign-bans.js). */
 export function registerCampaignSetupSetting() {
+	registerCampaignBansSetting();
 	game.settings.register(SYSTEM_ID, SETTINGS.campaignSetup, { scope: "world", config: false, type: Object, default: { ...SETUP_DEFAULT } });
 }
 

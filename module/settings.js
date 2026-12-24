@@ -83,6 +83,8 @@ export const SETTINGS = Object.freeze({
 	newAgentMacroSeeded: "newAgentMacroSeeded",
 	// The GC's campaign setup, {done, organization, campaign} (module/actions/campaign-setup.js).
 	campaignSetup: "campaignSetup",
+	// The classes and feats the GC leaves out, {classes, trees, feats} (module/actions/campaign-bans.js).
+	campaignBans: "campaignBans",
 	// What players see of an NPC's health: none, a word or bars (module/actions/crowd.js, which registers it).
 	npcHealth: "npcHealth",
 	// The test macros the world has been given, by key (module/test-macros.js).
@@ -402,6 +404,9 @@ export function registerSettings() {
 		type: Number,
 		choices: {
 			1: "spycraft.settings.netWorthScale.standard",
+			// The divisors the book names (p223: 5, 10, 100 or 1,000; p442: 100 or 1,000).
+			5: "spycraft.settings.netWorthScale.fifth",
+			10: "spycraft.settings.netWorthScale.tenth",
 			100: "spycraft.settings.netWorthScale.hundredth",
 			1000: "spycraft.settings.netWorthScale.thousandth"
 		},

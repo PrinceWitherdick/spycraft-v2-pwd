@@ -412,6 +412,7 @@
 					"check": [
 						"impress.influence",
 						"impress.performance",
+						"impress.persuasion",
 						"intimidate.domination",
 						"manipulate.slander",
 						"networking.endorsement"

@@ -34,6 +34,14 @@
 		"installedIn": "",
 		"rules": [
 			{
+				"id": "convert",
+				"kind": "note",
+				"when": {
+					"item": true
+				},
+				"text": "Interchangeable barrels: changing it to another of its calibers (.300 Winchester, .338 Lapua, 7.62×51mm NATO) takes 1 minute. A barrel with an integral suppressor is an option in this caliber (the subsonic entry)."
+			},
+			{
 				"id": "upg-bipod-1",
 				"kind": "effect",
 				"key": "bipodBrace",
@@ -48,7 +56,7 @@
 				"text": "Bipod: Brace as a free action while prone or with the bipod on a flat surface."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "164b1b20eac6d255",

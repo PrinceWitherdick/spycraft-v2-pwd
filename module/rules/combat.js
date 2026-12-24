@@ -165,6 +165,43 @@ export function itemDefense({ size = "M", state = "stationary", holderDefense = 
 export const SIZE_REACH = Object.freeze({ N: 0, F: 0, D: 0, T: 0, S: 1, M: 1, L: 2, H: 2, G: 3, C: 3, E: 4, V: 4 });
 
 /**
+ * Table 5.13: Size (p351), the Squares column: the side, in squares, of the basic footprint of a character of each
+ * Size from Large up. It's the most the Size takes up, and an actual footprint may be less (p349), so the GC may
+ * resize a token. Vast is "51 × 51 or more". Medium and smaller stand in 1 square, the smaller ones sharing it
+ * (SQUARE_SHARE).
+ */
+export const SIZE_SQUARES = Object.freeze({ L: 3, H: 6, G: 12, C: 25, E: 50, V: 51 });
+
+/**
+ * A character's basic footprint for its Size, as a token's width and height in squares (Table 5.13, p351).
+ * @param {string} [size="M"] A Size letter; an unknown one counts as Medium.
+ * @returns {{width: number, height: number}}
+ */
+export function sizeSquares(size = "M") {
+	const side = SIZE_SQUARES[size] ?? 1;
+	return { width: side, height: side };
+}
+
+/**
+ * The footprint a token should take when its character's Size has changed, or null to leave it alone: the new
+ * Size's squares (Table 5.13, p351), but only for a token that still stands at the footprint of the Size it was last
+ * sized for. One the GC has resized by hand (the book expects real footprints to vary, p349) keeps its squares.
+ * @param {object} input
+ * @param {string} input.size The character's Size now.
+ * @param {string} [input.sizedFor="M"] The Size its tokens were last sized for.
+ * @param {number} [input.width=1] The token's width in squares.
+ * @param {number} [input.height=1] Its height.
+ * @returns {{width: number, height: number}|null}
+ */
+export function footprintChange({ size, sizedFor = "M", width = 1, height = 1 }) {
+	const before = sizeSquares(sizedFor || "M");
+	const after = sizeSquares(size || "M");
+	if (width !== before.width || height !== before.height) return null;
+	if (after.width === width && after.height === height) return null;
+	return after;
+}
+
+/**
  * Square occupancy (p328, Table 5.13 p351): how many characters of a Size share one square. Medium and bigger fill
  * it alone; 2 Small, 4 Tiny, 8 Diminutive or 16 Fine fit; any number of Nuisance. Missing Sizes count as Medium.
  */
@@ -447,6 +484,23 @@ export function strengthToDamage(kind, types, improvised = false) {
 	if (kind === "unarmed" || kind === "melee") return true;
 	return kind === "hurled" && !types.some((type) => DAMAGE_KINDS[type]?.tapers);
 }
+
+/**
+ * Whether an attack's damage is halved, rounded up, for being made underwater (p351): a melee weapon's whose damage
+ * takes the wielder's Strength modifier, whatever the modifier comes to. Unarmed attacks are not a melee weapon's,
+ * and a weapon that adds no Strength (an improvised one, p349) keeps its damage.
+ * @param {object} input
+ * @param {string} input.kind The attack's kind.
+ * @param {boolean} input.strengthApplied Whether the Strength modifier goes on its damage.
+ * @param {boolean} [input.underwater=false]
+ * @returns {boolean}
+ */
+export function underwaterHalves({ kind, strengthApplied, underwater = false }) {
+	return Boolean(underwater) && kind === "melee" && Boolean(strengthApplied);
+}
+
+/** What underwater takes a melee weapon's damage down to (p351), rounded up. */
+export const UNDERWATER_DAMAGE = 1 / 2;
 
 /**
  * Unarmed damage (p331): 1d4 lethal with the Unarmed proficiency, 1d3
@@ -741,7 +795,7 @@ export function assembleAttack({
 		error,
 		// Dependable and unreliable change what an error costs the opponent (p303–304).
 		errorCost: Math.max(0, 1 + (has("DEP") ? 1 : 0) - (has("UNR") ? 1 : 0)),
-		shots: shotsUsed({ action, trick, volleys, gatling: has("GAT"), twoRound: has("2RB") })
+		shots: shotsUsed({ action, trick, volleys, gatling: has("GAT"), twoRound: has("2RB"), volleyShots: options.volleyShots ?? 0 })
 	};
 }
 
@@ -760,11 +814,14 @@ export function coverFireInRange(feet, maxFeet) {
  * Shots an attack uses (Table 5.15): 1 for a Standard Attack or a final
  * attack, 2 more for a burst, 3 per Autofire volley (25 with gatling), 3 per
  * square strafed, 5 for Cover Fire and Suppressive Fire, none for unarmed
- * actions. `volleys` counts Autofire's volleys or Strafe's squares.
+ * actions. `volleys` counts Autofire's volleys or Strafe's squares. `volleyShots` is the shots a volley or square uses
+ * with a weapon that says so: an automatic grenade launcher's 1, not 3 (Table 4.57 Ω, p272). The note changes only
+ * what a volley uses, so the shots Autofire and Strafe need left and their third-of-the-shots limit stand (p356, p362).
  * @param {object} input
  * @returns {number}
  */
-export function shotsUsed({ action = "standardAttack", trick = "none", volleys = 1, gatling = false, twoRound = false }) {
+export function shotsUsed({ action = "standardAttack", trick = "none", volleys = 1, gatling = false, twoRound = false, volleyShots = 0 }) {
+	if ((action === "autofire" || action === "strafe") && volleyShots > 0) return volleys * volleyShots;
 	if (action === "autofire") return volleys * (gatling ? AUTOFIRE.gatlingShots : AUTOFIRE.shots);
 	if (action === "strafe") return volleys * ACTIONS.strafe.shots;
 	const base = ACTIONS[action]?.shots ?? 0;

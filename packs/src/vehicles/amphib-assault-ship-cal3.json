@@ -29,6 +29,7 @@
 		"cargo": "8,000 tons",
 		"rangeFuel": "19 days/F",
 		"qualities": "CAP, CHF, CMF (sea), FSS, LVQ, PDC (3), SEN (radar 5)",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

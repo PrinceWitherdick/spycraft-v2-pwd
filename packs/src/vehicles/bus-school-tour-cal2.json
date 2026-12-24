@@ -29,6 +29,7 @@
 		"cargo": "1.5 tons",
 		"rangeFuel": "30/D",
 		"qualities": "",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

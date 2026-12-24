@@ -29,6 +29,7 @@
 		"cargo": "300 lbs.",
 		"rangeFuel": "",
 		"qualities": "ORD",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

@@ -136,6 +136,7 @@ import { registerFalling } from "./module/actions/falling.js";
 import { registerVehicles } from "./module/actions/vehicles.js";
 import { registerVehicleUpgrades } from "./module/actions/vehicle-upgrades.js";
 import { registerConcentration } from "./module/actions/concentration.js";
+import { registerBleedRelapse } from "./module/actions/bleed-relapse.js";
 import { registerSocial } from "./module/actions/social.js";
 import { registerTalk } from "./module/actions/talk.js";
 import { registerMorale } from "./module/actions/morale.js";
@@ -493,6 +494,8 @@ Hooks.once("init", () => {
 	// The Chase feats and the vehicle and conflict class abilities (M44).
 	registerVehicleFeats();
 	registerConcentration();
+	// A contagion's bleeding that begins again once stopped (Table 2.41 **, p155).
+	registerBleedRelapse();
 	registerSocial();
 	registerTalk();
 	registerMorale();

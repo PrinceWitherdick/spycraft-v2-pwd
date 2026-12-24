@@ -44,6 +44,7 @@ import { RedrawIfChanged } from "./redraw-if-changed.js";
 import { bundleContext } from "./intel-phase/bundle-context.js";
 import { missionPickersOpen, openMissionPicker, refreshMissionPickers } from "./intel-phase/mission-gear-host.js";
 import { applyOpsMotion, bootOps, decodeText, flashOps } from "./ops/motion.js";
+import { suggestCommonItems } from "./common-item-suggestions.js";
 import { wallClock } from "../wall-clock.js";
 
 /** How each step's chip is drawn, by where the agent stands with it. */
@@ -463,6 +464,8 @@ export class IntelPhaseApp extends RedrawIfChanged(SingletonApp) {
 	/** @override */
 	async _onRender(context, options) {
 		await super._onRender(context, options);
+		// The book's sample Common Items, as suggestions where the mission's are typed (p215).
+		suggestCommonItems(this.element);
 		applyOpsMotion(this.element);
 		this.#tick();
 		// The card of an agent just marked ready flares once.

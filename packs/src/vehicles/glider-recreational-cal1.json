@@ -29,6 +29,7 @@
 		"cargo": "50 lbs.",
 		"rangeFuel": "N/A",
 		"qualities": "LOB (radar M, thermal F), UNP",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

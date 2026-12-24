@@ -29,6 +29,7 @@
 		"cargo": "1,500 lbs.",
 		"rangeFuel": "6/G",
 		"qualities": "OPN (3/4 cover), SEN (radar 1)",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

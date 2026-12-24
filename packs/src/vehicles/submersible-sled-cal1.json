@@ -31,6 +31,7 @@
 		"cargo": "100 lbs.",
 		"rangeFuel": "3/B",
 		"qualities": "OPN (1/4 cover)",
+		"maxDepth": "120 ft.",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

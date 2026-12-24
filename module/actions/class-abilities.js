@@ -14,7 +14,8 @@ let definitions = new Map();
 /**
  * The written data of a class ability, by its name as a stat block or quality gives it ("Evasion I").
  * @param {string} name
- * @returns {{name: string, grants: object[], rules: object[], options: object[]}|null} Null before the world is ready.
+ * @returns {{name: string, grants: object[], rules: object[], options: object[], classes: string[]}|null} Null before the
+ *   world is ready; `classes` names the classes that have it.
  */
 export function classAbilityDefinition(name) {
 	return definitions.get(abilityKey(name)) ?? null;
@@ -32,8 +33,10 @@ export async function loadClassAbilities() {
 	for (const cls of await pack.getIndex({ fields: ["system.abilities"] })) {
 		for (const ability of cls.system?.abilities ?? []) {
 			const key = abilityKey(ability.name);
-			if (!key || loaded.has(key)) continue;
-			loaded.set(key, { name: ability.name, grants: ability.grants ?? [], rules: ability.rules ?? [], options: ability.options ?? [] });
+			if (!key) continue;
+			// Every class that has the ability, so one whose classes the GC all left out can be told (p67).
+			if (loaded.has(key)) loaded.get(key).classes.push(cls.name);
+			else loaded.set(key, { name: ability.name, grants: ability.grants ?? [], rules: ability.rules ?? [], options: ability.options ?? [], classes: [cls.name] });
 		}
 	}
 	definitions = loaded;

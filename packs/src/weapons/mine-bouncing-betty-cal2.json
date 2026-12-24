@@ -32,8 +32,17 @@
 		"upgradeCost": 0,
 		"time": "",
 		"installedIn": "",
-		"rules": [],
-		"rulesVersion": 2
+		"rules": [
+			{
+				"id": "spring",
+				"kind": "note",
+				"when": {
+					"item": true
+				},
+				"text": "Set off by its tripwire, it springs 1d4+2 ft. into the air before it explodes."
+			}
+		],
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "2512bac35967bdfa",

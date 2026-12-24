@@ -521,6 +521,7 @@ export class NpcSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(Hand
 	#qualityRow(entry, index) {
 		const def = NPC_QUALITIES[entry.key];
 		const attack = entry.key === "naturalAttack" ? naturalAttack(entry.choice, entry.rank) : null;
+		const naturalType = !attack || attack.action === "linked" ? "" : attack.grapple ? "grapple" : attack.action;
 		return {
 			index,
 			key: entry.key,
@@ -534,11 +535,13 @@ export class NpcSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(Hand
 			list: def?.choice && def.choice !== "text" ? def.choice : null,
 			value: entry.choice,
 			xp: t("spycraft.npc.xpAmount", { xp: signed(qualityXp(entry)) }),
-			attack: attack ? [attack.damage, attack.errorThreat, attack.qualities].filter(Boolean).join(" · ") : "",
+			// With how it's made (Table 7.12's Attack Type, p451): a Standard Attack, a Kick, or only in a grapple.
+			attack: attack ? [naturalType ? t(`spycraft.attack.actions.${naturalType}`) : "", attack.damage, attack.errorThreat, attack.qualities].filter(Boolean).join(" · ") : "",
 			// A removable quality's item may be lost, and its quality with it (p450).
 			removable: entry.key === "removableQuality",
 			lost: Boolean(entry.lost),
-			canMakeWeapon: this.editMode && Boolean(attack?.damage)
+			// A poison makes no weapon of its own: its button links it to another attack (p451).
+			canMakeWeapon: this.editMode && Boolean(attack?.damage || attack?.action === "linked")
 		};
 	}
 

@@ -219,7 +219,7 @@ const GEAR_FIELDS = {
 		"resistances", "defensePenalty", "armorCheckPenalty", "speed", "noticeDc", "damage", "errorThreat", "sizeHands", "qualities", "installedIn"],
 	ammunition: [...GEAR_BASE, "availableFor", "damage", "errorThreat", "qualities", "cost", "firstStockpile", "stockpiles", "weapon"],
 	vehicle: [...GEAR_BASE, "vehicleType", "size", "occupancy", "accelerationTurning", "mph", "defenseSave", "upgrades", "cargo", "rangeFuel",
-		"qualities", "perTeam", "reputation", "reputationOnly", "optionRows"]
+		"qualities", "maxDepth", "perTeam", "reputation", "reputationOnly", "optionRows"]
 };
 
 /**
@@ -252,7 +252,9 @@ describe("gear (p213–323)", () => {
 		expect(count("weapons", "weapon")).toBe(456);
 		// M120 keeps the tractor-trailer's 4 option rows on the tractor itself (Table 4.19, p240).
 		expect(count("vehicles", "vehicle")).toBe(205);
-		expect(count("upgrades", "upgrade")).toBe(154);
+		// With the two the book describes but no table lists: the bows' optic mount (p319) and tactical goggles (p287;
+		// scripts/parse/gear.js EXTRA_UPGRADES).
+		expect(count("upgrades", "upgrade")).toBe(156);
 		expect(count("upgrades", "weapon")).toBe(62);
 		// M119 adds the missile, BS-1 grenade and vehicle-reload rows the footnotes give (scripts/parse/gear.js EXTRA_AMMUNITION).
 		expect(count("upgrades", "ammunition")).toBe(175);
@@ -525,9 +527,44 @@ describe("sample NPCs and animals (p455–458), and the gear's NPCs (p285, p291)
 		"Bear, Polar": ["tooManySkills"],
 		Tiger: ["tooManySkills"],
 		// Five skills, one an animal can't have (Sleight of Hand), and Int 14.
-		Monkey: ["animalInt", "animalSkill", "tooManySkills"]
+		Monkey: ["animalInt", "animalSkill", "tooManySkills"],
+		// A kick and a slam, of the row Table 7.12 gives only 1 attack from (p451).
+		"Martial Arts Master": ["sharedRow"],
+		"Martial Arts Mook": ["sharedRow"]
 		// The race horse's fleet +50 ft. is within fleet's +60 ft. (p449, p458; M144), so it has none.
 	};
+
+	it("show the reward their stat block prints, the three the GC's ±10 can't reach too", () => {
+		const reward = (name) => {
+			const doc = actors.find((entry) => entry.name === name);
+			return { total: deriveNpc(input(doc)).xp.total, gap: doc.system.xpPrintGap ?? 0 };
+		};
+		// Their printed rewards (p455, p456, p458), further from the formula than ±10: the rest is the print's own gap.
+		expect(reward("Academic")).toEqual({ total: 8, gap: -1 });
+		expect(reward("Tool-Pusher")).toEqual({ total: 9, gap: -3 });
+		expect(reward("Bear, Black")).toEqual({ total: 36, gap: -15 });
+		// The rest stand within the adjustment, and hold no gap.
+		expect(reward("Bear, Brown")).toEqual({ total: 79, gap: 0 });
+		expect(reward("Shark, Great White")).toEqual({ total: 60, gap: 0 });
+		expect(actors.filter((doc) => doc.system.xpPrintGap).map((doc) => doc.name).sort()).toEqual(["Academic", "Bear, Black", "Tool-Pusher"]);
+		for (const doc of actors) expect(Math.abs(doc.system.xpAdjustment), doc.name).toBeLessThanOrEqual(10);
+	});
+
+	it("keep the work dog's seek on command, its target left to the GC (p452, p458)", () => {
+		const dog = actors.find((doc) => doc.name === "Dog, Work");
+		expect(dog.system.qualities.filter((entry) => entry.key === "seekOnCommand")).toEqual([{ key: "seekOnCommand", rank: 1, choice: "" }]);
+		expect(deriveNpc(input(dog)).xp.total).toBe(38);
+	});
+
+	it("keep which attack of Table 7.12's shared rows each has (p451)", () => {
+		const attacks = (name) => actors.find((doc) => doc.name === name).system.qualities
+			.filter((entry) => entry.key === "naturalAttack").map((entry) => `${entry.choice} ${entry.rank}`);
+		expect(attacks("Camel")).toEqual(["bite 2", "kick 3"]);
+		expect(attacks("Martial Arts Mook")).toEqual(["kick 3", "slam 3"]);
+		expect(attacks("Martial Arts Master")).toEqual(["kick 4", "slam 4"]);
+		expect(attacks("Elephant")).toEqual(["gore 5", "slam 5", "trample 5"]);
+		expect(attacks("Bear, Black")).toEqual(["bite 3", "claw 3"]);
+	});
 
 	it("take only qualities the catalog has, and build without warnings", () => {
 		for (const doc of actors) {

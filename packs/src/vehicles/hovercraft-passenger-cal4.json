@@ -29,6 +29,7 @@
 		"cargo": "3 tons",
 		"rangeFuel": "8/G",
 		"qualities": "GEV, UNF",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

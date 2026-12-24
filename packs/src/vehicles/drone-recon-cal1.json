@@ -29,6 +29,7 @@
 		"cargo": "30 lbs.",
 		"rangeFuel": "2/B",
 		"qualities": "DRN (radio), TRK",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

@@ -5,7 +5,7 @@
 	"type": "strategy",
 	"img": "icons/svg/card-hand.svg",
 	"system": {
-		"description": "<p>Only the Predator may play this Seduction Strategy, at −8 to the opposed check. To play it, the side needs Lead 6–9. When the Predator plays it, the round lasts 4 hour(s). A win with it offers these Advantages:</p><ul><li><strong>Favor:</strong> The loser does one thing for the winner as if persuaded with a penalty of up to −6. Calling it in moves the Lead 1 against the winner.</li><li><strong>Halt:</strong> The seduction stops. Nobody wins, and both keep their current dispositions.</li></ul>",
+		"description": "<p>Only the Predator may play this Seduction Strategy, at −8 to the opposed check. To play it, the side needs Lead 6–9. When the Predator plays it, the round lasts 4 hours. A win with it offers these Advantages:</p><ul><li><strong>Favor:</strong> The loser does one thing for the winner as if persuaded with a penalty of up to −6. Calling it in moves the Lead 1 against the winner. Each extra pick in the same round deepens the penalty limit by 2.</li><li><strong>Halt:</strong> The seduction stops. Nobody wins, and both keep their current dispositions.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p492",
 		"conflict": "seduction",
 		"key": "weHadSomeGoodTimes"

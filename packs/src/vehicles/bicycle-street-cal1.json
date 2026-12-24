@@ -29,6 +29,7 @@
 		"cargo": "PD",
 		"rangeFuel": "PD",
 		"qualities": "MUS, OPN (no cover)",
+		"maxDepth": "",
 		"perTeam": true,
 		"reputation": "",
 		"reputationOnly": false,

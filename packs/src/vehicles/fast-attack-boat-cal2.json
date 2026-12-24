@@ -29,6 +29,7 @@
 		"cargo": "1.5 tons",
 		"rangeFuel": "16/G",
 		"qualities": "CMF (sea), FMP (5), LOB (radar H), OPN (1/2 cover), SEN (radar 1)",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

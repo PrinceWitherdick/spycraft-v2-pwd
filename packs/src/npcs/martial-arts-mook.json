@@ -54,12 +54,12 @@
 			{
 				"key": "naturalAttack",
 				"rank": 3,
-				"choice": "claw"
+				"choice": "kick"
 			},
 			{
 				"key": "naturalAttack",
 				"rank": 3,
-				"choice": "claw"
+				"choice": "slam"
 			}
 		],
 		"skilled": [

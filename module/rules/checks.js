@@ -566,6 +566,11 @@ export function assembleKnowledgeCheck({ careerLevel, intMod, insight = 0, insig
  *   started above the cap (p91); we read it as true for every boosted result,
  *   so boosting never lowers the total.
  * - Taking 10 or 20 can't threaten (p99).
+ * - A total of 75 or more is a Triumph whatever the skill rank (p90's third
+ *   exception to the cap), on a check that succeeds (p99). The total is the
+ *   one the page's Example 2 works out: the capped result plus the action
+ *   dice ("to 40, not 41"). So ranks never bar a Triumph, but what a roll
+ *   stood over its cap doesn't count toward the 75.
  * @param {CheckInput} input
  * @returns {CheckOutcome}
  */

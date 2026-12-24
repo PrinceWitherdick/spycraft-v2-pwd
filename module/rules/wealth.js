@@ -164,11 +164,17 @@ export const STARTING_REPUTATION = 2;
 export const STARTING_NET_WORTH = 100000;
 
 /**
- * The starting Net Worth at the GC's Net Worth scale (p442; M125).
- * @param {number} [scale=1] 1, 100 or 1000.
+ * What the GC may divide every Net Worth value by: the numbers the book names. Its Net Worth sidebar suggests 5, 10,
+ * 100 or even 1,000 (p223), and the mission rewards' note 1/100 or 1/1,000 (p442); 1 is the standard scale.
+ */
+export const NET_WORTH_DIVISORS = Object.freeze([1, 5, 10, 100, 1000]);
+
+/**
+ * The starting Net Worth at the GC's Net Worth scale (p223, p442; M125).
+ * @param {number} [scale=1] One of NET_WORTH_DIVISORS; any other counts as 1.
  * @returns {number}
  */
-export const startingNetWorth = (scale = 1) => Math.round(STARTING_NET_WORTH / ([1, 100, 1000].includes(Number(scale)) ? Number(scale) : 1));
+export const startingNetWorth = (scale = 1) => Math.round(STARTING_NET_WORTH / (NET_WORTH_DIVISORS.includes(Number(scale)) ? Number(scale) : 1));
 
 /**
  * A Caliber as the book writes it, I to V.

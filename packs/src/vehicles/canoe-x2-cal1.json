@@ -31,6 +31,7 @@
 		"cargo": "150 lbs.",
 		"rangeFuel": "N/A",
 		"qualities": "MUS, OPN (1/4 cover)",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

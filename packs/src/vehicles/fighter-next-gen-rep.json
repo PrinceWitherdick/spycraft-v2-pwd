@@ -29,6 +29,7 @@
 		"cargo": "25 lbs.",
 		"rangeFuel": "3/J",
 		"qualities": "CHF, CMF (sky), EJS, HDP (9), LOB (radar L, thermal L), SEN (radar 8, thermal 7), UNF, WPN (20mm Gatling)",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "15/$750,000",
 		"reputationOnly": true,

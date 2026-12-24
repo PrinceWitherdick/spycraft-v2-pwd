@@ -5,7 +5,7 @@
 	"type": "strategy",
 	"img": "icons/svg/card-hand.svg",
 	"system": {
-		"description": "<p>Only the Predator may play this Interrogation Strategy, at −4 to the opposed check. The side rolls Investigation (Wis) for it instead of the conflict's usual check, without tags. It has no requirements. When the Predator plays it, the round lasts 1 hour(s). A win with it offers these Advantages:</p><ul><li><strong>Slip:</strong> The winner draws out 1 clue(s) or secret(s), or has a lie believed as if Bluffed with a penalty of up to −6.</li></ul>",
+		"description": "<p>Only the Predator may play this Interrogation Strategy, at −4 to the opposed check. The side rolls Investigation (Wis) for it instead of the conflict's usual check, without tags. It has no requirements. When the Predator plays it, the round lasts 1 hour. A win with it offers these Advantages:</p><ul><li><strong>Slip:</strong> The winner draws out 1 clue or secret, or has a lie believed as if Bluffed with a penalty of up to −6. Every 2 extra picks in the same round draw out 1 more clue or secret; each extra pick deepens the lie's penalty limit by 2.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p488",
 		"conflict": "interrogation",
 		"key": "goad"

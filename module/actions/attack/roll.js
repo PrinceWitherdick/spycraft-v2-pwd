@@ -59,7 +59,7 @@ import { doublesDice } from "../../rules/classes.js";
 import { parseDamage } from "../../rules/damage.js";
 import { hasQuality, parseQualities, qualityValue } from "../../rules/gear-codes.js";
 import { anticipatedThreat, attackFluid, massiveFluid } from "../../rules/initiative.js";
-import { villainCheck } from "../../rules/npc-qualities.js";
+import { NATURAL_KIND_FLAG, naturalAttack, naturalAttackAllows, naturalAttackSize, villainCheck } from "../../rules/npc-qualities.js";
 import { BASE_THREAT } from "../../rules/skills.js";
 import { spendRollerDice } from "../action-dice.js";
 import { animateAttack, animateSweep, animateThrow } from "../animations.js";
@@ -77,6 +77,7 @@ import { convertsToSubdual } from "../../rules/condition-play.js";
 import { sneakCounts } from "../../rules/close-combat.js";
 import { targetKind } from "../damage.js";
 import { actorSize, isGrappling, refusedInGrapple, startClobber, startGrapple } from "../grapple.js";
+import { sizeSteps } from "../../rules/grapple.js";
 import { delayAttack, missileInFlight } from "../hang-time.js";
 import { attackBarred } from "../attack-bars.js";
 import { attackStepFields, runAttackSteps } from "../attack-steps.js";
@@ -433,14 +434,20 @@ async function attackOffers(state) {
 	// The lent qualities each trick takes away when picked: Impale's sword goes without the finesse lent it (p182; F-117).
 	const trickDeclined = new Map(featTricks.map((rule) => [rule.key, trickDeclines(rule, trickContext, lentCodes)]));
 	// A weapon made for grapples, whatever its hands (a garrote, p305; M90).
-	const grappleWith = Boolean(earlyEffects("grapple").grappleWith);
+	// A natural attack is an unarmed Standard Attack or a Kick action, as Table 7.12 has each, and a squeeze or swallow
+	// is made only in a grapple (p450–451): the weapon made for one names which it is.
+	const naturalKind = weapon?.getFlag(SYSTEM_ID, NATURAL_KIND_FLAG) ?? "";
+	const naturalAllows = (action) => !naturalKind || naturalAttackAllows(naturalKind, action);
+	const grappleWith = Boolean(earlyEffects("grapple").grappleWith) || Boolean(naturalAttack(naturalKind, 1)?.grapple);
 	// A weapon that grapples only by a trick made with the Grapple action, any melee weapon's Clobber (p178; M90), starts
 	// that action with the trick picked.
 	const trickToGrapple = weapon && system.hands !== 1 && !grappleWith ? featTricks.find((rule) => trickActionsOf(rule).includes("grapple")) ?? null : null;
 	// A submersible weapon underwater can't Autofire, Strafe or Burst (SUB; F-063).
 	const submerged = Boolean(underwaterOf(actor)) && has("SUB");
 	const actions = fixedAction ? [fixedAction] : ATTACK_ACTIONS.filter((action) => {
-		if (!asAnimal(action)) return false;
+		// An animal's Kick is its natural attack's own action, which the quality gives it (p450).
+		if (!asAnimal(action) && !(naturalKind && action === "kick")) return false;
+		if (!naturalAllows(action)) return false;
 		if (submerged && SUBMERSIBLE.barredActions.includes(action)) return false;
 		if (action === "autofire") return modes.includes("F") && volleyLimit > 0;
 		// Trick Shot strafes with a hurled weapon (p185), and Steel Rain lays down fire with one (p184).
@@ -650,7 +657,7 @@ async function askAttack(state) {
 		finalOptions: Object.keys(FINAL_ATTACK).map((key) => ({ value: key, label: t(`spycraft.attack.finalFrom.${key}`) })),
 		// An item the target carries, which a Standard Attack may aim at instead (p331; M117).
 		aimItems: target && !opposed && !charge ? carriedItems(target.actor).map((item) => ({ value: item.id, label: item.name })) : [],
-		actionSelected: actions.includes(preset?.action) ? preset.action : fixedAction ?? "standardAttack",
+		actionSelected: actions.includes(preset?.action) ? preset.action : fixedAction ?? (actions.includes("standardAttack") ? "standardAttack" : actions[0] ?? "standardAttack"),
 		finalSelected: preset?.finalFrom ?? "",
 		// A trick chosen already, such as one whose move was made first (module/actions/style-moves.js, M69).
 		// A group attack's Burst (M154) is one of the basic tricks.
@@ -744,7 +751,14 @@ async function attackChosen(state) {
 	const lockCheck = Boolean(guidance && form.lockOn && target);
 	const guide = guidance ? SELF_GUIDANCE[guidance] : null;
 	if (!observer.allowed) return { result: warn("spycraft.attack.observerFailed") };
-	const action = actions.includes(form.action) ? form.action : "standardAttack";
+	// A weapon with no Standard Attack (a natural attack that's a Kick action, p451) falls back on its first action.
+	const action = actions.includes(form.action) ? form.action : actions.includes("standardAttack") ? "standardAttack" : actions[0] ?? "standardAttack";
+	// A trample's target is at least 1 Size smaller, and a swallow's at least 2 (Table 7.12's notes, p451).
+	const naturalKind = weapon?.getFlag(SYSTEM_ID, NATURAL_KIND_FLAG) ?? "";
+	if (naturalKind && target && !untargeted) {
+		const fits = naturalAttackSize(naturalKind, sizeSteps(actorSize(actor), actorSize(target.actor)));
+		if (!fits.allowed) return { result: warn("spycraft.npc.natural.tooBig", { weapon: weapon.name, name: target.token.name, sizes: fits.smaller }) };
+	}
 	// A held character may only try to break free; a bound one can still kick (p342, p344, p360).
 	const limited = attackBlock(actor.system.conditionEffects, action, { cornered });
 	if (limited) return { result: warn(`spycraft.combat.${limited}`, { name: actor.name }) };
@@ -1096,6 +1110,8 @@ async function attackRuled(state) {
 				}
 			}, standing),
 			oneHand: Boolean(form.oneHand) && system?.hands === 2,
+			// An automatic grenade launcher's volleys are 1 shot each (Table 4.57 Ω, p272).
+			volleyShots: system?.quirks?.volleyShots ?? 0,
 			thrown,
 			// A medium or heavier load shortens a throw's increment (Table 4.4, p220), so the range penalty says so (F-042).
 			...(ranged && increment < unloaded && reachRange.penalty < 0
@@ -1130,7 +1146,9 @@ async function attackRuled(state) {
 	});
 
 	// Flamethrower Basics and Rock and Roll! use fewer shots, rounded up (p183–184).
-	if (effects.shotScale && effects.shotScale !== 1) assembled.shots = Math.ceil(assembled.shots * effects.shotScale - 1e-9);
+	// A weapon whose volleys are 1 shot already (an automatic grenade launcher, p272) has nothing for them to cut.
+	const ownVolleys = (action === "autofire" || action === "strafe") && (system?.quirks?.volleyShots ?? 0) > 0;
+	if (effects.shotScale && effects.shotScale !== 1 && !ownVolleys) assembled.shots = Math.ceil(assembled.shots * effects.shotScale - 1e-9);
 	// Trick Shot's Strafe with a hurled weapon uses 1 shot however many squares it crosses (p185).
 	if (action === "strafe" && effects.strafeShots) assembled.shots = effects.strafeShots;
 	// Both barrels of a break-action shotgun fire at once, a shot each (p311; M137): with fewer loaded it can't be done.

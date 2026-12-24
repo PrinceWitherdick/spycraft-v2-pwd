@@ -5,7 +5,7 @@
 	"type": "strategy",
 	"img": "icons/svg/card-hand.svg",
 	"system": {
-		"description": "<p>Only the Predator may play this Infiltration Strategy, at −6 to the opposed check. To play it, the side needs Cover identity Power Rating 5+. A win with it offers these Advantages:</p><ul><li><strong>Conspiracy:</strong> The Predator works on 1 standard character(s) or squad(s): an Impress check against 10 + 5 × the organization's History. Success leaves them neutral and out of its fights this mission; failure raises the Lead by 1.</li><li><strong>Showdown:</strong> The Predator is caught in a fight with one of the organization's special NPCs and a squad of minions. Beating them raises the Lead by 2; losing ends the infiltration for the Prey.</li></ul>",
+		"description": "<p>Only the Predator may play this Infiltration Strategy, at −6 to the opposed check. To play it, the side needs Cover identity Power Rating 5+. A win with it offers these Advantages:</p><ul><li><strong>Conspiracy:</strong> The Predator works on 1 standard character or squad: an Impress check against 10 + 5 × the organization's History. Success leaves them neutral and out of its fights this mission; failure raises the Lead by 1. Each extra pick in the same round is 1 more character or squad, or wins over one already neutral: Friendly to the Predator, Unfriendly to the organization, and fighting or chasing at the Predator's side until the mission ends.</li><li><strong>Showdown:</strong> The Predator is caught in a fight with one of the organization's special NPCs and a squad of minions. Beating them raises the Lead by 2; losing ends the infiltration for the Prey.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p485",
 		"conflict": "infiltration",
 		"key": "murderScheme"

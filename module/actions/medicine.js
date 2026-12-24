@@ -31,6 +31,7 @@ import {
 	treatmentEffect
 } from "../rules/medicine.js";
 import { ATTRIBUTES } from "../config.js";
+import { canShareConcentration } from "../rules/concentration.js";
 import { stressAfter } from "../rules/healing.js";
 import { firstAidCareerLevel, hasFirstAidKit, medicineCombatError } from "../rules/sick-bay.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -39,6 +40,7 @@ import { chooseOption, registerCheckDialogPart, registerCheckInstead, registerCh
 import {
 	actorRef, harmTracks, healTracks, missionEpoch, patientOf, postResult, refuse, registerResult, rollAmount, sceneEpoch
 } from "./check-results.js";
+import { concentratingOn } from "./concentration.js";
 import { addStatus, addStatuses, removeStatuses, stabilize } from "./conditions.js";
 import { applyDamage, isCharacter, targetKind } from "./damage.js";
 import { doomHeldDamage, keyOf, runningContagions, treatContagion } from "./hazards.js";
@@ -249,6 +251,11 @@ async function therapySituation(actor, { patient }) {
 	if (patient === actor) return refuse("spycraft.medicine.therapySelf");
 	if (!treatable(patient)) return refuse("spycraft.medicine.cantTreat", { name: patient.name });
 	if (inCombat(actor) || inCombat(patient)) return refuse("spycraft.medicine.notInCombat");
+	// The patient must concentrate too (p145), so they're under the Concentration rules for the session (p103): one who
+	// can't act, or is concentrating on another check, can't sit it.
+	const ongoing = concentratingOn(patient);
+	const sits = canShareConcentration({ noActions: Boolean(patient.system.conditionEffects?.noActions), concentrating: ongoing !== null });
+	if (!sits.allowed) return refuse(`spycraft.medicine.therapyPatient.${sits.reason}`, { name: patient.name, ongoing: ongoing ?? "" });
 	const row = stressRow(patient.statuses);
 	// The patient's recorded episodes come first, each by what caused it, then any other the GC knows of (M116).
 	const episodes = episodesOf(patient);
@@ -272,7 +279,7 @@ async function therapySituation(actor, { patient }) {
 		// The patient's record counts this healer's tries, so the roll adds no retry error of its own.
 		retryHandled: true,
 		retryError: THERAPY_RETRY_ERROR * tries,
-		reason: t("spycraft.medicine.reasons.therapy", { name: patient.name }),
+		reason: [t("spycraft.medicine.reasons.therapy", { name: patient.name }), t("spycraft.medicine.reasons.therapyConcentrates", { name: patient.name })].join(" · "),
 		state: { apply: { kind: "therapy", by: "gm", patient: actorRef(patient), subject: { type: choice, row, ...(episode ? { episode: episode.id } : {}) } } }
 	};
 }

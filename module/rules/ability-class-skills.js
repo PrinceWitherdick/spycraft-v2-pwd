@@ -84,39 +84,49 @@ function pickSlot(picks, key, option) {
  *   `classLevel` is the level of the giving class it comes at, and `careerLevel` the Career Level that was.
  */
 export function abilityClassSkills(grants, classes, advancement) {
-	const levelsIn = new Map();
-	for (const entry of advancement ?? []) levelsIn.set(entry.class, (levelsIn.get(entry.class) ?? 0) + 1);
-	/** The Career Level at which a class reached a class level. */
-	const careerLevelOf = (classId, classLevel) => {
-		let seen = 0;
-		const index = (advancement ?? []).findIndex((entry) => entry.class === classId && ++seen === classLevel);
-		return index < 0 ? Infinity : index + 1;
-	};
 	const found = [];
 	for (const grant of grants ?? []) {
 		if (!isAbilityClassSkill(grant)) continue;
-		const { classId, key } = readRef(grant.source);
-		const cls = classes?.[classId];
-		if (!cls) continue;
-		const table = cls.table ?? [];
-		const held = abilityLevels(table.slice(0, levelsIn.get(classId) ?? 0));
-		const definitionOf = (wanted) => (cls.abilities ?? []).find((entry) => abilityKey(entry.name) === wanted);
 		// An option's grant names its option; one copy for each option chosen has the option as its key (p87).
-		const option = grant.option || grant.key;
-		let classLevel;
-		const own = held.find((entry) => entry.key === key);
-		if (own) classLevel = slotLevel(definitionOf(key), own, table, pickSlot(cls.picks, key, option));
-		else {
-			// A cross-class pick (By Any Means taken by a Pointman, p42): it comes with the Cross-Class Ability's pick
-			// that took it, and is a class skill of the class that took it.
-			const host = held.find((entry) => (definitionOf(entry.key)?.crossClass ?? []).some((cross) => cross.key === key));
-			if (!host) continue;
-			classLevel = slotLevel(definitionOf(host.key), host, table, pickSlot(cls.picks, host.key, key));
-		}
-		classLevel = Math.max(classLevel ?? 1, grant.minLevel ?? 0);
-		found.push({ skill: grant.key, classId, classLevel, careerLevel: careerLevelOf(classId, classLevel), everyClass: Boolean(grant.everyClass) });
+		const arrival = abilityGrantArrival(grant, classes, advancement, grant.option || grant.key);
+		if (arrival) found.push({ skill: grant.key, ...arrival, everyClass: Boolean(grant.everyClass) });
 	}
 	return found;
+}
+
+/**
+ * When a class ability's grant came: the level of its class, and the Career Level that was.
+ * @param {{source?: string, minLevel?: number}} grant From sourceGrants, its `source` a class ability's ref.
+ * @param {Record<string, {table?: object[], abilities?: object[], picks?: {ability: string, option: string}[]}>} classes
+ * @param {{class: string}[]} advancement One entry a Career Level, the class it went to.
+ * @param {string} [option] The pick of the ability the grant belongs to, where it counts its picks.
+ * @returns {{classId: string, classLevel: number, careerLevel: number}|null} Null for a grant that is no held class
+ *   ability's; `careerLevel` is Infinity for one the levels held don't reach yet.
+ */
+export function abilityGrantArrival(grant, classes, advancement, option = "") {
+	if (!String(grant?.source ?? "").startsWith(ABILITY_REF)) return null;
+	const { classId, key } = readRef(grant.source);
+	const cls = classes?.[classId];
+	if (!cls) return null;
+	const levelsIn = (advancement ?? []).filter((entry) => entry.class === classId).length;
+	const table = cls.table ?? [];
+	const held = abilityLevels(table.slice(0, levelsIn));
+	const definitionOf = (wanted) => (cls.abilities ?? []).find((entry) => abilityKey(entry.name) === wanted);
+	let classLevel;
+	const own = held.find((entry) => entry.key === key);
+	if (own) classLevel = slotLevel(definitionOf(key), own, table, pickSlot(cls.picks, key, option));
+	else {
+		// A cross-class pick (By Any Means taken by a Pointman, p42): it comes with the Cross-Class Ability's pick
+		// that took it, and is a class skill of the class that took it.
+		const host = held.find((entry) => (definitionOf(entry.key)?.crossClass ?? []).some((cross) => cross.key === key));
+		if (!host) return null;
+		classLevel = slotLevel(definitionOf(host.key), host, table, pickSlot(cls.picks, host.key, key));
+	}
+	classLevel = Math.max(classLevel ?? 1, grant.minLevel ?? 0);
+	/** The Career Level at which the class reached that level. */
+	let seen = 0;
+	const index = (advancement ?? []).findIndex((entry) => entry.class === classId && ++seen === classLevel);
+	return { classId, classLevel, careerLevel: index < 0 ? Infinity : index + 1 };
 }
 
 /**

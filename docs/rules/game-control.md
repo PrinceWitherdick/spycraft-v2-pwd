@@ -128,6 +128,17 @@ designation, but give them generic names if they're ever shipped.
     multiplies the time of Disposition-tagged checks.
 - Disposition shifts by at most 2 grades per mission, and no NPC takes more than one automatic
   shift from an ability each mission.
+- **Which checks shift a disposition: the book says it two ways.** "Shifting Disposition" (p459)
+  lists Impress/Influence, Impress/Persuasion, Impress/Seduction, Intimidate/Domination,
+  Manipulate/Slander and Networking/Endorsement. The skill chapter's own check text (p134–147)
+  moves a disposition with Influence, Performance (a crowd's), Domination, Slander and
+  Endorsement; Persuasion's text (p135) moves none, and Seduction is a Dramatic Conflict (p387),
+  not a check. The system counts a check either place names (`SHIFT_CHECKS` in
+  `module/rules/disposition.js`): Influence, Performance, Persuasion, Domination, Slander and
+  Endorsement. Seductive's +4 (p452, "all skill checks made to shift disposition, and as part of
+  any seduction Dramatic Conflict") goes by that list and the seduction conflict, for an NPC's
+  quality and for a Test Subject's. It doesn't go by the Disposition tag, which marks every check
+  a disposition changes (F-329).
 - Villains are immune. PCs and villains have no disposition; shifting one gives the shifter ±2 or
   ±4 with Intimacy and Fondness checks against them until the scene ends (p460).
 - In the system, the social checks shift dispositions themselves (M27). Persuasion recruits against the
@@ -161,8 +172,9 @@ designation, but give them generic names if they're ever shipped.
   7.9 security devices add PR × a multiplier. A time limit adds 50. An ignored complication counts
   half, rounded up.
 - **Bundle:** −10 × Caliber per pick, −1 per Common Item.
-- **Net Worth scale (p442):** the GC may play at 1/100 or 1/1,000 of every Net Worth value; rewards and modifiers fall
-  by the same fraction. The system's `netWorthScale` setting scales every Net Worth amount it works out, and new
+- **Net Worth scale (p223, p442):** the GC may divide every Net Worth value by the same number: the Net Worth sidebar
+  suggests 5, 10, 100 or 1,000 (p223), and the rewards' note 1/100 or 1/1,000 (p442); rewards and modifiers fall
+  by the same fraction. The setting offers exactly those five scales. The system's `netWorthScale` setting scales every Net Worth amount it works out, and new
   agents' start, but leaves what agents hold.
 - **Exposure (Table 7.7):** each infraction costs Reputation or $50,000 of Net Worth per point,
   at once; half, rounded up, if committed to stop something at least as bad.

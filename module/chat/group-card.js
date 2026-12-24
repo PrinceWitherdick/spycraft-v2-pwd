@@ -1,5 +1,5 @@
 import { spendGcDice } from "../actions/action-dice.js";
-import { askNumber, bonusAndRanks, chooseOption, givesCrossCheck, previewCheck, rollSkillCheck } from "../actions/check.js";
+import { askNumber, bonusAndRanks, chooseOption, givesCrossCheck, previewCheck, rollKnowledgeCheck, rollSkillCheck } from "../actions/check.js";
 import { postResult, sceneEpoch } from "../actions/check-results.js";
 import { keyOf } from "../actions/hazards.js";
 import { inSight, readsMap } from "../actions/map-reading.js";
@@ -7,6 +7,7 @@ import { actorToken, sceneCharacters } from "../actions/scene.js";
 import { cardOutcome, resultTier } from "../rules/check-card.js";
 import { inField } from "../rules/expertise.js";
 import { checkLabel, signed, t, warn } from "../i18n.js";
+import { KNOWLEDGE_SKILL } from "../rules/knowledge.js";
 import { innuendoReadings, keptInnuendo, keptOutcome } from "../rules/talk.js";
 import {
 	GROUP_MODE_RULES,
@@ -454,6 +455,15 @@ async function rollFor(message, actorUuid) {
 	const actor = fromUuidSync(actorUuid);
 	if (!participant || !actor) return warn("spycraft.check.gone");
 	if (!mayRoll({ ...state, participants }).has(actorUuid)) return warn("spycraft.group.notYourTurn");
+	// A task-based Knowledge check, which may be any kind of group check (p101): the group sets what it's for and its DC.
+	if (participant.skill === KNOWLEDGE_SKILL) {
+		await rollKnowledgeCheck(actor, {
+			kind: participant.check,
+			dc: participantDc(state, participant, participants),
+			group: { message: message.id, role: participant.role, ...(state.error ? { error: state.error } : {}) }
+		});
+		return;
+	}
 	// A helper with Ambush Basics gives the leader's Tactics/Ambush check the CrossCheck tag too (p195).
 	const crossCheck = participant.role === "leader" && participants
 		.some((p) => p.role === "helper" && givesCrossCheck(fromUuidSync(p.id), participant.skill, participant.check ?? ""));

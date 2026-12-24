@@ -29,6 +29,7 @@
 		"cargo": "1.5 tons",
 		"rangeFuel": "3/V",
 		"qualities": "DUC, FMP (2), UNF, VTL",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

@@ -5,7 +5,7 @@
 	"type": "strategy",
 	"img": "icons/svg/card-hand.svg",
 	"system": {
-		"description": "<p>Only the Predator may play this Brainwashing Strategy, at −4 to the opposed check. To play it, the side needs Base Will save 4+. A win with it offers these Advantages:</p><ul><li><strong>Haste:</strong> The next round takes half as long, halved 1 time(s) in all, but never under 5 minutes.</li><li><strong>Revelation:</strong> The winner reveals 1 secret(s) about their own organization and gains 1 bonus action dice.</li></ul>",
+		"description": "<p>Only the Predator may play this Brainwashing Strategy, at −4 to the opposed check. To play it, the side needs Base Will save 4+. A win with it offers these Advantages:</p><ul><li><strong>Haste:</strong> The next round takes half as long, though never under 5 minutes. Each extra pick in the same round halves it again.</li><li><strong>Revelation:</strong> The winner reveals 1 secret about their own organization and gains 1 action die as a bonus. Each extra pick in the same round reveals 1 more secret, for 1 action die more.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p478",
 		"conflict": "brainwashing",
 		"key": "falseHope"

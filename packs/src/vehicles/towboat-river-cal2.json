@@ -29,6 +29,7 @@
 		"cargo": "1.5 tons",
 		"rangeFuel": "6 days/D",
 		"qualities": "DEP, LVQ",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

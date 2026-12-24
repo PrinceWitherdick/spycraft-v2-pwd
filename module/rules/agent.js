@@ -23,6 +23,7 @@ import {
 	vitalityForLevel
 } from "./classes.js";
 import { crossClassKey, crossClassLegacy, crossClassProblems, foldedCrossClass } from "./cross-class.js";
+import { heldBanned } from "./campaign-bans.js";
 import { FRAGILE_VITALITY, NO_CAMPAIGN, cakewalkLimit, featFitsChoice, modularTrade } from "./campaign-qualities.js";
 import { poolDie } from "./bonus-dice.js";
 import { checkRanges, focusRanks, formatRanges } from "./checks.js";
@@ -44,7 +45,7 @@ import { drainedLevels, forfeitFeats } from "./drain.js";
 import { permanentLoss } from "./attribute-damage.js";
 import { combatProfile, defenseParts, initiativeParts, injurySpeed, saveParts, skillBonuses, temporaryAttributes } from "./character.js";
 import { strainOf } from "./endurance.js";
-import { buildUpTracks } from "./damage.js";
+import { buildUpTracks, sizedWounds } from "./damage.js";
 import { heldGear } from "./gear-rules.js";
 import { thrusterSpeed } from "./athletics.js";
 import {
@@ -77,13 +78,13 @@ import { pickFeatures } from "./gear-feats.js";
 import { longTermGearApplies } from "./long-term-gear.js";
 import { GADGET_FLIGHT, userBurrow, withGadgetFlight } from "./gadgets.js";
 import { grantNames, grantedProficiencies, stageScores, totalGrants, unmetFocusLimits, unmetForteLimits } from "./grants.js";
-import { abilityClassSkills, abilityClassSkillsAt, isAbilityClassSkill } from "./ability-class-skills.js";
+import { abilityClassSkills, abilityClassSkillsAt, abilityGrantArrival, isAbilityClassSkill } from "./ability-class-skills.js";
 import { originPickProblems } from "./origin-options.js";
 import { keyWords } from "./formula-words.js";
 import { crossroadsBenefits } from "./mission.js";
 import { trainingRanks } from "./resources.js";
 import { checkPrerequisites, featsReferenced } from "./prerequisites.js";
-import { bonusFeatSlots, boostedFacts, featCovers, fitBonusFeats, prerequisitesWithBoost, widenFeatSource } from "./feat-picks.js";
+import { bonusFeatSlots, boostedFacts, featCovers, fitBonusFeats, prerequisitesWithBoost, replacementFeatSlots, widenFeatSource } from "./feat-picks.js";
 import {
 	APPEARANCE_SKILLS,
 	ORIGIN_RESULT_CAP_LIMIT,
@@ -171,6 +172,8 @@ export const BASE_INTERESTS = 2;
  * @property {{key: string, attribute?: string}[]} [injuries] Critical injuries still healing (Table 5.5, p334).
  * @property {Record<string, {temporary: number, permanent: number}>} [attributeDamage] Attribute damage (p19).
  * @property {import("./campaign-qualities.js").CampaignEffects} [campaign] The campaign qualities in play (p407–410).
+ * @property {{classes: string[], trees: string[], feats: string[]}} [bans] The classes and feats the GC left out of the
+ *   campaign (module/rules/campaign-bans.js; p43, p67, p210).
  * @property {string} [crossroads]    The highest Crossroads Title earned, "" for none (Table 1.16, p56).
  * @property {number} [fortuneDice=0] The dice a Pointman's Improved Fortune gave this session (p43; M94).
  * @property {number} [pickCaliber]   The mission's Caliber with big budget's or shoe string's shift, not held to I–V (p408, p410).
@@ -388,6 +391,32 @@ function crossClassWarnings(classes, input, native) {
 		if (dup.length) warnings.push(warning("spycraft.warnings.crossClassHeld", { names: dup.join(", ") }));
 	}
 	return warnings;
+}
+
+/**
+ * deriveOnce's warnings for what the agent holds that the GC left out of the campaign (p43, p67, p210): a class, a
+ * feat, a cross-class pick of a base class ruled out. Each is kept and still works; the GC decides what becomes of it.
+ */
+function banWarnings(classes, input, owned) {
+	if (!input.bans) return [];
+	const crossClass = classes.filter((cls) => cls.level > 0).flatMap((cls) => {
+		const source = input.classes[cls.id];
+		const ability = (source.abilities ?? []).find((entry) => entry.crossClass?.length);
+		if (!ability) return [];
+		const chosen = new Set((source.picks ?? []).filter((pick) => pick.ability === abilityKey(ability.name)).map((pick) => pick.option));
+		return ability.crossClass.filter((entry) => chosen.has(entry.key));
+	});
+	const held = heldBanned(input.bans, {
+		classes: classes.filter((cls) => cls.level > 0).map((cls) => cls.name),
+		// A feat lent for a while is its lender's to answer for.
+		feats: owned.filter((feat) => heldAs(feat) === "permanent").map((feat) => ({ name: feat.name, tree: feat.tree })),
+		crossClass
+	});
+	return [
+		...(held.classes.length ? [warning("spycraft.warnings.classBanned", { names: held.classes.join(", ") })] : []),
+		...(held.feats.length ? [warning("spycraft.warnings.featBanned", { names: held.feats.join(", ") })] : []),
+		...(held.crossClass.length ? [warning("spycraft.warnings.crossClassBanned", { names: held.crossClass.join(", ") })] : [])
+	];
 }
 
 /** deriveOnce's Career Levels, one at a time, since vitality, skill points and entry rules depend on order (p66), with the class skills of a level (`levelClassSkills`). */
@@ -670,6 +699,7 @@ function deriveOnce(input, lapsed) {
 	const recordedLevels = drained ? classLevels(recorded) : byClass;
 	const classSources = new Map(classes.map((cls) => [cls.id, withoutCaliberShifts(classAbilitySources(input, cls, legacy, native, folded, proficienciesHeld, recordedLevels.get(cls.id) ?? cls.level), profile)]));
 	warnings.push(...crossClassWarnings(classes, input, native));
+	warnings.push(...banWarnings(classes, input, owned));
 	// Glib Explanation and Statesman extend a Basic Skill feat, and its Skill Mastery feats, to another skill (p68, p78).
 	const covers = featCovers(classes.filter(({ id }) => !lapsed.classes.has(id)).flatMap(({ id }) => classSources.get(id)));
 	const featSources = withoutCaliberShifts(ruleSources(input, idle, proficienciesHeld).map((source) => widenFeatSource(source, covers)), profile);
@@ -1045,7 +1075,14 @@ function deriveOnce(input, lapsed) {
 	const prereqBoosts = featEffects.prereqBoost ?? [];
 	// Class bonus feats from named trees (the Hacker's, p38), and Intense Study's, whose feats read the career level
 	// 2 higher (p44): module/rules/feat-picks.js.
-	const slots = bonusFeatSlots(classFeatRules, Object.fromEntries(classes.map((cls) => [cls.id, cls.name])));
+	const classNames = Object.fromEntries(classes.map((cls) => [cls.id, cls.name]));
+	// A feat a class ability names that the agent held before the ability came is replaced by 1 feat of its tree (p173).
+	const replacements = replacementFeatSlots({
+		grants: featGrants, feats: owned.map((feat) => ({ id: feat.id, name: feat.name, tree: feat.tree, takenAt: feat.takenAt ?? null, held: heldAs(feat) })),
+		arrival: (grant) => abilityGrantArrival(grant, input.classes, advancement), classNames
+	});
+	const replacedFeats = new Set(replacements.map((slot) => slot.replaces));
+	const slots = [...bonusFeatSlots(classFeatRules, classNames), ...replacements];
 	const boostFor = (tree) => Math.max(0, ...slots.filter((slot) => slot.trees.some((key) => featFitsChoice(campaign, tree, key))).map((slot) => slot.careerLevel));
 	const results = owned.map((feat, index) => {
 		// A temporary feat meets only another temporary feat's prerequisites (p173).
@@ -1059,8 +1096,9 @@ function deriveOnce(input, lapsed) {
 	});
 	// The feats past the free choices must fit the class bonus feats' trees. A Specialty's choice (`choiceTree`) is
 	// the origin's, not a class's.
+	// A feat held before the class that names it never fills its own replacement's pick (p173).
 	const fitting = results.filter(({ feat }) => heldAs(feat) === "permanent" && !feat.choiceTree && !forfeit.has(feat.id)
-		&& (!feat.waived || grantedByName.has(feat.name.toLowerCase())));
+		&& !replacedFeats.has(feat.id) && (!feat.waived || grantedByName.has(feat.name.toLowerCase())));
 	const fitted = fitBonusFeats({
 		slots,
 		feats: fitting.map(({ feat, boosted }) => ({ id: feat.id, tree: feat.tree, boosted })),
@@ -1141,7 +1179,8 @@ function deriveOnce(input, lapsed) {
 		request: careerLevel + mod("cha"),
 		gearCheck: careerLevel + mod("wis"),
 		vitality: { max: vitalityMax + fromRules("vitality") },
-		wounds: { max: attributes.con.value + grants.wounds + fromRules("wounds") },
+		// Size scales the wounds Con gives (Table 5.13, p351); wounds an option adds come on top as written.
+		wounds: { max: sizedWounds(attributes.con.value, size) + grants.wounds + fromRules("wounds") },
 		// Iron Will counts Wis and Con 3 higher for the thresholds (p176).
 		...buildUpTracks({
 			stress: input.stress, subdual: input.subdual,

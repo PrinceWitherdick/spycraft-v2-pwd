@@ -5,7 +5,7 @@
 	"type": "strategy",
 	"img": "icons/svg/card-hand.svg",
 	"system": {
-		"description": "<p>Only the Prey may play this Chase Strategy, at +2 to the opposed check. To play it, the side needs Turning 6+. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor. Each point past the first may instead cost an opponent 1 Smash.</li></ul>",
+		"description": "<p>Only the Prey may play this Chase Strategy, at +2 to the opposed check. To play it, the side needs Turning 6+. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor. Each point past the first may instead cost an opponent 1 Smash. Every 2 extra picks in the same round move it 1 more.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p482",
 		"conflict": "chase",
 		"key": "outfox"

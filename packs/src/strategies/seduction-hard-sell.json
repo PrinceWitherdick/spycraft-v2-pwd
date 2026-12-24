@@ -5,7 +5,7 @@
 	"type": "strategy",
 	"img": "icons/svg/card-hand.svg",
 	"system": {
-		"description": "<p>Only the Predator may play this Seduction Strategy, at −4 to the opposed check. To play it, the side needs Lead 1–4. When the Predator plays it, the round lasts 1 minute(s). A win with it offers these Advantages:</p><ul><li><strong>Stress:</strong> Everyone but the winner takes 1d4 stress damage, which no one recovers until the conflict ends.</li><li><strong>Favor:</strong> The loser does one thing for the winner as if persuaded with a penalty of up to −6. Calling it in moves the Lead 1 against the winner.</li></ul>",
+		"description": "<p>Only the Predator may play this Seduction Strategy, at −4 to the opposed check. To play it, the side needs Lead 1–4. When the Predator plays it, the round lasts 1 minute. A win with it offers these Advantages:</p><ul><li><strong>Stress:</strong> Everyone but the winner takes 1d4 stress damage, which no one recovers until the conflict ends. Each extra pick in the same round adds 1d4.</li><li><strong>Favor:</strong> The loser does one thing for the winner as if persuaded with a penalty of up to −6. Calling it in moves the Lead 1 against the winner. Each extra pick in the same round deepens the penalty limit by 2.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p492",
 		"conflict": "seduction",
 		"key": "hardSell"

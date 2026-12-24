@@ -29,6 +29,7 @@
 		"cargo": "500 lbs.",
 		"rangeFuel": "15/D",
 		"qualities": "CMF (any one), FMP (1), HAR (1), ORD, PVI (–6)",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

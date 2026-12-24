@@ -184,6 +184,8 @@ export const STRATEGIES = Object.freeze([
 	infiltrate("prey", "beforeIKillYou", 0, "any", 486, { requires: [ability({ "big brother": "bigBrother", "global search": "globalSearch" })] }),
 	infiltrate("prey", "counterIntelligence", 0, ["lead"], 486),
 	infiltrate("prey", "heightenedSecurity", -2, ["haste", "stress"], 486, { requires: [min("goals", 2)] }),
+	// Table 6.9 (p378) prints "Lead 1–3**"; ** is its pointer to the organization's Ratings (p389), which a Lead isn't, and
+	// the card (p486) prints plain "Lead 1–3". Read as the Lead alone (docs/rules/dramatic-conflicts.md).
 	infiltrate("prey", "innerCircleTrial", -8, ["crisis", "stress"], 486, { skill: ["manipulate", "wis"], requires: [lead(1, 3)] }),
 	infiltrate("prey", "lockdown", -4, ["lead", "pause"], 486, { skill: ["search", "int"], requires: [min("goals", 4)] }),
 	infiltrate("prey", "mantrap", -6, ["crisis", "showdown"], 486, { requires: [lead(7, 9)] }),

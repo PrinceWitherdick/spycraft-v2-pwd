@@ -29,6 +29,7 @@
 		"cargo": "1,500 lbs.",
 		"rangeFuel": "6/D",
 		"qualities": "ENV (arctic), TRK, UNF",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

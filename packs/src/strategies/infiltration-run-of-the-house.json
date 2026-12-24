@@ -5,7 +5,7 @@
 	"type": "strategy",
 	"img": "icons/svg/card-hand.svg",
 	"system": {
-		"description": "<p>Only the Prey may play this Infiltration Strategy, at −4 to the opposed check. The side rolls Impress (Cha) for it instead of the conflict's usual check, without tags. To play it, the side needs High profile; Goals Rating 3+. A win with it offers these Advantages:</p><ul><li><strong>Convert:</strong> The organization runs 1 round(s) of a seduction against the Predator, its bonuses twice its Image or Tools. If it wins, the Predator serves it until the mission ends (a Will save each scene to break free).</li><li><strong>Revelation:</strong> The winner reveals 1 secret(s) about their own organization and gains 1 bonus action dice.</li></ul>",
+		"description": "<p>Only the Prey may play this Infiltration Strategy, at −4 to the opposed check. The side rolls Impress (Cha) for it instead of the conflict's usual check, without tags. To play it, the side needs High profile; Goals Rating 3+. A win with it offers these Advantages:</p><ul><li><strong>Convert:</strong> The organization runs 1 round of a seduction against the Predator, its bonuses twice its Image or Tools. If it wins, the Predator serves it until the mission ends (a Will save each scene to break free). Each extra pick is 1 more round of that seduction.</li><li><strong>Revelation:</strong> The winner reveals 1 secret about their own organization and gains 1 action die as a bonus. Each extra pick in the same round reveals 1 more secret, for 1 action die more.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p487",
 		"conflict": "infiltration",
 		"key": "runOfTheHouse"

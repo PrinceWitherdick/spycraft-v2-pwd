@@ -489,7 +489,9 @@ export class ModernAgentSheet extends FileSheetMixin(AgentSheet, { fieldTab: "ma
 		return VEHICLE_SPEC.map(({ key, label, hint, value }) => {
 			const raw = system.equipped?.[key] ?? system[key];
 			if (!raw && raw !== 0) return null;
-			return { label: t(label), hint: hint ? t(hint) : "", value: value ? t(value, { [key]: raw }) : String(raw) };
+			// A speed the book gives by the wind or the Skydiving check has no MPH to print (Tables 4.20, 4.25, p241, p244).
+			const worded = value && /\d/.test(String(raw));
+			return { label: t(label), hint: hint ? t(hint) : "", value: worded ? t(value, { [key]: raw }) : String(raw) };
 		}).filter(Boolean);
 	}
 

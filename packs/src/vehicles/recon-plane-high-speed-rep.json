@@ -29,6 +29,7 @@
 		"cargo": "50 lbs.",
 		"rangeFuel": "2/U",
 		"qualities": "EJS, JAM (5), PVI (–6), UNF, SEN (radar 5, thermal 9), LSP (1 man-day)",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "5/$250,000",
 		"reputationOnly": true,

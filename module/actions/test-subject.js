@@ -1,6 +1,6 @@
 import { postNote } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
-import { ALTERNATE_IDENTITY, naturalAttack } from "../rules/npc-qualities.js";
+import { ALTERNATE_IDENTITY, NATURAL_KIND_FLAG, naturalAttack } from "../rules/npc-qualities.js";
 import { registerGearPlay } from "../sheets/gear-play.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { registerCheckSituation } from "./check.js";
@@ -96,7 +96,8 @@ async function runNaturalWeapon(actor, rule, { attack, key, caliber }) {
 		name,
 		img: "icons/skills/melee/unarmed-punch-fist.webp",
 		system: { category: "unarmed", caliber, damage: attack.damage, errorThreat: attack.errorThreat, qualities: attack.qualities, source: sourceFor(451) },
-		flags: { [SYSTEM_ID]: { [NATURAL_FLAG]: rule.ref, [FITTED_FLAG]: true } }
+		// Which attack it is, for its attack type, grapple and target Size (module/actions/attack/roll.js).
+		flags: { [SYSTEM_ID]: { [NATURAL_FLAG]: rule.ref, [NATURAL_KIND_FLAG]: key, [FITTED_FLAG]: true } }
 	}]);
 	if (item) await postNote(actor, t("spycraft.testSubject.attackMade", { name: actor.name, item: name, source: rule.name }));
 }

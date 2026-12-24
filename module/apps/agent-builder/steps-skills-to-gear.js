@@ -9,6 +9,7 @@ import { SIZE_ORDER } from "../../rules/gear-codes.js";
 import { choicesTaken, grantsToChoose } from "../../rules/grants.js";
 import { standingKey } from "../../rules/mission.js";
 import { activeCampaign } from "../../actions/campaign.js";
+import { campaignBans } from "../../actions/campaign-bans.js";
 import { featFitsChoice } from "../../rules/campaign-qualities.js";
 import { boostedFacts, prerequisitesWithBoost } from "../../rules/feat-picks.js";
 import { SUBPLOT_KINDS, discreditedDrop } from "../../rules/subplots.js";
@@ -20,7 +21,7 @@ import { internals } from "./internals.js";
 import { draftItems } from "./shared.js";
 import { firstClassArt } from "./class-art.js";
 import { featTreeContext, shownFeatTree } from "../feat-tree-view.js";
-import { featRow } from "../feat-catalog.js";
+import { barredCheck, featRow } from "../feat-catalog.js";
 import { SETTINGS, safeSetting } from "../../settings.js";
 
 /**
@@ -211,9 +212,12 @@ export async function featsContext(app) {
 	};
 	// The rows are the feat tree window's too (module/apps/feat-catalog.js featRow), so the two can't drift apart.
 	const held = owned.map((feat) => ({ id: feat._id, name: feat.name }));
+	// A feat the GC left out of the campaign reads as barred, unless it's held already (p210).
+	const bans = campaignBans();
 	const catalog = kit.catalog.feat.map((entry) => {
 		const { facts: treeFacts, boost } = forTree(entry.system.tree ?? "");
-		const row = featRow(entry, prerequisitesWithBoost(entry.requirements, treeFacts, boost).result, held);
+		const check = barredCheck(prerequisitesWithBoost(entry.requirements, treeFacts, boost).result, entry, bans, ownedIds.has(entry.name.toLowerCase()));
+		const row = featRow(entry, check, held);
 		return { ...row, hidden: !featShown(row, filter) };
 	});
 	filter.view ||= safeSetting(SETTINGS.featView, "list") === "tree" ? "tree" : "list";

@@ -29,6 +29,7 @@
 		"cargo": "250 lbs.",
 		"rangeFuel": "5/D",
 		"qualities": "CMF (any one), FMP (1), HAR (1), PVI (–8), TRK, WPN (105mm cannon)",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

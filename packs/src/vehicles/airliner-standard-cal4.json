@@ -29,6 +29,7 @@
 		"cargo": "5 tons",
 		"rangeFuel": "5/J",
 		"qualities": "DUC, SEN (radar 2)",
+		"maxDepth": "",
 		"perTeam": false,
 		"reputation": "",
 		"reputationOnly": false,

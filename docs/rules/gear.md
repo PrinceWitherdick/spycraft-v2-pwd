@@ -43,6 +43,11 @@ letter code (`GEAR_CATEGORIES` in `module/config.js`):
   - **Spending Cash:** $100 × SC × SC at the start of each mission.
 - **Carrying capacity and encumbrance:** Tables 4.3–4.4 (p220). A medium, heavy or extreme load also takes 5, 10
   or 20 ft. off a thrown weapon's range increment; an overloaded character can't throw.
+  - **By Size:** the table is a Medium character's. The book gives the Size multipliers twice and they disagree:
+    the gear text (p219) lists Small ×1/2 and has no Tiny, while Table 5.13's Encumbrance column (p351) has every
+    row, with Tiny ×1/2 and Small ×3/4. We follow the Size table (the text's list reads as having dropped a row):
+    Nuisance ×1/16, Fine ×1/8, Diminutive ×1/4, Tiny ×1/2, Small ×3/4, Large ×2 and doubling up to Vast ×64.
+    The Small and smaller rows round up to the pound (the table's first note).
 - **Lifting (p219):** the heavy load over the head, twice it to the waist (5 ft. a full action, no Dex bonus to
   Defense), 5 × it pushed or dragged (× 2 in good conditions, × ½ in poor ones), and 5 × it of rubble cleared a minute
   by hand, twice that with a shovel. A square holds 1 ton of loose debris.
@@ -148,6 +153,34 @@ levels raise Wealth.
   - a basic tactical or headset radio has Signal Power Rating 1, range ¼ mile, battery 4 hours, Damage save +5,
     Complexity 15/+1 and weighs 1 lb.;
   - a torch gives moderate light to 10 ft. and dim light for 10 ft. more, for 30 minutes.
+- **The sample list (p215):** about 90 things the book names as Common Items, from altimeters to zip ties, with
+  three counted out by the Common Item (matches by the box, torches by 5, zip ties by 20). The Common Items fields
+  suggest them (`module/rules/common-items.js`); anything else may still be typed, as the GC rules on each.
+- **Gear the tables leave out:** two entries have a description and no table row, so the book gives them no cost,
+  time, weight or street value, and the packs leave those blank for the GC:
+  - **Optic mount (bows only), p319:** the bow gains any 1 firearm optics upgrade. With it fitted a bow has 1
+    optics location, which takes an optics upgrade whatever its Available For says.
+  - **Tactical goggles, p287:** other protective gear whose DR counts only against attacks at the eyes. Table 4.14
+    lists tactical glasses (DR 2/2, eyes or head) but not the goggles, so they have no DR until the GC gives one;
+    it stays out of the wearer's DR and out of a Called Shot's, and the GC applies it to an attack at the eyes.
+- **Automatic grenade launchers (Table 4.57 Ω, p272):** the AGS-17 and the Mk. 19 fire only from their own tripod
+  (the braced status, as a heavy machine gun does) or mounted on a vehicle; they fire in Single-Shot, Burst or Full
+  Auto; and each Autofire volley or square strafed uses 1 shot, not 3. The note changes only what a volley uses,
+  so the shots the actions need left and their third-of-the-shots limit stand (p356, p362).
+- **Vehicle footnotes (Tables 4.20, 4.24–4.27, p241–246):**
+  - a submarine's Size cell prints its maximum depth where a boat's prints its draft, and the submersible sled's
+    is in a note (120 ft.): each has a Maximum depth column of its own (`maxDepth`), and the footprint leaves it out;
+  - a speed the table gives "per the wind" (the hot-air balloon, the sailboats and sailing ships) or "per the
+    Acrobatics/Skydiving check" (the hang glider and the parachutes) shows that pointer in the cell, "Wind/1" or
+    "Skydiving", where it showed a blank. Table 4.25 marks the racing yacht's Acceleration with the inflatable
+    note's "*"; we read the wind's "**", as the yacht is wind-powered;
+  - the assault boat is inflatable: 3 minutes to inflate or deflate (a rule note).
+- **Convertible and compatible firearms (p307–311):** rule notes on the weapons. The Steyr AUG converts into its
+  carbine, 9mm carbine or squad automatic weapon in 10 minutes; the DSR-1 changes caliber in 1 minute; the Beretta
+  93R takes the Beretta 92's 15-shot magazines and the KBU-88 the QBZ-95's 30-shot ones (both already among their
+  rows' ammunition choices); the backup Glocks share ammunition and parts with their full-size models (26 with 17
+  and 18, 27 with 22 and 24, 29 with 20, 30 with 21, and the 28 with none). The book's last entry repeats
+  "Glock 29" for the pistol that pairs with the Glock 31: that's the Glock 33, the table's other .357 SiG.
 - **Lodging (p285):** rented in a false name, which an Investigation/Research check (DC 20, Bribe and Language tags)
   spots, unless a character puts up their cover identity.
 - **Detention (p288):** the target's Lifestyle may be no more than 2 × the pick's Power Rating, and they're held for
@@ -222,6 +255,11 @@ Every kit lists a Size from Tiny to Large and a weight; the largest don't move (
     bonuses to Defense; rock salt is lethal + 1d10 stress within 10 ft., else subdual + 1d6 stress;
     sabot shells add 50% to the range increment; illumination halves it; a tracer gives +2 gear with
     Autofire; match grade's calculated shot adds the Wis modifier to an aimed, braced attack.
+  - **Misprint, 81mm illumination (Table 4.62, p277):** its blast prints "BLS 7550 ft., special)". We read
+    750 ft. The launcher rounds' radii rise with their size (40mm 400 ft., 60mm 550 ft., Carl Gustav
+    1,000 ft.), so the 60mm's 550 ft. is unlikely twice; and the only other illumination round that burns
+    5d6 rounds, the 120mm artillery's (Table 4.29, p248), lights 750 ft. The second printing has no
+    erratum for it, so this is our ruling (`CELL_FIXES` in `scripts/parse/gear.js`).
   - Table 4.81 (p318) gives hot-loaded and subsonic damage for pistol and revolver cartridges.
 - **Qualities:** three-letter codes, some with a parameter, such as `AP (3)`, `BLS (10 ft.)`,
   `NUL (2R/1U)`, `NFM (S/B/F)`. Weapons have about 40 qualities, vehicles about 45 (such as
@@ -434,6 +472,11 @@ How the system reads these:
   the item saves, DC 15 + its Power Rating × 3. Beating the DC by 10, or a threat, gives another +1 or no saves after
   its first; a critical success both. A threat that beats the DC by 10 or more also halves the time (p125). An error makes it save at once; a critical failure costs it 2 Power Rating, and
   it counts as broken though it still works.
+  An item with more than one Power Rating may have only one optimized at a time (p142): gear items and computers
+  hold one, so that binds only for a vehicle, whose Acceleration and Turning Ratings are its Power Ratings (p291,
+  p366). Mechanics/Optimize offers each for a targeted vehicle or the one the roller is aboard; the vehicle keeps one
+  `system.optimized` record naming the rating, so a second boost replaces the first. Its critical failure is harm to
+  that rating, mended by Repair; its Damage save after use and Set Back are buttons on the Optimize card.
 - **Viruses (p279):** a Virus takes its Power Rating, less the Anti-Virus's on the computer, from the computer's.
   Removing it takes hours equal to its Power Rating and a Computers (Int) check, DC 5 × its Power Rating.
 - **Resources (p283–290):** Skill training gives its Power Rating in ranks, in up to 3 skills, none past 4. Feat
