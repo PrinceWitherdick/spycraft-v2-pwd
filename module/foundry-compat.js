@@ -1,7 +1,8 @@
 import { SYSTEM_ID } from "./system-id.js";
 import { pickRegion } from "./apps/region-picker.js";
 import {
-	chatModeFor, deletionKey, dueAtTurnStart, dueByTime, durationOf, fromV13Duration, fromV13Shape, replacementKey, startWithIds,
+	chatModeFor, deletionKey, dueAtTurnStart, dueByTime, durationOf, fromV13Duration, fromV13Shape, lengthenedDuration, replacementKey,
+	startWithIds,
 	toV13Duration, toV13RegionData
 } from "./rules/core-compat.js";
 
@@ -452,6 +453,20 @@ export function effectLength(effect) {
 	}
 	const { value, units } = fromV13Duration(effect?._source?.duration ?? effect?.duration ?? {});
 	return { value, units };
+}
+
+/**
+ * The update that makes a timed effect some rounds longer, in the running core's shape, its start left where it was:
+ * an interrupted Concentration check's lost round (p103). Empty for an effect with no end.
+ * @param {ActiveEffect} effect
+ * @param {number} rounds
+ * @returns {object}
+ */
+export function effectLengthened(effect, rounds) {
+	const longer = lengthenedDuration(effectLength(effect), rounds, Number(globalThis.CONFIG?.time?.roundTime) || 0);
+	if (!longer) return {};
+	const duration = durationOf(longer.value, longer.units);
+	return { duration: isV14() ? duration : toV13Duration(duration, effectStart(effect)) };
 }
 
 /**

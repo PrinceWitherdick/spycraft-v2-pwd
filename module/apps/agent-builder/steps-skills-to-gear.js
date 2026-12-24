@@ -20,7 +20,7 @@ import { featShown, featSortHeadings, sortFeats } from "./feat-sort.js";
 import { internals } from "./internals.js";
 import { draftItems } from "./shared.js";
 import { firstClassArt } from "./class-art.js";
-import { featTreeContext, shownFeatTree } from "../feat-tree-view.js";
+import { featTreeContext, shownFeatTree, shownStyle, styleOptions } from "../feat-tree-view.js";
 import { barredCheck, featRow } from "../feat-catalog.js";
 import { SETTINGS, safeSetting } from "../../settings.js";
 
@@ -264,6 +264,7 @@ export async function featsContext(app) {
 			...featFields(app, feat)
 		})),
 		filter,
+		styleOptions: styleOptions(),
 		treeOptions: [{ value: "", label: t("spycraft.builder.allTrees") }, ...FEAT_TREES.map((tree) => ({ value: tree, label: featTreeLabel(tree) }))],
 		sorts: featSortHeadings(filter),
 		catalog: sortFeats(catalog, filter)
@@ -336,7 +337,8 @@ async function featTreeStep(app, rows, open, slots) {
 		filter,
 		selected: filter.node,
 		idPrefix: `${app.id}-feat-tree`,
-		slotTrees: slots
+		slotTrees: slots,
+		style: shownStyle(filter.style)
 	});
 	if (context.detail) {
 		const entry = kit.catalog.feat.find((feat) => feat.uuid === context.detail.uuid);

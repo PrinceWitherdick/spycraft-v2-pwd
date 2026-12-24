@@ -729,6 +729,7 @@
 						"label": "Wheelman: Vehicle Familiarity"
 					}
 				],
+				"slots": "distinct",
 				"crossClass": [
 					{
 						"key": "advocate: absolute certainty",
@@ -3473,8 +3474,7 @@
 						"options": [],
 						"slots": ""
 					}
-				],
-				"slots": "distinct"
+				]
 			},
 			{
 				"name": "Improved Fortune",

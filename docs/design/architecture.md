@@ -1631,16 +1631,35 @@ damage with armor-piercing 1 per 10 ft. Into water it's subdual (the hit's `asSu
 resistance and wire fu still count). Then 2 stress per die from 30 ft. onto something solid, and
 sprawled without a successful check. A successful dive into deep enough water deals nothing.
 
-**Concentration** (p103, p149). A check card with the Concentration tag, posted in a fight that has
-started, gives its roller the `concentrating` status. It implies flat-footed and lasts the check's time
-(a minute is 10 rounds; longer or varying times last until the fight ends). A single action gives none.
+**Concentration** (p103, p149). A check card with the Concentration tag gives its roller the `concentrating`
+status for the check's time, in a fight or out of one. It implies flat-footed. `concentrationSpan`
+(`module/rules/concentration.js`) reads the card's own time (`state.time`, the table's row without one):
+- **One action** (a round or less): no status. The check is over as it's made.
+- **In a started fight, a time under an hour:** counted in rounds, a minute being 10, from the roller's count. Such
+  work ends with the fight at the latest, as does work whose time the GC sets (no end of its own).
+- **Any other time** (every fixed time out of a fight; hours or more in one): measured on the game clock, the
+  effect's duration in seconds (`addStatuses`' `seconds`) and the record's `clock: true`. Core (v14) or
+  `effect-expiry.js` (v13) ends it when the clock passes it. It comes into a fight and out of one with what's
+  left: `onCombatEnds` leaves clock-timed work alone (`endsWithFight`). A card says who is held and for how long
+  (`concentrationNotice`), with the GC's buttons: End concentration, and Distraction, which calls for a
+  Concentration check with no damage done (p149). A check over 8 hours holds its maker for a day's 8 hours
+  (`CONCENTRATION_SITTING`), and the card says what remains.
+- **Out of a fight, a time the GC sets** ("varies"): no one is held yet. The GC is whispered a card
+  (`concentrationTime`) whose Set the time button asks a count and a unit, then holds the maker on the clock.
+- **Therapy's patient** (`SHARED_CONCENTRATION`) is held the same way as the healer, by the active GC's client.
+- The status ends with the scene (`endsWithScene` in `module/rules/conditions.js`, swept by End Scene's
+  conditions step) and with the mission for agents (`MISSION_END_ORDER.concentration`), so none stands for good
+  where the clock isn't moved. The GC can also take it off from the token's status palette.
+
 A new such check replaces the old. `onDamaged` in `module/actions/damage.js` reports the vitality and wounds
-each hit takes. Losing 5 vitality or any wounds posts a card for the owner to roll Resolve/Concentration,
-whose situation sets the DC: 10, +5 per consecutive round interrupted before, +1 per point of damage in
-the last minute, and Table 2.37's rows added up (M141). The status's flags keep the hits, the
-interruptions and what a threat (only the latest hit counts) or critical success (no more interruptions)
-earned. An error adds 2 error range until a success or the scene's end (`concentrationError`). The GC
-applies the result: failure ends the status.
+each hit takes, in a fight or not. Losing 5 vitality or any wounds posts a card for the owner to roll
+Resolve/Concentration, whose situation sets the DC: 10, +5 per consecutive round interrupted before, +1 per point
+of damage in the last minute, and Table 2.37's rows added up (M141). Rounds are the fight's, or the game clock's
+6 seconds out of one (`interruptionRound`, `interruptionCount`). Each round interrupted makes the work a round
+longer, since it doesn't count toward the check's time (`interruptionCostsRound`, `effectLengthened` in
+`module/foundry-compat.js`). The status's flags keep the hits, the interruptions and what a threat (only the
+latest hit counts) or critical success (no more interruptions) earned. An error adds 2 error range until a success
+or the scene's end (`concentrationError`). The GC applies the result: failure ends the status.
 
 **Readings of the book to know about:**
 - First Aid's critical success names bigger wounds and vitality; the success's 1d4+1 subdual still comes
@@ -1656,6 +1675,11 @@ applies the result: failure ends the status.
   gives the Motion/Weather row.
 - Concentration counts the damage taken since the work began, within the last minute, not damage from
   before it began.
+- "The entire time required to make the check" (p103) is read as more than one action: a free, half or full
+  action leaves no status. A fight's end ends work counted in its rounds; nothing in the book ends clock-timed
+  work at a fight's start or end, so it carries through.
+- A check of more than 8 hours is read as holding its maker for the day's 8 hours of work (p103's last bullet),
+  not around the clock until it's done. The GC gives the status again for a later day's work.
 - A Falling check's error makes every Fortitude save the fall calls for 2 harder (the hit's `saveDcBonus`),
   not just the critical injury's.
 

@@ -16,6 +16,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { packDocumentWhere, packEntries } from "../apps/pack-entries.js";
 import { registerGearPlay } from "../sheets/gear-play.js";
 import { playerAgents } from "./action-dice.js";
+import { mayAddToActor } from "./campaign-bans.js";
 import { pickPoint, placeBlast } from "./area.js";
 import { askFields, chooseOption } from "./check.js";
 import { postResult, rollAmount } from "./check-results.js";
@@ -77,6 +78,10 @@ export async function trainFeat(resource) {
 	if (!picked) return null;
 	const source = (await fromUuid(picked))?.toObject();
 	if (!source) return null;
+	// One the GC left out of the campaign isn't a player's to take (p210; module/actions/campaign-bans.js): the feat
+	// trained before stays.
+	// The GC is told once, by the gate, as the feat is made.
+	if (!mayAddToActor(actor, { type: "feat", name: source.name, system: source.system }, { quiet: game.user.isGM })) return null;
 	const previous = actor.items.get(resource.system.trainingFeat);
 	if (previous) await previous.delete();
 	const [feat] = await actor.createEmbeddedDocuments("Item", [{

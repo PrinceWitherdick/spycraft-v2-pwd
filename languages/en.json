@@ -10659,11 +10659,32 @@
       "feats": "Single feats",
       "featsPlaceholder": "Feat names, with commas between",
       "hint": "A class ticked here isn't offered to a new agent or at a new level, and counts as left out for NPCs too (p67). A base class ticked takes its entries off the Pointman's and Schemer's cross-class list (p43). A feat tree ticked, or a feat named, reads as barred wherever feats are chosen (p210 suggests the Tradecraft tree outside espionage). Whatever a character already holds stays, with a warning on their sheet.",
-      "featLeftOut": "left out of the campaign by the GC"
+      "featLeftOut": "left out of the campaign by the GC",
+      "refused": {
+        "feat": "The GC has left {name} out of the campaign (p210), so it isn't added to {actor}. Ask the GC if you think it should be.",
+        "class": "The GC has left the {name} class out of the campaign (p67), so it isn't added to {actor}. Ask the GC if you think it should be."
+      },
+      "added": {
+        "feat": "{name} is left out of the campaign (p210). As the GC you've added it to {actor} all the same; the sheet's warning stays.",
+        "class": "The {name} class is left out of the campaign (p67). As the GC you've added it to {actor} all the same; the sheet's warning stays."
+      },
+      "panelLeftOut": "The GC has left this feat out of the campaign."
     },
     "martialArts": {
       "style": "Martial arts style",
       "none": "No style",
+      "steps": "{style}: feats in order",
+      "stepName": "{step}. {name}",
+      "featWith": "{name} ({option})",
+      "stepOf": "{style}, step {step} of {total}",
+      "progress": {
+        "plain": "A suggested order from the book (p{page}), not a rule.",
+        "complete": "All {total} learned. A suggested order (p{page}), not a rule.",
+        "available": "{held} of {total} learned. Next: {name}, which you can take. A suggested order (p{page}), not a rule.",
+        "unknown": "{held} of {total} learned. Next: {name}; some of its prerequisites can't be checked. A suggested order (p{page}), not a rule.",
+        "locked": "{held} of {total} learned. Next: {name}, whose prerequisites aren't met yet. A suggested order (p{page}), not a rule.",
+        "missing": "{held} of {total} learned. Next: {name}, which isn't among the feats on offer. A suggested order (p{page}), not a rule."
+      },
       "styles": {
         "aikido": "Aikido",
         "capoeira": "Capoeira",
@@ -11753,6 +11774,18 @@
         "majorBlast": "Major blast or fire"
       },
       "interrupted": "{name}'s concentration is interrupted. A Resolve/Concentration check (DC {dc}) keeps the work going.",
+      "held": "{name} is concentrating on {check} for {time} of the game clock: flat-footed all the while, and losing 5 vitality or any wounds interrupts the work (p103).",
+      "heldSitting": "That's the day's 8 hours of it. {left} of work remain for later days.",
+      "askTime": "{name}'s {check} needs their whole attention for as long as it takes, and its time is yours to set (p103).",
+      "timeButton": "Set the time",
+      "timeTitle": "{name}'s concentration",
+      "timeHint": "How long {check} takes. Its maker is concentrating for that long on the game clock: flat-footed, and interrupted by losing 5 vitality or any wounds. A single action holds no one.",
+      "timeCount": "Time",
+      "timeUnit": "Counted in",
+      "timeOk": "Hold",
+      "distract": "Distraction",
+      "end": "End concentration",
+      "immune": "{name} ignores further interruptions on this task.",
       "roll": "Roll Concentration",
       "reason": "Concentration after an interruption.",
       "title": "Concentration: {name}",

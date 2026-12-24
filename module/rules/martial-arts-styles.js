@@ -13,6 +13,8 @@
  * A style's Martial Arts feat names the attribute it's taken with (p188), kept as the step's `option`.
  */
 
+import { nodeState } from "./feat-tree.js";
+
 /** The trees the styles draw on, the tree views a style could be marked in. */
 export const STYLE_TREES = Object.freeze(["unarmedCombat", "meleeCombat", "covert"]);
 
@@ -51,7 +53,7 @@ export const MARTIAL_ARTS_STYLES = Object.freeze([
 ].map((style) => Object.freeze({ ...style, feats: Object.freeze(style.feats) })));
 
 /** @param {string} name @returns {string} A feat's name for comparing: lower case, plain quotes. */
-const featKey = (name) => String(name ?? "").toLowerCase().replace(/[‘’]/g, "'").trim();
+export const styleFeatKey = (name) => String(name ?? "").toLowerCase().replace(/[‘’]/g, "'").trim();
 
 /**
  * A style by its key.
@@ -66,7 +68,7 @@ export const martialArtsStyle = (key) => MARTIAL_ARTS_STYLES.find((style) => sty
  * @returns {Map<string, number>} Keyed by the feat's name in lower case; empty for no such style.
  */
 export function styleSteps(key) {
-	return new Map((martialArtsStyle(key)?.feats ?? []).map((feat, index) => [featKey(feat.name), index + 1]));
+	return new Map((martialArtsStyle(key)?.feats ?? []).map((feat, index) => [styleFeatKey(feat.name), index + 1]));
 }
 
 /**
@@ -75,9 +77,9 @@ export function styleSteps(key) {
  * @returns {{key: string, step: number}[]}
  */
 export function stylesWithFeat(name) {
-	const wanted = featKey(name);
+	const wanted = styleFeatKey(name);
 	return MARTIAL_ARTS_STYLES.flatMap((style) => {
-		const index = style.feats.findIndex((feat) => featKey(feat.name) === wanted);
+		const index = style.feats.findIndex((feat) => styleFeatKey(feat.name) === wanted);
 		return index < 0 ? [] : [{ key: style.key, step: index + 1 }];
 	});
 }
@@ -92,8 +94,43 @@ export function stylesWithFeat(name) {
 export function styleProgress(key, held = []) {
 	const style = martialArtsStyle(key);
 	if (!style) return null;
-	const have = new Set([...held].map(featKey));
-	const feats = style.feats.map(({ name, option }, index) => ({ name, ...(option ? { option } : {}), step: index + 1, held: have.has(featKey(name)) }));
+	const have = new Set([...held].map(styleFeatKey));
+	const feats = style.feats.map(({ name, option }, index) => ({ name, ...(option ? { option } : {}), step: index + 1, held: have.has(styleFeatKey(name)) }));
 	const next = feats.find((feat) => !feat.held)?.name ?? null;
 	return { feats, next, complete: next === null };
+}
+
+/**
+ * A style read against a feat tree's rows, for the tree views to mark (module/apps/feat-tree-view.js): each step with
+ * the state its feat's node shows, the next to learn, and whether that one's prerequisites are met. With no agent to
+ * read the feats against (`plain`), every step is plain and none is next. It only reads: a style is a suggestion
+ * (p189), so nothing here says what may be taken.
+ * @param {string} key A style's key.
+ * @param {Iterable<{name: string, met?: boolean, unknown?: boolean, taken?: boolean}>} rows The feats on offer, as
+ *   the feat table reads them (feat-catalog.js featRow).
+ * @param {object} [options]
+ * @param {boolean} [options.plain=false] No agent: no states.
+ * @returns {{key: string, steps: {step: number, name: string, option?: string, state: "taken"|"available"|"unknown"|"locked"|"missing"|"plain", next: boolean}[],
+ *   held: number, total: number, next: string|null, nextState: string|null, complete: boolean}|null} Null for no such
+ *   style. A step is "missing" when no feat on offer has its name.
+ */
+export function styleReadout(key, rows = [], { plain = false } = {}) {
+	const byName = new Map([...rows].map((row) => [styleFeatKey(row.name), row]));
+	const progress = styleProgress(key, plain ? [] : [...byName.values()].filter((row) => row.taken).map((row) => row.name));
+	if (!progress) return null;
+	const next = plain ? null : progress.next;
+	const steps = progress.feats.map((feat) => {
+		const row = byName.get(styleFeatKey(feat.name));
+		const state = !row ? "missing" : plain ? "plain" : nodeState(row);
+		return { step: feat.step, name: feat.name, ...(feat.option ? { option: feat.option } : {}), state, next: feat.name === next };
+	});
+	return {
+		key,
+		steps,
+		held: steps.filter((entry) => entry.state === "taken").length,
+		total: steps.length,
+		next,
+		nextState: steps.find((entry) => entry.next)?.state ?? null,
+		complete: !plain && progress.complete
+	};
 }

@@ -255,8 +255,9 @@ export const CONDITIONS = Object.freeze({
 	// Not a condition the book names: bracing a firearm, which costs 4 with Reflex saves until the character moves (p356).
 	braced: { img: "icons/svg/wall-direction.svg", notCondition: true, effects: { saves: { reflex: -4 } } },
 	// Not a condition the book names: working at a check with the Concentration tag, flat-footed the whole time, and
-	// interrupted by losing 5 vitality or any wounds (p103, module/actions/concentration.js).
-	concentrating: { img: "icons/svg/book.svg", notCondition: true, implies: ["flatFooted"] },
+	// interrupted by losing 5 vitality or any wounds (p103, module/actions/concentration.js). It lasts the check's time
+	// (rounds in a fight, the game clock otherwise), and never past the scene it began in.
+	concentrating: { img: "icons/svg/book.svg", notCondition: true, endsWithScene: true, implies: ["flatFooted"] },
 	// Morale effects (p150), not conditions the book names: each lasts until the combat ends or a Morale check succeeds
 	// (module/actions/morale.js). Extraction and retreat say where the character must move; a routed one only runs for
 	// total cover, and one who surrenders neither attacks nor moves.

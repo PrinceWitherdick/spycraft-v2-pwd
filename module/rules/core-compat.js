@@ -138,6 +138,25 @@ export function fromV13Duration(source, { start = null, worldTime = 0, roundTime
 }
 
 /**
+ * A duration made some rounds longer, in v14's shape: an interrupted Concentration check's round that doesn't count
+ * (p103). One in rounds or turns gains them as they are; one in a length of time gains their seconds and is told in
+ * seconds from then on; one with no end stays as it is.
+ * @param {{value: number|null, units: string}} duration The length it was given (effectLength).
+ * @param {number} rounds
+ * @param {number} roundTime Seconds in a round.
+ * @returns {{value: number, units: string}|null} Null when there's nothing to lengthen.
+ */
+export function lengthenedDuration(duration, rounds, roundTime) {
+	const value = Number(duration?.value);
+	const more = Number(rounds);
+	if (!(value > 0) || !(more > 0)) return null;
+	const units = duration.units ?? "rounds";
+	if (units === "rounds" || units === "turns") return { value: value + more, units };
+	if (!DURATION_UNIT_SECONDS[units] || !(roundTime > 0)) return null;
+	return { value: value * DURATION_UNIT_SECONDS[units] + more * roundTime, units: "seconds" };
+}
+
+/**
  * Whether a rounds effect runs out as a combatant starts its turn (p348, "Full-Round Effects"): it runs from the start
  * of the prompting character's Initiative Count to the start of that character's count the given number of rounds
  * later, so it is due when the combatant starting its turn is the one it began with and that many rounds have gone by.

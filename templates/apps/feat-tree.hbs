@@ -5,7 +5,7 @@
 {{#*inline "spycraft-feat-tree-node"}}
 <button type="button" class="spycraft-feat-tree__node{{#if stub}} spycraft-feat-tree__node--stub{{/if}}" data-feat-node data-action="pickFeatNode"
         data-uuid="{{uuid}}"{{#if stub}} data-tree="{{tree}}"{{/if}} data-state="{{state}}" data-name="{{name}}" data-met="{{met}}" data-taken="{{taken}}"
-        data-path="{{path}}" aria-pressed="{{#if selected}}true{{else}}false{{/if}}" aria-label="{{label}}"{{#if hasGates}} aria-describedby="{{lineId}}"{{/if}}
+        data-path="{{path}}"{{#if step}} data-style-step="{{step}}"{{/if}} aria-pressed="{{#if selected}}true{{else}}false{{/if}}" aria-label="{{label}}"{{#if hasGates}} aria-describedby="{{lineId}}"{{/if}}
         {{#if dim}}data-dim{{/if}}{{#if draggable}} draggable="true"{{/if}} style="--spycraft-feat-col: {{col}}; --spycraft-feat-row: {{row}}">
 	<span class="spycraft-feat-tree__words">
 		{{#if stub}}<span class="spycraft-feat-tree__from">{{fromLabel}}</span>{{/if}}
@@ -15,6 +15,8 @@
 			{{#if icon}}<i class="{{icon}} spycraft-feat-tree__state" inert></i>{{/if}}
 			<span class="spycraft-feat-tree__name">{{shownName}}</span>
 			{{#if bonus}}<span class="spycraft-feat-tree__bonus">{{localize "spycraft.featTree.bonus"}}</span>{{/if}}
+			{{!-- The martial arts style chosen (p189): where this feat stands in its order. The node's label says it in words. --}}
+			{{#if step}}<span class="spycraft-feat-tree__bonus spycraft-feat-tree__step" aria-hidden="true">{{step}}</span>{{/if}}
 		</span>
 		{{#if hasGates}}<span class="spycraft-feat-tree__gates" id="{{lineId}}">{{#each gates}}<span{{#if unmet}} class="spycraft-hint--bad"{{/if}}>{{text}}</span>{{/each}}</span>{{/if}}
 	</span>
@@ -70,6 +72,15 @@
 		</div>
 
 		<aside class="spycraft-feat-tree__detail" aria-label="{{localize 'spycraft.featTree.detail'}}">
+			{{!-- The martial arts style chosen in the host's filter bar (p189): its four feats in the order to learn them,
+			      each a link to its node, and how far along the agent is. A suggestion: it bars nothing. --}}
+			{{#if style}}
+			<section class="spycraft-feat-tree__section spycraft-feat-tree__section--style" data-style="{{style.key}}">
+				<h5 class="spycraft-feat-tree__subhead">{{style.heading}}</h5>
+				{{> spycraft-feat-tree-links links=style.steps}}
+				<p class="spycraft-hint spycraft-feat-tree__note" data-style-progress>{{style.summary}}</p>
+			</section>
+			{{/if}}
 			{{#with detail}}
 			<div class="spycraft-feat-tree__head">
 				<h4 class="spycraft-feat-tree__title" data-state="{{state}}">

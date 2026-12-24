@@ -11,6 +11,7 @@
 import { FEAT_TREES } from "../config.js";
 import { t } from "../i18n.js";
 import { bandChain, featPath, layoutFeatTree, nameInChain, nodeState } from "../rules/feat-tree.js";
+import { MARTIAL_ARTS_STYLES, STYLES_PAGE, martialArtsStyle, styleFeatKey, styleReadout } from "../rules/martial-arts-styles.js";
 import { featTreeLabel } from "../sheets/feat-labels.js";
 import { templatePath } from "../system-id.js";
 import { featShown } from "./agent-builder/feat-sort.js";
@@ -65,13 +66,19 @@ const DEFAULT_FEAT_TREE = "basicCombat";
  * @param {boolean} [options.plain]          No agent to test the feats against (M165's window with none): every node is
  *                                           plain, with no state, and each tab counts its feats.
  * @param {boolean} [options.draggable]      Nodes drag as their feats (M165's window), to drop on a sheet.
+ * @param {string} [options.style]           A martial arts style (p189; module/rules/martial-arts-styles.js) to mark:
+ *                                           its four feats carry their step, and the panel lists them in order with
+ *                                           the agent's progress. A suggestion only: it changes nothing a feat needs.
  * @returns {object}
  */
-export function featTreeContext({ rows, graph, tree, filter = {}, selected = "", idPrefix = "spycraft-feat-tree", slotTrees = [], plain = false, draggable = false }) {
+export function featTreeContext({ rows, graph, tree, filter = {}, selected = "", idPrefix = "spycraft-feat-tree", slotTrees = [], plain = false, draggable = false, style = "" }) {
 	const slots = new Set(plain ? [] : slotTrees);
 	const byUuid = new Map(rows.map((row) => [row.uuid, row]));
 	const state = (row) => (plain ? PLAIN : nodeState({ met: row.met, unknown: row.unknown, taken: row.taken }));
 	const stateLabel = (current) => (current === PLAIN ? "" : t(`spycraft.featTree.states.${current}`));
+	const readout = styleReadout(style, rows, { plain });
+	const styleLabel = readout ? t(`spycraft.martialArts.styles.${readout.key}`) : "";
+	const stepOf = new Map((readout?.steps ?? []).map((entry) => [styleFeatKey(entry.name), entry.step]));
 	const dimFilter = { search: filter.search ?? "", available: Boolean(filter.available), tree: "" };
 	let index = 0;
 
@@ -85,6 +92,8 @@ export function featTreeContext({ rows, graph, tree, filter = {}, selected = "",
 		const path = featPath(graph, id);
 		const gates = entry.gates.map((text) => ({ text, unmet: status.get(text) === "unmet" }));
 		const bonus = !place.stub && slots.has(entry.tree) && ["available", "unknown"].includes(current);
+		const step = stepOf.get(styleFeatKey(row.name)) ?? 0;
+		const stepWords = step ? `. ${t("spycraft.martialArts.stepOf", { style: styleLabel, step, total: readout.total })}` : "";
 		return {
 			uuid: id,
 			name: row.name,
@@ -93,7 +102,8 @@ export function featTreeContext({ rows, graph, tree, filter = {}, selected = "",
 			tree: entry.tree,
 			state: current,
 			icon: STATE_ICONS[current] ?? "",
-			label: `${row.name}${place.stub ? ` (${featTreeLabel(entry.tree)})` : ""}${current === PLAIN ? "" : `: ${stateLabel(current)}`}${bonus ? `. ${t("spycraft.featTree.bonusHint")}` : ""}`,
+			step,
+			label: `${row.name}${place.stub ? ` (${featTreeLabel(entry.tree)})` : ""}${current === PLAIN ? "" : `: ${stateLabel(current)}`}${bonus ? `. ${t("spycraft.featTree.bonusHint")}` : ""}${stepWords}`,
 			draggable,
 			gates,
 			hasGates: gates.length > 0,
@@ -149,6 +159,7 @@ export function featTreeContext({ rows, graph, tree, filter = {}, selected = "",
 
 	return {
 		tree, treeLabel: featTreeLabel(tree), tabs, bands, loose, plain,
+		style: readout ? styleContext(readout, styleLabel, rows, tree, stateLabel) : null,
 		detail: detailContext(byUuid, graph, selected, state, stateLabel), empty: !bands.length && !loose.length
 	};
 }
@@ -188,6 +199,62 @@ function detailContext(byUuid, graph, selected, state, stateLabel) {
 		againHint: row.againHint ?? ""
 	};
 }
+
+/**
+ * The panel's lines for the martial arts style chosen (p189): its feats in the order to learn them, each a link to its
+ * node marked as the node is, and a line on how far along the agent is.
+ * @param {NonNullable<ReturnType<typeof styleReadout>>} readout
+ * @param {string} label The style's name.
+ * @param {FeatTreeRow[]} rows
+ * @param {string} tree The tree shown.
+ * @param {(state: string) => string} stateLabel
+ * @returns {{key: string, label: string, summary: string, steps: object[]}}
+ */
+function styleContext(readout, label, rows, tree, stateLabel) {
+	const byName = new Map(rows.map((row) => [styleFeatKey(row.name), row]));
+	const steps = readout.steps.flatMap((entry) => {
+		const row = byName.get(styleFeatKey(entry.name));
+		if (!row) return [];
+		const name = entry.option ? t("spycraft.martialArts.featWith", { name: row.name, option: t(`spycraft.attributesAbbr.${entry.option}`) }) : row.name;
+		return [{
+			uuid: row.uuid,
+			name: t("spycraft.martialArts.stepName", { step: entry.step, name }),
+			step: entry.step,
+			next: entry.next,
+			tree: row.tree,
+			treeLabel: featTreeLabel(row.tree),
+			elsewhere: row.tree !== tree,
+			state: entry.state,
+			icon: STATE_ICONS[entry.state] ?? TERM_ICONS.plain,
+			stateLabel: stateLabel(entry.state)
+		}];
+	});
+	const nextName = readout.steps.find((entry) => entry.next)?.name ?? "";
+	const counts = { held: readout.held, total: readout.total, name: nextName, page: STYLES_PAGE };
+	const summary = readout.complete ? t("spycraft.martialArts.progress.complete", counts)
+		: readout.next ? t(`spycraft.martialArts.progress.${STYLE_NEXT_WORDS[readout.nextState] ?? "locked"}`, counts)
+			: t("spycraft.martialArts.progress.plain", counts);
+	return { key: readout.key, label, heading: t("spycraft.martialArts.steps", { style: label }), summary, steps };
+}
+
+/** The progress line's words by the next step's state (spycraft.martialArts.progress). */
+const STYLE_NEXT_WORDS = Object.freeze({ available: "available", unknown: "unknown", locked: "locked", missing: "missing" });
+
+/**
+ * The martial arts style select's options (p189), for both hosts' filter bars: no style first, then the ten.
+ * @returns {{value: string, label: string}[]}
+ */
+export const styleOptions = () => [
+	{ value: "", label: t("spycraft.martialArts.none") },
+	...MARTIAL_ARTS_STYLES.map((style) => ({ value: style.key, label: t(`spycraft.martialArts.styles.${style.key}`) }))
+];
+
+/**
+ * A style's key as a filter keeps it: one of the ten, or blank.
+ * @param {unknown} key
+ * @returns {string}
+ */
+export const shownStyle = (key) => martialArtsStyle(String(key ?? ""))?.key ?? "";
 
 /** A band's edges, as featTreeContext wrote them in its `data-edges`. */
 function parseEdges(text) {

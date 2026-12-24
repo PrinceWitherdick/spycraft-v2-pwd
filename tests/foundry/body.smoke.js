@@ -13,7 +13,8 @@ import { resultTier } from "../../module/rules/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, expect, giveItems, it, makeActor, sceneWithTokens, waitFor } from "./harness.js";
 import {
-	advanceClock, applyResult, cardWith, clickCard, fight, fillNext, flagOf, linked, loc, newMessage, pause, rollGcCheck, setDc, tokenOf, tokensDrawn, withDice
+	advanceClock, applyResult, cardWith, clickCard, fight, fillNext, flagOf, linked, loc, newMessage, pause, rollGcCheck, setDc, tokenOf, tokensDrawn, withDice,
+	workDone
 } from "./helpers.js";
 
 describe("body", () => {
@@ -32,6 +33,8 @@ describe("body", () => {
 		expect(cardState(card).dc).toBe(17);
 		expect(cardState(card).apply.kind).toBe("firstAid");
 		expect(cardState(card).apply.patient.uuid).toBe(patient.uuid);
+		// The minute's work is over (p103), so the second try below is refused for the scene's limit alone.
+		await workDone(healer, card);
 		await setDc(card, 1);
 		const level = patient.system.careerLevel ?? 1;
 		// Wounds' 1d4+1 first, then subdual's.
@@ -91,6 +94,7 @@ describe("body", () => {
 		const card = await rollGcCheck(surgeon, "medicine", "surgery", { values: { gearGrade: "1" } });
 		// 10 + 5 per point of damage.
 		expect(cardState(card).dc).toBe(20);
+		await workDone(surgeon, card);
 		await setDc(card, 1);
 		await withDice([[3, 4], [2, 4]], async () => {
 			await applyResult(card);

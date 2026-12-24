@@ -91,6 +91,103 @@ describe("campaign setup", () => {
 		}
 	});
 
+	// The gate every new class and feat passes (module/actions/campaign-bans.js; p67, p210): a player's are refused with
+	// a word on why, on whatever route; the GC's are made, with a word that they're left out; an NPC takes them unasked.
+	it("refuses a player a class or feat left out, and lets the GC add it", async () => {
+		const { asPlayer, givePlayer } = await import("./player.js");
+		const before = setting(SETTINGS.campaignBans);
+		const made = [];
+		try {
+			await setSetting(SETTINGS.campaignBans, { classes: ["Sniper"], trees: ["tradecraft"], feats: [] });
+			const classes = game.packs.get(`${game.system.id}.classes`);
+			const feats = game.packs.get(`${game.system.id}.feats`);
+			const index = await feats.getIndex({ fields: ["system.tree"] });
+			const sniper = await classes.getDocument(classes.index.find((row) => row.name === "Sniper")._id);
+			const banned = await feats.getDocument([...index].find((row) => row.system?.tree === "tradecraft")._id);
+			const free = await feats.getDocument([...index].find((row) => row.system?.tree === "chase")._id);
+			const agent = await makeActor("agent", { name: "Smoke gated agent" });
+			made.push(agent);
+			await givePlayer(agent);
+
+			stage("a player's are refused, and what isn't left out is added");
+			await waitFor(() => asPlayer((key) => game.settings.get(game.system.id, key)?.classes?.includes("Sniper") ?? false, SETTINGS.campaignBans),
+				{ message: "the player's page to know what's left out" });
+			const tried = await asPlayer(async ({ actorId, uuids }) => {
+				const actor = game.actors.get(actorId);
+				const shown = [];
+				const original = ui.notifications.warn;
+				ui.notifications.warn = (text, ...rest) => {
+					shown.push(String(text));
+					return original.call(ui.notifications, text, ...rest);
+				};
+				try {
+					const data = (await Promise.all(uuids.map((uuid) => fromUuid(uuid)))).map((document) => document.toObject());
+					const created = await actor.createEmbeddedDocuments("Item", data);
+					return { created: created.map((item) => item.name), shown };
+				} finally {
+					ui.notifications.warn = original;
+				}
+			}, { actorId: agent.id, uuids: [banned.uuid, sniper.uuid, free.uuid] });
+			expect(tried.created, "only the feat still in the campaign").toEqual([free.name]);
+			expect(tried.shown, "a word for each refused").toHaveLength(2);
+			expect(tried.shown.join(" "), "the feat named").toContain(banned.name);
+			expect(tried.shown.join(" "), "the class named").toContain("Sniper");
+			await waitFor(() => agent.items.some((item) => item.name === free.name), { message: "the free feat on the agent" });
+			expect(agent.items.some((item) => item.name === banned.name || item.type === "class"), "nothing left out on the agent").toBe(false);
+
+			stage("the feat tree's panel offers a player no Add for it");
+			const panel = await asPlayer(async ({ actorId, uuid }) => {
+				const { FeatTreeApp } = await import(`/systems/${game.system.id}/module/apps/FeatTreeApp.js`);
+				const { waitFor: wait } = await import(`/systems/${game.system.id}/tests/foundry/dom.js`);
+				const app = await FeatTreeApp.open({ actor: game.actors.get(actorId), feat: uuid });
+				await wait(() => app.element?.querySelector(".spycraft-feat-tree__detail .spycraft-feat-tree__title"), { message: "the panel" });
+				const seen = {
+					add: Boolean(app.element.querySelector("[data-action=addToAgent]")),
+					note: app.element.querySelector(".spycraft-feat-tree__note:not([data-style-progress])")?.textContent.trim() ?? ""
+				};
+				await app.close({ animate: false });
+				return seen;
+			}, { actorId: agent.id, uuid: banned.uuid });
+			expect(panel.add, "no Add button").toBe(false);
+			expect(panel.note.length, "a word on why").toBeGreaterThan(0);
+
+			stage("the GC adds them all the same, and is told");
+			const told = [];
+			const info = ui.notifications.info;
+			ui.notifications.info = (text, ...rest) => {
+				told.push(String(text));
+				return info.call(ui.notifications, text, ...rest);
+			};
+			try {
+				const created = await agent.createEmbeddedDocuments("Item", [banned.toObject(), sniper.toObject()]);
+				expect(created.map((item) => item.name), "both made").toEqual([banned.name, "Sniper"]);
+			} finally {
+				ui.notifications.info = info;
+			}
+			expect(told.filter((text) => text.includes(banned.name) || text.includes("Sniper")), "a word for each").toHaveLength(2);
+			expect(agent.system.warnings.map((warning) => warning.key), "the standing warning").toContain("spycraft.warnings.featBanned");
+
+			stage("an NPC takes them with no word");
+			const npc = await makeActor("npc", { name: "Smoke gated NPC" });
+			made.push(npc);
+			const quiet = [];
+			ui.notifications.info = (text, ...rest) => {
+				quiet.push(String(text));
+				return info.call(ui.notifications, text, ...rest);
+			};
+			try {
+				const [held] = await npc.createEmbeddedDocuments("Item", [banned.toObject()]);
+				expect(held?.name, "the feat on the NPC").toBe(banned.name);
+			} finally {
+				ui.notifications.info = info;
+			}
+			expect(quiet.filter((text) => text.includes(banned.name)), "nothing said").toEqual([]);
+		} finally {
+			await setSetting(SETTINGS.campaignBans, before);
+			for (const actor of made) await actor.delete();
+		}
+	});
+
 	// What the GC leaves out (p43, p67, p210): a tick and the feats' field are written as they're changed, an agent holding
 	// a class left out keeps it with a warning, and the builder's catalog stops offering it.
 	it("leaves classes and feats out of the campaign from the Campaign page", async () => {

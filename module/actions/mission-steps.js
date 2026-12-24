@@ -65,6 +65,7 @@ export async function runMissionSteps(kind, context, { from = -Infinity, to = In
  * The orders the steps take, in one place so they can be read in sequence.
  */
 export const MISSION_END_ORDER = Object.freeze({
+	concentration: 5, // module/actions/concentration.js: nobody is still at a Concentration check (p103)
 	gearHome: 10, // module/actions/events.js: what the team brings home against its gear picks (p406)
 	returnGear: 20, // module/actions/gear.js: mission gear goes back, weapons kept start loaded
 	refillNpcs: 30, // module/actions/gear.js: NPCs' weapons refilled (p447)

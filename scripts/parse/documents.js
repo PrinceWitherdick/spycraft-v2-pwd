@@ -105,8 +105,11 @@ export function itemDocument({ pack, name, idKey = name, type, img, folder = nul
 	return { _id, _key: `!items!${_id}`, name, type, img, system, effects: [], folder, sort, ownership: { default: 0 }, flags: {} };
 }
 
-/** The hand-written parts of a feat's or ability's data (module/rules/feat-rules.js). */
-const WRITTEN_RULE_FIELDS = Object.freeze([...new Set([...FEAT_RULE_FIELDS, ...ABILITY_RULE_FIELDS])]);
+/**
+ * The hand-written parts of a feat's or ability's data (module/rules/feat-rules.js), and an ability's own picks beside
+ * its options (Weapon Specialist's proficiencies, M80; Field of Expertise's focuses), which stand after the options.
+ */
+const WRITTEN_RULE_FIELDS = Object.freeze([...new Set([...FEAT_RULE_FIELDS, ...ABILITY_RULE_FIELDS])].flatMap((key) => (key === "options" ? [key, "picks"] : [key])));
 
 /**
  * The hand-written rule data an existing entry carries, to keep through a re-parse.
@@ -207,7 +210,10 @@ export function originDocument(origin, existing, { sort = 0 } = {}) {
 			// The builder's filter kind (ORIGIN_CATEGORIES) is ours, set by hand; a re-parse keeps it.
 			category: existing?.system?.category ?? "",
 			grants: existing?.system?.grants ?? [],
-			// Its rules are written by hand too (module/rules/feat-rules.js); a re-parse keeps them.
+			// Its options (Test Subject's NPC qualities, M112) and rules are written by hand too (module/rules/feat-rules.js
+			// ORIGIN_RULE_FIELDS, and the empty list of picks an entry with options carries); a re-parse keeps them.
+			...Object.fromEntries(["options", "optionCount", "picks"].filter((key) => existing?.system?.[key] !== undefined)
+				.map((key) => [key, existing.system[key]])),
 			...(existing?.system?.rules?.length ? { rules: existing.system.rules } : {}),
 			...(existing?.system?.rulesVersion ? { rulesVersion: existing.system.rulesVersion } : {})
 		}

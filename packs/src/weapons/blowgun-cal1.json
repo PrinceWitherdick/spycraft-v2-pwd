@@ -27,12 +27,12 @@
 		"range": "25 ft. × 3",
 		"sizeHands": "S/2h",
 		"qualities": "INJ (ammo)",
-		"animation": "dart",
 		"subCategory": "TW",
 		"upgrades": 0,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"animation": "dart"
 	},
 	"effects": [],
 	"folder": "f074a5426996254c",

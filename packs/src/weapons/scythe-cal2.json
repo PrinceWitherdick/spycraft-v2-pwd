@@ -27,12 +27,12 @@
 		"range": "",
 		"sizeHands": "M/2h",
 		"qualities": "AP (3), INA (–2), TRO, TRP (+2)",
-		"animation": "scythe",
 		"subCategory": "AX",
 		"upgrades": 0,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"animation": "scythe"
 	},
 	"effects": [],
 	"folder": "e6018227f8ed6cd3",

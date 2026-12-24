@@ -27,12 +27,12 @@
 		"range": "",
 		"sizeHands": "M/2h",
 		"qualities": "BLD",
-		"animation": "chainsaw",
 		"subCategory": "SW",
 		"upgrades": 0,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"animation": "chainsaw"
 	},
 	"effects": [],
 	"folder": "ffc4b0b9d80fe223",

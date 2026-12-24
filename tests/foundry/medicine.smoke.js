@@ -4,9 +4,13 @@
  * critical failure, and a poison held; Surgery on a critical injury and on permanent attribute damage; Therapy's DC,
  * retries, the condition it eases, Harassment's hold and conditioning; R&R's error and combat; and Treatment's day
  * rate, its hour between tries, its error and critical failure, and a disease held. body.smoke.js drives First Aid,
- * Stabilize, Surgery and R&R's plain success.
+ * Stabilize, Surgery and R&R's plain success. Also a Concentration check made out of a fight (p103;
+ * module/actions/concentration.js): Therapy's 4 hours on the game clock for healer and patient, through a fight and
+ * to the clock's end, the GC's buttons, a varying check's time asked of the GC, and the scene's end.
  */
 import { rollSkillCheck } from "../../module/actions/check.js";
+import { addStatus, hasCondition } from "../../module/actions/conditions.js";
+import { applyDamage } from "../../module/actions/damage.js";
 import { exposeTo, runningContagions } from "../../module/actions/hazards.js";
 import { medicineOf, treatmentRate } from "../../module/actions/medicine.js";
 import { passTimeFor } from "../../module/actions/rest.js";
@@ -14,10 +18,10 @@ import { endScene } from "../../module/actions/scene.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { describe, expect, it, makeActor, stage, waitFor } from "./harness.js";
+import { describe, expect, giveItems, it, makeActor, stage, waitFor } from "./harness.js";
 import {
-	advanceClock, agentWithGear, applyResult, clickCard, fight, fillNext, linked, loc, newMessage, releaseTargets, rollGcCheck, setDc, setSetting,
-	tokenOf, tokensDrawn, viewScene, withDice, SLOW
+	advanceClock, agentWithGear, applyResult, clickCard, fight, fillNext, flagOf, linked, loc, newMessage, releaseTargets, rollGcCheck, setDc, setSetting,
+	tokenOf, tokensDrawn, viewScene, withDice, workDone, SLOW
 } from "./helpers.js";
 
 /** A check card's state as it is now. */
@@ -119,6 +123,7 @@ describe("medicine", () => {
 		await patient.toggleStatusEffect("bleeding", { active: true });
 		aimAt(patient);
 		const first = await rollGcCheck(healer, "medicine", "firstAid", { ...KIT, natural: 10 });
+		await workDone(healer, first);
 		await setDc(first, 1);
 		// Wait for the report, so its healing dice are rolled before the next check's d20 is fixed.
 		const count = game.messages.size;
@@ -209,6 +214,8 @@ describe("medicine", () => {
 		stage("the injury");
 		const injury = await rollGcCheck(surgeon, "medicine", "surgery", { ...KIT, more: [{ choice: "injury.0" }] });
 		expect(current(injury).dc, "Table 5.5's Surgery DC").toBe(45);
+		// The 8 hours' work is over before the next operation (p103).
+		await workDone(surgeon, injury);
 		await setDc(injury, 1);
 		await applyFor(injury, "spycraft.medicine.injuryHealed", { injury: loc("spycraft.injuries.nerveDamage") });
 		expect(patient.system.injuries).toEqual([]);
@@ -361,5 +368,76 @@ describe("medicine", () => {
 		await combat.startCombat();
 		await refused(healer, "medicine", "treatment", { gearGrade: "1" });
 		releaseTargets();
+	}, SLOW);
+
+	it("Therapy out of a fight holds healer and patient to its 4 hours on the game clock, through a fight (p103, p145)", async () => {
+		releaseTargets();
+		await endScene();
+		const patient = await makeActor("agent", { name: "Smoke Sitter", ...linked });
+		const healer = await ward(patient);
+		// Trained, so the check succeeds as it's posted: a failed one starts no work (F-038).
+		const [soldier] = await giveItems(healer, "classes", "Soldier");
+		await healer.update({ "system.advancement": [{ class: soldier.id, vitality: 0, attribute: "" }], "system.skills.medicine.bought": [3] });
+		await waitFor(() => healer.system.skills.medicine.ranks === 3, { message: "3 Medicine ranks" });
+		await patient.update({ "system.stress": 5 });
+		aimAt(patient);
+		const count = game.messages.size;
+		const card = await rollGcCheck(healer, "medicine", "therapy", { more: [{ choice: "stress" }], natural: 18 });
+		expect(cardOutcome(current(card)).success, "the Therapy succeeds as posted").toBe(true);
+		const noticeFor = (actor) => newMessage(count, (message) => flagOf(message, "concentrationNotice")?.actor === actor.uuid, `${actor.name}'s notice`);
+		const healerNotice = await noticeFor(healer);
+		await noticeFor(patient);
+		for (const actor of [healer, patient]) {
+			await waitFor(() => actor.statuses.has("concentrating"), { message: `${actor.name} concentrating` });
+			expect(hasCondition(actor, "flatFooted"), `${actor.name} flat-footed`).toBe(true);
+			expect(actor.effects.find((effect) => effect.statuses.has("concentrating")).getFlag(SYSTEM_ID, "concentration").clock, "measured on the clock").toBe(true);
+		}
+		stage("most of the session gone by");
+		await advanceClock(4 * 3600 - 120);
+		expect(healer.statuses.has("concentrating") && patient.statuses.has("concentrating"), "still at it").toBe(true);
+		stage("a fight starts and ends");
+		const combat = await fight([tokenOf(healer), tokenOf(patient)], [20, 10]);
+		await combat.startCombat();
+		expect(healer.statuses.has("concentrating"), "carried into the fight").toBe(true);
+		stage("a hit on the patient");
+		const before = game.messages.size;
+		await applyDamage(patient, { amounts: [5], types: ["lethal"], ignoreDr: true, reason: "smoke" });
+		const prompt = await newMessage(before, (message) => flagOf(message, "concentrationPrompt"), "the patient's Concentration prompt");
+		expect(flagOf(prompt, "concentrationPrompt").actor).toBe(patient.uuid);
+		await combat.delete();
+		await waitFor(() => !game.combats.has(combat.id), { message: "the fight over" });
+		expect(healer.statuses.has("concentrating") && patient.statuses.has("concentrating"), "the work outlasts the fight").toBe(true);
+		stage("the GC ends the healer's");
+		await clickCard(healerNotice, "[data-concentration-notice=end]");
+		await waitFor(() => !healer.statuses.has("concentrating"), { message: "the healer's work ended" });
+		expect(patient.statuses.has("concentrating"), "the patient's stands").toBe(true);
+		stage("the clock runs out");
+		// The interrupted round doesn't count (p103): the patient's 4 hours are a round longer.
+		await advanceClock(120 + 6);
+		await waitFor(() => !patient.statuses.has("concentrating"), { message: "the session's time up" });
+		releaseTargets();
+	}, SLOW);
+
+	it("a varying Concentration check out of a fight asks the GC its time, and the scene's end clears the work (p103)", async () => {
+		releaseTargets();
+		const agent = await makeActor("agent", { name: "Smoke Reader", ...linked });
+		await viewScene([agent]);
+		const count = game.messages.size;
+		fillNext({ dc: "10" });
+		await withDice([[15, 20]], () => rollSkillCheck(agent, "investigation", { check: "research" }));
+		const asked = await newMessage(count, (message) => flagOf(message, "concentrationTime"), "the card asking the time");
+		expect(agent.statuses.has("concentrating"), "no one held until the GC says").toBe(false);
+		fillNext({ count: "2", unit: "hour" });
+		await clickCard(asked, "[data-concentration-time=time]");
+		await waitFor(() => agent.statuses.has("concentrating"), { message: "held for the GC's time" });
+		await advanceClock(3600);
+		expect(agent.statuses.has("concentrating"), "an hour in").toBe(true);
+		await advanceClock(3600);
+		await waitFor(() => !agent.statuses.has("concentrating"), { message: "the 2 hours up" });
+		stage("the scene ends");
+		await addStatus(agent, "concentrating", { seconds: 8 * 3600, flags: { concentration: { message: "", hits: [], clock: true } } });
+		await waitFor(() => agent.statuses.has("concentrating"), { message: "at work again" });
+		await endScene();
+		await waitFor(() => !agent.statuses.has("concentrating"), { message: "the scene's end clears it" });
 	}, SLOW);
 });

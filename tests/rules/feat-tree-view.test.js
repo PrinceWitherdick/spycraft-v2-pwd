@@ -163,3 +163,85 @@ describe("featTreeContext with no agent (M165's window)", () => {
 		expect(drawn(false).some((node) => node.draggable)).toBe(false);
 	});
 });
+
+describe("a martial arts style marked in the tree (p189)", () => {
+	// Savate, cut to a tree of its own feats: two Unarmed Combat feats, then two Melee Combat ones.
+	const feats = [
+		["u:kick", "Kicking Basics", "unarmedCombat", ""],
+		["u:roll", "Rolling Moves", "unarmedCombat", "BAB +3"],
+		["m:fence", "Fencing Basics", "meleeCombat", ""],
+		["m:duel", "Dueling Basics", "meleeCombat", ""],
+		["u:other", "Brawling Basics", "unarmedCombat", ""]
+	];
+	const graph = featGraph(feats.map(([id, name, tree, text]) => ({ id, name, tree, requirements: parsePrerequisites(text) })));
+	const rows = [
+		{ uuid: "u:kick", name: "Kicking Basics", tree: "unarmedCombat", met: true, taken: true, terms: [] },
+		{ uuid: "u:roll", name: "Rolling Moves", tree: "unarmedCombat", met: false, terms: [{ text: "BAB +3", status: "unmet" }] },
+		{ uuid: "m:fence", name: "Fencing Basics", tree: "meleeCombat", met: true, terms: [] },
+		{ uuid: "m:duel", name: "Dueling Basics", tree: "meleeCombat", met: true, terms: [] },
+		{ uuid: "u:other", name: "Brawling Basics", tree: "unarmedCombat", met: true, terms: [] }
+	];
+	const nodesOf = (context) => [...context.bands.flatMap((band) => band.nodes), ...context.loose];
+
+	it("gives each of the style's feats its step, and the others none", () => {
+		const context = view.featTreeContext({ rows, graph, tree: "unarmedCombat", style: "savate" });
+		expect(Object.fromEntries(nodesOf(context).map((node) => [node.name, node.step]))).toEqual({ "Kicking Basics": 1, "Rolling Moves": 2, "Brawling Basics": 0 });
+		expect(nodesOf(context).find((node) => node.name === "Rolling Moves").label).toContain("spycraft.martialArts.stepOf");
+		expect(nodesOf(context).find((node) => node.name === "Brawling Basics").label).not.toContain("spycraft.martialArts");
+		const melee = view.featTreeContext({ rows, graph, tree: "meleeCombat", style: "savate" });
+		expect(Object.fromEntries(nodesOf(melee).map((node) => [node.name, node.step]))).toEqual({ "Fencing Basics": 3, "Dueling Basics": 4 });
+	});
+
+	it("lists the steps in order in the panel, each a link marked as its node is, with the progress in words", () => {
+		const { style } = view.featTreeContext({ rows, graph, tree: "unarmedCombat", style: "savate" });
+		expect(style.key).toBe("savate");
+		expect(style.steps.map((step) => [step.uuid, step.step, step.state, step.next, step.elsewhere])).toEqual([
+			["u:kick", 1, "taken", false, false], ["u:roll", 2, "locked", true, false], ["m:fence", 3, "available", false, true], ["m:duel", 4, "available", false, true]
+		]);
+		expect(style.steps[0].icon).toBe("fa-solid fa-circle-check");
+		expect(style.steps[1].name).toContain("spycraft.martialArts.stepName");
+		// One of four held; the next one's prerequisites aren't met.
+		expect(style.summary).toContain("spycraft.martialArts.progress.locked");
+		expect(style.summary).toContain('"held":1');
+		expect(style.summary).toContain('"name":"Rolling Moves"');
+		const ready = view.featTreeContext({ rows: rows.map((row) => ({ ...row, met: true })), graph, tree: "unarmedCombat", style: "savate" });
+		expect(ready.style.summary).toContain("spycraft.martialArts.progress.available");
+		const done = view.featTreeContext({ rows: rows.map((row) => ({ ...row, taken: true })), graph, tree: "unarmedCombat", style: "savate" });
+		expect(done.style.summary).toContain("spycraft.martialArts.progress.complete");
+	});
+
+	it("names Martial Arts with the attribute the style takes it with", () => {
+		const karate = [{ uuid: "u:ma", name: "Martial Arts", tree: "unarmedCombat", met: true, terms: [] }];
+		const karateGraph = featGraph([{ id: "u:ma", name: "Martial Arts", tree: "unarmedCombat", requirements: [] }]);
+		const { style } = view.featTreeContext({ rows: karate, graph: karateGraph, tree: "unarmedCombat", style: "karate" });
+		// The steps the catalog lacks aren't listed; the one it has names its attribute.
+		expect(style.steps).toHaveLength(1);
+		expect(style.steps[0].name).toContain("spycraft.attributesAbbr.str");
+	});
+
+	it("marks nothing with no style, and changes no node's state or what may be taken", () => {
+		const none = view.featTreeContext({ rows, graph, tree: "unarmedCombat" });
+		const marked = view.featTreeContext({ rows, graph, tree: "unarmedCombat", style: "savate" });
+		expect(none.style).toBeNull();
+		expect(view.featTreeContext({ rows, graph, tree: "unarmedCombat", style: "no such style" }).style).toBeNull();
+		expect(nodesOf(none).every((node) => node.step === 0)).toBe(true);
+		const facts = (context) => nodesOf(context).map(({ name, state, met, taken, dim }) => ({ name, state, met, taken, dim }));
+		expect(facts(marked)).toEqual(facts(none));
+	});
+
+	it("draws a plain tree's style with no progress", () => {
+		const { style } = view.featTreeContext({ rows, graph, tree: "unarmedCombat", style: "savate", plain: true });
+		expect(style.steps.map((step) => [step.state, step.next, step.stateLabel])).toEqual(Array.from({ length: 4 }, () => ["plain", false, ""]));
+		expect(style.summary).toContain("spycraft.martialArts.progress.plain");
+	});
+
+	it("offers the ten styles after none, and keeps only a real style's key", () => {
+		const options = view.styleOptions();
+		expect(options).toHaveLength(11);
+		expect(options[0]).toEqual({ value: "", label: "spycraft.martialArts.none" });
+		expect(options[1]).toEqual({ value: "aikido", label: "spycraft.martialArts.styles.aikido" });
+		expect(view.shownStyle("savate")).toBe("savate");
+		expect(view.shownStyle("nope")).toBe("");
+		expect(view.shownStyle(undefined)).toBe("");
+	});
+});

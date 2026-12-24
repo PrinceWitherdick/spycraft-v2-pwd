@@ -7,10 +7,12 @@ import { deriveAgent } from "../../module/rules/agent.js";
 import { WARNING_STEPS } from "../../module/rules/creation.js";
 import { bannedClassAbilities, npcWarnings } from "../../module/rules/npc.js";
 import {
-	BANS_DEFAULT, BOOK_CLASSES, banKey, classBanned, cleanBans, crossClassBarred, crossClassOnOffer, featBanned, heldBanned, parseBanNames, withBan
+	BANS_DEFAULT, BOOK_CLASSES, banKey, classBanned, cleanBans, crossClassBarred, crossClassOnOffer, featBanned, heldBanned, mayAdd, parseBanNames, withBan
 } from "../../module/rules/campaign-bans.js";
 import { CROSS_CLASS_LIST, crossClassKey } from "../../module/rules/cross-class.js";
 import { ROOT } from "../../scripts/files.js";
+
+const en = JSON.parse(readFileSync(join(ROOT, "languages", "en.json"), "utf8"));
 
 describe("what the GC leaves out of the campaign", () => {
 	it("lists the book's classes by tier, as the pack holds them (p32–54, p67–86)", () => {
@@ -157,5 +159,49 @@ describe("an NPC's class ability qualities (p67)", () => {
 		expect(bannedClassAbilities(null, abilities)).toEqual([]);
 		expect(npcWarnings({ category: "standard", scores: {}, keys: new Set(), bans: cleanBans({ classes: ["Hacker"] }), classAbilities: abilities }))
 			.toContainEqual({ key: "classAbilityBanned", data: { names: "Trap door 1/session" } });
+	});
+});
+
+describe("adding a class or a feat the campaign leaves out (p67, p210)", () => {
+	const bans = cleanBans({ classes: ["Sniper"], trees: ["tradecraft"], feats: ["Brawl"] });
+	const mole = { type: "feat", name: "Mole", tree: "tradecraft" };
+	const brawl = { type: "feat", name: "brawl", tree: "unarmedCombat" };
+	const sniper = { type: "class", name: "Sniper" };
+
+	it("refuses a player a feat left out, by its tree or its name, and tells them", () => {
+		expect(mayAdd(bans, mole, { gm: false })).toEqual({ allowed: false, banned: true, kind: "feat", tell: true });
+		expect(mayAdd(bans, brawl)).toEqual({ allowed: false, banned: true, kind: "feat", tell: true });
+	});
+
+	it("refuses a player a class left out, which is every level of it", () => {
+		expect(mayAdd(bans, sniper, { gm: false, actorType: "agent" })).toEqual({ allowed: false, banned: true, kind: "class", tell: true });
+	});
+
+	it("lets the GC add either, and tells them it's left out (p67)", () => {
+		expect(mayAdd(bans, mole, { gm: true })).toEqual({ allowed: true, banned: true, kind: "feat", tell: true });
+		expect(mayAdd(bans, sniper, { gm: true })).toEqual({ allowed: true, banned: true, kind: "class", tell: true });
+	});
+
+	it("adds what isn't left out with no word, for anyone", () => {
+		const free = { allowed: true, banned: false, kind: null, tell: false };
+		expect(mayAdd(bans, { type: "feat", name: "Dash", tree: "chase" }, { gm: false })).toEqual(free);
+		expect(mayAdd(bans, { type: "class", name: "Soldier" }, { gm: false })).toEqual(free);
+		expect(mayAdd(null, mole, { gm: false })).toEqual(free);
+		expect(mayAdd(BANS_DEFAULT, sniper, { gm: false })).toEqual(free);
+	});
+
+	it("gates only classes and feats: gear named as a feat left out is still added", () => {
+		expect(mayAdd(bans, { type: "weapon", name: "Brawl" }, { gm: false }).allowed).toBe(true);
+		expect(mayAdd(bans, { type: "origin", name: "Sniper" }, { gm: false }).allowed).toBe(true);
+		expect(mayAdd(bans, undefined, { gm: false }).allowed).toBe(true);
+	});
+
+	it("refuses nothing on an NPC, the GC's own, whose sheet keeps its warning", () => {
+		expect(mayAdd(bans, sniper, { gm: true, actorType: "npc" })).toEqual({ allowed: true, banned: true, kind: "class", tell: false });
+		expect(mayAdd(bans, mole, { gm: false, actorType: "npc" })).toEqual({ allowed: true, banned: true, kind: "feat", tell: false });
+	});
+
+	it("has the words for each answer", () => {
+		for (const answer of ["refused", "added"]) for (const kind of ["feat", "class"]) expect(typeof en.spycraft.bans[answer][kind], `${answer}.${kind}`).toBe("string");
 	});
 });

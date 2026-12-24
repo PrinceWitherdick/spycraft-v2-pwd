@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import {
 	chatModeFor, deletionKey, dueAtTurnStart, dueByTime, durationOf, durationSeconds, fromV13Duration, fromV13Shape,
-	replacementKey, roundsElapsed, startWithIds, toV13Duration, toV13RegionData
+	lengthenedDuration, replacementKey, roundsElapsed, startWithIds, toV13Duration, toV13RegionData
 } from "../../module/rules/core-compat.js";
 
 describe("v13's key spellings", () => {
@@ -65,6 +65,20 @@ describe("durations both ways", () => {
 		expect(durationSeconds(durationOf(2), 0)).toBeNull();
 		expect(durationSeconds(durationOf(3, "minutes"), 6)).toBe(180);
 		expect(durationSeconds(durationOf(null), 6)).toBeNull();
+	});
+});
+
+describe("a duration made longer (an interrupted Concentration check's round, p103)", () => {
+	it("adds rounds to rounds, and their seconds to a length of time", () => {
+		expect(lengthenedDuration({ value: 10, units: "rounds" }, 1, 6)).toEqual({ value: 11, units: "rounds" });
+		expect(lengthenedDuration({ value: 4, units: "hours" }, 1, 6)).toEqual({ value: 14406, units: "seconds" });
+		expect(lengthenedDuration({ value: 60, units: "seconds" }, 2, 6)).toEqual({ value: 72, units: "seconds" });
+	});
+
+	it("leaves a duration with no end, or a round with no length, as it is", () => {
+		expect(lengthenedDuration({ value: null, units: "seconds" }, 1, 6)).toBeNull();
+		expect(lengthenedDuration({ value: 4, units: "hours" }, 1, 0)).toBeNull();
+		expect(lengthenedDuration({ value: 10, units: "rounds" }, 0, 6)).toBeNull();
 	});
 });
 

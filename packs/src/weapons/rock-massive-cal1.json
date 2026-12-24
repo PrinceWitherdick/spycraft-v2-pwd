@@ -27,12 +27,12 @@
 		"range": "5 ft. × 2",
 		"sizeHands": "S/2h",
 		"qualities": "MAS",
-		"animation": "rock",
 		"subCategory": "TW",
 		"upgrades": 0,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"animation": "rock"
 	},
 	"effects": [],
 	"folder": "7c119bd594919ceb",

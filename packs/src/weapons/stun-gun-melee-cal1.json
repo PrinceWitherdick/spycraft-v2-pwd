@@ -27,12 +27,12 @@
 		"range": "",
 		"sizeHands": "D/1h",
 		"qualities": "FIN",
-		"animation": "stunGun",
 		"subCategory": "PD",
 		"upgrades": 0,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"animation": "stunGun"
 	},
 	"effects": [],
 	"folder": "e8b7cdbba138f451",

@@ -148,23 +148,27 @@ What each parser in `scripts/parse/` does:
 
 | Parser | Reads | Finds |
 |---|---|---|
-| `feats.js` | p174–211 | Each feat's name, tree, page and prerequisites. Trees are anchored on their first feat (`FEAT_TREES`), since the section headings are split and repeated as running heads. |
+| `feats.js` | p174–211 | Each feat's name, tree, page and prerequisites. Trees are anchored on their first feat (`FEAT_TREES`), since the section headings are split and repeated as running heads. Sentences may wrap over lines. Where two columns' feats start level, the page gives both names and then their text; the parser pairs them, and `SPLIT_NAMES`, `FEAT_FIXES` and `PRINTED_LAST` hold what it can't read. Feats are ordered by tree and name, as the book prints them. |
 | `prerequisites.js` | the feats' and expert classes' prerequisites | Rewrites the book's phrasing ("Base attack bonus +6 or higher") in the shorthand `module/rules/prerequisites.js` reads ("BAB +6"). |
-| `classes.js` | tables from table mode, the rest from reading order | Each class's table, vitality die, proficiencies, skill points, class skills, core ability, REQUIREMENTS and ability names. `CLASS_PAGES`, `CLASS_OVERRIDES` and `ABILITY_NAMES` hold the corrections the parser can't make. |
-| `origins.js` | p20–28 | Each Talent's and Specialty's page and bullets. |
+| `classes.js` | tables from table mode, the rest from reading order | Each class's table, vitality die, proficiencies, skill points, class skills, core ability, REQUIREMENTS and ability names. The Class Skills block is found by the sentence naming the class, since a heading can come out under it. `CLASS_PAGES`, `CLASS_OVERRIDES`, `TABLE_CELL_FIXES` and `ABILITY_NAMES` hold the corrections the parser can't make. |
+| `origins.js` | p20–28 | Each Talent's and Specialty's page and bullets, in the order of its `TALENTS` and `SPECIALTIES` lists. |
 
 `scripts/parse.js` then does three things:
 - **Merges into `packs/src`** (`documents.js`):
   - Parsed fields are rewritten on every run.
   - Written fields are kept: `description`, class ability descriptions (matched by ability key),
-    and origin `grants`.
+    origin `grants`, and the rule data written by hand (a feat's or ability's rules, options and picks; a
+    Specialty's options).
   - Files for entries the parser no longer finds are removed.
   - `--check` reports changes without writing.
+  - `--only classes`, `talents`, `specialties` or `feats` syncs one of these packs alone (as `--only gear`,
+    `npcs` and `strategies` do theirs).
 - **Writes drafts** to `.extract/drafts/`, carrying the book text for each entry. They stay local.
 - **Reports entries still missing a description.**
 
 **Don't hand-edit parsed fields in `packs/src`.** The next parse overwrites them. Fix the parser, or
-add an override next to it.
+add an override next to it. `tests/parse/pack-agreement.test.js` runs `--check` wherever `.extract/` is
+present and fails when any pack differs from what the parse writes.
 
 ## The gear parse stage (M4)
 

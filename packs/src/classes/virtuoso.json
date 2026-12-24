@@ -472,11 +472,11 @@
 						"label": "Tactics"
 					}
 				],
-				"slots": "once",
 				"picks": {
 					"count": 2,
 					"kind": "focus"
-				}
+				},
+				"slots": "once"
 			},
 			{
 				"name": "Meticulous",

@@ -4,7 +4,7 @@
  * CLAUDE.md asks for a window to be added here when its layout is added or restyled.
  */
 import { answerDialog, describe, expect, giveItems, importFromPack, it, makeActor, renderSheet, waitFor } from "./harness.js";
-import { itemForm, BUILDING, builderWindow, change, click, featTreeBuilder, frames, makePlayer, openTab, openWindow, redraw, setEditMode, setSides } from "./helpers.js";
+import { itemForm, BUILDING, builderWindow, change, click, featTreeBuilder, frames, makePlayer, openTab, openWindow, redraw, redrawStep, setEditMode, setSides } from "./helpers.js";
 import { auditLayout, drawsRule } from "./layout-audit.js";
 import { AgentBuilder, windowId } from "../../module/apps/AgentBuilder.js";
 import { CatalogBrowser } from "../../module/apps/CatalogBrowser.js";
@@ -510,6 +510,23 @@ describe("layout", () => {
 			expect(inside("spycraft-feat-tree__node"), "nodes measured").toBeGreaterThan(10);
 			expect(inside("spycraft-catalog__source"), "tabs measured").toBeGreaterThanOrEqual(13);
 			expect(auditLayout(builder.element.querySelector(".spycraft-builder__views"), { all: true }).length, "the view switch measured").toBeGreaterThan(0);
+			// A martial arts style marked (p189): the filter bar's select beside its search box, the steps' tags on the
+			// Unarmed Combat nodes, and the panel's list of the four with the progress under it.
+			await redrawStep(builder, () => click(builder, "[data-action=pickFeatTree][data-tree=unarmedCombat]"));
+			await redrawStep(builder, () => {
+				const style = builder.element.querySelector(".spycraft-builder__filters select[data-feat-filter=style]");
+				style.value = "karate";
+				style.dispatchEvent(new Event("input", { bubbles: true }));
+			});
+			await frames();
+			const styled = auditLayout(builder.element).map((finding) => ({ ...finding, path: `feat tree with a style: ${finding.path}` }));
+			expect(styled, listed(styled)).toEqual([]);
+			expect(builder.element.querySelectorAll(".spycraft-feat-tree [data-style-step]").length, "the style's nodes marked").toBeGreaterThanOrEqual(4);
+			expect(builder.element.querySelectorAll("[data-style=karate] .spycraft-feat-tree__jumps > li").length, "the steps listed").toBe(4);
+			const styleMeasured = auditLayout(builder.element, { all: true });
+			const styleInside = (selector) => styleMeasured.filter(({ path }) => path.includes(selector)).length;
+			expect(styleInside("spycraft-builder__filters"), "the filter bar measured").toBeGreaterThan(0);
+			expect(styleInside("spycraft-feat-tree__jumps"), "the steps' rows measured").toBeGreaterThan(0);
 		} finally {
 			await restore();
 		}
@@ -541,6 +558,20 @@ describe("layout", () => {
 		expect(inside("spycraft-catalog__source"), "tabs measured").toBeGreaterThanOrEqual(13);
 		expect(inside("spycraft-feat-tree__actions"), "the Add button measured").toBeGreaterThan(0);
 		expect(inside("spycraft-feat-tree-app__intro"), "the agent's line measured").toBeGreaterThan(0);
+
+		// A martial arts style marked (p189): the select on the agent's line, the steps' tags on the Unarmed Combat nodes,
+		// and the panel's list of the four with the progress under it, over a feat selected.
+		await redraw(app, () => app.element.querySelector("[data-action=pickFeatTree][data-tree=unarmedCombat]").click());
+		await redraw(app, () => app.markStyle("karate"));
+		await redraw(app, () => app.element.querySelector("[data-style=karate] .spycraft-feat-tree__jumps [data-action=pickFeatNode]").click());
+		await frames();
+		audit("feat tree window with a style", app.element);
+		expect(app.element.querySelector("select[data-feat-style]").value, "the style chosen").toBe("karate");
+		expect(app.element.querySelectorAll(".spycraft-feat-tree [data-style-step]").length, "the style's nodes marked").toBeGreaterThanOrEqual(4);
+		expect(app.element.querySelectorAll("[data-style=karate] .spycraft-feat-tree__jumps > li").length, "the steps listed").toBe(4);
+		const styleMeasured = auditLayout(app.element, { all: true });
+		expect(styleMeasured.filter(({ path }) => path.includes("spycraft-feat-tree__jumps")).length, "the steps' rows measured").toBeGreaterThan(0);
+		await redraw(app, () => app.markStyle(""));
 
 		await FeatTreeApp.open({ actor: null, tree: "style" });
 		await redraw(app, () => app.element.querySelector(".spycraft-feat-tree [data-feat-node]:not(.spycraft-feat-tree__node--stub)").click());
@@ -3485,6 +3516,9 @@ describe("layout", () => {
 		await addStatus(diver, "concentrating");
 		await waitFor(() => diver.statuses.has("concentrating"), { message: "concentrating" });
 		audit("the Concentration prompt", await note(diver, { concentrationPrompt: { actor: diver.uuid } }, "[data-concentration-action=situations]"));
+		// Work measured on the clock: the card that tells of it, and the one that asks the GC a varying check's time.
+		audit("the Concentration notice", await note(diver, { concentrationNotice: { actor: diver.uuid } }, "[data-concentration-notice=end]"));
+		audit("the Concentration time card", await note(diver, { concentrationTime: { message: dive.id } }, "[data-concentration-time=time]"));
 		const ref = { kind: "disguise", holder: diver.uuid, id: "layoutDisguise" };
 		audit("the façade recheck note", await note(diver, { facadeRecheck: { ref, observer: watcher.uuid, used: false } }, "[data-note-action=seeThrough]"));
 		expect(findings, listed(findings)).toEqual([]);

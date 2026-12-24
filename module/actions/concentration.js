@@ -2,9 +2,11 @@ import { appendControls, flagState, postNote } from "../chat/cards.js";
 import { cardState } from "../chat/check-card.js";
 import { checkName, checkTitle, t } from "../i18n.js";
 import { CHECKS, findCheck } from "../rules/checks-table.js";
+import { effectLengthened } from "../foundry-compat.js";
+import { CHECK_UNIT_SECONDS, wholeTime } from "../rules/check-time.js";
 import {
-	CONCENTRATION_ERROR_GROWTH, CONCENTRATION_SITUATION_KINDS, concentrationDc, concentrationRounds, interrupts, multitaskLong, recentDamage,
-	sharesConcentration, weatherDistraction
+	CONCENTRATION_ERROR_GROWTH, CONCENTRATION_SITUATION_KINDS, concentrationDc, concentrationSpan, endsWithFight, interruptionCostsRound,
+	interruptionCount, interruptionRound, interrupts, multitaskLong, recentDamage, sharesConcentration, weatherDistraction
 } from "../rules/concentration.js";
 import { cardOutcome, succeeded } from "../rules/check-card.js";
 import { CONCENTRATION_TAG } from "../rules/checks.js";
@@ -16,27 +18,44 @@ import { actorRef, postResult, refuse, registerResult, sceneEpoch } from "./chec
 import { addStatus, removeStatuses } from "./conditions.js";
 import { onDamaged } from "./damage.js";
 import { combatantOf, inCombat } from "./initiative.js";
+import { registerMissionEnd, MISSION_END_ORDER } from "./mission-steps.js";
 
 /**
- * Concentration (p103, p149). A check with the Concentration tag rolled in a
- * fight that has started holds its maker at it for its time: the
- * `concentrating` status, which leaves them flat-footed. Losing 5 or more
- * vitality or any wounds interrupts the work, and its owner gets a card to
- * roll Resolve/Concentration, whose DC (Table 2.37) the check works out from
- * the hits taken. The GC applies its result: the work goes on, or must start
- * again. The status's flags hold the hits, the interruptions and what a
- * threat or critical success has earned; the actor's `concentrationError`
- * flag holds what errors add until a success or the scene's end. Table 2.37's
- * modifiers add up (M141): each condition family held, and one row of each
- * kind of situation, which the GC picks from the prompt card (the record's
- * `situations`). Until then the Motion/Weather row is read from the scene's
- * weather.
+ * Concentration (p103, p149). A check with the Concentration tag holds its
+ * maker at it for its time: the `concentrating` status, which leaves them
+ * flat-footed. Losing 5 or more vitality or any wounds interrupts the work,
+ * and its owner gets a card to roll Resolve/Concentration, whose DC (Table
+ * 2.37) the check works out from the hits taken. The GC applies its result:
+ * the work goes on, or must start again. The status's flags hold the hits,
+ * the interruptions and what a threat or critical success has earned; the
+ * actor's `concentrationError` flag holds what errors add until a success or
+ * the scene's end. Table 2.37's modifiers add up (M141): each condition
+ * family held, and one row of each kind of situation, which the GC picks
+ * from the prompt card (the record's `situations`). Until then the
+ * Motion/Weather row is read from the scene's weather.
+ *
+ * How long the status lasts (module/rules/concentration.js concentrationSpan):
+ * a check of one action leaves none. In a started fight, a time in minutes is
+ * counted in rounds and ends with the fight at the latest, as does a time the
+ * GC sets. Any other time, in a fight or out of one, is measured on the game
+ * clock (the record's `clock`): the effect ends by itself when the clock
+ * passes it, comes into a fight and out of one with what's left, and a card
+ * says so, with the GC's buttons to end it or to call for a Concentration
+ * check over a distraction (p149). Out of a fight, a time the GC sets holds
+ * no one until the GC gives the time, from a card whispered to them. The
+ * status also ends with its scene and with the mission, so none stands for
+ * good where the clock isn't moved.
  */
 
-/** The status, and the chat flag on the card that asks for the check. */
+/** The status, and the chat flags on the cards that ask for the check, tell of clock-timed work and ask its time. */
 const STATUS = "concentrating";
 const PROMPT_FLAG = "concentrationPrompt";
+const NOTICE_FLAG = "concentrationNotice";
+const TIME_FLAG = "concentrationTime";
 const ERROR_FLAG = "concentrationError";
+
+/** The units the GC may give a varying time in (askTime), largest last. */
+const ASKED_UNITS = Object.freeze(["full", "minute", "hour", "day"]);
 
 /**
  * A character's concentrating effect, if any.
@@ -65,17 +84,61 @@ function errorGrowth(actor) {
 }
 
 /**
- * The round of the fight a character is in, or null.
+ * The round an interruption of a character's work falls in (p149): their started fight's, or the game clock's.
  * @param {Actor} actor
- * @returns {number|null}
+ * @returns {{fight: string|null, round: number|null}}
  */
-const roundOf = (actor) => combatantOf(actor)?.combat?.round ?? null;
+function roundOf(actor) {
+	const combat = combatantOf(actor)?.combat;
+	return interruptionRound({ fight: combat?.started ? combat.id : null, round: combat?.round ?? null, worldTime: game.time.worldTime });
+}
 
 /**
- * A check card with the Concentration tag starts the work, in a fight that has started (p103). Runs for the user who
- * rolled it. Starting another such check abandons the first, since only one may be made at a time. A check whose
- * target must concentrate too (Therapy, p145) holds them the same way, from the active GC's client, which may change
- * a character the roller doesn't own.
+ * A length of time in words, such as "4 hours".
+ * @param {number} seconds
+ * @returns {string}
+ */
+function timeWords(seconds) {
+	const { count, unit } = wholeTime(seconds);
+	const one = count === 1 && game.i18n.has(`spycraft.check.timeUnitsOne.${unit}`);
+	return `${count} ${t(`spycraft.check.${one ? "timeUnitsOne" : "timeUnits"}.${unit}`)}`;
+}
+
+/**
+ * Hold those a check's card calls on to its work for a span (p103): its maker, and its target where the target must
+ * concentrate too (Therapy, p145). Starting another such check abandons the first, since only one may be made at a
+ * time; a check that failed leaves no work to keep at (F-038), while one with no DC yet, the GC's to set, may still
+ * succeed. Work measured on the clock posts a card saying so (NOTICE_FLAG).
+ * @param {ChatMessage} message The check's card.
+ * @param {object} state Its state.
+ * @param {Actor} actor Its maker.
+ * @param {{kind: "rounds"|"clock"|"open", rounds?: number, seconds?: number, left?: number}} span concentrationSpan's.
+ * @param {{all?: boolean}} [options] Hold both from this client (the GC's, giving a time), rather than the maker from
+ *   the roller's and the target from the active GC's.
+ */
+async function holdFor(message, state, actor, span, { all = false } = {}) {
+	const hold = async (held) => {
+		if (concentrationOf(held)) await removeStatuses(held, [STATUS]);
+		if (cardOutcome(state).success === false) return;
+		const record = { message: message.id, hits: [], ...(span.kind === "clock" ? { clock: true } : {}) };
+		const length = span.kind === "clock" ? { seconds: span.seconds } : { rounds: span.rounds ?? undefined, prompter: actor };
+		if (!(await addStatus(held, STATUS, { ...length, flags: { concentration: record } })) || span.kind !== "clock") return;
+		const data = { name: held.name, check: checkTitle(state.skill, state.check), time: timeWords(span.seconds) };
+		const lines = [t("spycraft.concentration.held", data), ...(span.left > 0 ? [t("spycraft.concentration.heldSitting", { left: timeWords(span.left) })] : [])];
+		await postNote(held, lines.join(" "), { flags: { [NOTICE_FLAG]: { actor: held.uuid } } });
+	};
+	if (all || (message.isAuthor && actor.isOwner)) await hold(actor);
+	if ((all || game.user.isActiveGM) && sharesConcentration(state.skill, state.check)) {
+		const patient = fromUuidSync(state.apply?.patient?.uuid ?? "");
+		if (patient && patient !== actor) await hold(patient);
+	}
+}
+
+/**
+ * A check card with the Concentration tag starts the work (p103), for as long as concentrationSpan gives. Runs for the
+ * user who rolled it; a check whose target must concentrate too (Therapy, p145) holds them the same way, from the
+ * active GC's client, which may change a character the roller doesn't own. Out of a fight, a time the GC sets holds
+ * no one yet: the earlier work is given up, and the GC is asked the time (TIME_FLAG).
  * @param {ChatMessage} message
  */
 async function onCheckPosted(message) {
@@ -84,20 +147,44 @@ async function onCheckPosted(message) {
 	const row = findCheck(state.skill, state.check);
 	if (!row?.tags.includes(CONCENTRATION_TAG)) return;
 	const actor = fromUuidSync(state.actor);
-	if (!actor || !inCombat(actor)) return;
-	const rounds = concentrationRounds(row.time);
-	if (rounds === 0) return;
-	const hold = async (held) => {
-		if (concentrationOf(held)) await removeStatuses(held, [STATUS]);
-		// A check that failed leaves no work to keep at (F-038); one with no DC yet, the GC's to set, may still succeed.
-		if (cardOutcome(state).success === false) return;
-		await addStatus(held, STATUS, { rounds: rounds ?? undefined, prompter: actor, flags: { concentration: { message: message.id, hits: [] } } });
-	};
-	if (message.isAuthor && actor.isOwner) await hold(actor);
-	if (game.user.isActiveGM && sharesConcentration(state.skill, state.check)) {
-		const patient = fromUuidSync(state.apply?.patient?.uuid ?? "");
-		if (patient && patient !== actor) await hold(patient);
-	}
+	if (!actor) return;
+	const fight = inCombat(actor);
+	// The card's own time, with what cut or stretched it; the table's when the card has none.
+	const span = concentrationSpan(state.time ?? row.time, { fight });
+	if (!span) return;
+	if (span.kind !== "open" || fight) return holdFor(message, state, actor, span);
+	if (!message.isAuthor || !actor.isOwner) return;
+	if (concentrationOf(actor)) await removeStatuses(actor, [STATUS]);
+	if (cardOutcome(state).success === false) return;
+	await postNote(actor, t("spycraft.concentration.askTime", { name: actor.name, check: checkTitle(state.skill, state.check) }), {
+		mode: "gm", flags: { [TIME_FLAG]: { message: message.id } }
+	});
+}
+
+/**
+ * The GC gives the time of a check whose time varies, made out of a fight (p103): its maker, and its target where
+ * the target concentrates too, are held for it on the game clock. A time of one action holds no one.
+ * @param {ChatMessage} asked The card that asks (TIME_FLAG).
+ */
+async function askTime(asked) {
+	const message = game.messages.get(flagState(asked, TIME_FLAG)?.message ?? "");
+	const state = message ? cardState(message) : null;
+	const actor = state ? fromUuidSync(state.actor) : null;
+	if (!actor) return;
+	const form = await askFields({
+		title: t("spycraft.concentration.timeTitle", { name: actor.name }), icon: "fa-solid fa-hourglass-half",
+		hint: t("spycraft.concentration.timeHint", { check: checkTitle(state.skill, state.check) }),
+		fields: [
+			{ name: "count", label: t("spycraft.concentration.timeCount"), value: 1, min: 1 },
+			{ name: "unit", label: t("spycraft.concentration.timeUnit"), value: "hour", options: ASKED_UNITS.map((unit) => ({ value: unit, label: t(`spycraft.check.timeUnits.${unit}`) })) }
+		],
+		ok: t("spycraft.concentration.timeOk")
+	});
+	if (!form || !(form.unit in CHECK_UNIT_SECONDS) || !(Number(form.count) > 0)) return;
+	// The card's multiplier on "the usual time" (a Cross-Check made actively, a Priority) is the GC's to count in.
+	const span = concentrationSpan({ count: Math.floor(Number(form.count)), unit: form.unit }, { fight: false });
+	await asked.update({ [`flags.${SYSTEM_ID}.${TIME_FLAG}.done`]: true });
+	if (span) await holdFor(message, state, actor, span, { all: true });
 }
 
 /**
@@ -137,16 +224,42 @@ async function onHurt(actor, lost) {
 	const now = game.time.worldTime;
 	record.hits = [...record.hits, { time: now, amount: lost.vitality + lost.wounds }].filter((hit) => now - hit.time <= 60);
 	if (record.immune || !interrupts(lost)) return effect.setFlag(SYSTEM_ID, "concentration", record);
-	// Consecutive rounds of interruption raise the DC (p149); a second hit in the same round doesn't add a round.
-	const round = roundOf(actor);
+	await interrupt(actor, effect, record);
+}
+
+/**
+ * The work is interrupted, by a hit or a distraction (p103, p149): note the round, make the work a round longer where
+ * this is the round's first interruption, and ask the owner for a Concentration check.
+ * @param {Actor} actor
+ * @param {ActiveEffect} effect Their concentrating effect.
+ * @param {object} record Its record, with any hit just taken.
+ */
+async function interrupt(actor, effect, record) {
+	// Consecutive rounds of interruption raise the DC (p149); a second in the same round doesn't add a round. Out of a
+	// fight the rounds are the game clock's.
+	const at = roundOf(actor);
 	const last = record.interrupted;
-	const count = !last || round === null || last.round === null ? 0 : last.round === round ? last.count : last.round === round - 1 ? last.count + 1 : 0;
-	record.interrupted = { round, count };
-	await effect.setFlag(SYSTEM_ID, "concentration", record);
+	record.interrupted = { ...at, count: interruptionCount(last, at) };
+	// The interrupted round doesn't count toward the check's time (p103).
+	const longer = interruptionCostsRound(last, at) ? effectLengthened(effect, 1) : {};
+	await effect.update({ ...longer, [`flags.${SYSTEM_ID}.concentration`]: record });
 	const { dc } = concentrationNow(actor, effect);
 	await postNote(actor, t("spycraft.concentration.interrupted", { name: actor.name, dc }), {
 		flags: { [PROMPT_FLAG]: { actor: actor.uuid } }
 	});
+}
+
+/**
+ * The GC calls for a Concentration check over a distraction, with no damage done (p149): an interruption like a hit's,
+ * unless a critical success has put the character past them.
+ * @param {Actor} actor
+ */
+async function distract(actor) {
+	const effect = concentrationOf(actor);
+	if (!effect) return;
+	const record = recordOf(effect);
+	if (record.immune) return postNote(actor, t("spycraft.concentration.immune", { name: actor.name }), { mode: "gm" });
+	await interrupt(actor, effect, record);
 }
 
 /**
@@ -256,13 +369,54 @@ function activatePrompt(message, html) {
 }
 
 /**
- * A fight's end ends work held to it. The active GC's client.
+ * The GC's buttons on the card that tells of work measured on the clock: end it, or call for a Concentration check
+ * over a distraction (p149). Gone once the character is no longer concentrating.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function activateNotice(message, html) {
+	const state = flagState(message, NOTICE_FLAG);
+	const actor = state ? fromUuidSync(state.actor) : null;
+	if (!game.user.isGM || !actor || !concentrationOf(actor)) return;
+	appendControls(html, [
+		{ action: "distract", icon: "fa-solid fa-bolt", label: t("spycraft.concentration.distract") },
+		{ action: "end", icon: "fa-solid fa-xmark", label: t("spycraft.concentration.end") }
+	], "concentrationNotice", (button) => (button.dataset.concentrationNotice === "end" ? removeStatuses(actor, [STATUS]) : distract(actor)));
+}
+
+/**
+ * The GC's button on the card that asks a varying check's time (askTime), until it's answered.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function activateTime(message, html) {
+	const state = flagState(message, TIME_FLAG);
+	if (!game.user.isGM || !state || state.done) return;
+	appendControls(html, [{ action: "time", icon: "fa-solid fa-hourglass-half", label: t("spycraft.concentration.timeButton") }], "concentrationTime",
+		() => askTime(message));
+}
+
+/**
+ * A fight's end ends work held to it: work counted in its rounds, or with no end set. Work measured on the clock
+ * goes on with what's left (endsWithFight). The active GC's client.
  * @param {Combat} combat
  */
 async function onCombatEnds(combat) {
 	if (!game.user.isActiveGM) return;
 	for (const combatant of combat.combatants) {
-		if (combatant.actor && concentrationOf(combatant.actor)) await removeStatuses(combatant.actor, [STATUS]);
+		const effect = combatant.actor ? concentrationOf(combatant.actor) : null;
+		if (effect && endsWithFight(recordOf(effect))) await removeStatuses(combatant.actor, [STATUS]);
+	}
+}
+
+/**
+ * The mission's end: no agent is still at a Concentration check. The scene's end clears the rest (the status's
+ * `endsWithScene`, module/actions/condition-play.js).
+ * @param {{agents: Actor[]}} context
+ */
+async function endMissionWork({ agents }) {
+	for (const actor of new Set(agents)) {
+		if (actor.statuses?.has(STATUS)) await removeStatuses(actor, [STATUS]);
 	}
 }
 
@@ -317,6 +471,9 @@ export function registerConcentration() {
 	onDamaged(onHurt);
 	Hooks.on("createChatMessage", (message) => onCheckPosted(message).catch((error) => console.error(error)));
 	Hooks.on("renderChatMessageHTML", activatePrompt);
+	Hooks.on("renderChatMessageHTML", activateNotice);
+	Hooks.on("renderChatMessageHTML", activateTime);
+	registerMissionEnd(endMissionWork, { order: MISSION_END_ORDER.concentration });
 	Hooks.on("deleteCombat", (combat) => onCombatEnds(combat).catch((error) => console.error(error)));
 	Hooks.on("createActiveEffect", (effect) => onCannotAct(effect).catch((error) => console.error(error)));
 }

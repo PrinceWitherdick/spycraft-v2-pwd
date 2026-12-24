@@ -19,10 +19,10 @@
 				"limit": true
 			}
 		],
+		"pickKind": "possession",
 		"repeatable": true,
 		"repeatsDiffer": true,
-		"rulesVersion": 7,
-		"pickKind": "possession"
+		"rulesVersion": 7
 	},
 	"effects": [],
 	"folder": "351438c732036254",

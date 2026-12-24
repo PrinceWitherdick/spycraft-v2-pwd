@@ -149,7 +149,7 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	 * "tree" (blank until the Feats step first reads the player's setting), and `node` the uuid of the feat the tree's
 	 * detail panel shows (M164).
 	 */
-	#featFilter = { search: "", tree: "", available: false, sort: "", descending: false, view: "", node: "" };
+	#featFilter = { search: "", tree: "", available: false, sort: "", descending: false, view: "", node: "", style: "" };
 
 	/** Stops the drawn feat tree's watchers (activateFeatTree), before the next render and on close. */
 	#featTreeOff = null;

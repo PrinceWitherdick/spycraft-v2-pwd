@@ -5,7 +5,7 @@
  * own, marked for an agent or for none, and adds feats through the agent sheet's own drop.
  */
 import { describe, expect, fromPack, giveItems, it, makeActor, renderSheet, waitFor } from "./harness.js";
-import { BUILDING, builderWindow, click, drop, find, redraw, redrawStep, setSetting, setting, warnedBy } from "./helpers.js";
+import { BUILDING, builderWindow, change, click, drop, find, redraw, redrawStep, setSetting, setting, warnedBy } from "./helpers.js";
 import { AgentBuilder, windowId } from "../../module/apps/AgentBuilder.js";
 import { CatalogBrowser } from "../../module/apps/CatalogBrowser.js";
 import { FeatTreeApp } from "../../module/apps/FeatTreeApp.js";
@@ -322,5 +322,105 @@ describe("feat tree window (M165)", () => {
 		expect(open.element.querySelector("[data-action=addToAgent]")).toBe(null);
 		expect(open.element.querySelector(".spycraft-feat-tree__note")?.textContent).toContain(actor.name);
 		await open.close({ animate: false });
+	}, BUILDING);
+
+	// The Martial Arts Styles sidebar (p189; module/rules/martial-arts-styles.js): the window's select marks a style's four
+	// feats with their steps, across the trees they stand in, and the panel lists them with the agent's progress.
+	it("marks a martial arts style's feats with their steps and the agent's progress, and bars nothing (p189)", async () => {
+		FeatTreeApp.instance?.close({ animate: false });
+		const actor = await makeActor("agent", { name: "Smoke Tree Savateur", system: { attributes: { str: { base: 14 }, dex: { base: 14 }, con: { base: 14 } } } });
+		const [soldier] = await giveItems(actor, "classes", "Soldier");
+		await actor.update({ "system.advancement": [{ class: soldier.id, vitality: 12, attribute: "" }] });
+		const app = await FeatTreeApp.open({ actor, tree: "unarmedCombat" });
+		await treeWindow();
+		const styleSelect = () => find(app, "select[data-feat-style]");
+		const steps = () => Object.fromEntries([...app.element.querySelectorAll(".spycraft-feat-tree [data-feat-node][data-style-step]:not(.spycraft-feat-tree__node--stub)")]
+			.map((node) => [node.dataset.name, node.dataset.styleStep]));
+		const states = () => windowNodes(app, "available").length;
+		expect(styleSelect().options.length, "no style and the ten").toBe(11);
+		expect(steps(), "nothing marked yet").toEqual({});
+		expect(app.element.querySelector("[data-style]"), "no steps listed yet").toBe(null);
+		const open = states();
+
+		// Savate: two Unarmed Combat feats, then two Melee Combat ones.
+		await redraw(app, () => change(styleSelect(), "savate"));
+		expect(app.style).toBe("savate");
+		expect(styleSelect().value, "the select kept").toBe("savate");
+		expect(steps()).toEqual({ "Kicking Basics": "1", "Rolling Moves": "2" });
+		expect(windowNode(app, { name: "Kicking Basics" }).querySelector(".spycraft-feat-tree__step")?.textContent.trim(), "the step's tag").toBe("1");
+		expect(windowNode(app, { name: "Kicking Basics" }).getAttribute("aria-label"), "the step in the node's label").toContain("Savate");
+		expect(states(), "as many feats to take as before").toBe(open);
+		const listed = () => [...app.element.querySelectorAll("[data-style=savate] .spycraft-feat-tree__jumps > li [data-action=pickFeatNode]")];
+		expect(listed().map((link) => link.textContent.replace(/\s+/g, " ").match(/\d\. .*\S/)?.[0]), "the four in order")
+			.toEqual(["1. Kicking Basics", "2. Rolling Moves", "3. Fencing Basics", "4. Dueling Basics"]);
+		expect(find(app, "[data-style-progress]").textContent, "none learned yet").toContain("0 of 4");
+		expect(find(app, "[data-style-progress]").textContent, "the next to learn").toContain("Kicking Basics");
+
+		// A step in another tree shows that tree, the style still marked.
+		await redraw(app, () => listed()[2].click());
+		expect(app.tree).toBe("meleeCombat");
+		expect(steps()).toEqual({ "Fencing Basics": "3", "Dueling Basics": "4" });
+		expect(styleSelect().value).toBe("savate");
+
+		// A step learned is marked, and the next moves on. Any feat is still the agent's to add.
+		await redraw(app, () => giveItems(actor, "feats", "Kicking Basics"));
+		await waitFor(() => listed()[0]?.dataset.state === "taken", { message: "the first step marked taken" });
+		expect(find(app, "[data-style-progress]").textContent).toContain("1 of 4");
+		expect(find(app, "[data-style-progress]").textContent).toContain("Rolling Moves");
+		await showWindowTree(app, "basicCombat");
+		expect(steps(), "no step in a tree the style doesn't draw on").toEqual({});
+		const other = windowNodes(app, "available")[0];
+		expect(other, "a feat outside the style").toBeTruthy();
+		await redraw(app, () => other.click());
+		expect(app.element.querySelector(".spycraft-feat-tree__detail [data-action=addToAgent]"), "still offered").toBeTruthy();
+
+		// No style: nothing marked.
+		await redraw(app, () => change(styleSelect(), ""));
+		expect(app.style).toBe("");
+		await showWindowTree(app, "unarmedCombat");
+		expect(steps()).toEqual({});
+		expect(app.element.querySelector("[data-style]")).toBe(null);
+		await app.close({ animate: false });
+	}, BUILDING);
+
+	it("marks a style in the builder's tree from its filter bar, and not in its list (p189)", async () => {
+		const before = setting(SETTINGS.featView);
+		try {
+			await setSetting(SETTINGS.featView, "tree");
+			const actor = await makeActor("agent", { name: "Smoke Tree Karateka", system: { attributes: { str: { base: 14 }, dex: { base: 14 }, con: { base: 14 } } } });
+			const [soldier] = await giveItems(actor, "classes", "Soldier");
+			await actor.update({ "system.advancement": [{ class: soldier.id, vitality: 12, attribute: "" }] });
+			AgentBuilder.open(actor);
+			const builder = await builderWindow(windowId(actor));
+			await toFeats(builder);
+			await showTree(builder, "unarmedCombat");
+			const styleSelect = () => find(builder, ".spycraft-builder__filters select[data-feat-filter=style]");
+			const steps = () => Object.fromEntries([...builder.element.querySelectorAll(".spycraft-feat-tree [data-feat-node][data-style-step]:not(.spycraft-feat-tree__node--stub)")]
+				.map((node) => [node.dataset.name, node.dataset.styleStep]));
+			expect(steps()).toEqual({});
+			// The filter bar hears `input`, as its search box does.
+			await redrawStep(builder, () => {
+				styleSelect().value = "karate";
+				styleSelect().dispatchEvent(new Event("input", { bubbles: true }));
+			});
+			expect(styleSelect().value, "the select kept").toBe("karate");
+			expect(steps()).toEqual({ "Spirit Basics": "1", "Boxing Moves": "2", "Kicking Moves": "3", "Martial Arts": "4" });
+			const listed = [...builder.element.querySelectorAll("[data-style=karate] .spycraft-feat-tree__jumps > li [data-action=pickFeatNode]")];
+			expect(listed, "the four steps listed").toHaveLength(4);
+			expect(listed[3].textContent, "Martial Arts with its attribute").toContain("Str");
+			// Taking the first step from its panel marks it; any other feat can still be taken.
+			await redrawStep(builder, () => listed[0].click());
+			await redraw(builder, () => panel(builder).querySelector("[data-action=addFeat]").click());
+			await waitFor(() => builder.element.querySelector("[data-style=karate] .spycraft-feat-tree__jumps > li [data-state=taken]"), { message: "the first step taken" });
+			expect(find(builder, "[data-style-progress]").textContent).toContain("1 of 4");
+			// The list has no such select, and the choice is kept for the tree.
+			await viewAs(builder, "list");
+			expect(builder.element.querySelector("select[data-feat-filter=style]"), "none in the list").toBe(null);
+			await viewAs(builder, "tree");
+			expect(styleSelect().value).toBe("karate");
+			await builder.close();
+		} finally {
+			await setSetting(SETTINGS.featView, before);
+		}
 	}, BUILDING);
 });

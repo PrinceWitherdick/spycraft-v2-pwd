@@ -29,12 +29,12 @@
 		"range": "10 ft.",
 		"sizeHands": "D/1h",
 		"qualities": "BLK, INJ, INS",
-		"animation": "dart",
 		"subCategory": "",
 		"upgrades": 1,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"animation": "dart"
 	},
 	"effects": [],
 	"folder": "c9c5196336c9a7e2",

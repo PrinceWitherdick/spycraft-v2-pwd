@@ -8,6 +8,7 @@ import { rollSkillCheck } from "../../module/actions/check.js";
 import { AgentBuilder, windowId } from "../../module/apps/AgentBuilder.js";
 import { endScene } from "../../module/actions/scene.js";
 import { cardState } from "../../module/chat/check-card.js";
+import { cardOutcome } from "../../module/rules/check-card.js";
 import { t } from "../../module/i18n.js";
 import { OPERATED_FLAG, addOperated } from "../../module/rules/drivers.js";
 import { SETTINGS, getSetting, setSetting as setSettingOf } from "../../module/settings.js";
@@ -614,6 +615,20 @@ export async function rollGcCheck(actor, skill, check, { values = {}, more = [],
 	fillNext(values);
 	for (const answer of more) fillNext(answer);
 	return withDice([[natural, 20]], () => rollSkillCheck(actor, skill, { check }));
+}
+
+/**
+ * The work of a Concentration check rolled out of a fight is over (p103): its maker is held to it on the game clock
+ * (module/actions/concentration.js), so a test that goes on to another such check without moving the clock takes the
+ * status off, as the GC would. A check that failed as it was posted held no one.
+ * @param {Actor} actor The check's maker, or a patient who concentrates too.
+ * @param {ChatMessage} card The check's card, as it was rolled.
+ */
+export async function workDone(actor, card) {
+	if (cardOutcome(cardState(card)).success === false) return;
+	await waitFor(() => actor.statuses.has("concentrating"), { message: `${actor.name} concentrating on the check` });
+	await actor.toggleStatusEffect("concentrating", { active: false });
+	await waitFor(() => !actor.statuses.has("concentrating"), { message: `${actor.name}'s work over` });
 }
 
 /** Press a card's Apply button (module/actions/check-results.js). */

@@ -9,7 +9,8 @@
  * - A GC running something other than espionage may leave out some or all of the Tradecraft feats (p210). Any tree
  *   or feat may be left out the same way.
  *
- * A class or feat held already stays, with a warning: the GC decides what becomes of it.
+ * A class or feat held already stays, with a warning: the GC decides what becomes of it. A new one is refused to a
+ * player and left to the GC (mayAdd).
  */
 
 /** The book's classes by tier, in its order (p32–54, p67–86), for the Campaign page's ticks. */
@@ -100,6 +101,33 @@ export const classBanned = (bans, name) => Boolean(bans?.classes?.length) && ban
  */
 export const featBanned = (bans, feat) => (Boolean(bans?.trees?.length) && bans.trees.includes(feat?.tree ?? ""))
 	|| (Boolean(bans?.feats?.length) && bans.feats.some((other) => banKey(other) === banKey(feat?.name)));
+
+/**
+ * Whether a class or a feat may be added to a character, whatever brings it: a drop on the sheet, the feat tree's Add
+ * button, a build's or a level's items, a class ability's or a Specialty's named feat, a feat lent for a scene.
+ *
+ * - One the GC left out is out of play (p210's words), so a player may not add it to an agent, even where a class
+ *   ability or an origin names it: the book has no exception for a named feat, and the GC who wants one makes it.
+ * - The GC may add it all the same: a reason of the setting's or the story's allows the discrepancy (p67). The
+ *   agent's standing warning names it afterwards (heldBanned).
+ * - An NPC is the GC's own, so nothing is refused there; its sheet's warning stays.
+ * - Anything else, and anything not left out, is added as ever. What's held already is never touched.
+ * @param {{classes?: string[], trees?: string[], feats?: string[]}|null|undefined} bans
+ * @param {{type?: string, name?: string, tree?: string}} item What's being added: an item's type and name, and a
+ *   feat's tree.
+ * @param {object} [who]
+ * @param {boolean} [who.gm=false] Whether the user adding it is the GC.
+ * @param {string} [who.actorType="agent"] The type of the actor it's added to.
+ * @returns {{allowed: boolean, banned: boolean, kind: "feat"|"class"|null, tell: boolean}} `kind` is set for one left
+ *   out; `tell` when the user is to be told, refused or not.
+ */
+export function mayAdd(bans, item, { gm = false, actorType = "agent" } = {}) {
+	const kind = item?.type === "feat" ? "feat" : item?.type === "class" ? "class" : null;
+	const banned = kind === "feat" ? featBanned(bans, item) : kind === "class" ? classBanned(bans, item?.name) : false;
+	if (!banned) return { allowed: true, banned: false, kind: null, tell: false };
+	if (actorType !== "agent") return { allowed: true, banned: true, kind, tell: false };
+	return { allowed: gm, banned: true, kind, tell: true };
+}
 
 /**
  * The Cross-Class Ability's entries still on offer (p43): those of a class left out are gone, but for one picked

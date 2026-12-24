@@ -29,7 +29,6 @@
 		"range": "25 ft.",
 		"sizeHands": "S/2h",
 		"qualities": "INJ, INS, MAC (–2), UPG (2.5× telescopic sight, integral suppressor)",
-		"animation": "dart",
 		"subCategory": "",
 		"upgrades": 1,
 		"upgradeCost": 0,
@@ -49,7 +48,8 @@
 				}
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 1,
+		"animation": "dart"
 	},
 	"effects": [],
 	"folder": "bed15c63163178eb",

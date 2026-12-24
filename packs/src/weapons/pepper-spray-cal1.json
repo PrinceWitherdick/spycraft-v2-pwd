@@ -27,7 +27,6 @@
 		"range": "",
 		"sizeHands": "F/1h",
 		"qualities": "FIN, INA (–1)",
-		"animation": "spray",
 		"subCategory": "PD",
 		"upgrades": 0,
 		"upgradeCost": 0,
@@ -45,7 +44,8 @@
 				}
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 1,
+		"animation": "spray"
 	},
 	"effects": [],
 	"folder": "e8b7cdbba138f451",

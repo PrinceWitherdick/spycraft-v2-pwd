@@ -27,7 +27,6 @@
 		"range": "15 ft. × 4",
 		"sizeHands": "N/1h",
 		"qualities": "KEN (2), INJ",
-		"animation": "dart",
 		"subCategory": "TW",
 		"upgrades": 0,
 		"upgradeCost": 0,
@@ -62,7 +61,8 @@
 				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 2,
+		"animation": "dart"
 	},
 	"effects": [],
 	"folder": "7c119bd594919ceb",

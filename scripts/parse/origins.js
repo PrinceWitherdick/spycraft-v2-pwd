@@ -46,5 +46,7 @@ export function parseOrigins(pages) {
 		// A bullet can wrap onto the next line.
 		else if (current.bullets.length && !/[.!)]$/.test(current.bullets.at(-1))) current.bullets[current.bullets.length - 1] += ` ${text}`;
 	}
-	return entries;
+	// Where two columns' entries start level, the page's lines can run out of order; the lists above hold the book's.
+	const order = [...TALENTS, ...SPECIALTIES];
+	return entries.sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name));
 }

@@ -56,7 +56,18 @@ export const CLASS_PAGES = Object.freeze([
  * to its 6 ranks (module/rules/expertise.js).
  */
 export const CLASS_OVERRIDES = Object.freeze({
-	Virtuoso: { prerequisites: "Int 15, Any skill 6, 1 Advanced Skill feat" }
+	Virtuoso: { prerequisites: "Int 15, Any skill 6, 1 Advanced Skill feat" },
+	// Where a class's columns start level, the extracted page runs their lines together: a REQUIREMENTS block is cut by
+	// the next column's text (the Brawler's "Feats: Improvised Weapon Basics", p67; the Tactician's "Feats: Surge of
+	// Speed, Tactical Advantage", p83), and a Core Ability heading stands apart from its ability (p39, p43, p52, p77,
+	// p85). Each value is the entry's own, read on the page by hand.
+	Brawler: { prerequisites: "BAB +3, Intimidate 6, Improvised Weapon Basics" },
+	Tactician: { prerequisites: "Tactics 4, Surge of Speed, Tactical Advantage" },
+	Intruder: { coreAbility: "Dexterous" },
+	Scientist: { coreAbility: "Professor" },
+	Wheelman: { coreAbility: "Driven" },
+	Inventor: { coreAbility: "Technophile" },
+	Transporter: { coreAbility: "Watchful" }
 });
 
 /**
@@ -79,6 +90,8 @@ export const TABLE_CELL_FIXES = Object.freeze({
 		["Renaissance man 1/session", "Renaissance man 1/mission"],
 		["renaissance man 2/session", "renaissance man 2/mission"]
 	],
+	// p70: Short Con III at Level 9 cuts the time to 1/10; Table 1.20 prints "short con II" beside the III's "1/10 time".
+	"Con Artist": [["short con II (1/10 time)", "short con III (1/10 time)"]],
 	// p48: up to 2 times per mission at Level 20; Table 1.12 (p47) prints "2/session".
 	Sleuth: [["global search 2/session", "global search 2/mission"]],
 	// p50: up to 2 times per mission at Level 20; Table 1.13 prints "2/session".
@@ -196,17 +209,25 @@ export function classSection(text, name, next) {
  * The mechanics a class entry states in prose.
  * @param {string} section From classSection.
  * @param {string} name
+ * @param {string} [around=section] The pages the entry is on. A class's heading can come out below its Class Skills
+ *   block, which then stands outside its section; the block is found by the sentence that names the class.
  * @returns {object}
  */
-export function parseClassProse(section, name) {
+export function parseClassProse(section, name, around = section) {
 	const text = section.replace(/\s*\n\s*/g, "\n");
 	const flat = text.replace(/\n/g, " ");
-	const number = (pattern) => {
-		const match = pattern.exec(flat);
+	const wide = normalize(around).replace(/\s*\n\s*/g, " ");
+	// "The Soldier's class skills are Athletics, Drive, ..., and Tactics." Other sentences mention class skills too.
+	const list = "((?:[A-Z][A-Za-z ]+,\\s*)+(?:and )?[A-Z][A-Za-z ]+)\\.";
+	const named = new RegExp(`The ${escapeRegExp(name)}'s class skills are ${list}`).exec(wide);
+	const skillsMatch = named ?? new RegExp(`class skills are ${list}`).exec(flat);
+	// Vitality and the proficiencies are printed over that sentence and the skill points under it.
+	const before = named ? wide.slice(Math.max(0, named.index - BLOCK_REACH), named.index) : "";
+	const after = named ? wide.slice(named.index, named.index + named[0].length + BLOCK_REACH) : "";
+	const number = (pattern, near) => {
+		const match = pattern.exec(near) ?? pattern.exec(flat);
 		return match ? Number(match[1]) : null;
 	};
-	// "The Soldier's class skills are Athletics, Drive, ..., and Tactics." Other sentences mention class skills too.
-	const skillsMatch = /class skills are ((?:[A-Z][A-Za-z ]+,\s*)+(?:and )?[A-Z][A-Za-z ]+)\./.exec(flat);
 	const classSkills = (skillsMatch?.[1] ?? "")
 		.replace(/\band\b/g, ",")
 		.split(",")
@@ -216,15 +237,18 @@ export function parseClassProse(section, name) {
 	const core = /Core Ability\n([^:\n]+):/.exec(text)?.[1]?.trim() ?? "";
 	return {
 		name,
-		vitalityDie: number(/Vitality: 1d(\d+)/),
-		proficiencies: number(/Starting Weapon Proficiencies: (\d+)/),
-		skillPoints: number(/Each Additional Level: (\d+) \+ Int/),
+		vitalityDie: number(/Vitality: 1d(\d+)/, before),
+		proficiencies: number(/Starting Weapon Proficiencies: (\d+)/, before),
+		skillPoints: number(/Each Additional Level: (\d+) \+ Int/, after),
 		classSkills,
 		coreAbility: core,
 		prerequisites: requirements ? normalizeRequirements(requirements) : "",
 		requirementsText: requirements
 	};
 }
+
+/** How far from the sentence naming a class's skills the rest of its Class Skills block is looked for, in characters. */
+const BLOCK_REACH = 160;
 
 /**
  * An expert class's REQUIREMENTS block. It wraps over a few lines of
@@ -238,7 +262,8 @@ function requirementsBlock(text) {
 	if (start < 0) return "";
 	let block = "";
 	for (const line of lines.slice(start + 1)) {
-		const label = /^[A-Z][A-Za-z ]*: /.test(line);
+		// A label can end its line, with its value on the next ("Weapon Proficiency:", then "Tactical.").
+		const label = /^[A-Z][A-Za-z ]*:( |$)/.test(line);
 		if (block.endsWith(".") && !label) break;
 		block = `${block} ${line.trim()}`.trim();
 	}

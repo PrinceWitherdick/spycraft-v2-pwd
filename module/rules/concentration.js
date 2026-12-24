@@ -5,6 +5,8 @@
  * decides whether the work goes on. Pure functions with no Foundry
  * dependency. Page numbers are PDF page indexes (printed page + 2).
  */
+import { CHECK_DAY_HOURS, CHECK_UNIT_SECONDS } from "./check-time.js";
+import { TIME_UNITS } from "./time.js";
 
 /** Losing this much vitality, or any wounds, interrupts a Concentration check (p103). */
 export const INTERRUPTION = Object.freeze({ vitality: 5, wounds: 1 });
@@ -155,18 +157,78 @@ export function concentrationDc({ rounds = 0, damage = 0, statuses = [], situati
 	};
 }
 
+/** The longest a character is held to a long check in a day: its 8 hours (p103, p104). */
+export const CONCENTRATION_SITTING = CHECK_DAY_HOURS * TIME_UNITS.hour;
+
 /**
- * How many rounds a check with the Concentration tag holds its maker (p103),
- * from its time: a minute is 10 rounds; a single action ends within its round.
- * @param {{count: number|null, unit: string}|null} time
- * @returns {number|null} Rounds, 0 for none, null when the time varies or runs past a fight.
+ * How long a check with the Concentration tag holds its maker (p103): "the entire time required to make the check".
+ *
+ * - A check that takes one action (a free, half or full action: a round or less) is over as it's made, so nothing
+ *   stands after it.
+ * - A time the GC sets (one that varies, or none listed) has no end the table can give: `open`.
+ * - In a fight, a time told in actions or minutes is counted in rounds, a minute being 10 (p149's example).
+ * - Any other time is measured on the game clock, in a fight or out of one, so it carries from one into the other. A
+ *   check of more than 8 hours holds its maker for a day's 8 hours of it (p103's last bullet); `left` is what remains
+ *   for later days.
+ * @param {{count: number|null, unit: string}|null|undefined} time The check's time (Table 2.9, or the card's own).
+ * @param {{fight?: boolean}} [options] Whether its maker is in a started fight.
+ * @returns {{kind: "rounds", rounds: number}|{kind: "clock", seconds: number, left: number}|{kind: "open"}|null} Null
+ *   for a check that holds no one.
  */
-export function concentrationRounds(time) {
-	if (!time || time.count == null) return null;
-	if (["free", "half", "full"].includes(time.unit)) return 0;
-	if (time.unit === "minute") return time.count * 10;
-	return null;
+export function concentrationSpan(time, { fight = false } = {}) {
+	if (!time || time.count == null || !(time.unit in CHECK_UNIT_SECONDS)) return { kind: "open" };
+	const seconds = time.count * CHECK_UNIT_SECONDS[time.unit];
+	if (seconds <= TIME_UNITS.round) return null;
+	if (fight && seconds < TIME_UNITS.hour) return { kind: "rounds", rounds: Math.ceil(seconds / TIME_UNITS.round) };
+	const held = Math.min(seconds, CONCENTRATION_SITTING);
+	return { kind: "clock", seconds: held, left: seconds - held };
 }
+
+/**
+ * Whether work begun one way ends with the fight it's in: only work held to that fight, in rounds or with no end
+ * set. Work measured on the clock goes on past the fight's end, as it came into it; nothing on p103 ends it there.
+ * @param {{clock?: boolean}|null|undefined} record The status's record.
+ * @returns {boolean}
+ */
+export const endsWithFight = (record) => !record?.clock;
+
+/**
+ * The round an interruption falls in, for counting consecutive ones (p149): the fight's round, or outside a fight the
+ * round of the game clock, 6 seconds each.
+ * @param {{fight?: string|null, round?: number|null, worldTime?: number}} now
+ * @returns {{fight: string|null, round: number|null}}
+ */
+export function interruptionRound({ fight = null, round = null, worldTime = 0 } = {}) {
+	if (fight) return { fight, round };
+	return { fight: null, round: Math.floor((Number(worldTime) || 0) / TIME_UNITS.round) };
+}
+
+/** Whether two interruptions' rounds are counted on the same scale: the same fight, or the clock for both. */
+const sameCount = (last, at) => (last.fight ?? null) === (at.fight ?? null) && last.round != null && at.round != null;
+
+/**
+ * How many consecutive rounds of interruption came before this one (p149): a second interruption in the same round
+ * adds none, one in the round after adds 1, and a round's pause (or a change between the fight's rounds and the
+ * clock's) starts the count again.
+ * @param {{fight?: string|null, round: number|null, count: number}|null|undefined} last The interruption before.
+ * @param {{fight: string|null, round: number|null}} at This one's round (interruptionRound).
+ * @returns {number}
+ */
+export function interruptionCount(last, at) {
+	if (!last || !sameCount(last, at)) return 0;
+	if (last.round === at.round) return last.count ?? 0;
+	return last.round === at.round - 1 ? (last.count ?? 0) + 1 : 0;
+}
+
+/**
+ * Whether an interruption costs the work a round (p103): the round of an interruption doesn't count toward the
+ * check's time, so each round interrupted makes it a round longer (p149's example: 10 rounds, then 11, then 12). A
+ * second interruption in one round costs no more.
+ * @param {{fight?: string|null, round: number|null}|null|undefined} last
+ * @param {{fight: string|null, round: number|null}} at
+ * @returns {boolean}
+ */
+export const interruptionCostsRound = (last, at) => !(last && sameCount(last, at) && last.round === at.round);
 
 /**
  * Whether a check takes a full round or more, so that another may be made alongside it by multi-tasking (p100; M116):

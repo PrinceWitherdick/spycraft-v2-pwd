@@ -5,7 +5,7 @@ import { possessionPick } from "../../rules/own-gear.js";
 import { internals } from "./internals.js";
 import { setRanks } from "./shared.js";
 import { featShown } from "./feat-sort.js";
-import { dimFeatNodes } from "../feat-tree-view.js";
+import { dimFeatNodes, rememberTreeScroll } from "../feat-tree-view.js";
 
 /**
  * The character builder's (module/apps/AgentBuilder.js) inputs: each saved to
@@ -97,6 +97,9 @@ export function onFilterInput(app, event) {
 	const { featFilter } = input.dataset ?? {};
 	if (!featFilter) return;
 	kit.featFilter[featFilter] = value;
+	// A martial arts style (p189) marks the tree's nodes and fills the panel, so the step is drawn again; the select
+	// keeps the focus.
+	if (featFilter === "style") return void markStyle(app);
 	for (const row of app.element.querySelectorAll("[data-feat-row]")) {
 		const { name, tree, met, taken, heldId } = row.dataset;
 		row.hidden = !featShown({ name, tree, met: met === "true", taken: taken === "true" }, kit.featFilter);
@@ -104,6 +107,14 @@ export function onFilterInput(app, event) {
 	}
 	// The tree view dims what doesn't match rather than hiding it, which would break its chains (M164).
 	dimFeatNodes(app.element, kit.featFilter);
+}
+
+/** Draw the Feats step again with the chosen martial arts style marked, the tree's scroll and the select's focus kept. */
+async function markStyle(app) {
+	const restore = rememberTreeScroll(app.element);
+	await app.render({ parts: ["step"] });
+	restore();
+	app.element.querySelector("select[data-feat-filter=style]")?.focus({ preventScroll: true });
 }
 
 /**

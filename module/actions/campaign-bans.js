@@ -1,5 +1,6 @@
 import { FEAT_TREES } from "../config.js";
-import { BANS_DEFAULT, cleanBans, parseBanNames, withBan } from "../rules/campaign-bans.js";
+import { t } from "../i18n.js";
+import { BANS_DEFAULT, cleanBans, mayAdd, parseBanNames, withBan } from "../rules/campaign-bans.js";
 import { CAMPAIGN_HOOK, SETTINGS, patchSetting, safeSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { actorsInPlay, rederiveActors } from "./scene.js";
@@ -27,6 +28,50 @@ export function registerCampaignBansSetting() {
 			rederiveActors(actorsInPlay({ allScenes: true }));
 			Hooks.callAll(CAMPAIGN_HOOK);
 		}
+	});
+	registerBanGate();
+}
+
+/**
+ * Tell this user about a class or feat the campaign leaves out, as it's added to an agent: refused, or added on the
+ * GC's own say.
+ * @param {{allowed: boolean, kind: "feat"|"class"|null}} verdict From mayAdd.
+ * @param {string} name The item's name.
+ * @param {string} actor The agent's name.
+ */
+function tellBanned(verdict, name, actor) {
+	const text = t(`spycraft.bans.${verdict.allowed ? "added" : "refused"}.${verdict.kind}`, { name, actor });
+	if (verdict.allowed) ui.notifications.info(text);
+	else ui.notifications.warn(text);
+}
+
+/**
+ * Whether this user may add an item to an actor, by what the campaign leaves out (mayAdd), telling them when it's left
+ * out. For a window to ask before it offers a button; the gate below asks for every item made.
+ * @param {Actor|null} actor
+ * @param {{type?: string, name?: string, system?: {tree?: string}}} item
+ * @param {object} [options]
+ * @param {boolean} [options.quiet=false] Say nothing.
+ * @returns {boolean}
+ */
+export function mayAddToActor(actor, item, { quiet = false } = {}) {
+	const verdict = mayAdd(campaignBans(), { type: item?.type, name: item?.name, tree: item?.system?.tree ?? "" }, { gm: Boolean(game.user?.isGM), actorType: actor?.type ?? "" });
+	if (verdict.tell && !quiet) tellBanned(verdict, item?.name ?? "", actor?.name ?? "");
+	return verdict.allowed;
+}
+
+/**
+ * The one gate every class and feat added to an agent passes (p67, p210): the sheets' drops, the feat tree window's
+ * Add button (which goes through the sheet's drop), a build's and a level's new items (finish.js writeBuild), a
+ * delivery card's feat and a feat lent or trained. Core calls `preCreateItem` on the client that makes the item, so
+ * the user asked about is the one adding it: a player's is refused and they're told, the GC's is made and the GC told.
+ * An agent made whole, items and all (a new build, a premade agent, an import), makes no item by itself: the builder
+ * holds a build with one left out back before then (module/rules/creation.js WARNING_STEPS).
+ */
+function registerBanGate() {
+	Hooks.on("preCreateItem", (item) => {
+		if (!item.parent || !["feat", "class"].includes(item.type)) return;
+		if (!mayAddToActor(item.parent, item)) return false;
 	});
 }
 

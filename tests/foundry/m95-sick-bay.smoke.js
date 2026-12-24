@@ -9,7 +9,8 @@ import { postTaskCard } from "../../module/chat/task-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, expect, giveItems, it, makeActor, sceneWithTokens, waitFor } from "./harness.js";
 import {
-	SLOW, applyResult, cardWith, clickCard, everyDie, fight, fillNext, giveFeats, linked, loc, newMessage, rollGcCheck, setDc, tokenOf, tokensDrawn, withDice
+	SLOW, applyResult, cardWith, clickCard, everyDie, fight, fillNext, giveFeats, linked, loc, newMessage, rollGcCheck, setDc, tokenOf, tokensDrawn, withDice,
+	workDone
 } from "./helpers.js";
 
 /** An agent of so many levels in a class, its prerequisites cleared. */
@@ -93,6 +94,8 @@ describe("m95-sick-bay", () => {
 		await waitFor(() => healer.system.featEffects?.medicineCombatHalf, { message: "Bandage's half error" });
 		tokenOf(patient).setTarget(true, { releaseOthers: true });
 		const calm = await rollGcCheck(healer, "medicine", "firstAid", { values: { gearGrade: "1" } });
+		// That minute's work is over before the fight (p103): it would come into it otherwise.
+		await workDone(healer, calm);
 		const combat = await fight([tokenOf(healer), tokenOf(other)], [20, 10]);
 		await combat.startCombat();
 		tokenOf(other).setTarget(true, { releaseOthers: true });

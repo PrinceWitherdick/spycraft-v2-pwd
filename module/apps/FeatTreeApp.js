@@ -1,6 +1,7 @@
 import { activeCampaign } from "../actions/campaign.js";
 import { campaignBans } from "../actions/campaign-bans.js";
 import { t } from "../i18n.js";
+import { mayAdd } from "../rules/campaign-bans.js";
 import { featFitsChoice } from "../rules/campaign-qualities.js";
 import { boostedFacts, prerequisitesWithBoost } from "../rules/feat-picks.js";
 import { claimKeyboard } from "../sheets/actor-sheets.js";
@@ -8,7 +9,7 @@ import { SYSTEM_ID, packId, templatePath } from "../system-id.js";
 import { openEntry } from "./catalog-filters.js";
 import { enrichOnce } from "./enrich-once.js";
 import { barredCheck, featRow, loadFeatCatalog, plainCheck } from "./feat-catalog.js";
-import { activateFeatTree, featTreeContext, showFeatNode, shownFeatTree } from "./feat-tree-view.js";
+import { activateFeatTree, featTreeContext, rememberTreeScroll, showFeatNode, shownFeatTree, shownStyle, styleOptions } from "./feat-tree-view.js";
 import { SingletonApp } from "./SingletonApp.js";
 
 /** The feats' compendium, whose changes make the window read its feats again. */
@@ -67,6 +68,9 @@ export class FeatTreeApp extends SingletonApp {
 	/** @type {string} The uuid of the feat in the detail panel. */
 	#node = "";
 
+	/** @type {string} The martial arts style marked (p189); empty for none. */
+	#style = "";
+
 	/** @type {Promise<object>|null} The feats on offer, read once and kept until one changes. */
 	#catalog = null;
 
@@ -87,6 +91,11 @@ export class FeatTreeApp extends SingletonApp {
 	/** @returns {string} The tree shown. */
 	get tree() {
 		return shownFeatTree(this.#tree);
+	}
+
+	/** @returns {string} The martial arts style marked (p189), a key of MARTIAL_ARTS_STYLES; empty for none. */
+	get style() {
+		return this.#style;
 	}
 
 	/** @returns {string} The uuid of the feat selected. */
@@ -178,7 +187,8 @@ export class FeatTreeApp extends SingletonApp {
 			selected: this.#node,
 			idPrefix: `${this.id}-tree`,
 			plain: !actor,
-			draggable: true
+			draggable: true,
+			style: this.#style
 		});
 		if (featTree.detail) {
 			const document = await fromUuid(featTree.detail.uuid);
@@ -188,6 +198,8 @@ export class FeatTreeApp extends SingletonApp {
 		const feats = actor?.system.allowances?.feats;
 		return Object.assign(context, {
 			featTree,
+			style: this.#style,
+			styleOptions: styleOptions(),
 			agent: actor ? {
 				line: t("spycraft.featTree.window.agent", { name: actor.name }),
 				taken: feats ? t("spycraft.agent.taken", feats) : ""
@@ -197,7 +209,7 @@ export class FeatTreeApp extends SingletonApp {
 
 	/**
 	 * What the panel offers for the feat selected: "Add to {name}" to the agent's owners while a feat choice is open, and
-	 * otherwise a word on why not.
+	 * otherwise a word on why not. A feat the GC left out of the campaign is only the GC's to add (p210).
 	 * @param {object} detail The panel's data (featTreeContext).
 	 * @returns {{add: string, note: string}}
 	 */
@@ -208,6 +220,11 @@ export class FeatTreeApp extends SingletonApp {
 		if (detail.taken && !detail.againHint) return { add: "", note: t("spycraft.featTree.window.held", { name: actor.name }) };
 		const { taken = 0, allowed = 0 } = actor.system.allowances?.feats ?? {};
 		if (taken >= allowed) return { add: "", note: t("spycraft.featTree.window.levelUp", { name: actor.name }) };
+		// One the GC left out isn't a player's to add (p210); the GC keeps the button, and is told as it's added
+		// (module/actions/campaign-bans.js, the gate every new feat passes).
+		if (!mayAdd(campaignBans(), { type: "feat", name: detail.name, tree: detail.tree }, { gm: game.user.isGM, actorType: actor.type }).allowed) {
+			return { add: "", note: t("spycraft.bans.panelLeftOut") };
+		}
 		return { add: t("spycraft.featTree.window.add", { name: actor.name }), note: "" };
 	}
 
@@ -222,6 +239,11 @@ export class FeatTreeApp extends SingletonApp {
 			if (!node) return;
 			event.dataTransfer.setData("text/plain", JSON.stringify({ type: "Item", uuid: node.dataset.uuid }));
 			event.dataTransfer.effectAllowed = "copy";
+		});
+		// The martial arts style select (p189): the tree is drawn again with the style's feats marked, its scroll kept.
+		this.element.addEventListener("change", (event) => {
+			if (!event.target.matches?.("select[data-feat-style]")) return;
+			void this.markStyle(event.target.value);
 		});
 		const ours = (document) => Boolean(this.#actor) && document?.uuid === this.#actor.uuid;
 		this.#hooks = [
@@ -278,6 +300,20 @@ export class FeatTreeApp extends SingletonApp {
 		const data = { type: "Item", uuid };
 		if (Hooks.call("dropActorSheetData", actor, sheet, data) === false) return null;
 		return (await sheet._onDropDocument(new DragEvent("drop"), item)) ?? null;
+	}
+
+	/**
+	 * Mark a martial arts style's feats in the trees (p189), or none. It only marks: every feat stays as free to take.
+	 * @param {string} key A key of MARTIAL_ARTS_STYLES; anything else clears the mark.
+	 * @returns {Promise<void>}
+	 */
+	async markStyle(key) {
+		this.#style = shownStyle(key);
+		if (!this.rendered) return;
+		const restore = rememberTreeScroll(this.element);
+		await this.render();
+		restore();
+		this.element.querySelector("select[data-feat-style]")?.focus({ preventScroll: true });
 	}
 
 	/** @this {FeatTreeApp} */

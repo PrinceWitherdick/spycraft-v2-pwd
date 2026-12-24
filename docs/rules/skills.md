@@ -91,8 +91,15 @@ Failure effects.
   - Passive checks never get synergy.
 - **Multi-tasking:** −5, reduced by Resolve ranks, and the error range widens by 3. A threat costs 1 more die to
   activate. One of the two checks must take a full round or more (p100).
-- **Concentration tag (CNC, p103):** no more than one such check at a time, even by multi-tasking. In the system
-  (M116): the roll dialog refuses a multi-tasked one while concentrating, and asks before giving the first up.
+- **Concentration tag (CNC, p103):** for the check's whole time its maker can't take 10 or 20, is flat-footed, and
+  is interrupted by losing 5 vitality or any wounds; a Resolve/Concentration check (p149) then keeps the work or
+  loses it, and the interrupted round doesn't count toward the time. A check over 8 hours takes at least 8 hours a
+  day. No more than one such check at a time, even by multi-tasking. Therapy's patient must concentrate too (p145).
+  - In the system (M116): the roll dialog refuses a multi-tasked one while concentrating, and asks before giving the
+    first up.
+  - The `concentrating` status lasts the check's time in a fight (rounds) and out of one (the game clock), for
+    Therapy's patient too. A one-action check leaves none, and a time the GC sets is asked of the GC out of a
+    fight. It ends with the scene at the latest. See "Concentration" in `docs/design/architecture.md`.
 - **Results that linger (p108–170):** many checks' threats, errors and critical failures carry on to later checks of
   the kind, until a success, a failure or the scene ends (M37–M38, M116). A critical success with Awareness,
   Perception, Detect Lie, a Resist check or Conceal Action keeps its result for the next minute without a roll; Hide

@@ -7264,12 +7264,31 @@ where the book disagrees with itself the ruling is written beside the rule. Noth
 - **Dramatic Conflicts.** Strategy descriptions and the tracker read right at one pick and say what each extra pick
   adds. The new-conflict dialog says when a manhunt can start (p384–385). The infiltration Crisis is recorded as the
   sixth card-against-chapter disagreement.
-- **Left:** Concentration outside a fight (so Therapy's patient and therapist get no standing status); a banned feat
-  dropped on a sheet only warns; the styles have no select in the feat tree; tactical goggles' DR is the GC's to enter
-  and apply.
+- **Second pass (2026-12-24), what the first left.**
+  - **Concentration outside a fight (p103, p145, p149).** A concentration check longer than one action holds its maker,
+    and Therapy's patient, for its time on the game clock: the status expires by itself, carries through fights, ends
+    with the scene or mission, and its notice card has the GC's End and Distraction buttons. A varying time is asked
+    of the GC ("Set the time"). Each interrupted round lengthens the work by a round, in a fight too. An hour-long
+    check made in a fight is now clock-timed. Over 8 hours, the status covers the day's 8 and the card names the rest.
+  - **Martial arts styles in the feat trees.** A style select in the builder's filter bar and on the feat tree
+    window's top line numbers the style's four feats and shows the agent's progress; a suggestion only.
+  - **Bans refused.** One `preCreateItem` gate (`mayAdd`, `module/rules/campaign-bans.js`) refuses a player a banned
+    feat or class on every route onto an agent, a class-granted or lent feat included; the GC may still add one.
+    Further levels in a banned class already held aren't blocked.
+  - **Parser and packs agree.** The prose parsers read the extracted pages as they are (`FEAT_FIXES`, `SPLIT_NAMES`,
+    more `CLASS_OVERRIDES`, the Con Artist's Short Con III cell), a re-parse keeps Test Subject's options and an
+    ability's own picks, `--only` takes classes, talents, specialties and feats, 26 pack files were regenerated for
+    key order alone, and `tests/parse/pack-agreement.test.js` holds `npm run parse -- --check` clean where `.extract`
+    is.
+- **Left:** tactical goggles and the bow's optic mount have no printed stats (p287, p319), so the GC enters them; food
+  and fluids are ticks with the amounts shown, since the book gives nothing to track; `ABILITY_RULE_FIELDS` has no
+  `picks`, so whether a world's class items take an ability's new `picks` on sync is unchecked; `npm run premades --
+  --check` needs Foundry.
 - **To run on the Foundry machine:** `npm run smoke -- --batch layout` (the Campaign page's bans, the NPC Reward
   panel's "As printed", the vehicle sheet's Maximum depth, the new-conflict hint, the Common Items suggestions), then
-  `npm run smoke:all -- --changed`.
+  `npm run smoke:all -- --changed`. The second pass adds the feat tree's style select and step tags, and the two
+  Concentration cards, to the layout batch; `medicine`, `body`, `m141-checks`, `m116-lingering`, `m95-sick-bay`,
+  `feat-tree` and `campaign-setup` are the batches most likely to show something.
 
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

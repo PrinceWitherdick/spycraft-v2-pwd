@@ -15,6 +15,9 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   a stat block that names no target; an improvised check takes any attribute; Knowledge checks can be group checks; the
   GC can leave classes, feat trees and feats out of the campaign; a vehicle has a Maximum depth; Strategy descriptions
   say what each extra pick adds. New entries: optic mount (bows only) and tactical goggles.
+- Concentration applies outside fights (M212): a long check, and Therapy's patient, is held concentrating for its time
+  on the game clock, and each interrupted round adds a round. The feat tree marks a martial arts style's four feats in
+  order. A feat or class the GC has left out can't be added to an agent by a player.
 
 ### Books
 - The four Bag Full of Guns supplements (Crafty Games, 2006–2008) join the compendiums (M210): 144 weapons, 36 rounds

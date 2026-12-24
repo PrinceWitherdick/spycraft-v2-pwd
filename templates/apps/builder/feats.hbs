@@ -67,6 +67,8 @@
 	<div class="spycraft-builder__filters">
 		<input type="search" data-feat-filter="search" value="{{filter.search}}" placeholder="{{localize 'spycraft.builder.searchFeats'}}" aria-label="{{localize 'spycraft.builder.searchFeats'}}" autocomplete="off">
 		{{#unless treeView}}<select data-feat-filter="tree" aria-label="{{localize 'spycraft.builder.featTree'}}">{{selectOptions treeOptions selected=filter.tree valueAttr="value" labelAttr="label"}}</select>{{/unless}}
+		{{!-- A martial arts style to mark in the tree (p189): a suggestion, so it bars nothing. --}}
+		{{#if treeView}}<select data-feat-filter="style" aria-label="{{localize 'spycraft.martialArts.style'}}" data-tooltip="{{localize 'spycraft.martialArts.style'}}">{{selectOptions styleOptions selected=filter.style valueAttr="value" labelAttr="label"}}</select>{{/if}}
 		<label><input type="checkbox" data-feat-filter="available" {{checked filter.available}}> {{localize "spycraft.builder.onlyAvailable"}}</label>
 	</div>
 	{{#if treeView}}

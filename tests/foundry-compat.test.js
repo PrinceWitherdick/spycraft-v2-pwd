@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	applyChatMode, askerData, askerUnheard, changedKeys, chatMode, chatModeIsPublic, codeChatMode, contextMenuEntry,
 	coreGeneration, currentChatMode, deepEquals, deletedIn, deletionEntry, deletionTarget, deletionUpdate, effectDue,
-	effectDuration, effectLength, effectRegistry, effectStart, effectTiming, hasCoreExpiry, isForcedDeletion, isTimed,
+	effectDuration, effectLength, effectLengthened, effectRegistry, effectStart, effectTiming, hasCoreExpiry, isForcedDeletion, isTimed,
 	optionsChatMode, placeRegion, promptedStart, queryAsker, regionData, regionShape, replacementEntry,
 	replacementUpdate, rollMessageOptions, statusConfig, touches, withAsker
 } from "../module/foundry-compat.js";
@@ -308,6 +308,20 @@ describe("effect durations (rows H–I, p348)", () => {
 		onCore(13, { game: { time: { worldTime: 0 }, combats: new Map() } });
 		expect(effectLength({ _source: { duration: { rounds: 5, startTime: 0 } } })).toEqual({ value: 5, units: "rounds" });
 		expect(effectLength({ _source: { duration: { seconds: 600 } } })).toEqual({ value: 10, units: "minutes" });
+	});
+
+	it("lengthens a timed effect by rounds, its start left where it was (p103)", () => {
+		const CONFIG = { time: { roundTime: 6 } };
+		onCore(14, { CONFIG });
+		expect(effectLengthened({ _source: { duration: { value: 10, units: "rounds", expiry: "turnStart" } } }, 1))
+			.toEqual({ duration: { value: 11, units: "rounds", expiry: "turnStart", expired: false } });
+		expect(effectLengthened({ _source: { duration: { value: 4, units: "hours" } } }, 1).duration).toMatchObject({ value: 14406, units: "seconds", expiry: null });
+		expect(effectLengthened({ _source: { duration: { value: null, units: "seconds" } } }, 1)).toEqual({});
+		onCore(13, { CONFIG, game: { time: { worldTime: 0 }, combats: new Map() } });
+		const start = { time: 100, combat: "f1", combatant: "cS", initiative: 18, round: 3, turn: 0 };
+		const inFight = { _source: { duration: { rounds: 10, startTime: 100, combat: "f1", startRound: 3, startTurn: 0 } }, flags: { [SYSTEM_ID]: { start } } };
+		expect(effectLengthened(inFight, 1)).toEqual({ duration: { seconds: null, rounds: 11, turns: null, startTime: 100, combat: "f1", startRound: 3, startTurn: 0 } });
+		expect(effectLengthened({ _source: { duration: { seconds: 14400, startTime: 50 } } }, 1).duration).toMatchObject({ seconds: 14406, rounds: null, startTime: 50 });
 	});
 
 	it("reads v14's start with its fight and combatant as ids (F-172)", () => {

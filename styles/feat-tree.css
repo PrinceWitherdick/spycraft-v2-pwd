@@ -162,6 +162,11 @@
 	color: var(--spycraft-soft, inherit);
 }
 
+/* A feat of the martial arts style chosen (p189): the selected colour's border, with its step in a tag by its name. */
+.spycraft .spycraft-feat-tree__node[data-style-step] {
+	border-color: var(--spycraft-selected);
+}
+
 /* Selected: the same border, twice as heavy, drawn inside so nothing moves. */
 .spycraft .spycraft-feat-tree__node[aria-pressed="true"] {
 	border-color: var(--spycraft-selected);
@@ -351,6 +356,13 @@ wraps in its own place, so the icon and the tag stay beside it. */
 	border-top: 1px solid var(--spycraft-rule);
 }
 
+/* The style's steps head the panel, so no rule stands over them; the feat's own head starts clear of them. */
+.spycraft .spycraft-feat-tree__section--style {
+	padding-top: 0;
+	padding-bottom: var(--spycraft-space-lg, 0.75rem);
+	border-top: none;
+}
+
 .spycraft .spycraft-feat-tree__subhead {
 	margin: 0;
 	padding: 0;
@@ -501,6 +513,12 @@ wraps in its own place, so the icon and the tag stay beside it. */
 
 .spycraft-feat-tree-app .spycraft-feat-tree-app__agent {
 	font-weight: var(--spycraft-weight-bold, bold);
+}
+
+/* The martial arts style select (p189): no wider than the builder's own, and it gives way in a narrow window. */
+.spycraft-feat-tree-app .spycraft-feat-tree-app__intro > select {
+	flex: 0 1 12rem;
+	min-width: 0;
 }
 
 .spycraft-feat-tree-app .spycraft-feat-tree-app__drag {

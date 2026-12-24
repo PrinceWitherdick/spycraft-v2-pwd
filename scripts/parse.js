@@ -42,8 +42,9 @@
  *
  * Options:
  *   --check        report what would change without writing packs/src
- *   --only <pack>  sync one pack: "strategies", "npcs" (which reads only its own pages and the item packs), or "gear"
- *                  (the gear packs alone, from p215–217 and the gear tables)
+ *   --only <pack>  sync one pack: "strategies", "classes", "talents", "specialties", "feats", "npcs" (which reads only
+ *                  its own pages and the item packs), or "gear" (the gear packs alone, from p215–217 and the gear
+ *                  tables)
  */
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -57,7 +58,7 @@ import { VEHICLE_QUALITIES, WEAPON_QUALITIES } from "../module/rules/weapons.js"
 import { EXTRACT, PACKS_SRC, ROOT, folderChain, pagePath, readPack, readText } from "./files.js";
 import { CLASS_OVERRIDES, CLASS_PAGES, classSection, fixTableCells, parseClassProse, parseClassTables, tableAbilities } from "./parse/classes.js";
 import { classDocument, featDocument, fileName, folderDocument, originDocument } from "./parse/documents.js";
-import { parseFeats } from "./parse/feats.js";
+import { bookFeats } from "./parse/feats.js";
 import { npcDocument, splitStatBlocks } from "./parse/npcs.js";
 import { BOOK_TABLES, CELL_FIXES, COMMON_ITEMS, GEAR_TABLES, buildGearEntries, commonItemEntry, gearDocuments, kitEntry, parseKits, readGearTables } from "./parse/gear.js";
 import { describe, textIndex } from "./parse/gear-text.js";
@@ -97,7 +98,7 @@ function parseClasses() {
 
 		const text = pages("pages", entry.page, Math.min(entry.page + 4, 92)).map(({ text }) => text).join("\n");
 		const section = classSection(text, entry.name, CLASS_PAGES[index + 1]?.name ?? null);
-		const prose = parseClassProse(section, entry.name);
+		const prose = parseClassProse(section, entry.name, text);
 		return {
 			...entry,
 			...prose,
@@ -149,65 +150,85 @@ function unwritten(documents) {
 	return documents.filter((doc) => doc._key.startsWith("!items!") && !doc.system.description).map((doc) => doc.name);
 }
 
+/** The packs read from the rulebook's prose and class tables, in the order written. */
+const PROSE_PACKS = Object.freeze(["classes", "talents", "specialties", "feats"]);
+
 function main() {
 	const { values } = parseArgs({ options: { check: { type: "boolean", default: false }, only: { type: "string" } } });
-	if (values.only && ![STRATEGY_PACK, "npcs", "gear"].includes(values.only)) throw new Error(`--only supports "${STRATEGY_PACK}", "npcs" or "gear".`);
+	const only = [STRATEGY_PACK, "npcs", "gear", ...PROSE_PACKS];
+	if (values.only && !only.includes(values.only)) throw new Error(`--only supports ${only.map((pack) => `"${pack}"`).join(", ")}.`);
 	if (values.only === "npcs") return void parseNpcs(values);
+	const drafts = join(EXTRACT, "drafts");
 	if (values.only === "gear") {
-		const drafts = join(EXTRACT, "drafts");
 		mkdirSync(drafts, { recursive: true });
 		return void parseGear(values, drafts);
+	}
+	if (PROSE_PACKS.includes(values.only)) {
+		mkdirSync(drafts, { recursive: true });
+		return void parseProse(values, drafts, [values.only]);
 	}
 	// The Strategies come from the rules table, not the pages, so they come first and need no .extract.
 	writePack(STRATEGY_PACK, strategyDocuments(LANG), values);
 	if (values.only) return;
-	const current = Object.fromEntries(["classes", "talents", "specialties", "feats"].map((pack) => [pack, readPack(pack)]));
-	const existing = (pack, name) => current[pack].get(fileName(name)) ?? null;
-
-	// Feats, foldered by tree.
-	const feats = parseFeats(pages("pages", 174, 211)).map((feat) => ({ ...feat, prerequisites: normalizePrerequisites(feat.prerequisites, feat.name) }));
-	const treeFolders = FEAT_TREES.map((tree, index) => folderDocument("feats", TREE_NAMES[tree], (index + 1) * 100000));
-	const featDocs = [
-		...treeFolders,
-		...feats.map((feat, index) => featDocument(feat, existing("feats", feat.name), {
-			folder: treeFolders[FEAT_TREES.indexOf(feat.tree)]._id,
-			sort: (index + 1) * 100
-		}))
-	];
-
-	// Classes, foldered by tier.
-	const classes = parseClasses();
-	const tierFolders = { base: folderDocument("classes", "Base Classes", 100000), expert: folderDocument("classes", "Expert Classes", 200000) };
-	const classDocs = [
-		...Object.values(tierFolders),
-		...classes.map((cls, index) => classDocument(cls, existing("classes", cls.name), { folder: tierFolders[cls.tier]._id, sort: (index + 1) * 100 }))
-	];
-
-	// Origins.
-	const origins = parseOrigins(pages("pages", 20, 28));
-	const talentDocs = origins.filter(({ kind }) => kind === "talent")
-		.map((origin, index) => originDocument(origin, existing("talents", origin.name), { sort: (index + 1) * 100 }));
-	const specialtyDocs = origins.filter(({ kind }) => kind === "specialty")
-		.map((origin, index) => originDocument(origin, existing("specialties", origin.name), { sort: (index + 1) * 100 }));
-
-	// Drafts for authors, with the book's text. Local only.
-	const drafts = join(EXTRACT, "drafts");
 	mkdirSync(drafts, { recursive: true });
-	writeFileSync(join(drafts, "feats.json"), JSON.stringify(feats, null, "\t"));
-	writeFileSync(join(drafts, "classes.json"), JSON.stringify(classes, null, "\t"));
-	writeFileSync(join(drafts, "origins.json"), JSON.stringify(origins, null, "\t"));
-
-	writePack("classes", byName(classDocs), values);
-	writePack("talents", byName(talentDocs), values);
-	writePack("specialties", byName(specialtyDocs), values);
-	writePack("feats", byName(featDocs), values);
-
-	const missing = [classDocs, talentDocs, specialtyDocs, featDocs].flatMap(unwritten);
-	if (missing.length) console.log(`${missing.length} entries have no description yet.`);
-
+	parseProse(values, drafts, PROSE_PACKS);
 	parseGear(values, drafts);
 	parseNpcs(values);
 	console.log(`Drafts for authors are in ${drafts}.`);
+}
+
+/**
+ * The packs read from the prose: classes (and their tables), Talents, Specialties and feats.
+ * @param {{check: boolean}} values
+ * @param {string} drafts Where the drafts for authors go.
+ * @param {string[]} packs Which of PROSE_PACKS to sync.
+ */
+function parseProse(values, drafts, packs) {
+	const existing = (pack) => {
+		const current = readPack(pack);
+		return (name) => current.get(fileName(name)) ?? null;
+	};
+	const builders = {
+		// Classes, foldered by tier.
+		classes() {
+			const classes = parseClasses();
+			writeFileSync(join(drafts, "classes.json"), JSON.stringify(classes, null, "\t"));
+			const written = existing("classes");
+			const tierFolders = { base: folderDocument("classes", "Base Classes", 100000), expert: folderDocument("classes", "Expert Classes", 200000) };
+			return [
+				...Object.values(tierFolders),
+				...classes.map((cls, index) => classDocument(cls, written(cls.name), { folder: tierFolders[cls.tier]._id, sort: (index + 1) * 100 }))
+			];
+		},
+		talents: () => originDocuments("talent", existing("talents"), drafts),
+		specialties: () => originDocuments("specialty", existing("specialties"), drafts),
+		// Feats, foldered by tree.
+		feats() {
+			const feats = bookFeats(pages("pages", 174, 211)).map((feat) => ({ ...feat, prerequisites: normalizePrerequisites(feat.prerequisites, feat.name) }));
+			writeFileSync(join(drafts, "feats.json"), JSON.stringify(feats, null, "\t"));
+			const written = existing("feats");
+			const treeFolders = FEAT_TREES.map((tree, index) => folderDocument("feats", TREE_NAMES[tree], (index + 1) * 100000));
+			return [
+				...treeFolders,
+				...feats.map((feat, index) => featDocument(feat, written(feat.name), {
+					folder: treeFolders[FEAT_TREES.indexOf(feat.tree)]._id,
+					sort: (index + 1) * 100
+				}))
+			];
+		}
+	};
+	// Every pack is read before any is written, so a page that doesn't parse leaves them all as they were.
+	const built = PROSE_PACKS.filter((pack) => packs.includes(pack)).map((pack) => [pack, builders[pack]()]);
+	for (const [pack, documents] of built) writePack(pack, byName(documents), values);
+	const missing = built.flatMap(([, documents]) => unwritten(documents));
+	if (missing.length) console.log(`${missing.length} entries have no description yet.`);
+}
+
+/** The Talents' or the Specialties' documents (p20–28), with the drafts of both. */
+function originDocuments(kind, written, drafts) {
+	const origins = parseOrigins(pages("pages", 20, 28));
+	writeFileSync(join(drafts, "origins.json"), JSON.stringify(origins, null, "\t"));
+	return origins.filter((origin) => origin.kind === kind).map((origin, index) => originDocument(origin, written(origin.name), { sort: (index + 1) * 100 }));
 }
 
 /**

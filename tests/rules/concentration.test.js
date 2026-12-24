@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-	SHARED_CONCENTRATION, canShareConcentration, concentrationDc, concentrationRounds, interrupts, recentDamage, sharesConcentration,
-	weatherDistraction
+	CONCENTRATION_SITTING, SHARED_CONCENTRATION, canShareConcentration, concentrationDc, concentrationSpan, endsWithFight, interruptionCostsRound,
+	interruptionCount, interruptionRound, interrupts, recentDamage, sharesConcentration, weatherDistraction
 } from "../../module/rules/concentration.js";
 
 describe("Concentration (p103, p149)", () => {
@@ -48,11 +48,72 @@ describe("Concentration (p103, p149)", () => {
 		expect(recentDamage(hits, 70, true)).toBe(5);
 	});
 
-	it("holds the maker a minute's 10 rounds, not past an action, and leaves longer work to the GC", () => {
-		expect(concentrationRounds({ count: 1, unit: "minute" })).toBe(10);
-		expect(concentrationRounds({ count: 1, unit: "full" })).toBe(0);
-		expect(concentrationRounds({ count: 8, unit: "hour" })).toBeNull();
-		expect(concentrationRounds({ count: null, unit: "varies" })).toBeNull();
+	it("holds no one to a check of one action, which is over as it's made (p103)", () => {
+		for (const fight of [true, false]) {
+			expect(concentrationSpan({ count: 1, unit: "free" }, { fight })).toBeNull();
+			expect(concentrationSpan({ count: 1, unit: "half" }, { fight })).toBeNull();
+			expect(concentrationSpan({ count: 1, unit: "full" }, { fight })).toBeNull();
+		}
+		// A time cut to a few rounds still holds its maker for them.
+		expect(concentrationSpan({ count: 3, unit: "full" }, { fight: true })).toEqual({ kind: "rounds", rounds: 3 });
+		expect(concentrationSpan({ count: 3, unit: "full" })).toEqual({ kind: "clock", seconds: 18, left: 0 });
+	});
+
+	it("counts a fight's minutes in rounds, 10 to the minute (p149's example)", () => {
+		expect(concentrationSpan({ count: 1, unit: "minute" }, { fight: true })).toEqual({ kind: "rounds", rounds: 10 });
+		expect(concentrationSpan({ count: 5, unit: "minute" }, { fight: true })).toEqual({ kind: "rounds", rounds: 50 });
+	});
+
+	it("measures every time out of a fight, and hours in one, on the game clock (p103)", () => {
+		expect(concentrationSpan({ count: 1, unit: "minute" })).toEqual({ kind: "clock", seconds: 60, left: 0 });
+		// Therapy's 4 hours and Surgery's 8 (p145), in a fight or not: they outlast the fight.
+		expect(concentrationSpan({ count: 4, unit: "hour" })).toEqual({ kind: "clock", seconds: 14400, left: 0 });
+		expect(concentrationSpan({ count: 4, unit: "hour" }, { fight: true })).toEqual({ kind: "clock", seconds: 14400, left: 0 });
+		expect(concentrationSpan({ count: 8, unit: "hour" })).toEqual({ kind: "clock", seconds: CONCENTRATION_SITTING, left: 0 });
+	});
+
+	it("holds the maker of a check over 8 hours for a day's 8 hours of it (p103)", () => {
+		expect(CONCENTRATION_SITTING).toBe(8 * 3600);
+		expect(concentrationSpan({ count: 12, unit: "hour" })).toEqual({ kind: "clock", seconds: 28800, left: 14400 });
+		expect(concentrationSpan({ count: 1, unit: "day" }, { fight: true })).toEqual({ kind: "clock", seconds: 28800, left: 57600 });
+	});
+
+	it("leaves a time the GC sets open, with no end of its own", () => {
+		expect(concentrationSpan({ count: null, unit: "varies" })).toEqual({ kind: "open" });
+		expect(concentrationSpan({ count: null, unit: "varies" }, { fight: true })).toEqual({ kind: "open" });
+		expect(concentrationSpan(null, { fight: true })).toEqual({ kind: "open" });
+	});
+
+	it("ends work held to a fight with the fight, and carries clock-timed work past it", () => {
+		expect(endsWithFight({ message: "m", hits: [] })).toBe(true);
+		expect(endsWithFight(null)).toBe(true);
+		expect(endsWithFight({ clock: true })).toBe(false);
+	});
+
+	it("counts consecutive rounds of interruption by the fight's rounds, or the clock's out of one (p149)", () => {
+		expect(interruptionRound({ fight: "f1", round: 5, worldTime: 999 })).toEqual({ fight: "f1", round: 5 });
+		expect(interruptionRound({ worldTime: 65 })).toEqual({ fight: null, round: 10 });
+		const at = (round, fight = "f1") => ({ fight, round });
+		expect(interruptionCount(null, at(5))).toBe(0);
+		// The book's example: rounds 5, 6 and 7 give +0, +5 and +10.
+		expect(interruptionCount({ ...at(5), count: 0 }, at(6))).toBe(1);
+		expect(interruptionCount({ ...at(6), count: 1 }, at(7))).toBe(2);
+		// A second hit in the round adds none; a round's pause starts over.
+		expect(interruptionCount({ ...at(6), count: 1 }, at(6))).toBe(1);
+		expect(interruptionCount({ ...at(6), count: 1 }, at(8))).toBe(0);
+		// The clock's rounds out of a fight, and never a fight's round against the clock's.
+		expect(interruptionCount({ fight: null, round: 10, count: 0 }, interruptionRound({ worldTime: 66 }))).toBe(1);
+		expect(interruptionCount({ fight: null, round: 10, count: 0 }, interruptionRound({ worldTime: 60 }))).toBe(0);
+		expect(interruptionCount({ fight: null, round: 4, count: 2 }, at(5))).toBe(0);
+		expect(interruptionCount({ ...at(4), count: 2 }, at(5, "f2"))).toBe(0);
+	});
+
+	it("loses the work one round for each round interrupted, however many times (p103)", () => {
+		const at = (round) => ({ fight: "f1", round });
+		expect(interruptionCostsRound(null, at(5))).toBe(true);
+		expect(interruptionCostsRound({ ...at(5), count: 0 }, at(6))).toBe(true);
+		expect(interruptionCostsRound({ ...at(5), count: 0 }, at(5))).toBe(false);
+		expect(interruptionCostsRound({ fight: null, round: 5, count: 0 }, at(5))).toBe(true);
 	});
 });
 
