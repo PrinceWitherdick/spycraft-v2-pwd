@@ -15,9 +15,8 @@ import { GRAPPLE_RECORD_FLAG, grappleRecord } from "../rules/grapple.js";
 import { addStatus, addStatusFor, addStatuses, gainConditionOn, ownStatuses } from "./conditions.js";
 import { onHitLanded, registerSaveConsequence, targetKind } from "./damage.js";
 import { SYSTEM_ID, packId } from "../system-id.js";
-import { abilityKey } from "../rules/classes.js";
 import { sameActionKey } from "../rules/action-groups.js";
-import { ABILITY_RULE_FIELDS, FEAT_RULE_FIELDS, ORIGIN_RULE_FIELDS } from "../rules/feat-rules.js";
+import { FEAT_RULE_FIELDS, ORIGIN_RULE_FIELDS, abilitiesWithRules } from "../rules/feat-rules.js";
 import { GEAR_MARK_FIELDS, GEAR_RULE_FIELDS } from "../rules/gear-rules.js";
 import { keepGrantChoices } from "../rules/grants.js";
 import { GEAR_TYPES, ORIGIN_TYPES } from "../config.js";
@@ -640,11 +639,7 @@ export function rulesUpdate(item, source) {
 		if (gear) for (const key of GEAR_MARK_FIELDS) if (key in source.system) update[`system.${key}`] = Boolean(source.system[key]);
 		return update;
 	}
-	const byKey = new Map((source.system.abilities ?? []).map((ability) => [abilityKey(ability.name), ability]));
-	const abilities = item.system.toObject().abilities.map((ability) => {
-		const match = byKey.get(abilityKey(ability.name));
-		return match ? { ...ability, ...Object.fromEntries(ABILITY_RULE_FIELDS.map((key) => [key, foundry.utils.deepClone(match[key])])) } : ability;
-	});
+	const abilities = abilitiesWithRules(item.system.toObject().abilities, foundry.utils.deepClone(source.system.abilities ?? []));
 	return { "system.abilities": abilities, "system.rulesVersion": theirs };
 }
 

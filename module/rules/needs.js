@@ -24,13 +24,10 @@ export const NEED_RULES = Object.freeze({
 });
 
 /**
- * A day's food and fluids for an active character (p351):
- * - food: 1,500 calories for a woman, 2,000 for a man, or 1 MRE for either;
- * - fluids: 1 quart, or 2 when exposed to any heat over 90°F.
+ * A day's fluids for an active character (p351): 1 quart, or 2 when exposed to any heat over 90°F. A day's food is only
+ * told to the user, in the Rest dialog's hint (`spycraft.needs.ateHint`).
  */
 export const DAILY_NEEDS = Object.freeze({
-	calories: Object.freeze({ female: 1500, male: 2000 }),
-	mres: 1,
 	quarts: 1,
 	hotQuarts: 2,
 	hotOver: 90

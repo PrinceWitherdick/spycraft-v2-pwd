@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { matchWhen } from "../../module/rules/feat-conditions.js";
 import {
+	ABILITY_RULE_FIELDS,
+	abilitiesWithRules,
 	apartModifiers,
 	availableTricks,
 	boxRef,
@@ -411,5 +413,31 @@ describe("stances, tricks, hits and reactions (p178)", () => {
 		expect(ruleProblems({ kind: "trick", key: "x", text }), "a trick has no button").toEqual([]);
 		expect(ruleProblems({ kind: "action", key: "x", text, label: "Pass a checkpoint" })).toEqual([]);
 		expect(ruleProblems({ kind: "action", key: "x", text, label: "Talk your way past a checkpoint" })).toEqual(["a label should be a few words"]);
+	});
+});
+
+describe("abilitiesWithRules: an owned class brought up to its entry's rules", () => {
+	const picks = { count: 1, kind: "proficiency", more: "proficiency" };
+	const entry = { name: "Weapon Specialist I", description: "The entry's.", grants: [], rules: [{ id: "a", kind: "note" }], options: [{ key: "x" }], picks, slots: "distinct", crossClass: [] };
+
+	it("brings an ability's own picks with the rest of its rules (p51)", () => {
+		const [ability] = abilitiesWithRules([{ name: "Weapon Specialist I", description: "The copy's.", grants: [], rules: [], options: [], slots: "", crossClass: [] }], [entry]);
+		expect(ability).toEqual({ ...entry, description: "The copy's." });
+		expect(ABILITY_RULE_FIELDS).toContain("picks");
+	});
+
+	it("leaves picks out where the entry has none, a copy's own among them", () => {
+		const { picks: _picks, ...bare } = entry;
+		const [ability] = abilitiesWithRules([{ ...entry, rules: [] }], [bare]);
+		expect("picks" in ability).toBe(false);
+		expect(ability.rules).toEqual(bare.rules);
+		const [never] = abilitiesWithRules([{ ...bare, picks: undefined }], [bare]);
+		expect("picks" in never).toBe(false);
+	});
+
+	it("leaves an ability the entry doesn't name as it is", () => {
+		const own = { name: "House Rule", description: "Ours.", grants: [], rules: [{ id: "b" }], options: [], slots: "", crossClass: [] };
+		expect(abilitiesWithRules([own], [entry])).toEqual([own]);
+		expect(abilitiesWithRules([own], undefined)).toEqual([own]);
 	});
 });

@@ -188,6 +188,16 @@ function parseProse(values, drafts, packs) {
 		const current = readPack(pack);
 		return (name) => current.get(fileName(name)) ?? null;
 	};
+	// The Talents and the Specialties are read from the same pages (p20–28), once for both.
+	let origins = null;
+	const originDocuments = (kind, pack) => {
+		if (!origins) {
+			origins = parseOrigins(pages("pages", 20, 28));
+			writeFileSync(join(drafts, "origins.json"), JSON.stringify(origins, null, "\t"));
+		}
+		const written = existing(pack);
+		return origins.filter((origin) => origin.kind === kind).map((origin, index) => originDocument(origin, written(origin.name), { sort: (index + 1) * 100 }));
+	};
 	const builders = {
 		// Classes, foldered by tier.
 		classes() {
@@ -200,8 +210,8 @@ function parseProse(values, drafts, packs) {
 				...classes.map((cls, index) => classDocument(cls, written(cls.name), { folder: tierFolders[cls.tier]._id, sort: (index + 1) * 100 }))
 			];
 		},
-		talents: () => originDocuments("talent", existing("talents"), drafts),
-		specialties: () => originDocuments("specialty", existing("specialties"), drafts),
+		talents: () => originDocuments("talent", "talents"),
+		specialties: () => originDocuments("specialty", "specialties"),
 		// Feats, foldered by tree.
 		feats() {
 			const feats = bookFeats(pages("pages", 174, 211)).map((feat) => ({ ...feat, prerequisites: normalizePrerequisites(feat.prerequisites, feat.name) }));
@@ -222,13 +232,6 @@ function parseProse(values, drafts, packs) {
 	for (const [pack, documents] of built) writePack(pack, byName(documents), values);
 	const missing = built.flatMap(([, documents]) => unwritten(documents));
 	if (missing.length) console.log(`${missing.length} entries have no description yet.`);
-}
-
-/** The Talents' or the Specialties' documents (p20–28), with the drafts of both. */
-function originDocuments(kind, written, drafts) {
-	const origins = parseOrigins(pages("pages", 20, 28));
-	writeFileSync(join(drafts, "origins.json"), JSON.stringify(origins, null, "\t"));
-	return origins.filter((origin) => origin.kind === kind).map((origin, index) => originDocument(origin, written(origin.name), { sort: (index + 1) * 100 }));
 }
 
 /**

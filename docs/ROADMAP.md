@@ -7281,14 +7281,17 @@ where the book disagrees with itself the ruling is written beside the rule. Noth
     key order alone, and `tests/parse/pack-agreement.test.js` holds `npm run parse -- --check` clean where `.extract`
     is.
 - **Left:** tactical goggles and the bow's optic mount have no printed stats (p287, p319), so the GC enters them; food
-  and fluids are ticks with the amounts shown, since the book gives nothing to track; `ABILITY_RULE_FIELDS` has no
-  `picks`, so whether a world's class items take an ability's new `picks` on sync is unchecked; `npm run premades --
-  --check` needs Foundry.
+  and fluids are ticks with the amounts shown, since the book gives nothing to track; `npm run premades -- --check`
+  needs Foundry.
+- **Third pass (2026-12-25).** A world's class items take an ability's own `picks` on sync (`abilitiesWithRules`,
+  `module/rules/feat-rules.js`): the Soldier's Weapon Specialist and the Virtuoso's Field of Expertise, their rules
+  versions raised so copies already marked current take them. A feat tree window or a builder left open follows the GC's
+  bans and the season's qualities. Feat training makes the new feat before it takes the old one away.
 - **To run on the Foundry machine:** `npm run smoke -- --batch layout` (the Campaign page's bans, the NPC Reward
   panel's "As printed", the vehicle sheet's Maximum depth, the new-conflict hint, the Common Items suggestions), then
   `npm run smoke:all -- --changed`. The second pass adds the feat tree's style select and step tags, and the two
   Concentration cards, to the layout batch; `medicine`, `body`, `m141-checks`, `m116-lingering`, `m95-sick-bay`,
-  `feat-tree` and `campaign-setup` are the batches most likely to show something.
+  `feat-tree`, `campaign-setup`, `environment`, `feats` and `builder` are the batches most likely to show something.
 
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

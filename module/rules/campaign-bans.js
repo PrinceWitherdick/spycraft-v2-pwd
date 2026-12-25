@@ -126,15 +126,15 @@ export const featBanned = (bans, feat) => Boolean(bans?.trees?.includes(feat?.tr
  * @param {object} [who]
  * @param {boolean} [who.gm=false] Whether the user adding it is the GC.
  * @param {string} [who.actorType="agent"] The type of the actor it's added to.
- * @returns {{allowed: boolean, banned: boolean, kind: "feat"|"class"|null, tell: boolean}} `kind` is set for one left
+ * @returns {{allowed: boolean, kind: "feat"|"class"|null, tell: boolean}} `kind` is set for one left
  *   out; `tell` when the user is to be told, refused or not.
  */
 export function mayAdd(bans, item, { gm = false, actorType = "agent" } = {}) {
 	const kind = item?.type === "feat" ? "feat" : item?.type === "class" ? "class" : null;
 	const banned = kind === "feat" ? featBanned(bans, item) : kind === "class" ? classBanned(bans, item?.name) : false;
-	if (!banned) return { allowed: true, banned: false, kind: null, tell: false };
-	if (actorType !== "agent") return { allowed: true, banned: true, kind, tell: false };
-	return { allowed: gm, banned: true, kind, tell: true };
+	if (!banned) return { allowed: true, kind: null, tell: false };
+	if (actorType !== "agent") return { allowed: true, kind, tell: false };
+	return { allowed: gm, kind, tell: true };
 }
 
 /**

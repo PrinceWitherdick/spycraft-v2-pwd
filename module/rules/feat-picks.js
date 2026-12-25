@@ -70,12 +70,14 @@ export function replacementFeatSlots({ grants, feats, arrival, classNames = {} }
 	const used = new Set();
 	for (const grant of grants ?? []) {
 		if (grant.type !== "feat" || !grant.text || /^any /i.test(grant.text)) continue;
-		const came = arrival(grant);
-		if (!came || !Number.isFinite(came.careerLevel)) continue;
 		const name = grant.text.toLowerCase();
-		const feat = (feats ?? []).find((entry) => !used.has(entry.id) && (entry.held ?? "permanent") === "permanent"
-			&& entry.name.toLowerCase() === name && Number.isFinite(entry.takenAt) && entry.takenAt >= 1 && entry.takenAt < came.careerLevel);
-		if (!feat || !feat.tree) continue;
+		const held = (feats ?? []).filter((entry) => !used.has(entry.id) && (entry.held ?? "permanent") === "permanent"
+			&& entry.name.toLowerCase() === name && Number.isFinite(entry.takenAt) && entry.takenAt >= 1);
+		// When a grant came is read off the class's table, so only where such a feat is held.
+		const came = held.length ? arrival(grant) : null;
+		if (!came || !Number.isFinite(came.careerLevel)) continue;
+		const feat = held.find((entry) => entry.takenAt < came.careerLevel);
+		if (!feat?.tree) continue;
 		used.add(feat.id);
 		slots.push({
 			ref: grant.source, name: grant.sourceName ?? "", className: classNames[came.classId] ?? "", trees: [feat.tree], count: 1,

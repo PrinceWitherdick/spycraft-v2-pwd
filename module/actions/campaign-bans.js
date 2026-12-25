@@ -1,7 +1,7 @@
 import { FEAT_TREES } from "../config.js";
 import { t } from "../i18n.js";
 import { BANS_DEFAULT, cleanBans, mayAdd, parseBanNames, withBan } from "../rules/campaign-bans.js";
-import { CAMPAIGN_HOOK, SETTINGS, patchSetting, safeSetting } from "../settings.js";
+import { CAMPAIGN_HOOK, SETTINGS, getSetting, patchSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { hasClassAbility } from "./class-abilities.js";
 import { actorsInPlay, rederiveActors } from "./scene.js";
@@ -12,8 +12,24 @@ import { actorsInPlay, rederiveActors } from "./scene.js";
  * module/rules/campaign-bans.js.
  */
 
-/** @returns {{classes: string[], trees: string[], feats: string[]}} What the world leaves out, as stored. */
-export const campaignBans = () => cleanBans(safeSetting(SETTINGS.campaignBans, BANS_DEFAULT), FEAT_TREES);
+/** @type {{classes: string[], trees: string[], feats: string[]}|null} The bans, read once and again when they change. */
+let cached = null;
+
+/**
+ * What the world leaves out, as stored. Every agent reads it each time they're worked out, so it's kept until the
+ * setting changes. Shared by everything that asks: to be read, never changed.
+ * @returns {{classes: string[], trees: string[], feats: string[]}}
+ */
+export function campaignBans() {
+	if (cached) return cached;
+	try {
+		cached = cleanBans(getSetting(SETTINGS.campaignBans) ?? BANS_DEFAULT, FEAT_TREES);
+	} catch {
+		// Settings can't be read yet: nothing is left out, and nothing is kept.
+		return BANS_DEFAULT;
+	}
+	return cached;
+}
 
 /**
  * Called during init: the setting. A change works out again the actors whose data reads it, the agents and the NPCs with
@@ -26,6 +42,7 @@ export function registerCampaignBansSetting() {
 		type: Object,
 		default: { classes: [], trees: [], feats: [] },
 		onChange: () => {
+			cached = null;
 			rederiveActors(actorsInPlay({ allScenes: true }).filter((actor) => actor.type === "agent" || hasClassAbility(actor)));
 			Hooks.callAll(CAMPAIGN_HOOK);
 		}

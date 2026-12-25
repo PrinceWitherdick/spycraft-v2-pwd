@@ -15,7 +15,7 @@ import { heldKey } from "../rules/gear-picker.js";
 import { checkPrerequisites, parsePrerequisites } from "../rules/prerequisites.js";
 import { featLookups } from "./feat-catalog.js";
 import { caliberNumeral, startingNetWorth } from "../rules/wealth.js";
-import { SETTINGS, getSetting } from "../settings.js";
+import { CAMPAIGN_HOOK, SETTINGS, getSetting } from "../settings.js";
 import { followBookText } from "../importer/book-text.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { enrichOnce } from "./enrich-once.js";
@@ -159,6 +159,9 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 
 	/** Stops redrawing on new book text, while the window is closed. @type {(() => void)|null} */
 	#bookTextOff = null;
+
+	/** The campaign's hook, followed while the window is open. @type {number|null} */
+	#campaignHook = null;
 
 	/** The Origin step's filter: the kind (ORIGIN_CATEGORIES) each half shows, "" for every kind. */
 	#originFilter = { talent: "", specialty: "" };
@@ -601,6 +604,12 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		return this.render();
 	}
 
+	/** Work the build out again after the campaign changed: its qualities, or the classes and feats the GC leaves out. */
+	#onCampaignChange() {
+		this.#preview = null;
+		if (this.rendered) this.render();
+	}
+
 	/** Read the gear step's offer again after gear in a compendium or the world changed. */
 	gearChanged() {
 		this.#gear = null;
@@ -722,6 +731,8 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		claimKeyboard(this.element);
 		// The class cards show the book's pictures (agent-builder/class-art.js): an import redraws them, once, after the text is read again.
 		this.#bookTextOff = followBookText(this);
+		// Followed from here, not from init, so what's kept about the campaign (module/actions/campaign.js) is forgotten first.
+		this.#campaignHook = Hooks.on(CAMPAIGN_HOOK, () => this.#onCampaignChange());
 	}
 
 	/** @override */
@@ -759,6 +770,8 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		this.#stepStrip = null;
 		this.#bookTextOff?.();
 		this.#bookTextOff = null;
+		if (this.#campaignHook !== null) Hooks.off(CAMPAIGN_HOOK, this.#campaignHook);
+		this.#campaignHook = null;
 		// The picker chooses for this build only.
 		if (this.#gearPicker?.rendered) await this.#gearPicker.close();
 		await this.#saveDraft();

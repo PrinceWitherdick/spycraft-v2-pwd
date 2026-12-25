@@ -196,8 +196,23 @@ describe("environment", () => {
 		const feat = await trainFeat(feats);
 		expect(feat?.name).toBe("Bandage");
 		expect(feat.system.held).toBe("temporary");
+		// Chosen again, the new feat takes the old one's place; one that isn't made leaves it (p210's gate refuses a player's).
+		const pick = async (name) => fillNext({ choice: featPack.getUuid((await featPack.getIndex()).find((entry) => entry.name === name)._id) });
+		await pick("Bandage");
+		const again = await trainFeat(feats);
+		expect(agent.items.get(feat.id), "the feat trained before gone").toBeFalsy();
+		expect(feats.system.trainingFeat).toBe(again.id);
+		const refuse = Hooks.on("preCreateItem", (item) => (item.parent === agent ? false : undefined));
+		try {
+			await pick("Bandage");
+			expect(await trainFeat(feats), "nothing taken").toBe(null);
+		} finally {
+			Hooks.off("preCreateItem", refuse);
+		}
+		expect(agent.items.get(again.id), "the feat trained before kept").toBeTruthy();
+		expect(feats.system.trainingFeat, "and still the one trained").toBe(again.id);
 		await feats.delete();
-		await waitFor(() => !agent.items.get(feat.id), { message: "the lent feat gone with the resource" });
+		await waitFor(() => !agent.items.get(again.id), { message: "the lent feat gone with the resource" });
 	}, SLOW);
 
 	it("an item's kind may be entered, so a renamed pick keeps working, and \"none\" overrules the name (p278, p284)", async () => {

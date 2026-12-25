@@ -164,21 +164,21 @@ describe("adding a class or a feat the campaign leaves out (p67, p210)", () => {
 	const sniper = { type: "class", name: "Sniper" };
 
 	it("refuses a player a feat left out, by its tree or its name, and tells them", () => {
-		expect(mayAdd(bans, mole, { gm: false })).toEqual({ allowed: false, banned: true, kind: "feat", tell: true });
-		expect(mayAdd(bans, brawl)).toEqual({ allowed: false, banned: true, kind: "feat", tell: true });
+		expect(mayAdd(bans, mole, { gm: false })).toEqual({ allowed: false, kind: "feat", tell: true });
+		expect(mayAdd(bans, brawl)).toEqual({ allowed: false, kind: "feat", tell: true });
 	});
 
 	it("refuses a player a class left out, which is every level of it", () => {
-		expect(mayAdd(bans, sniper, { gm: false, actorType: "agent" })).toEqual({ allowed: false, banned: true, kind: "class", tell: true });
+		expect(mayAdd(bans, sniper, { gm: false, actorType: "agent" })).toEqual({ allowed: false, kind: "class", tell: true });
 	});
 
 	it("lets the GC add either, and tells them it's left out (p67)", () => {
-		expect(mayAdd(bans, mole, { gm: true })).toEqual({ allowed: true, banned: true, kind: "feat", tell: true });
-		expect(mayAdd(bans, sniper, { gm: true })).toEqual({ allowed: true, banned: true, kind: "class", tell: true });
+		expect(mayAdd(bans, mole, { gm: true })).toEqual({ allowed: true, kind: "feat", tell: true });
+		expect(mayAdd(bans, sniper, { gm: true })).toEqual({ allowed: true, kind: "class", tell: true });
 	});
 
 	it("adds what isn't left out with no word, for anyone", () => {
-		const free = { allowed: true, banned: false, kind: null, tell: false };
+		const free = { allowed: true, kind: null, tell: false };
 		expect(mayAdd(bans, { type: "feat", name: "Dash", tree: "chase" }, { gm: false })).toEqual(free);
 		expect(mayAdd(bans, { type: "class", name: "Soldier" }, { gm: false })).toEqual(free);
 		expect(mayAdd(null, mole, { gm: false })).toEqual(free);
@@ -192,8 +192,8 @@ describe("adding a class or a feat the campaign leaves out (p67, p210)", () => {
 	});
 
 	it("refuses nothing on an NPC, the GC's own, whose sheet keeps its warning", () => {
-		expect(mayAdd(bans, sniper, { gm: true, actorType: "npc" })).toEqual({ allowed: true, banned: true, kind: "class", tell: false });
-		expect(mayAdd(bans, mole, { gm: false, actorType: "npc" })).toEqual({ allowed: true, banned: true, kind: "feat", tell: false });
+		expect(mayAdd(bans, sniper, { gm: true, actorType: "npc" })).toEqual({ allowed: true, kind: "class", tell: false });
+		expect(mayAdd(bans, mole, { gm: false, actorType: "npc" })).toEqual({ allowed: true, kind: "feat", tell: false });
 	});
 
 	it("has the words for each answer", () => {

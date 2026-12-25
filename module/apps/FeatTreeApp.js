@@ -3,6 +3,7 @@ import { campaignBans, mayAddToActor } from "../actions/campaign-bans.js";
 import { t } from "../i18n.js";
 import { featFitsChoice } from "../rules/campaign-qualities.js";
 import { boostedFacts, prerequisitesWithBoost } from "../rules/feat-picks.js";
+import { CAMPAIGN_HOOK } from "../settings.js";
 import { claimKeyboard } from "../sheets/actor-sheets.js";
 import { SYSTEM_ID, packId, templatePath } from "../system-id.js";
 import { openEntry } from "./catalog-filters.js";
@@ -25,7 +26,8 @@ const FEATS_PACK = "feats";
  * through that same drop (#addToAgent). It doesn't offer Level Up's picks (Q3): with no feat choice open, the panel says
  * to use Level Up instead.
  *
- * It follows the agent: their changes and their items' redraw it, and their deletion closes it.
+ * It follows the agent: their changes and their items' redraw it, and their deletion closes it. It follows the campaign
+ * too, for the feats the GC leaves out.
  */
 export class FeatTreeApp extends SingletonApp {
 	static DEFAULT_OPTIONS = {
@@ -247,6 +249,8 @@ export class FeatTreeApp extends SingletonApp {
 		const ours = (document) => Boolean(this.#actor) && document?.uuid === this.#actor.uuid;
 		this.#hooks = [
 			["updateActor", Hooks.on("updateActor", (actor) => ours(actor) && this.#redraw())],
+			// What the GC leaves out bars a feat, and a campaign quality may open a class's picks to more trees.
+			[CAMPAIGN_HOOK, Hooks.on(CAMPAIGN_HOOK, () => this.#redraw())],
 			["deleteActor", Hooks.on("deleteActor", (actor) => ours(actor) && this.close())],
 			...["createItem", "updateItem", "deleteItem"].map((hook) => [hook, Hooks.on(hook, (item) => this.#onItemChange(item))])
 		];

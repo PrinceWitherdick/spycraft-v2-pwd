@@ -52,6 +52,12 @@ describe("replacementFeatSlots (p173)", () => {
 		expect(slots([{ id: "o", name: "Other", tree: "tradecraft", takenAt: 1 }])).toEqual([]);
 	});
 
+	it("reads the first of two copies taken before the ability came, whichever is held first", () => {
+		const copies = [{ id: "late", name: "Mask", tree: "tradecraft", takenAt: 5 }, { id: "early", name: "mask", tree: "tradecraft", takenAt: 2 }];
+		expect(slots(copies).map((slot) => slot.replaces)).toEqual(["early"]);
+		expect(slots([...copies].reverse()).map((slot) => slot.replaces)).toEqual(["early"]);
+	});
+
 	it("leaves a grant of any feat of a tree alone", () => {
 		expect(replacementFeatSlots({ grants: [{ type: "feat", text: "any Tradecraft feat", source: "ability:masked:many faces" }], feats: [], arrival })).toEqual([]);
 	});

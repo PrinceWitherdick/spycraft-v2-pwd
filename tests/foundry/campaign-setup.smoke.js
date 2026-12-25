@@ -5,9 +5,11 @@
  * worlds start with it shown (scripts/sandbox.js), so it never opens over another test.
  */
 import { describe, expect, it, makeActor, stage, waitFor } from "./harness.js";
-import { change, find, openWindow, setSetting, setting } from "./helpers.js";
+import { builderWindow, change, find, loc, openWindow, setSetting, setting } from "./helpers.js";
 import { offerCampaignSetup } from "../../module/actions/campaign-setup.js";
 import { theGmToolkit } from "../../module/actions/gm-toolkit.js";
+import { AgentBuilder, windowId } from "../../module/apps/AgentBuilder.js";
+import { FeatTreeApp } from "../../module/apps/FeatTreeApp.js";
 import { CampaignPageMenu } from "../../module/apps/campaign-page-menu.js";
 import { forgetBookText, setBookTextForTests } from "../../module/importer/book-text.js";
 import { BOOK_TEXT_HOOK, SETTINGS } from "../../module/settings.js";
@@ -166,6 +168,24 @@ describe("campaign setup", () => {
 			}
 			expect(told.filter((text) => text.includes(banned.name) || text.includes("Sniper")), "a word for each").toHaveLength(2);
 			expect(agent.system.warnings.map((warning) => warning.key), "the standing warning").toContain("spycraft.warnings.featBanned");
+
+			stage("a feat tree and a builder left open follow a change to what's left out");
+			const looker = await makeActor("agent", { name: "Smoke looking agent" });
+			made.push(looker);
+			const tree = await FeatTreeApp.open({ actor: looker, feat: free });
+			AgentBuilder.open(looker);
+			const builder = await builderWindow(windowId(looker));
+			try {
+				const barred = () => tree.element?.querySelector(".spycraft-feat-tree__detail")?.textContent.includes(loc("spycraft.bans.featLeftOut"));
+				expect(barred(), "the feat in play").toBe(false);
+				const worked = builder.preview;
+				await setSetting(SETTINGS.campaignBans, { classes: ["Sniper"], trees: ["tradecraft", "chase"], feats: [] });
+				await waitFor(barred, { message: "the feat barred in the open tree" });
+				expect(builder.preview, "the build worked out again").not.toBe(worked);
+			} finally {
+				await builder.close({ animate: false });
+				await tree.close({ animate: false });
+			}
 
 			stage("an NPC takes them with no word");
 			const npc = await makeActor("npc", { name: "Smoke gated NPC" });

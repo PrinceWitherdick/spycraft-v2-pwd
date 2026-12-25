@@ -113,8 +113,30 @@ export const RESISTANCE_TARGETS = Object.freeze({
 	stressResistance: "stress", subdualResistance: "subdual"
 });
 
-/** The hand-written rule data of a class's ability (module/data-models/items.js). */
-export const ABILITY_RULE_FIELDS = Object.freeze(["grants", "rules", "options", "slots", "crossClass"]);
+/**
+ * The hand-written rule data of a class's ability (module/data-models/items.js). `picks` are its own picks beside its
+ * options (Weapon Specialist's proficiencies, p51; Field of Expertise's focuses, p86), which few abilities have.
+ */
+export const ABILITY_RULE_FIELDS = Object.freeze(["grants", "rules", "options", "picks", "slots", "crossClass"]);
+
+/**
+ * An owned class's abilities with the rule data of its compendium entry's, matched by key. The copy's names and
+ * descriptions stay, and so does an ability the entry doesn't name. A field the entry's ability leaves out goes from
+ * the copy's too, so it stays left out.
+ * @param {object[]} held The copy's abilities, as stored.
+ * @param {object[]} source The entry's.
+ * @returns {object[]} New objects, sharing the entry's values.
+ */
+export function abilitiesWithRules(held, source) {
+	const byKey = new Map((source ?? []).map((ability) => [abilityKey(ability.name), ability]));
+	return (held ?? []).map((ability) => {
+		const match = byKey.get(abilityKey(ability.name));
+		if (!match) return ability;
+		const kept = Object.entries(ability).filter(([key]) => !ABILITY_RULE_FIELDS.includes(key));
+		const rules = ABILITY_RULE_FIELDS.filter((key) => match[key] !== undefined).map((key) => [key, match[key]]);
+		return Object.fromEntries([...kept, ...rules]);
+	});
+}
 
 /** The hand-written rule data of a feat. */
 export const FEAT_RULE_FIELDS = Object.freeze(["grants", "rules", "options", "pickKind", "pickExclude", "repeatable", "maxTimes", "repeatsDiffer", "rulesVersion"]);

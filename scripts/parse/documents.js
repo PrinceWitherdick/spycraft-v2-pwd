@@ -105,20 +105,21 @@ export function itemDocument({ pack, name, idKey = name, type, img, folder = nul
 	return { _id, _key: `!items!${_id}`, name, type, img, system, effects: [], folder, sort, ownership: { default: 0 }, flags: {} };
 }
 
-/**
- * The hand-written parts of a feat's or ability's data (module/rules/feat-rules.js), and an ability's own picks beside
- * its options (Weapon Specialist's proficiencies, M80; Field of Expertise's focuses), which stand after the options.
- */
-const WRITTEN_RULE_FIELDS = Object.freeze([...new Set([...FEAT_RULE_FIELDS, ...ABILITY_RULE_FIELDS])].flatMap((key) => (key === "options" ? [key, "picks"] : [key])));
+/** The hand-written parts of a feat's or ability's data (module/rules/feat-rules.js), an ability's in its own order. */
+const WRITTEN_RULE_FIELDS = Object.freeze([...new Set([...ABILITY_RULE_FIELDS, ...FEAT_RULE_FIELDS])]);
+
+/** What an origin carries besides its grants and rules: Test Subject's NPC qualities to choose from (M112). */
+const WRITTEN_ORIGIN_FIELDS = Object.freeze(["options", "optionCount", "picks"]);
+
+/** The fields of an entry's data that it has, in the order asked. */
+const carried = (system, fields) => Object.fromEntries(fields.filter((key) => system?.[key] !== undefined).map((key) => [key, system[key]]));
 
 /**
  * The hand-written rule data an existing entry carries, to keep through a re-parse.
  * @param {object|undefined} system
  * @returns {object}
  */
-export function writtenRules(system) {
-	return Object.fromEntries(WRITTEN_RULE_FIELDS.filter((key) => system?.[key] !== undefined).map((key) => [key, system[key]]));
-}
+export const writtenRules = (system) => carried(system, WRITTEN_RULE_FIELDS);
 
 /**
  * @param {object} feat A parsed feat: name, tree, page and prerequisites in shorthand.
@@ -212,8 +213,7 @@ export function originDocument(origin, existing, { sort = 0 } = {}) {
 			grants: existing?.system?.grants ?? [],
 			// Its options (Test Subject's NPC qualities, M112) and rules are written by hand too (module/rules/feat-rules.js
 			// ORIGIN_RULE_FIELDS, and the empty list of picks an entry with options carries); a re-parse keeps them.
-			...Object.fromEntries(["options", "optionCount", "picks"].filter((key) => existing?.system?.[key] !== undefined)
-				.map((key) => [key, existing.system[key]])),
+			...carried(existing?.system, WRITTEN_ORIGIN_FIELDS),
 			...(existing?.system?.rules?.length ? { rules: existing.system.rules } : {}),
 			...(existing?.system?.rulesVersion ? { rulesVersion: existing.system.rulesVersion } : {})
 		}
