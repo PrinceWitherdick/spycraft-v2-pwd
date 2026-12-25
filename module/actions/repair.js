@@ -763,7 +763,9 @@ function optimizeSituation(skill) {
 			options: [
 				...vehicles.flatMap((vehicle) => VEHICLE_POWER_RATINGS.map((rating) => ({
 					value: `${vehicle.uuid}|${rating}`,
-					label: t("spycraft.repair.optimizeVehicleRating", { vehicle: vehicle.name, rating: t(`spycraft.repair.vehicleRatings.${rating}`), power: originalPower(vehicle, rating) })
+					label: t("spycraft.repair.optimizeVehicleRating", {
+						vehicle: vehicle.name, rating: t(`spycraft.repair.vehicleRatings.${rating}`), power: optimizeSubject(vehicle, rating).original
+					})
 				}))),
 				...(items.length ? [{ value: "item", label: t("spycraft.repair.optimizeAnItem") }] : [])
 			]
@@ -773,13 +775,26 @@ function optimizeSituation(skill) {
 		const [uuid, rating] = choice.split("|");
 		const vehicle = vehicles.find((entry) => entry.uuid === uuid);
 		if (!vehicle || !VEHICLE_POWER_RATINGS.includes(rating)) return false;
-		const power = originalPower(vehicle, rating);
-		return {
-			dc: optimizeDc(power),
-			...investmentParts(vehicle),
-			reason: t("spycraft.repair.optimizeReason", { item: ratedName(vehicle, rating), power }),
-			state: { apply: { kind: "optimize", by: "owner", item: vehicle.uuid, rating } }
-		};
+		return optimizeCheck(vehicle, { rating });
+	};
+}
+
+/**
+ * An Optimize check on an item, or on one of a vehicle's ratings. Its DC is the Power Rating's, but its time and money
+ * go by the item's Complexity (Table 2.8; p124, p129, p142).
+ * @param {Item|Actor} item
+ * @param {object} [options]
+ * @param {string} [options.rating] A vehicle's rating (VEHICLE_POWER_RATINGS).
+ * @param {boolean} [options.computer=false]
+ * @returns {object} The check's situation.
+ */
+function optimizeCheck(item, { rating, computer = false } = {}) {
+	const { name, original, mark } = optimizeSubject(item, rating);
+	return {
+		dc: optimizeDc(original, { computer }),
+		...investmentParts(item),
+		reason: t("spycraft.repair.optimizeReason", { item: name, power: original }),
+		state: { apply: { kind: "optimize", by: "owner", item: item.uuid, ...mark } }
 	};
 }
 
@@ -803,16 +818,35 @@ const optimizableItems = (actor, skill) => actor.items.filter((item) => item.sys
 const optimizableVehicles = (actor, aimedAt) => vehiclesFor(actor, aimedAt, ({ system }) => system.vehicleType !== "mount" && system.state === "intact");
 
 /**
- * The original Power Rating an Optimize check's DC and its Damage saves read (p122, p129, p142): an item's printed
- * rating, or for a vehicle the printed Acceleration or Turning Rating named.
+ * The Power Rating an Optimize check works on (p122, p129, p142), an item's own or the one of a vehicle's two it names:
+ * - `name`: what it's called, a vehicle's with its rating, such as "Sedan (Turning Rating)";
+ * - `original`: the printed rating, which the check's DC and the Damage saves read;
+ * - `mark`: what the check's card and the boost keep, a vehicle's rating;
+ * - `current`: the rating as it stands;
+ * - `loss`: the update that takes some of it away until repaired. A vehicle's is harm, as Table 4.72's is (p292).
  * @param {Item|Actor} item
- * @param {string|null} [rating] A vehicle's rating (VEHICLE_POWER_RATINGS).
- * @returns {number}
+ * @param {string|null} [rating] A vehicle's rating (VEHICLE_POWER_RATINGS); an item has only one.
+ * @returns {{name: string, original: number, mark: object, current: () => number, loss: (lost: number) => object}}
  */
-const originalPower = (item, rating) => (item?.documentName === "Actor" ? item.system.printed?.[rating] ?? 0 : item?.system.basePower ?? 0);
-
-/** A vehicle's name with the Power Rating an Optimize check is for, such as "Sedan (Turning Rating)". */
-const ratedName = (vehicle, rating) => `${vehicle.name} (${t(`spycraft.repair.vehicleRatings.${rating}`)})`;
+function optimizeSubject(item, rating) {
+	const { system } = item;
+	if (item.documentName === "Actor") {
+		return {
+			name: `${item.name} (${t(`spycraft.repair.vehicleRatings.${rating}`)})`,
+			original: system.printed?.[rating] ?? 0,
+			mark: { rating },
+			current: () => item.system[rating] ?? 0,
+			loss: (lost) => ({ [`system.harm.${rating}`]: (item.system.harm?.[rating] ?? 0) + lost })
+		};
+	}
+	return {
+		name: item.name,
+		original: system.basePower ?? 0,
+		mark: {},
+		current: () => item.system.powerValue ?? 0,
+		loss: (lost) => ({ "system.fault": { ...(item.system.fault ?? {}), power: (item.system.fault?.power ?? 0) + lost } })
+	};
+}
 
 /** optimizeSituation for the roller's own items. */
 function optimizeItemSituation(skill) {
@@ -820,13 +854,7 @@ function optimizeItemSituation(skill) {
 	return itemSituation({
 		skill, nothing: computer ? "spycraft.repair.noComputer" : "spycraft.repair.nothingToOptimize", title: "spycraft.repair.optimizeTitle",
 		items: (actor) => optimizableItems(actor, skill),
-		// Its DC is the Power Rating's, but its time and money go by the item's Complexity (Table 2.8; p124, p129, p142).
-		situation: (item) => ({
-			dc: optimizeDc(item.system.basePower, { computer }),
-			...investmentParts(item),
-			reason: t("spycraft.repair.optimizeReason", { item: item.name, power: item.system.basePower }),
-			state: { apply: { kind: "optimize", by: "owner", item: item.uuid } }
-		})
+		situation: (item) => optimizeCheck(item, { computer })
 	});
 }
 
@@ -841,7 +869,7 @@ function optimizeItemSituation(skill) {
 export async function optimizedSave(item, rating) {
 	if (!item?.isOwner) return false;
 	const optimized = item.system.optimized;
-	const dc = optimizeSaveDc(originalPower(item, optimized?.rating ?? rating));
+	const dc = optimizeSaveDc(optimizeSubject(item, optimized?.rating ?? rating).original);
 	const save = await itemSave(item, dc);
 	await item.update({
 		...(save.failed ? { "system.failedSaves": (item.system.failedSaves ?? 0) + 1 } : {}),
@@ -887,6 +915,8 @@ async function askOptimize(_message, state, tier) {
  * An Optimize card's Apply (p122, p129, p142): success boosts the item's Power Rating by 1 for the scene, replacing any
  * boost before. A benefit adds another +1 or spares it saves after the first it makes, the owner's choice; a critical
  * success gives both. An error makes it save at once; a critical failure costs it 2 Power Rating and leaves it faulty.
+ * Whatever comes of the check, a boost from an earlier one is over: the new outcome takes its place, even a worse one
+ * (p142, Retry).
  * @param {ChatMessage} _message
  * @param {object} state
  * @param {string} tier
@@ -897,33 +927,32 @@ async function applyOptimize(_message, state, tier, { choice }) {
 	if (!item) return;
 	const outcome = optimizeOutcome(tier, { result: cardOutcome(state).result, dc: state.dc ?? 0 });
 	const title = t("spycraft.repair.optimizeCard", { item: item.name });
-	// A vehicle's Acceleration or Turning Rating (p142): the one the check named, and the only one boosted.
-	const rating = item.documentName === "Actor" && VEHICLE_POWER_RATINGS.includes(state.apply.rating) ? state.apply.rating : null;
 	const owner = item.parent ?? item;
-	const name = rating ? ratedName(item, rating) : item.name;
-	if (outcome.save) {
-		await optimizedSave(item, rating);
-		return;
-	}
-	if (outcome.lost) {
-		// A vehicle's lost rating is harm a Repair check mends, as Table 4.72's is (p142, p292).
-		if (rating) await item.update({ [`system.harm.${rating}`]: (item.system.harm?.[rating] ?? 0) + outcome.lost });
-		else await item.update({ "system.fault": { ...(item.system.fault ?? {}), power: (item.system.fault?.power ?? 0) + outcome.lost } });
-		await postResult(owner, title, [t("spycraft.repair.optimizeFault", { item: name, lost: outcome.lost })]);
-		return;
-	}
+	const { name, original, mark, current, loss } = optimizeSubject(item, state.apply.rating);
 	if (!outcome.boosted) {
-		await postResult(owner, title, [t("spycraft.repair.notOptimized", { item: name })]);
+		// An earlier boost still running is told as it goes; one from a scene that's over goes unsaid.
+		const ended = optimizedBoost(item.system.optimized, sceneEpoch()) > 0 ? [t("spycraft.repair.boostEnded")] : [];
+		const update = { ...(item.system.optimized ? { "system.optimized": null } : {}), ...(outcome.lost ? loss(outcome.lost) : {}) };
+		if (Object.keys(update).length) await item.update(update);
+		if (outcome.save) {
+			if (ended.length) await postResult(owner, title, ended);
+			// With no boost left, the save is for the rating this check was on.
+			await optimizedSave(item, state.apply.rating);
+			return;
+		}
+		await postResult(owner, title, [
+			outcome.lost ? t("spycraft.repair.optimizeFault", { item: name, lost: outcome.lost }) : t("spycraft.repair.notOptimized", { item: name }), ...ended
+		]);
 		return;
 	}
 	const extra = outcome.benefits >= 2 || choice === "extra";
 	const noSaves = outcome.benefits >= 2 || choice === "noSaves";
 	const boost = 1 + (extra ? 1 : 0);
 	// One record: a new boost replaces the last, a vehicle's other rating's too, so only one is optimized (p142).
-	await item.update({ "system.optimized": { ...(rating ? { rating } : {}), boost, noSaves, saved: false, scene: sceneEpoch() } });
+	await item.update({ "system.optimized": { ...mark, boost, noSaves, saved: false, scene: sceneEpoch() } });
 	await postResult(owner, title, [
-		t("spycraft.repair.optimized", { item: name, power: (rating ? item.system[rating] : item.system.powerValue) ?? 0, boost }),
-		noSaves ? t("spycraft.repair.optimizedNoSaves") : t("spycraft.repair.optimizedSaves", { dc: optimizeSaveDc(originalPower(item, rating)) }),
+		t("spycraft.repair.optimized", { item: name, power: current(), boost }),
+		noSaves ? t("spycraft.repair.optimizedNoSaves") : t("spycraft.repair.optimizedSaves", { dc: optimizeSaveDc(original) }),
 		// A threat beating the DC by 10 or more halves the time too (p125).
 		...(outcome.time < 1 ? [t("spycraft.repair.sabotageFaster", { share: "½" })] : [])
 	]);

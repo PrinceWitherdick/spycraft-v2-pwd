@@ -139,6 +139,8 @@ Failure effects.
   - In the system (M140): a single check's money (Optimize at Low, Repair and Installation at Medium, all at the item's
     Complexity, not the check's DC) is paid from an agent's cash on hand once the roll is sure, and a roll without it is
     refused. Disable and Sabotage spend time only; a task's Challenges pay their own. An NPC's card shows the cost.
+  - In the system (M212): an Optimize check's result replaces an earlier boost on the same item, a failure's, an
+    error's or a critical failure's too (p142, Retry), and an error's Damage save is for the rating the check was on.
   - A Canvass Area's money (Table 2.32, p138) must be on hand to roll; the GC's Apply pays it. Each extra spend is the
     base cost as the risk leaves it, as the page's example counts it (narrow, extreme, 1 extra: $400 at DC 35). The
     example's own $1,000 base disagrees with the table's $100 × 2, and the table is followed.

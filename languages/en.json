@@ -13692,6 +13692,7 @@
       "optimizeCard": "Optimize: {item}",
       "applyOptimize": "Apply Optimize",
       "notOptimized": "{item} isn't boosted.",
+      "boostEnded": "Its earlier boost is over: this check's result replaces it (p142).",
       "optimized": "{item} runs at Power Rating {power} (+{boost}) until it's shut off, set back, or the scene ends.",
       "optimizedSaves": "After each check using the boost, it makes a Damage save, DC {dc}.",
       "optimizedNoSaves": "Once it makes one Damage save after a check using the boost, it makes no more this scene.",

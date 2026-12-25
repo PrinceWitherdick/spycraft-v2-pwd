@@ -33,7 +33,8 @@ export function campaignBans() {
 
 /**
  * Called during init: the setting. A change works out again the actors whose data reads it, the agents and the NPCs with
- * a class ability, for their warnings, and tells the windows that follow the campaign as a campaign quality's does.
+ * a class ability, for their warnings, draws an agent's open class items again, whose cross-class picks leave out what's
+ * off the list (p43), and tells the windows that follow the campaign as a campaign quality's does.
  */
 export function registerCampaignBansSetting() {
 	game.settings.register(SYSTEM_ID, SETTINGS.campaignBans, {
@@ -43,7 +44,10 @@ export function registerCampaignBansSetting() {
 		default: { classes: [], trees: [], feats: [] },
 		onChange: () => {
 			cached = null;
-			rederiveActors(actorsInPlay({ allScenes: true }).filter((actor) => actor.type === "agent" || hasClassAbility(actor)));
+			const readers = actorsInPlay({ allScenes: true }).filter((actor) => actor.type === "agent" || hasClassAbility(actor));
+			rederiveActors(readers);
+			// Only sheets already open are drawn, as rederiveActors' are.
+			for (const item of readers.flatMap((actor) => actor.items.filter((entry) => entry.type === "class"))) item.render();
 			Hooks.callAll(CAMPAIGN_HOOK);
 		}
 	});

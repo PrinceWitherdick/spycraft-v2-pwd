@@ -367,6 +367,13 @@ describe("repair", () => {
 		stage("a new scene");
 		await endScene();
 		await waitFor(() => car.system.acceleration === 3, { message: "the boost over" });
+		stage("an error on the other rating saves for that rating, not the one boosted last scene");
+		const error = await rollGcCheck(agent, "mechanics", "optimize", { ...KIT, natural: 1, more: [{ choice: `${car.uuid}|turning` }] });
+		await setDc(error, 99);
+		// 15 + 2 × 3, not the Acceleration Rating's 24, against 1 + 5.
+		await withDice([[1, 20]], () => applyFor(error, "spycraft.repair.errorFailed", { item: car.name, dc: 21, result: 6 }));
+		await waitFor(() => car.system.failedSaves === 1, { message: "the save failed" });
+		expect(car.system.optimized, "the earlier boost forgotten").toBe(null);
 	}, SLOW);
 
 	it("Electronics leaves computers to the Computers check, at 15 + 3 × the Power Rating (p122)", async () => {
@@ -385,5 +392,10 @@ describe("repair", () => {
 		await applyResult(card);
 		await waitFor(() => laptop.system.optimized?.noSaves === true, { message: "the saves spared" });
 		expect(laptop.system.powerValue, "+1 only").toBe(5);
+		stage("a failed second check ends the boost (p142, Retry)");
+		const failed = await rollGcCheck(agent, "computers", "optimize", { ...KIT, natural: 5 });
+		await setDc(failed, 99);
+		await applyFor(failed, "spycraft.repair.boostEnded");
+		await waitFor(() => laptop.system.powerValue === 4, { message: "the boost over" });
 	}, SLOW);
 });

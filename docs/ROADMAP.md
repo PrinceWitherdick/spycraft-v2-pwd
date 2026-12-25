@@ -7287,11 +7287,13 @@ where the book disagrees with itself the ruling is written beside the rule. Noth
   `module/rules/feat-rules.js`): the Soldier's Weapon Specialist and the Virtuoso's Field of Expertise, their rules
   versions raised so copies already marked current take them. A feat tree window or a builder left open follows the GC's
   bans and the season's qualities. Feat training makes the new feat before it takes the old one away.
+  A later Optimize check ends an earlier boost whatever comes of it, and its error's Damage save reads the rating the
+  check was on, not the earlier boost's (p142).
 - **To run on the Foundry machine:** `npm run smoke -- --batch layout` (the Campaign page's bans, the NPC Reward
   panel's "As printed", the vehicle sheet's Maximum depth, the new-conflict hint, the Common Items suggestions), then
   `npm run smoke:all -- --changed`. The second pass adds the feat tree's style select and step tags, and the two
   Concentration cards, to the layout batch; `medicine`, `body`, `m141-checks`, `m116-lingering`, `m95-sick-bay`,
-  `feat-tree`, `campaign-setup`, `environment`, `feats` and `builder` are the batches most likely to show something.
+  `feat-tree`, `campaign-setup`, `environment`, `feats`, `builder` and `repair` are the batches most likely to show something.
 
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.
