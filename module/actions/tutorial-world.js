@@ -35,9 +35,19 @@ const FALLEN = Object.freeze(["dead", "dying", "unconscious", "bleeding"]);
 const TAKEN_AWAY = Object.freeze(["scenes", "actors", "journal", "folders"]);
 
 /**
- * The run on this browser: `live.run` is null without one. `stop` puts its coach away and stops it listening.
- * @type {{run: {id: string, scene: string, coach: import("../apps/CoachPanel.js").CoachPanel, stop: () => void}|null}}
+ * @typedef {object} LiveRun The run on this browser.
+ * @property {string} id
+ * @property {string} scene
+ * @property {import("../apps/CoachPanel.js").CoachPanel} coach
+ * @property {() => void} stop Puts its coach away and stops it listening.
+ * @property {boolean} [group] A group's, which has the rest (module/actions/tutorial-group.js).
+ * @property {boolean} [gc] Whether this is the browser of the GC who runs it.
+ * @property {string} [chapter] The chapter this browser last saw open.
+ * @property {{user: string, signal: import("../rules/tutorial.js").Signal}[]} [seen] What the GC's browser has seen for a
+ *   player and not yet been able to write down, as their place hasn't reached it.
  */
+
+/** `live.run` is null without a run. @type {{run: LiveRun|null}} */
 export const live = { run: null };
 
 /** Changes to the run's map and record, one after another: a step's map is set before the next step's. */

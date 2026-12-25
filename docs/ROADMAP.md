@@ -7250,7 +7250,7 @@ The `tutorial` batch plays it through twice, once well and once badly, and compa
 M215 is steps 10 to 12, built ahead of step 9 as Alex asked. The script is `module/tutorial/night-desk-group.js`, a track
 for the players and one for the GC. `module/rules/tutorial-group.js` holds the rules for places, gates and what the GC's
 browser sees for a player, `module/actions/tutorial-group.js` runs it on each browser, and `module/actions/tutorial-world.js`
-makes and clears what both versions share (`tests/tutorial-group-run.test.js`). It's opened from Game Control's Mission page
+makes and clears what both versions share (`tests/tutorial-group-run.test.js`, `tests/tutorial-group-setup.test.js`). It's opened from Game Control's Mission page
 or `game.system.api.openTutorialGroup()`. The `tutorial-group` batch plays parts of it with a GC and one player.
 
 - **To run on the Foundry machine,** on 14 and then 13: the macro `tests/spikes/m213-coach-checks.js` (plan, step 0), then

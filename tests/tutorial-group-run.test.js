@@ -29,7 +29,6 @@ vi.mock("../module/tutorial/watch.js", () => ({
 	watchTutorial: (options) => { const listener = { ...options, stopped: false }; table.listeners.push(listener); return { standing: () => [], stop: () => { listener.stopped = true; } }; }
 }));
 vi.mock("../module/tutorial/windows.js", () => ({ tutorialWindows: () => ({ windows: {}, remove: () => {} }) }));
-vi.mock("../module/apps/pack-entries.js", () => ({ packEntries: async () => [] }));
 vi.mock("../module/rulebook/BookReader.js", () => ({ openRulebook: () => {} }));
 vi.mock("../module/rulebook/store.js", () => ({ canOpenPage: () => false }));
 vi.mock("../module/actions/action-dice.js", () => ({ gcDice: () => 5, playerAgents: () => [] }));

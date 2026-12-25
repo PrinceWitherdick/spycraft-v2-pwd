@@ -1,5 +1,4 @@
 import { CoachPanel } from "../apps/CoachPanel.js";
-import { packEntries } from "../apps/pack-entries.js";
 import { deletionUpdate, replacementUpdate, touches } from "../foundry-compat.js";
 import { compareText, t, warn } from "../i18n.js";
 import { onceAtATime, queryUser } from "../queries.js";
@@ -12,7 +11,7 @@ import { matchesSignal } from "../rules/tutorial.js";
 import { groupGate, isAlarmed, openNext, playerSteps, readerPlace, settleFor, shareResults, startGroup, wentRound } from "../rules/tutorial-group.js";
 import { TUTORIAL_FLAG, partIn } from "../rules/tutorial-run.js";
 import { SETTINGS, TUTORIAL_RUN_HOOK, setSetting } from "../settings.js";
-import { SYSTEM_ID } from "../system-id.js";
+import { SYSTEM_ID, packId } from "../system-id.js";
 import { NIGHT_DESK_GROUP, nightDeskGroupWords } from "../tutorial/night-desk-group.js";
 import { CAST, MAX_PLAYERS, TEAM, groupPlaces } from "../tutorial/scene.js";
 import { watchTutorial } from "../tutorial/watch.js";
@@ -91,7 +90,7 @@ async function choosePlayers() {
  * @returns {Promise<{ready: string}|{own: string}>} An id in the agents pack, or a world actor's.
  */
 async function askForAgent(user, index) {
-	const names = new Map((await packEntries(CAST.agent.pack)).map((entry) => [entry._id, entry.name]));
+	const names = new Map([...await game.packs.get(packId(CAST.agent.pack)).getIndex()].map((entry) => [entry._id, entry.name]));
 	const [first, ...rest] = TEAM.map((_id, step) => TEAM[(index + step) % TEAM.length]).filter((id) => names.has(id))
 		.map((id) => ({ value: `ready.${id}`, label: t("spycraft.tutorial.group.premade", { name: names.get(id) }) }));
 	const own = playerAgents().filter((actor) => actor.testUserPermission(user, "OWNER"))
