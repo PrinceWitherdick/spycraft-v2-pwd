@@ -187,7 +187,9 @@ hosted world), and setting her default ownership to Owner (it does nothing in a 
   progress ("2 of 5 · Over the wall"), the seat tag, the title, the text, the page. Foot: Back, Why?, Show me, Skip, and Next only
   where there's nothing to do. It moves aside when it would cover what it points at.
 - **Above dialogs.** The panel and ring go in the page's top layer (`popover="manual"`), which
-  `module/apps/anchored-popover.js` already relies on for popovers.
+  `module/apps/anchored-popover.js` already relies on for popovers. A **modal** dialog is the exception: the browser lets
+  nothing outside it be pressed, the top layer included, however late it's shown (seen in Chromium). The panel and ring
+  move inside such a dialog while it's open. The conflict picker is the only one here, and *The Night Desk* doesn't open it.
 - **Ring:** a border round the element, `pointer-events: none`, following it by `requestAnimationFrame` while shown. If
   the element is off screen or not drawn, there's no ring and Show me opens or scrolls to it. The pulse stops under
   `prefers-reduced-motion`.
@@ -268,6 +270,10 @@ leaves is dropped from the gate, and one who joins starts at the current chapter
 2. A scene made from code, with one Tile and three walls, looks right.
 3. What a player's browser receives when they roll blind (does the message document arrive?). §6 assumes it may not.
 4. Core's Tour really can't wait for an action.
+
+`tests/spikes/m212-coach-checks.js` checks all four: paste it into a Script macro, run it as a player in a second browser,
+then as the GC, on each core, and copy the reports. It was dry-run in Chromium against stand-ins for Foundry's API only.
+Record the answers here. The script can go once M212 is built.
 
 **M212, the coach**
 
