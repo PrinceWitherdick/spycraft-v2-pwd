@@ -15,8 +15,8 @@ export const STEP_SEATS = Object.freeze(["agent", "gc", "both"]);
 
 /** What a step may wait for (docs/plans/m213-m215-tutorial.md, "Signals"). */
 export const SIGNALS = Object.freeze([
-	"check", "boost", "threatSpent", "errorSpent", "attack", "initiative", "save", "damage", "damageApplied", "target",
-	"fightStart", "turn", "round", "fightEnd", "healed", "down", "open", "close"
+	"check", "settled", "boost", "threatSpent", "errorSpent", "attack", "initiative", "save", "damage", "damageApplied",
+	"request", "target", "fightStart", "turn", "round", "fightEnd", "healed", "down", "condition", "open", "close"
 ]);
 
 /** What `next` may name as well as a step: the chapter's end. */

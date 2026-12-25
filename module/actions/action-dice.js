@@ -7,6 +7,7 @@ import { calculatedGain } from "../rules/check-feats.js";
 import { addExtra, fleetingTaken, fortuneDice, gainedDice, refundFleeting } from "../rules/bonus-dice.js";
 import { actionDice as careerDice } from "../rules/core-tables.js";
 import { DOPPELGANGER_FLAG, isDoppelgangerCopy } from "../rules/doppelganger.js";
+import { isTutorialMade, playsTutorialAgent } from "../rules/tutorial-run.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { dramaticScene } from "./dramatic.js";
@@ -145,6 +146,14 @@ export function diceHolder(actor) {
 }
 
 /**
+ * Whether a character is played as a player's: one a player owns, or the tutorial's agent, whom the reader plays from the
+ * GC's seat with no player in the world (M214).
+ * @param {Actor|null|undefined} actor
+ * @returns {boolean}
+ */
+export const playedByPlayer = (actor) => Boolean(actor?.hasPlayerOwner) || playsTutorialAgent(actor?.flags?.[SYSTEM_ID]);
+
+/**
  * Whether the GC runs a character, so that what the rules have the GC spend for them comes from the GC's pool: an NPC,
  * or a 'full' special NPC built as an agent no player owns (p454). An animal partner goes with its holder (p203; M96;
  * diceHolder). A roller's own benefits still pay through spendRollerDice, which spends such an agent's own pool.
@@ -153,7 +162,7 @@ export function diceHolder(actor) {
  */
 export function gcRuns(actor) {
 	const holder = diceHolder(actor);
-	return holder?.type === "npc" || (holder?.type === "agent" && !holder.hasPlayerOwner);
+	return holder?.type === "npc" || (holder?.type === "agent" && !playedByPlayer(holder));
 }
 
 /**
@@ -427,10 +436,11 @@ export function startingDice(own, threatLevel, teamLevels) {
 
 /**
  * Whether an actor is an agent of the team, which a Doppelganger copy is not: it's the Faceman's portrayal (p37; M147).
+ * Nor is the tutorial's, which never moves a campaign's Threat Level or takes a share of its dice (M214).
  * @param {Actor} actor
  * @returns {boolean}
  */
-const teamAgent = (actor) => actor.type === "agent" && !isDoppelgangerCopy(actor.flags?.[SYSTEM_ID]);
+const teamAgent = (actor) => actor.type === "agent" && !isDoppelgangerCopy(actor.flags?.[SYSTEM_ID]) && !isTutorialMade(actor.flags?.[SYSTEM_ID]);
 
 /** @returns {Actor[]} Every agent a player owns, logged in or not: the team. */
 export const playerAgents = () => game.actors.filter((actor) => teamAgent(actor) && actor.hasPlayerOwner);

@@ -29,7 +29,7 @@ import { FULL_SPECIAL_XP } from "../rules/npc.js";
 import { caliberNumeral } from "../rules/wealth.js";
 import { serialQueue } from "../queries.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
-import { activeAgents, missionThreatLevel, playerAgents, spendGcDice } from "./action-dice.js";
+import { activeAgents, missionThreatLevel, playedByPlayer, playerAgents, spendGcDice } from "./action-dice.js";
 import { activeCampaign, activeQualityKeys, currentMission, inIntelPhase, scriptedQualitiesXp, seasonCampaign } from "./campaign.js";
 import { subplotPayoutUpdates } from "./dossier.js";
 import { watchUpdate } from "./update-before.js";
@@ -288,7 +288,7 @@ export async function startScriptedScene() {
  * @param {Actor} actor
  * @returns {boolean}
  */
-export const isFullSpecialNpc = (actor) => actor?.type === "agent" && !actor.hasPlayerOwner;
+export const isFullSpecialNpc = (actor) => actor?.type === "agent" && !playedByPlayer(actor);
 
 /**
  * An NPC's XP for the mission: a special NPC's counts ×4 (p452); a 'full'

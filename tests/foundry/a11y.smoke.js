@@ -485,4 +485,58 @@ describe("a11y", () => {
 		expectKeyboard(views);
 		expectReadable(views);
 	}, LONG);
+
+	// The tutorial's coach (M213): every kind of card, in each scheme. It's a popover rather than a window, so it's measured
+	// where it stands, with no narrower width to look for.
+	it("the tutorial's coach", async () => {
+		const { practiceCoach } = await import("./practice-script.js");
+		const views = [];
+		let before = null;
+		const press = async (coach, action, shows) => {
+			coach.element.querySelector(`[data-action=${action}]`).click();
+			await waitFor(() => coach.element.querySelector(shows), { message: `the coach's ${shows}` });
+		};
+		try {
+			for (const theme of SCHEMES) {
+				const was = await scheme(theme);
+				before ??= was;
+				const coach = practiceCoach({}, { openPage: () => {} });
+				const look = async (tab) => {
+					stage(`coach ${theme} ${tab}`);
+					await frames();
+					const still = stillness();
+					try {
+						const walk = await walkFocus(coach.element, tools.key);
+						views.push({
+							window: "coach", tab, mode: "only", scheme: theme, method: tools.key ? "keyboard" : "script", text: auditText(coach.element),
+							controls: plain(walk.controls), order: plain(walk.order), trap: walk.trap, left: walk.left, fields: [], shots: []
+						});
+					} finally {
+						still();
+					}
+				};
+				try {
+					await coach.open();
+					await look("read");
+					await press(coach, "next", "[data-action=skip]");
+					await press(coach, "why", ".spycraft-coach__why");
+					await press(coach, "showMe", ".spycraft-coach__missing");
+					await look("step");
+					await coach.signal({ signal: "check", threat: true });
+					await look("moment");
+					await press(coach, "dismiss", "[data-action=skip]");
+					await look("gc");
+				} finally {
+					coach.close();
+				}
+			}
+		} finally {
+			if (before) await game.settings.set("core", "uiConfig", before);
+		}
+		globalThis.spycraftA11y.coach = views;
+		await tools.save?.("coach.json", JSON.stringify({ window: "coach", measured: new Date().toISOString(), views }, null, "\t"));
+		expectMeasured(views, SCHEMES.length * 4);
+		expectKeyboard(views);
+		expectReadable(views);
+	}, LONG);
 });
