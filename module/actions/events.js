@@ -813,6 +813,9 @@ async function startWantedHunt() {
 	const { startConflict } = await import("./conflict.js");
 	const answer = await startConflict({
 		type: "manhunt", name: t("spycraft.events.wanted.huntName", { wave: wave.wave }),
+		// The police are a public faction whose work is catching criminals, so their publicity has no limit (Table 6.13,
+		// p385): the hunt runs the rest of the mission (p406).
+		setup: { authority: "public" },
 		sides: { a: { actors: [detective.uuid, ...(officers ? [officers.uuid] : [])], roller: detective.uuid }, b: { actors: agents.map((actor) => actor.uuid) } }
 	});
 	await postNote(null, t("spycraft.events.wanted.huntStarted", { wave: wave.wave, tier: caliberNumeral(wave.tier), officers: agents.length }), { mode: "gm" });

@@ -489,6 +489,26 @@ export function conflictBar(type, winner, { predator, prey, system = "", organiz
 }
 
 /**
+ * Every bar a finished conflict sets (p372–390): conflictBar's, and for a manhunt called off for its publicity the
+ * scene-long escape as well, since that's a Prey's win too (p384, p388).
+ * @param {string} type
+ * @param {"predator"|"prey"|null} winner
+ * @param {object} parties As for conflictBar.
+ * @param {string} [reason]
+ * @param {{scene?: number|null}} [options]
+ * @returns {object[]} The effects, without ids.
+ */
+export function conflictBars(type, winner, parties, reason = "", options = {}) {
+	const bar = conflictBar(type, winner, parties, reason, options);
+	const bars = bar ? [bar] : [];
+	if (type === "manhunt" && reason === CALLED_OFF) {
+		const escape = conflictBar(type, winner, parties, "", options);
+		if (escape) bars.push(escape);
+	}
+	return bars;
+}
+
+/**
  * The bar, if any, on a new conflict between these sides this mission (p372, p376, p381), or this scene (p388).
  * @param {object[]} effects
  * @param {string} type

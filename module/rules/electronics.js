@@ -248,6 +248,34 @@ export function programKind(name) {
 	return null;
 }
 
+/** The software a hack reads (p279, p374–376): Trace and Probe open Strategies and set their checks' DCs, Security the system's rating. */
+export const HACKING_SOFTWARE = Object.freeze(["trace", "probe", "security"]);
+
+/**
+ * A program by its name as one of the kinds a hack reads: "Software, Trace", "Software, Probe" and "Software, Security"
+ * (p279).
+ * @param {string} name
+ * @returns {"trace"|"probe"|"security"|null}
+ */
+export function hackingSoftwareKind(name) {
+	const value = String(name ?? "").trim().toLowerCase();
+	return HACKING_SOFTWARE.find((kind) => new RegExp(`\\b${kind}\\b`).test(value)) ?? null;
+}
+
+/**
+ * The Power Rating of each kind of software a hack reads, the best running of each, 0 for none (p279, p374–376).
+ * @param {{name: string, power: number}[]} programs The programs running on the side's computer.
+ * @returns {{trace: number, probe: number, security: number}}
+ */
+export function hackingSoftware(programs = []) {
+	const ratings = Object.fromEntries(HACKING_SOFTWARE.map((kind) => [kind, 0]));
+	for (const { name, power } of programs) {
+		const kind = hackingSoftwareKind(name);
+		if (kind) ratings[kind] = Math.max(ratings[kind], Math.max(0, Math.trunc(Number(power) || 0)));
+	}
+	return ratings;
+}
+
 /**
  * What a Virus takes from a computer's Power Rating (p279): its own Power
  * Rating, less that of the Anti-Virus running on the computer.

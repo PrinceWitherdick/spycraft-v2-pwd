@@ -1,6 +1,5 @@
 import { t, warn } from "../../i18n.js";
 import { PURSUITS, PURSUIT_TYPES, pursuitPairs } from "../../rules/conflict-play.js";
-import { crackedLead } from "../../rules/conflict-scenes.js";
 import {
 	ALONGSIDE_COMBAT,
 	CHASE_CLASS_BY_VEHICLE,
@@ -26,7 +25,8 @@ import {
 import { accessPointFor, carriedSilhouettes, crackedBefore, priorBackDoor, wonOverFor } from "../../rules/intel.js";
 import { terminalPower } from "../../rules/core-commands.js";
 import { RATINGS } from "../../rules/organizations.js";
-import { bestComputer, isWorkingComputer } from "../electronics.js";
+import { bestComputer, isWorkingComputer, programsOn } from "../electronics.js";
+import { HACKING_SOFTWARE, hackingSoftware } from "../../rules/electronics.js";
 import { customWarePower } from "../gear-feats.js";
 import { securityRating } from "../../rules/workbench.js";
 import { intelEffects, intelStore, turnedCharacter } from "../intel.js";
@@ -81,6 +81,16 @@ export function readStats(vehicles, rollerActor, using = "") {
 }
 
 /**
+ * The Trace, Probe and Security software a computer runs, by Power Rating (p279, p374–376), 0 for none or no computer.
+ * @param {Item|null} computer
+ * @returns {{trace: number, probe: number, security: number}}
+ */
+export function softwareOn(computer) {
+	const programs = computer?.system?.computer ? programsOn(computer).filter((item) => !item.system.idle) : [];
+	return hackingSoftware(programs.map((item) => ({ name: item.name, power: item.system.powerValue ?? 0 })));
+}
+
+/**
  * A vehicle's Table 6.2 row.
  * @param {Actor} vehicle
  * @returns {string}
@@ -132,6 +142,14 @@ export function refreshSide(conflict, sideKey) {
 		side.stats[stat] = Number.isFinite(value) && Number.isFinite(shift[stat]) ? value + shift[stat] : value;
 	}
 	if (conflict.type === "hacking" && !terminal && !typed.computer) side.computer = computer?.uuid ?? "";
+	// The software the side's computer runs opens its Strategies and sets its ratings (p279, p374–376), unless the GC
+	// typed one in the drawer. A flat side with no computer keeps the GC's.
+	const running = conflict.type === "hacking" ? actorOf(side.computer) ?? (terminal ? null : computer) : null;
+	if (conflict.type === "hacking" && (running || side.roller)) {
+		const read = softwareOn(running);
+		side.software = { ...side.software };
+		for (const kind of HACKING_SOFTWARE) if (!typed[`software.${kind}`]) side.software[kind] = read[kind];
+	}
 	const system = conflict.sides[otherSide(sideKey)]?.stats?.computer;
 	if (atTerminal && !typed.computer && Number.isFinite(system)) side.stats.computer = terminalPower(system);
 	return JSON.stringify(side) !== before;
@@ -186,7 +204,8 @@ function buildSide(type, { actors = [], roller = "", label = "", bonus = 0, unli
 		organization: organization?.uuid ?? "",
 		bonus: Math.trunc(Number(bonus) || 0),
 		stats,
-		software: { trace: 0, probe: 0 },
+		// The Trace, Probe and Security software its computer runs (p279, p374–376).
+		software: type === "hacking" ? softwareOn(computer) : { trace: 0, probe: 0, security: 0 },
 		covers: [],
 		org: Object.fromEntries(RATINGS.map((key) => [key, ratings?.[key] ?? null])),
 		twist: 0,
@@ -231,8 +250,8 @@ export function suggestedLead(conflict) {
 }
 
 /**
- * The hacking Prey's Security Power Rating (p374): the GC's, or the security software the Prey's Custom 'Ware computer
- * runs at its own Power Rating (p38; M93), whichever is higher.
+ * The hacking Prey's Security Power Rating (p374): the Security software its computer runs, else the GC's; or the
+ * security software the Prey's Custom 'Ware computer runs at its own Power Rating (p38; M93), whichever is higher.
  * @param {object} conflict
  * @param {number|null} [fallback=null] With none set by the GC.
  * @returns {number|null}
@@ -240,7 +259,9 @@ export function suggestedLead(conflict) {
 export function preySecurity(conflict, fallback = null) {
 	const prey = conflict.sides?.[sideOf(conflict, "prey")];
 	const computer = actorOf(prey?.computer);
-	return securityRating(conflict.setup?.security ?? fallback, customWarePower(computer));
+	// Security software the system runs is its Security Power Rating (p279, p374); the GC's stands for one with none.
+	const software = Number(prey?.software?.security) || 0;
+	return securityRating(software > 0 ? software : conflict.setup?.security ?? fallback, customWarePower(computer));
 }
 
 /**
@@ -299,9 +320,10 @@ function rulesLead(conflict) {
 		case "infiltration":
 			return { lead: hold(infiltrationStartingLead(setup.approach, infiltratedOrganization(conflict))) };
 		case "interrogation": {
-			// A Prey the same Predator cracked earlier this mission starts 2 lower (p384).
-			const lead = interrogationStartingLead(setup.risk, setup.repeat);
-			return { lead: crackedBefore(intelEffects(), hackParties(conflict)) ? crackedLead(lead) : lead };
+			// A Prey the same Predator cracked earlier this mission starts 2 lower (p384), once: from the recorded effect, or
+			// the GC's box for a win the system didn't record.
+			const cracked = crackedBefore(intelEffects(), hackParties(conflict));
+			return { lead: interrogationStartingLead(setup.risk, cracked || setup.repeat) };
 		}
 		case "manhunt":
 			return { lead: MANHUNT_RADIUS[setup.radius] ?? 5 };

@@ -225,6 +225,17 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
     Intimidate and Profession too.
 
 ### Checks and conflicts
+- The Dramatic Conflicts were read against the book again (M212). In every conflict, a Crisis is rolled before the Lead
+  ends the round, a threat no longer lifts the opposed check's result cap, and a GC side's natural 20 or 1 counts only
+  once a die is spent on it. Chases: gliders, parachutes and balloons hold no Smash; Insane Stunt opens That's
+  Impossible! only on foot or in a personal vehicle; Bail Out!'s Long Gone crash takes the side out of the chase; the
+  Predator's win leaves the Prey's vehicle trapped for the scene; a mismatched chase goes straight to its single
+  check. Hacks read the Trace, Probe and Security software each computer runs, and the quick hack keeps hacking's
+  tags. An act of violence no longer softens worse duress, and a Prey cracked before starts 2 lower once, not twice. A
+  second string-along grants 4 dice. Breaking Points' and Hold Out's round-length moves belong to their own role. The
+  Wanted event's police hunt has no publicity limit; a publicity edit at the limit calls a hunt off at once, and the
+  Prey escapes for the scene. Only one money-spent row counts in a manhunt. Favors owed outlast a seduction.
+  Revelation's dice come with each fact given away. Therapy and R&R wait while a conflict involving the character runs.
 - Starting a Dramatic Conflict asks the GC what each side is using, where that isn't clear (M200): what a chase's side
   travels in (a vehicle and its driver, one with no sheet, or on foot), which computer each side of a hack is at, which
   cover identity an infiltrator goes in under, and which organization they infiltrate. A manhunt's chase asks too. The

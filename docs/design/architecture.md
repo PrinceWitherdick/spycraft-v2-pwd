@@ -2202,7 +2202,8 @@ book's text.
 - A back door is recorded at the Lead after the round's shifts.
 - A Crisis where both sides fail carries on (chases excepted, where both crash and nobody wins).
 - A defender whose Trace finds the invader always takes the win the rules allow.
-- A flat side's natural 20 and 1 count as its critical success and failure.
+- A flat side's natural 20 is a threat and its natural 1 an error, as on any check: the GC activates the threat with a
+  GC die, the other side the error with one of its own (`flatActivate`, p98; M212). Until then neither moves the Lead.
 - Starting Leads the rules give are held to 1–9 so a conflict can begin, except that a Prey too
   strong to brainwash is flagged.
 - A cooperating side's helpers aren't capped by Table 2.9's helper limits: the chapter makes every
@@ -2210,7 +2211,18 @@ book's text.
 - A group's prompted checks are made by its leader, but its Crisis by each participant (M123): `crisisRollers` gives
   a prompt to the roller and every helper, or to each vehicle's driver in a chase, and a side fails only when all of
   them fail (`resolveCrisis`).
-- Revelation's dice have no spending limit in the book; the GC gains no die for them (p478).
+- Revelation's dice have no spending limit in the book; the GC gains no die for them (p478). They come as the GC
+  applies the facts given away, one a fact, so a winner with nothing left to reveal gains none (`revelationDice` in
+  `conflict/changes.js`; M212).
+- Stress from a Stress Advantage hits the losing side, its helpers included, not the winner's helpers (p369):
+  "each participant except the opposed check winner" is read as the winning side.
+- An organization side with no roller uses its Security bonus, 2 × the higher of Sites and Tools, for every check a
+  Strategy names (Lockdown's Search, Inner Circle Trial's Manipulate): the book gives it no other (p377).
+- A world quality's Lead shift (speed-frame, thriller, p410) adds to a round's whole Lead Advantage once, however many
+  times it was picked.
+- The Core Command Advantage may authorize a user but not restrict one: restricting a user is the lock-out p375 bars.
+- Therapy and R&R wait while the character or their patient takes part in a running conflict (`takesPart`, p145,
+  p151; M212): "in your presence" is read as being in it.
 - Collision armor-piercing takes the Size change of whatever does the hitting, as the takedown on
   the same row does. When both sides drive, Impact's damage keeps the speed's armor-piercing.
 - Threats count toward Smash before the round's winner does, as they're rolled first.
@@ -5006,8 +5018,7 @@ manhunt.
 **Readings:** see `docs/rules/gear.md` ("Electronics and the environment").
 
 **Still left to the GC:** paying for refills and Bag weapons' other calibers (recharges are paid since M140); the half action of a
-program on a computer that changes hands; whether a Virus could be delivered (core commands), and hacking's software
-(the Dramatic Conflict's); radio encryption's Decipher check; the Concentration, Gear and Hands-On tags of
+program on a computer that changes hands; whether a Virus could be delivered (core commands); radio encryption's Decipher check; the Concentration, Gear and Hands-On tags of
 networking, re-sealing and the item checks; a suit's air used while breathing normally; heat's doubled fluids;
 Modify's money and its Challenges as a Complex Task; the saves after each use of an optimized item, which the owner
 rolls from its sheet; sabotage's and Disable's critical failures for the user and the false positive; and where a
@@ -7707,7 +7718,6 @@ descends.
 - A side's covers aren't read again: Shred and Fade move them in the conflict, and the items change only when the GC
   applies the changes.
 - The fastest vehicle's bonus on a side's opposed check is its leader's: the check is the leader's.
-- Bail Out!'s Long Gone still crashes a side at the round's end without taking it out of the chase.
 
 ## The other conflicts against the book (M159)
 
@@ -7842,6 +7852,41 @@ conflict actions.
 - New Mission keeps an ended conflict with a change still waiting, so its GC can apply or dismiss it.
 - The dialog's search hides rows; a hidden row given a side stays in sight.
 
+
+## The Dramatic Conflicts audit (M212)
+
+Each conflict read against its chapter again (p365–397, the cards p478–493), in December 2026. Pure rules are in
+`module/rules/conflicts.js` (`worseDuress`, `oneSpendingBand`, `MANHUNT_SPENDING`, `takesPart`, `heldAbilities`'s
+`onlyIn`, `demandFavor` after the end), `intel.js` (`conflictBars`), `electronics.js` (`hackingSoftware`),
+`vehicle-qualities.js` (`enginePowered`), `vehicles.js` (`trappedIn`), `conflict-endings.js` (`QUICK_HACK_TAGS`) and
+`checks.js` (`resolveCheck`'s `threatLiftsCap`); the Foundry side in `module/actions/conflict/`, `events.js`,
+`vehicles.js`, `vehicle-travel.js`, `vehicle-feats.js`, `medicine.js`, `intel.js` and the tracker.
+
+- **Shared:** a Crisis taken in the round the Lead ends any conflict is rolled before it ends (M158 had it for chases).
+  A threat doesn't lift the result cap of a conflict round's opposed check (p365, p90); a Crisis or other check it
+  calls for keeps the usual rule. A flat side's natural 20 and 1 wait for a die (`flatActivate`).
+- **Chase:** only an aircraft with an engine holds Smash (no UNP or WND, p367). Insane Stunt opens That's Impossible!
+  on foot or in a personal vehicle alone (p83). Long Gone's crash takes its side out (p193, p367). A Predator's win
+  stops the Prey's vehicles and traps them for the scene (`chaseTrapped` flag; acceleration and travel refuse, p369).
+  A mismatched chase refuses the reveal and offers only its single check (p366).
+- **Hacking:** each side's Trace, Probe and Security software is read from the programs its computer runs, as each
+  Choose step reads its Ratings (`softwareOn`, `refreshSide`); the GC may type over each, which stands until they
+  let it go. A Prey's Security software is the system's Security Power Rating, else the GC's (p279, p374). The quick
+  hack keeps Concentration, Hands-On and Vision (p373).
+- **Interrogation:** an act never lowers the duress already in play (Table 6.11). The cracked-before discount counts
+  once: the recorded effect, or the GC's box for a win the system didn't record (p384).
+- **Infiltration:** a second string-along grants 4 dice, as the example has it, on top of any left (p381).
+- **Brainwashing:** Breaking Points' and Hold Out's pace moves are their role's alone (`conflictRole` on an action
+  rule, p210–211). `restoreMemories` refuses a task barred this mission (p370).
+- **Manhunt:** the Wanted event's police hunt has no publicity limit (Table 6.13, p406). A GC's edit of publicity,
+  authority or notoriety that reaches the limit calls the hunt off at once, and a hunt called off gives the Prey its
+  scene-long escape as well as barring the Predator (p384, p388). Table 6.14's money-spent rows are one band.
+- **Seduction:** a favor still owed may be called in after the seduction ends, with no Lead to move; the ending card
+  lists those owed (p389, p492).
+- **Medicine:** Therapy and R&R wait for a running conflict (p145, p151).
+
+**Known simplifications:** the Prey's vehicle stays trapped if an ending move reopens the chase; it's free at the
+next scene. A string-along's dice add to any left unspent.
 ## The record, undo and teaching (M162)
 
 `docs/plans/m157-m162.md` §3, M162 items 1–6. The pure parts are in `module/rules/conflict-record.js`; undo in

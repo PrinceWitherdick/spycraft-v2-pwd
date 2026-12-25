@@ -485,6 +485,8 @@ export function assembleKnowledgeCheck({ careerLevel, intMod, insight = 0, syner
  * @property {number} [boost=0]     Action dice added after the roll.
  * @property {0|10|20} [take=0]
  * @property {boolean} [noCap=false] A Hail Mary lifted the cap (p65).
+ * @property {boolean} [threatLiftsCap=true] Whether a threat lifts the cap (p90). Not in a Dramatic Conflict's opposed
+ *   check, where threats have no effect (p365).
  * @property {number} [triumphAt=75] The result that makes a Triumph; common and rare spectacle move it (p408, p410).
  */
 
@@ -513,11 +515,13 @@ export function assembleKnowledgeCheck({ careerLevel, intMod, insight = 0, syner
  * @param {CheckInput} input
  * @returns {CheckOutcome}
  */
-export function resolveCheck({ natural, bonus, cap, threat, error, dc = null, boost = 0, take = 0, noCap = false, triumphAt = TRIUMPH_RESULT, naturalFloor = 0 }) {
+export function resolveCheck({
+	natural, bonus, cap, threat, error, dc = null, boost = 0, take = 0, noCap = false, triumphAt = TRIUMPH_RESULT, naturalFloor = 0, threatLiftsCap = true
+}) {
 	// A feat may count a low roll as higher, but never an error, and it never makes a threat (Practice Makes Perfect, p202).
 	const raw = (naturalFloor && !take && natural > error ? Math.max(natural, naturalFloor) : natural) + bonus;
 	const threatRolled = !take && natural >= threat;
-	const capApplies = cap != null && !noCap && !threatRolled;
+	const capApplies = cap != null && !noCap && !(threatRolled && threatLiftsCap);
 	const capped = capApplies && raw > cap;
 	const result = (capped ? cap : raw) + boost;
 	const success = dc == null ? null : result >= dc;

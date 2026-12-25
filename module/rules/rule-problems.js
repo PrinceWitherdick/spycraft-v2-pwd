@@ -286,6 +286,8 @@ function actionProblems(rule) {
 	// Sum Up's extra Intel Phase (p73; module/actions/sum-up.js).
 	problems.push(...trueOrAbsent(rule, ["lecture", "caliberRise", "polish", "intelPhase", "fieldTest", "assemble", "sumUp"]));
 	if (rule.conflict && !(MOVE_ALSO[rule.conflictMove]?.includes(rule.conflict))) problems.push(`no move is made in ${rule.conflict}`);
+	// A move made in one role alone (Breaking Points and Hold Out, p210–211).
+	if (rule.conflictRole !== undefined && !(rule.conflictMove && ["predator", "prey"].includes(rule.conflictRole))) problems.push("a move's role is the Predator or the Prey");
 	// A boost to one of the character's items for a while: a computer or cover identity, for a scene or mission
 	// (module/rules/gear-feats.js BOOST_PERIODS).
 	if (rule.boostItem && (!["computer", "coverIdentity"].includes(rule.boostItem.kind)

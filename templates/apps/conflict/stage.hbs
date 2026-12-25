@@ -8,6 +8,10 @@
 		{{#if stage.advantages}}<p class="spycraft-placeholder">{{localize "spycraft.conflict.winnerChoosing"}}</p>{{/if}}
 		{{#if stage.checks}}{{> spycraft-conflict-checks stage.checks}}{{/if}}
 		{{#if stage.ended}}<p class="spycraft-conflict__result"><i class="fa-solid fa-flag-checkered" inert></i> {{stage.ended}}</p>{{/if}}
+		{{#each stage.owed}}
+		<p class="spycraft-muted spycraft-conflict__owed">{{label}}: {{localize "spycraft.conflict.favorsOwed" count=favors}}
+			<button type="button" data-action="demandFavor" data-side="{{key}}" data-tooltip="{{localize 'spycraft.conflict.favorAfterHint'}}">{{localize "spycraft.conflict.demandFavor"}}</button></p>
+		{{/each}}
 		{{#if stage.endingAsked}}<p class="spycraft-hint">{{stage.endingAsked}}</p>{{/if}}
 		{{#if stage.pending.length}}
 		<section class="spycraft-conflict__changes spycraft-conflict__pending">

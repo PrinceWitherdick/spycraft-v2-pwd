@@ -1,7 +1,7 @@
 import { postNote } from "../chat/cards.js";
 import { postTaskCard, registerTaskKind } from "../chat/task-card.js";
 import { t, warn } from "../i18n.js";
-import { MEMORY_TASK } from "../rules/conflict-endings.js";
+import { MEMORY_TASK, mayRestoreMemories } from "../rules/conflict-endings.js";
 import { activeAgents } from "./action-dice.js";
 import { chooseOption } from "./check.js";
 import { missionEpoch } from "./check-results.js";
@@ -80,6 +80,8 @@ const MEMORY_TASK_KIND = {
  */
 export async function restoreMemories(effect) {
 	if (!game.user.isGM || effect?.kind !== "altered") return null;
+	// A failed task bars another try this mission (p370).
+	if (!mayRestoreMemories(effect, missionEpoch())) return warn("spycraft.conflictEndings.restoreBarred");
 	const patients = (effect.against ?? []).map((uuid) => fromUuidSync(uuid)).filter(Boolean);
 	const name = patients.map((actor) => actor.name).join(", ") || effect.labels?.against || "";
 	const candidates = [...new Set([...patients.filter((actor) => actor.type === "agent"), ...activeAgents()])];

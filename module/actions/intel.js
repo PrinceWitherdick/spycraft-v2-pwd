@@ -283,7 +283,7 @@ export const hasHiddenIntel = (organization, knowers, kinds) => hiddenFacts(orgD
  * @param {string} options.title  What it came from, e.g. "Intelligence ×2".
  * @param {string} [options.source] The conflict's name.
  * @param {string} [options.who]   The knowers' side, in words.
- * @returns {Promise<boolean>} Whether anything was revealed.
+ * @returns {Promise<number|false>} How many facts were revealed, or false for none.
  */
 export async function revealIntel(organization, knowers, { kinds, pieces = Infinity, all = false, title, source = "", who = "" }) {
 	const facts = hiddenFacts(orgData(organization), memberKinds(organization), knowers, kinds);
@@ -314,7 +314,8 @@ export async function revealIntel(organization, knowers, { kinds, pieces = Infin
 	const entry = { title, source, organization: { uuid: organization.uuid, name: organization.name }, knowers, who, lines };
 	await addLog(entry);
 	await postIntelCard({ title: t("spycraft.intel.card.title", { name: organization.name }), subtitle: title, who, lines }, knowers);
-	return true;
+	// How many facts were given away, for Revelation's dice, one a fact (p372, p380).
+	return chosen.length;
 }
 
 /**

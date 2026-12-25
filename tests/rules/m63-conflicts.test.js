@@ -184,9 +184,10 @@ describe("Breaking Points and Hold Out pace a round (p210–211)", () => {
 	});
 
 	it("are moves from the sheet", () => {
-		for (const [file, pace] of [["breaking-points", "halve"], ["hold-out", "double"]]) {
+		// Each in its feat's role alone (p210–211).
+		for (const [file, pace, role] of [["breaking-points", "halve", "predator"], ["hold-out", "double", "prey"]]) {
 			const action = read(`feats/${file}.json`).system.rules.find((rule) => rule.conflictMove === "pace");
-			expect(action).toMatchObject({ kind: "action", pace });
+			expect(action).toMatchObject({ kind: "action", pace, conflictRole: role });
 			expect(ruleProblems(action)).toEqual([]);
 			expect(ruleNotes(featRules(file), "actor")).toEqual([]);
 		}

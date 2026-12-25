@@ -4,7 +4,7 @@ import { edgeLapsed } from "../../rules/conflict-scenes.js";
 import { findStrategy } from "../../rules/conflict-strategies.js";
 import { parseCount } from "../../rules/modifiers.js";
 import {
-	CONFLICT_TYPES, PACES, ROLES, SIDES, clampLead, crisisPrompts, incentivesOf, moneyOffer, otherSide, roleOf, sideOf, smashAfter, strategyUseRule
+	CONFLICT_TYPES, MANHUNT_SPENDING, PACES, ROLES, SIDES, clampLead, crisisPrompts, incentivesOf, moneyOffer, oneSpendingBand, otherSide, roleOf, sideOf, smashAfter, strategyUseRule
 } from "../../rules/conflicts.js";
 import { sureRound } from "../../rules/sure-success.js";
 import { PHOTO_FINISH, calledPenalty, greatEscape, photoFinished } from "../../rules/vehicle-feats.js";
@@ -37,7 +37,8 @@ import { leadEnding, markEnded, postEnding } from "./endings.js";
 import { buildPairs, conflictEffects, refreshSide, suggestedLead } from "./setup.js";
 import { recordCash } from "../cash.js";
 import { HANDLERS } from "./handlers.js";
-import { altitudeWithSmash, chasePatch } from "./chases.js";
+import { altitudeWithSmash, chaseFeet, chasePatch } from "./chases.js";
+import { quickOpen } from "../../rules/conflict-endings.js";
 import { conflictKind, registerConflictKind } from "./kinds.js";
 import { settleCards } from "./actions-cards.js";
 import { noteLeftover } from "./undo-notes.js";
@@ -216,6 +217,16 @@ registerConflictKind("hacking", {
 	patch(conflict, path) {
 		// A hack from one of the system's own terminals, or back from one (p374; M159).
 		if (/^setup\.(access|terminal)$/.test(path)) refreshSide(conflict, conflict.predator);
+		// Another computer brings the software it runs (p279).
+		const chosen = /^sides\.([ab])\.computer$/.exec(path)?.[1];
+		if (chosen) refreshSide(conflict, chosen);
+	}
+});
+registerConflictKind("manhunt", {
+	patch(conflict, path) {
+		// Table 6.14's money-spent rows are bands of one sum: ticking one clears the others (p386).
+		const key = /^setup\.modifiers\.(\w+)$/.exec(path)?.[1];
+		if (MANHUNT_SPENDING.includes(key)) conflict.setup.modifiers = oneSpendingBand(conflict.setup.modifiers, key);
 	}
 });
 registerConflictKind("interrogation", {
@@ -240,6 +251,9 @@ function shareSidePick(conflict, side, { strategy, pick, by }) {
 		queryUser(user, SIDE_PICK_QUERY, data, { timeout: 30_000 }).catch((error) => console.warn(error));
 	}
 }
+
+/** The manhunt setup a GC's edit of which can reach the publicity limit (Table 6.13, p384–385). */
+const PUBLICITY_PATHS = Object.freeze(["setup.publicity", "setup.authority", "setup.notoriety"]);
 
 Object.assign(HANDLERS, {
 	create: {
@@ -290,7 +304,9 @@ Object.assign(HANDLERS, {
 			if (following && path !== "lead" && path !== "name" && path !== "note") conflict.lead = suggestedLead(conflict).lead;
 			// A Lead the GC moves to 0 or 10 once the conflict is under way ends it there, as a round's would (p365); before
 			// the first reveal, the reveal ends it.
-			const ending = path === "lead" && conflict.startLead != null && conflict.status === "active" ? leadEnding(conflict) : null;
+			// A manhunt's publicity reaching its limit calls the hunt off at once (p384), the GC's edit as much as a round's.
+			const decides = path === "lead" || (conflict.type === "manhunt" && PUBLICITY_PATHS.includes(path));
+			const ending = decides && conflict.startLead != null && conflict.status === "active" ? leadEnding(conflict) : null;
 			if (ending) markEnded(conflict, ending.winner);
 			await save(conflict);
 			if (ending) await postEnding(conflict, ending);
@@ -365,6 +381,8 @@ Object.assign(HANDLERS, {
 			const grouped = needsGroup(conflict, data);
 			if (grouped) return grouped;
 			if (conflict.step !== "choose" || !SIDES.every((side) => conflict.picked[side])) return { warning: "spycraft.conflict.notBothPicked" };
+			// A mismatched chase is settled with one opposed check, not played in rounds (p366).
+			if (conflict.type === "chase" && quickOpen(conflict) && chaseFeet(conflict).mismatched) return { warning: "spycraft.conflict.mismatchedSingle" };
 			const picks = foundry.utils.deepClone(getSetting(SETTINGS.conflictPicks) ?? {});
 			const mine = picks[conflict.id] ?? {};
 			const lost = SIDES.filter((side) => mine[side]?.round !== conflict.round || mine[side]?.pick !== conflict.picked[side]
@@ -441,10 +459,36 @@ Object.assign(HANDLERS, {
 			const bonus = flatBonus(conflict, side) + sideModifiers(conflict, side).modifier;
 			const roll = await new Roll(`1d20 + ${bonus}`).evaluate();
 			const natural = roll.dice[0]?.total ?? roll.total - bonus;
-			// A flat side's natural 20 counts as a critical success and a natural 1 as a critical failure.
-			conflict.flat[side] = { result: roll.total, bonus, natural, critical: natural === 20, criticalFailure: natural === 1, success: null };
+			// A flat side's natural 20 is a threat the GC may activate with a GC die, and its natural 1 an error the other side
+			// may activate with one of theirs (p98, p365): neither is a critical until it's paid for (flatActivate).
+			conflict.flat[side] = {
+				result: roll.total, bonus, natural, threat: natural === 20, error: natural === 1, critical: false, criticalFailure: false, success: null
+			};
 			await save(conflict);
 			await postNote(null, t("spycraft.conflict.flatRolled", { name: sideName(conflict, side), total: roll.total }), { rolls: [roll], mode: "public" });
+		}
+	},
+
+	/**
+	 * Activate a flat side's threat or error with an action die (p98, p365): its threat by the GC, from the GC's pool;
+	 * its error by the other side, from that side's roller's pool (the GC's for an NPC or a flat side). Before the round is
+	 * resolved, once each.
+	 */
+	flatActivate: {
+		async run(conflict, { side, kind }, user) {
+			const flat = conflict.flat?.[side];
+			if (conflict.step !== "roll" || !flat || !["threat", "error"].includes(kind)) return { warning: "spycraft.conflict.notNow" };
+			if (kind === "threat" ? !flat.threat || flat.critical : !flat.error || flat.criticalFailure) return { warning: "spycraft.conflict.notNow" };
+			const payer = kind === "threat" ? side : otherSide(side);
+			if (kind === "threat" ? !user.isGM : !controlsSide(conflict, payer, user)) return { warning: "spycraft.conflict.notYourSide" };
+			const { spendGcDice, spendRollerDice } = await import("../action-dice.js");
+			const roller = actorOf(conflict.sides[payer].roller);
+			const paid = roller && kind === "error" ? await spendRollerDice(roller, 1) : await spendGcDice(1);
+			if (!paid) return null;
+			if (kind === "threat") flat.critical = true;
+			else flat.criticalFailure = true;
+			await save(conflict);
+			await postNote(null, t(`spycraft.conflict.flatActivated.${kind}`, { name: sideName(conflict, side), by: sideName(conflict, payer) }), { mode: "public" });
 		}
 	},
 

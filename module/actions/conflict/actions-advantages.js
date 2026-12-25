@@ -15,7 +15,6 @@ import {
 	sideOf,
 	smashAfter
 } from "../../rules/conflicts.js";
-import { giveRollerDice } from "../action-dice.js";
 import { activeCampaign } from "../campaign.js";
 import { snap } from "../conflict-scenes.js";
 import { applyDamage } from "../damage.js";
@@ -83,9 +82,10 @@ Object.assign(HANDLERS, {
 			// An Impact between vehicles lets the winner's people leap aboard, with the GC's permission (p369).
 			if (counts.impact && conflict.type === "chase") next.leap = impactLeap(conflict, winnerSide, impactTarget);
 			next.step = next.prompts.length ? "prompts" : "outside";
-			// A Crisis taken in the round the Lead ends a chase is rolled first, and the Lead ends it once the checks are
-			// settled (p365 Step 3 applies every Advantage before the Lead is read; M158, the plan's Q2 default).
-			const crisisFirst = conflict.type === "chase" && !result.ended && next.prompts.some((prompt) => prompt.kind === "crisis") && Boolean(leadEnding(next));
+			// A Crisis taken in the round the Lead ends a conflict is rolled first, and the Lead ends it once the checks are
+			// settled (p365 Step 3 applies every Advantage before the Lead is read; M158, the plan's Q2 default, for chases,
+			// and every conflict since the 2026-12 audit).
+			const crisisFirst = !result.ended && next.prompts.some((prompt) => prompt.kind === "crisis") && Boolean(leadEnding(next));
 			const ending = result.ended ? { winner: result.ended, reason: result.reason ? `spycraft.conflict.endReasons.${result.reason}` : "spycraft.conflict.advantageEnds" }
 				: crisisFirst ? null : leadEnding(next);
 			if (ending) markEnded(next, ending.winner);
@@ -105,7 +105,7 @@ Object.assign(HANDLERS, {
 			if (next.predator !== conflict.predator) lines.push({ text: t("spycraft.conflict.swapped"), tone: "bad" });
 			if (next.setup.room !== conflict.setup.room) lines.push({ text: t("spycraft.conflict.roomNow", { room: t(`spycraft.conflict.room.${next.setup.room}`) }) });
 			for (const note of result.notes) lines.push({ text: t(`spycraft.conflict.notes.${note}`) });
-			if (crisisFirst) lines.push({ text: t("spycraft.conflict.fleet.crisisFirst") });
+			if (crisisFirst) lines.push({ text: t(conflict.type === "chase" ? "spycraft.conflict.fleet.crisisFirst" : "spycraft.conflict.crisisFirst") });
 			if (next.sides[winnerSide].commands && !actorOf(next.sides[loserSide].computer)) lines.push({ text: t("spycraft.coreCommand.noTarget") });
 			const advantages = Object.entries(counts).map(([key, count]) => advantageEntry(conflict.type, key, count));
 			await postRoundCard(next, "result", { heading: t("spycraft.conflict.resolutionHeading"), lines, advantages });
@@ -120,8 +120,7 @@ Object.assign(HANDLERS, {
 					await save(fresh);
 				}
 			}
-			// Revelation's bonus dice (p372, p380): the book sets no limit on spending them, and the GC gains none for them.
-			if (result.dice) await giveDice(next, winnerSide, result.dice);
+			// Revelation's bonus dice come as the GC applies what it gives away, one a fact (changes.js revelationDice).
 			if (counts.impact && conflict.type === "chase") await dealImpact(conflict, winnerSide, counts.impact, impactTarget);
 			if (result.notes.includes("smashDefense")) await grantSmashDefense(next, winnerSide);
 			const lasting = lastingEffects(next, winnerSide, counts);
@@ -328,18 +327,6 @@ export function impactLeap(conflict, winnerSide, chosen = "") {
 	const theirs = impactTargetOf(conflict.sides[otherSide(winnerSide)], chosen);
 	if (ours?.type !== "vehicle" || theirs?.type !== "vehicle") return null;
 	return { side: winnerSide, vehicle: ours.uuid, target: theirs.uuid, round: conflict.round };
-}
-
-/**
- * Bonus action dice for a side (p372, p387): its agent's pool, or the GC's
- * for an NPC or a side with no character.
- * @param {object} conflict
- * @param {string} side
- * @param {number} count
- */
-async function giveDice(conflict, side, count) {
-	noteLeftover("dice");
-	await giveRollerDice(actorOf(conflict.sides[side].roller), count);
 }
 
 /**

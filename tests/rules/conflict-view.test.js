@@ -266,7 +266,8 @@ describe("stageActions", () => {
 	});
 
 	it("offers a mismatched chase its single opposed check (p366)", () => {
-		expect(actions({ stage: "choose", mismatched: true })).toEqual(["singleCheck", "reveal"]);
+		// and no rounds to reveal.
+		expect(actions({ stage: "choose", mismatched: true })).toEqual(["singleCheck"]);
 	});
 
 	it("waits on a quick version's task, with no buttons (p373, p384)", () => {

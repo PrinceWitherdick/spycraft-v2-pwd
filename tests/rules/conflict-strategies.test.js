@@ -71,7 +71,8 @@ describe("STRATEGIES rows", () => {
 		expect(findStrategy("chase", "thatsImpossible").requires).toEqual([{
 			ability: ["that's impossible", "insane stunt", "the getaway"],
 			uses: { "that's impossible": "thatsImpossible", "insane stunt": "insaneStunt", "the getaway": "getaway" },
-			onlyAs: { "the getaway": "prey" }
+			onlyAs: { "the getaway": "prey" },
+			onlyIn: { "insane stunt": ["foot", "personal"] }
 		}]);
 		// Only ability Strategies need an ability.
 		for (const row of STRATEGIES.filter((entry) => entry.advantages !== "any")) {

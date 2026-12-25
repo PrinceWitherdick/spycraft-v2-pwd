@@ -196,9 +196,9 @@ export function stageActions(facts) {
 		case "reveal":
 			return [
 				...(facts.quick ? [button("quickVersion", "fa-solid fa-forward-fast", "quickVersion", { tooltip: "spycraft.conflict.quickVersionHint" })] : []),
-				// A chase between vehicles more than twice as far apart a Lead point is one opposed check (p366).
+				// A chase between vehicles more than twice as far apart a Lead point is one opposed check (p366), not rounds.
 				...(facts.mismatched ? [button("singleCheck", "fa-solid fa-scale-unbalanced", "singleCheck", { tooltip: "spycraft.conflict.singleCheckHint" })] : []),
-				...(own ? [button("reveal", "fa-solid fa-eye", "reveal", { disabled: facts.stage !== "reveal", tooltip: "spycraft.conflict.revealHint" })] : []),
+				...(own && !facts.mismatched ? [button("reveal", "fa-solid fa-eye", "reveal", { disabled: facts.stage !== "reveal", tooltip: "spycraft.conflict.revealHint" })] : []),
 				...tools
 			];
 		case "roll":
@@ -276,9 +276,12 @@ export function describeTerm(term, format) {
 	if (term.feat) return format("spycraft.conflict.requires.feat", { name: term.feat });
 	if (term.ability) {
 		// An ability that opens it in one role alone says which (The Getaway's Prey, p85; M108).
-		const names = term.ability.map((key) => (term.onlyAs?.[key]
-			? format("spycraft.conflict.requires.onlyAs", { name: titleCase(key), role: format(`spycraft.conflict.roles.${term.onlyAs[key]}`) })
-			: titleCase(key)));
+		// One that opens it only in some travel says so too (Insane Stunt on foot or in a personal vehicle, p83).
+		const names = term.ability.map((key) => {
+			if (term.onlyAs?.[key]) return format("spycraft.conflict.requires.onlyAs", { name: titleCase(key), role: format(`spycraft.conflict.roles.${term.onlyAs[key]}`) });
+			if (term.onlyIn?.[key]) return format("spycraft.conflict.requires.onlyIn", { name: titleCase(key), modes: term.onlyIn[key].map((mode) => format(`spycraft.conflict.requires.modes.${mode}`)).join(or) });
+			return titleCase(key);
+		});
 		return format("spycraft.conflict.requires.ability", { names: names.join(or) });
 	}
 	if (term.software) return format(`spycraft.conflict.requires.software.${term.software}`);

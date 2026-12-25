@@ -244,11 +244,26 @@ async function surgerySituation(actor, { patient, standIn }) {
  */
 const episodesOf = (actor) => (actor.getFlag(SYSTEM_ID, CONDITIONING_FLAG) ?? []).filter((episode) => CONDITIONING.includes(episode?.kind));
 
-/** Therapy (p145): another character's stress or a conditioning episode, never in combat, harder with each retry. */
+/**
+ * Whether any of these characters takes part in a running Dramatic Conflict, which Therapy and R&R wait for (p145, p151).
+ * @param {...Actor} actors
+ * @returns {Promise<boolean>}
+ */
+async function inDramaticConflict(...actors) {
+	const [{ activeConflicts }, { takesPart }] = await Promise.all([import("./conflict/reading.js"), import("../rules/conflicts.js")]);
+	const running = activeConflicts();
+	return actors.some((actor) => takesPart(running, actor?.uuid));
+}
+
+/**
+ * Therapy (p145): another character's stress or a conditioning episode, never in combat or a Dramatic Conflict, harder
+ * with each retry.
+ */
 async function therapySituation(actor, { patient }) {
 	if (patient === actor) return refuse("spycraft.medicine.therapySelf");
 	if (!treatable(patient)) return refuse("spycraft.medicine.cantTreat", { name: patient.name });
 	if (inCombat(actor) || inCombat(patient)) return refuse("spycraft.medicine.notInCombat");
+	if (await inDramaticConflict(actor, patient)) return refuse("spycraft.medicine.notInConflict");
 	const row = stressRow(patient.statuses);
 	// The patient's recorded episodes come first, each by what caused it, then any other the GC knows of (M116).
 	const episodes = episodesOf(patient);
@@ -277,9 +292,10 @@ async function therapySituation(actor, { patient }) {
 	};
 }
 
-/** R&R (p151): the roller's own stress, never in combat. */
+/** R&R (p151): the roller's own stress, never in combat or a Dramatic Conflict. */
 async function rAndRSituation(actor, { form } = {}) {
 	if (inCombat(actor)) return refuse("spycraft.medicine.notInCombat");
+	if (await inDramaticConflict(actor)) return refuse("spycraft.medicine.notInConflict");
 	const row = stressRow(actor.statuses);
 	// An Interest the GC allows adds 1 (p151), ticked in the roll dialog.
 	const interest = Boolean(form?.rAndRInterest) && hasInterests(actor);

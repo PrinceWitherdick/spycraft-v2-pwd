@@ -680,6 +680,18 @@ export const INTERROGATION_MODIFIERS = Object.freeze({
 	}
 });
 
+/**
+ * The worse of two duress rows (Table 6.11, p383): the rows run from the mildest to the worst, so an act the
+ * interrogator inflicts never lowers a duress already in play (a beating after torture stays torture).
+ * @param {string} current
+ * @param {string} next
+ * @returns {string}
+ */
+export function worseDuress(current, next) {
+	const order = Object.keys(INTERROGATION_MODIFIERS.duress);
+	return order.indexOf(next) > order.indexOf(current) ? next : (order.includes(current) ? current : next);
+}
+
 /** Each doubling of a bribe adds +2 to the money offer (Table 6.11 ††). */
 export const MONEY_DOUBLING = 2;
 
@@ -828,6 +840,24 @@ export const MANHUNT_MODIFIERS = Object.freeze({
 	spentFiftyThousandsPlus: { check: [0, -6], error: [0, 0] },
 	traveled: { check: [0, -2], error: [0, 0] }
 });
+
+/** Table 6.14's money-spent rows, smallest first (p386): bands of one sum, so only one of them applies. */
+export const MANHUNT_SPENDING = Object.freeze(["spentThousands", "spentTensOfThousands", "spentFiftyThousandsPlus"]);
+
+/**
+ * The manhunt modifiers with one money-spent band at most (Table 6.14, p386): the one just ticked, given `chosen`, else
+ * the largest ticked.
+ * @param {Record<string, unknown>} [modifiers]
+ * @param {string} [chosen] The row the GC just ticked.
+ * @returns {Record<string, unknown>}
+ */
+export function oneSpendingBand(modifiers = {}, chosen = "") {
+	const ticked = MANHUNT_SPENDING.filter((key) => Number(modifiers?.[key]) > 0);
+	const keep = MANHUNT_SPENDING.includes(chosen) && ticked.includes(chosen) ? chosen : ticked.at(-1);
+	const next = { ...modifiers };
+	for (const key of MANHUNT_SPENDING) if (key !== keep && key in next) next[key] = 0;
+	return next;
+}
 
 /** Each clue a profile turns up adds +2 to the Predator's later manhunt checks (p387). */
 export const CLUE_BONUS = 2;
@@ -1064,6 +1094,7 @@ export function durationMessage(seconds) {
  * @param {string[]|null} [facts.abilities] Class ability keys; null when they can't be known (a flat side).
  * @param {Record<string, number>} [facts.software] Power Rating of each software the side runs.
  * @param {string} [facts.role] The side's role, for an ability open in one role alone (heldAbilities).
+ * @param {string|null} [facts.mode] How a chase side travels (CHASE_MODES), for an ability open in some modes alone.
  * @param {Record<string, number|null>} [facts.ruleUses] Uses left of the rules class abilities' Strategies spend (M108).
  * @returns {boolean|null} Null when it can't be told.
  */
@@ -1094,14 +1125,17 @@ export function termMet(term, facts) {
 }
 
 /**
- * The class abilities of an ability term the side holds and may use in its role: The Getaway opens "That's Impossible!"
- * only to a chase's Prey (p85; the term's `onlyAs`).
- * @param {{ability: string[], onlyAs?: Record<string, string>}} term
- * @param {{abilities?: string[]|null, role?: string}} facts
+ * The class abilities of an ability term the side holds and may use in its role and travel: The Getaway opens "That's
+ * Impossible!" only to a chase's Prey (p85; the term's `onlyAs`), Insane Stunt only on foot or driving a personal
+ * vehicle (p83; `onlyIn`).
+ * @param {{ability: string[], onlyAs?: Record<string, string>, onlyIn?: Record<string, string[]>}} term
+ * @param {{abilities?: string[]|null, role?: string, mode?: string|null}} facts
  * @returns {string[]}
  */
 export function heldAbilities(term, facts) {
-	return (term.ability ?? []).filter((key) => (facts.abilities ?? []).includes(key) && (!term.onlyAs?.[key] || !facts.role || term.onlyAs[key] === facts.role));
+	return (term.ability ?? []).filter((key) => (facts.abilities ?? []).includes(key)
+		&& (!term.onlyAs?.[key] || !facts.role || term.onlyAs[key] === facts.role)
+		&& (!term.onlyIn?.[key] || !facts.mode || term.onlyIn[key].includes(facts.mode)));
 }
 
 /**
@@ -1296,8 +1330,9 @@ export function situationModifiers(conflict, role, { vehicle = null } = {}) {
 			break;
 		}
 		case "manhunt": {
+			const modifiers = oneSpendingBand(setup.modifiers);
 			for (const [key, entry] of Object.entries(MANHUNT_MODIFIERS)) {
-				const count = Math.max(0, Math.trunc(Number(setup.modifiers?.[key]) || 0));
+				const count = Math.max(0, Math.trunc(Number(modifiers[key]) || 0));
 				if (count) add(key, entry.check[index] * (entry.per ? count : 1), entry.error[index] * (entry.per ? count : 1));
 			}
 			if (role === "predator") add("clues", CLUE_BONUS * Math.max(0, setup.clues ?? 0));
@@ -1853,6 +1888,8 @@ export const favorSeconds = (favor, minutes) => (favor?.timed ? wholeNumber(minu
  * @param {string} side The side calling it in.
  * @param {object} [options]
  * @param {number} [options.minutes=0] How long a timed favor takes (favorSeconds).
+ * A favor still owed when the seduction ends ("We Had Some Good Times" offers Favor with Halt, p492) may be called in
+ * after it, with no Lead left to move and no round to lengthen.
  * @returns {{conflict: object, favor: {penalty: number, round: number, timed?: boolean}, seconds: number}|null} Null when
  *   none is owed. `seconds` is what the round grew by.
  */
@@ -1862,6 +1899,7 @@ export function demandFavor(conflict, side, { minutes = 0 } = {}) {
 	const next = structuredClone(conflict);
 	const [favor, ...rest] = favors;
 	next.sides[side].favors = rest;
+	if (conflict.status === "ended") return { conflict: next, favor, seconds: 0 };
 	next.lead = clampLead(next.lead + inFavorOf(otherRole(roleOf(next, side)), 1)) ?? conflict.lead;
 	const seconds = favorSeconds(favor, minutes);
 	if (seconds) {
@@ -1883,6 +1921,21 @@ export function splintered(conflict, side) {
 	const splinter = conflict.sides[side]?.splinter;
 	const round = conflict.round ?? 1;
 	return Boolean(splinter) && round >= splinter.from && round < splinter.from + splinter.rounds;
+}
+
+/**
+ * Whether a character takes part in any of these running conflicts, on either side: Therapy and R&R are never made
+ * while one goes on (p145, p151). "In your presence" is read as the character or their patient being in it.
+ * @param {object[]} conflicts The active conflicts.
+ * @param {string} uuid
+ * @returns {boolean}
+ */
+export function takesPart(conflicts, uuid) {
+	if (!uuid) return false;
+	return (conflicts ?? []).some((conflict) => conflict?.status === "active" && SIDES.some((key) => {
+		const side = conflict.sides?.[key];
+		return Boolean(side) && (side.roller === uuid || (side.actors ?? []).includes(uuid) || (side.helpers ?? []).includes(uuid));
+	}));
 }
 
 /**

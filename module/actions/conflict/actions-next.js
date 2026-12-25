@@ -2,7 +2,7 @@ import { t } from "../../i18n.js";
 import { pairsReached } from "../../rules/conflict-play.js";
 import { edgeLapsed, nextLasting, raidPending } from "../../rules/conflict-scenes.js";
 import {
-	FREE_TO_LEAVE, SIDES, actInfraction, splintered, actQualifies, demandFavor, sideOf, tortureThreshold, transferSeconds, violenceThreshold
+	FREE_TO_LEAVE, SIDES, actInfraction, splintered, actQualifies, demandFavor, sideOf, tortureThreshold, transferSeconds, violenceThreshold, worseDuress
 } from "../../rules/conflicts.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
 import { transferRounds } from "../../rules/core-commands.js";
@@ -19,6 +19,7 @@ import { conflictKind, registerConflictKind } from "./kinds.js";
 import { needsGroup } from "./actions-check.js";
 import { chaseRunning } from "./actions-endings.js";
 import { chaseSideVehicles, smashHolder } from "./chases.js";
+import { postTakenOut, takeOutElsewhere, takeOutOfChase } from "./actions-fleet.js";
 import { crashBailedOut } from "../drivers.js";
 import { wholeNumber } from "../../rules/modifiers.js";
 import { noteLeftover } from "./undo-notes.js";
@@ -96,7 +97,16 @@ Object.assign(HANDLERS, {
 			if (raidPending(conflict)) return { warning: "spycraft.conflictScenes.raidFirst" };
 			const checked = Boolean(conflict.outcome);
 			// The round ends: a Prey who chose Long Gone through Bail Out! crashes (p193), and its time passes (M123).
-			await crashBailedOut(conflict);
+			// Whoever crashes is out of the chase, which ends if that empties a side (p367).
+			const bailedOut = await crashBailedOut(conflict);
+			const takenOut = bailedOut.length ? takeOutOfChase(conflict, bailedOut) : null;
+			if (takenOut?.ending) {
+				markEnded(conflict, takenOut.ending.winner);
+				await save(conflict);
+				await postTakenOut(conflict, takenOut);
+				await takeOutElsewhere(conflict, bailedOut);
+				return null;
+			}
 			// A round of a day or more may go on without moving the clock, when the GC says so (M161 item 5).
 			if (!data?.keepClock) await passRoundTime(conflict);
 			conflict.elapsed += conflict.duration ?? 0;
@@ -151,6 +161,10 @@ Object.assign(HANDLERS, {
 				conflict.duration = conflictRoundLength(conflict);
 			}
 			await save(conflict);
+			if (takenOut?.out.length) {
+				await postTakenOut(conflict, takenOut);
+				await takeOutElsewhere(conflict, bailedOut);
+			}
 			if (notes.length) await postConflictCard(conflict, { title: t("spycraft.conflict.roundTitle", { round: conflict.round }), lines: notes });
 		}
 	},
@@ -201,7 +215,8 @@ Object.assign(HANDLERS, {
 					hits: [{ total: amount, boosted: true }], types: ["lethal"]
 				}, []);
 			}
-			if (qualifies) conflict.setup.duress = act === "torture" ? "actTorture" : "actViolence";
+			// The act sets its row, unless the duress in play is already worse (Table 6.11, p383).
+			if (qualifies) conflict.setup.duress = worseDuress(conflict.setup.duress, actKey);
 			await save(conflict);
 			// What the act costs the interrogator in exposure waits in the ledger for the GC (Table 7.7, p438; M143). The
 			// Prey is a bystander as a hit is judged.
@@ -304,16 +319,18 @@ Object.assign(HANDLERS, {
 	demandFavor: {
 		async run(conflict, { side, minutes = 0 }, user) {
 			if (!SIDES.includes(side) || !controlsSide(conflict, side, user)) return { warning: "spycraft.conflict.notYourSide" };
-			if (conflict.status !== "active") return { warning: "spycraft.conflict.notNow" };
+			// A favor still owed when the seduction ended may be called in after it, with no Lead to move (p389, p492).
+			const after = conflict.status === "ended";
+			if (conflict.status !== "active" && !after) return { warning: "spycraft.conflict.notNow" };
 			const result = demandFavor(conflict, side, { minutes });
 			if (!result) return null;
 			const next = result.conflict;
-			const ending = leadEnding(next);
+			const ending = after ? null : leadEnding(next);
 			if (ending) markEnded(next, ending.winner);
 			await save(next);
 			const lines = [
 				{ text: t("spycraft.conflict.favorCalled", { name: sideName(next, side), penalty: result.favor.penalty }) },
-				{ text: t("spycraft.conflict.leadMoved", { from: conflict.lead, to: next.lead }) }
+				{ text: after ? t("spycraft.conflict.favorAfter") : t("spycraft.conflict.leadMoved", { from: conflict.lead, to: next.lead }) }
 			];
 			if (result.seconds) lines.push({ text: t("spycraft.conflict.favorTime", { time: durationLabel(result.seconds), round: durationLabel(next.duration) }) });
 			await postConflictCard(next, { title: t("spycraft.conflict.favorTitle"), lines });

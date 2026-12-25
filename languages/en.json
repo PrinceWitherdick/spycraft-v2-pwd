@@ -6887,6 +6887,7 @@
       "calledWrong": "{name} called {other}'s Strategy wrong.",
       "callLabel": "The Strategy {name} chose",
       "wrongConflict": "You're not on a side of a running Conflict this works in.",
+      "wrongRole": "Only the {role} may do this.",
       "callWhen": "Call the Strategy once both sides have chosen, before the reveal.",
       "calledAlready": "Your side has already called a Strategy this round.",
       "lockWhen": "Only the winner of this round's opposed check can do that, once the round is resolved.",
@@ -7162,6 +7163,7 @@
       "crash": "Crash",
       "crashHint": "The vehicle crashes, as into something immovable: it stops and takes collision damage for its Size at its speed, and everyone aboard makes a Reflex save against half of it (p367).",
       "cantMove": "{name} is immobilized and can't move until it's repaired.",
+      "trapped": "{name} is trapped where the chase ended and can't move this scene.",
       "noTopSpeed": "{name} has no top speed to speed up toward.",
       "speedNoDriver": "No one is driving {name}, so it can't speed up.",
       "driverCantAct": "{driver} can't act, so {name} can't speed up.",
@@ -7514,6 +7516,19 @@
       "favorHint": "The opponent does the favor, and the Lead moves 1 in their favor.",
       "favorTitle": "A Favor is called in",
       "favorCalled": "{name} calls in a Favor (penalty up to {penalty}).",
+      "flatActivated": {
+        "threat": "The GC spends a die: {name}'s threat is a critical success.",
+        "error": "{by} spends a die: {name}'s error is a critical failure."
+      },
+      "flatActivate": {
+        "threat": "Activate threat",
+        "threatHint": "Spend 1 GC action die to make this natural 20 a critical success, which moves the Lead (p98, p365).",
+        "error": "Activate error",
+        "errorHint": "Spend 1 action die to make this natural 1 a critical failure, which moves the Lead (p98, p365)."
+      },
+      "favorAfter": "The seduction is over, so no Lead moves.",
+      "favorsOwedAfter": "{name} is still owed {count} favor(s), which may be called in after the seduction.",
+      "favorAfterHint": "Call in a favor the seduction left owed. It's over, so no Lead moves (p389).",
       "favorTime": "The favor takes {time}, which is added to this round: {round} now.",
       "favorTimeHint": "This favor was won with a Strategy whose favor takes its own time (Table 6.17 **, p390). How long does it take? It's added to this round.",
       "favorMinutes": "Minutes the favor takes",
@@ -7565,6 +7580,8 @@
       "won": "{name} wins.",
       "noWinner": "Nobody wins.",
       "calledOff": "The manhunt drew too much publicity and is called off.",
+      "crisisFirst": "The Lead has reached its end: the conflict ends once the Crisis checks are settled.",
+      "mismatchedSingle": "These vehicles are too mismatched for a chase in rounds: settle it with the single opposed check (p366).",
       "leadDecides": "The Lead decides it.",
       "advantageEnds": "An Advantage decides it.",
       "endReasons": {
@@ -7715,7 +7732,7 @@
         "postingHint": "Where a Transfer has posted the infiltrator. A Showdown may set them against the mastermind only at the HQ (p380–381).",
         "force": "Interrogation method",
         "risk": "Prey's risk in answering",
-        "repeat": "Same pair again this mission",
+        "repeat": "This Predator cracked this Prey earlier this mission",
         "situation": "Situation",
         "hope": "Hope of rescue",
         "duress": "Duress",
@@ -7744,6 +7761,7 @@
         "computer": "Computer Power Rating",
         "trace": "Trace software Power Rating",
         "probe": "Probe software Power Rating",
+        "securitySoftware": "Security software Power Rating",
         "covers": "Cover identity Power Ratings",
         "goals": "Goals",
         "history": "History",
@@ -7877,6 +7895,11 @@
         "feat": "{name} feat",
         "ability": "{names} class ability",
         "onlyAs": "{name} (as {role})",
+        "onlyIn": "{name} ({modes})",
+        "modes": {
+          "foot": "on foot",
+          "personal": "in a personal vehicle"
+        },
         "software": {
           "trace": "Trace software",
           "probe": "Probe software"
@@ -11060,6 +11083,7 @@
       "nothingToOperate": "{name} has no attribute damage or critical injury left to operate on this mission.",
       "therapySelf": "Therapy helps someone else. Use Resolve/R&R to recover stress on your own.",
       "notInCombat": "This check can't be made during combat.",
+      "notInConflict": "That can't be made while a Dramatic Conflict goes on around them (p145, p151).",
       "nothingToTreat": "{name} has nothing to treat right now: no lost health, no disease that may still be held back, or one tried within the hour.",
       "stabilizeTitle": "Stabilize {name}",
       "surgeryTitle": "Surgery on {name}",
@@ -16216,6 +16240,7 @@
       "error": "Error range",
       "quickOk": "Settle it",
       "restore": "Restore memories",
+      "restoreBarred": "A try to restore these memories failed this mission, so no more may be made until the next (p370).",
       "therapist": "Who makes the Medicine/Therapy checks",
       "memoryTask": "Restoring {name}'s memories",
       "memoryLine": "Each Challenge takes {hours} hour. Success brings back {name}'s true memories; failure means no more tries this mission (p370).",

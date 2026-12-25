@@ -70,12 +70,16 @@ Trace, Victory.
 - **The cards' own text** comes only from Import Book, which reads each card from the GC's PDF and
   shows it under "From the book". It's shown as printed, so the five cards below still read as the
   book has them, though the rules use the tables.
-- **The cards and tables disagree in five places**, and the chapter's tables win:
+- **The cards and tables disagree in six places**, and the chapter wins:
   - "Go, Go, Go!" is Lead/Crisis and Parting Shot is Attack/Crisis; the cards swap them.
   - Attack Run is Attack/Lead and Close In is Pause/Stress; the cards swap them too.
   - Detour and Double Back need Acceleration *and* Turning; the cards say "or".
   - Fluster gives Lead and Shred; the card says Stress.
   - Show of Strength needs Goals 5+; the card says Lead 4–6.
+  - An infiltration's Crisis (p379): the Prey makes a Security (Int) check against 25 + the Predator's career level, and
+    the Predator an Impress check against 25 + the organization's two highest Ratings. The cards that give it (Risky
+    Declaration, Mantrap, Inner Circle Trial, p485–486) say Sense Motive (Wis) at 25 + the opponent's career level,
+    which an organization doesn't have.
 
 ## Organizations (p391–397)
 
@@ -284,3 +288,32 @@ What a computer's legitimate users do without a check, and a hacker who owns it 
   force under an honor code, and violence against a bystander is harm, flagged for the GC (M143).
 - **Incentives stack** (Table 6.11, p383). Duress is one choice. A Prey free to leave refuses the daggered acts and,
   as the dagger stands on the Incentive heading, every incentive.
+
+## The audit of December 2026 (M212)
+
+Each conflict read against its chapter again. What changed:
+- **All conflicts:** a Crisis is rolled before the Lead ends the round's conflict (p365 Step 3). A threat doesn't lift
+  a conflict round's result cap (p365, p90). A flat side's natural 20 is a critical only once the GC spends a die on
+  it, and its natural 1 only once the other side does (p98).
+- **Chase:** gliders, parachutes and balloons (UNP, WND) hold no Smash (p367). Insane Stunt opens That's Impossible! on
+  foot or in a personal vehicle only (p83). Bail Out!'s Long Gone crash takes the side out of the chase (p193, p367).
+  The Predator's win traps the Prey's vehicles for the scene (p369). A mismatched chase can't be played in rounds
+  (p366).
+- **Hacking:** the Trace, Probe and Security software a side's computer runs is read into the conflict; Security
+  software is the system's Security Power Rating (p279, p374). The quick hack keeps hacking's tags (p373).
+- **Interrogation:** an act of violence never lowers a worse duress (Table 6.11). The 2-lower start against a Prey
+  cracked before counts once (p384).
+- **Infiltration:** stringing the Predator along a second time grants 4 dice (p381).
+- **Brainwashing:** Breaking Points halves rounds as the Predator only, Hold Out doubles them as the Prey only
+  (p210–211). A failed memory task bars another this mission (p370).
+- **Manhunt:** the Wanted event's police have no publicity limit (Table 6.13, p406). A GC's publicity edit at the
+  limit calls the hunt off at once, and a called-off hunt also hides the Prey for the scene (p384, p388). Only one
+  Table 6.14 money-spent row counts.
+- **Seduction:** favors owed outlast the seduction, called in with no Lead cost (p389, p492).
+- **Revelation's dice** come one a fact given away, as the GC applies them (p372, p380).
+- **Therapy and R&R** wait while the character or their patient is in a running conflict (p145, p151).
+
+Readings kept, with reasons, in `docs/design/architecture.md` ("Dramatic Conflicts (M7)" and "The Dramatic Conflicts
+audit (M212)"): Stress hits the losing side; the Core Command Advantage can't restrict a user; a mismatched chase
+stays `>` double, as the helicopter example needs (the motorcycle example reads Table 6.2's personal ground as 50
+ft.); Relentless Pursuit's and Jackrabbit Start's extra Lead Advantage in either role, as printed.

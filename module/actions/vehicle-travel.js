@@ -14,7 +14,7 @@ import { forageRateOf } from "./foraging.js";
 import { treatmentRate } from "./medicine.js";
 import { clockSettled, onClockTick } from "./scene.js";
 import { speedsOf } from "./vehicle-qualities.js";
-import { burnFuel, ridersOf } from "./vehicles.js";
+import { burnFuel, isTrapped, ridersOf } from "./vehicles.js";
 
 /**
  * Fuel on the game clock (p227): as the clock moves, each moving vehicle burns fuel for the time at its speed, a
@@ -74,6 +74,7 @@ export async function travelVehicle(vehicle) {
 	if (!vehicle?.isOwner) return null;
 	const system = vehicle.system;
 	if (system.immobilized) return warn("spycraft.vehicle.cantMove", { name: vehicle.name });
+	if (isTrapped(vehicle)) return warn("spycraft.vehicle.trapped", { name: vehicle.name });
 	if (roundBurners()(vehicle)) return warn("spycraft.vehicle.travel.inRounds", { name: vehicle.name });
 	if (system.fuelHours !== null && system.fuelHours <= 0) return warn("spycraft.vehicle.outOfFuel", { name: vehicle.name });
 	const { cruise, top } = speedsOf(vehicle);

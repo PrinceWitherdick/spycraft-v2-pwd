@@ -815,3 +815,12 @@ export function windPower({ wind, heading = "with", top = null }) {
 		grade
 	};
 }
+
+/**
+ * Whether a vehicle the Prey drove is still trapped where a chase the Predator won left it (p369): broken, or hemmed in
+ * by the Predator's lead vehicle or the terrain, it can't move for the rest of that scene.
+ * @param {{scene?: number}|null|undefined} trapped The vehicle's record of the chase that trapped it.
+ * @param {number} scene The scene now.
+ * @returns {boolean}
+ */
+export const trappedIn = (trapped, scene) => Number.isFinite(trapped?.scene) && trapped.scene === scene;

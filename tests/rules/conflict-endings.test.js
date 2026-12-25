@@ -107,7 +107,8 @@ describe("quick versions (p373, p382, p384)", () => {
 	});
 
 	it("makes a hack's Challenges the system's Power Rating, at a Sys-Op's Computers + 10 or Threat Level + 15", () => {
-		expect(quickHack({ rating: 6, sysOp: 12 })).toEqual({ challenges: 6, dc: 22, skill: "computers", attribute: "int" });
+		// Hacking's Concentration, Hands-On and Vision tags stay on its checks (p373).
+		expect(quickHack({ rating: 6, sysOp: 12 })).toEqual({ challenges: 6, dc: 22, skill: "computers", attribute: "int", tags: ["CNC", "HDO", "VIS"] });
 		expect(quickHack({ rating: 4, threatLevel: 5 }).dc).toBe(20);
 		expect(quickHack({ rating: 0, sysOp: 0 })).toMatchObject({ challenges: 1, dc: 10 });
 	});

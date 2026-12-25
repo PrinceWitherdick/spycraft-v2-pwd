@@ -2,6 +2,7 @@ import { t, warn } from "../../i18n.js";
 import { altitudeAfter, altitudeSmash, edgeBetween } from "../../rules/conflict-scenes.js";
 import { SIDES, chaseDistance, chaseSpeed, otherSide, roleOf } from "../../rules/conflicts.js";
 import { chaseClasses, chaseTops, groupGap, sideDrivers, sideVehicles } from "../../rules/chase-fleet.js";
+import { enginePowered } from "../../rules/vehicle-qualities.js";
 import { AIR_VEHICLES, chaseRangeFeet } from "../../rules/vehicles.js";
 import { SETTINGS, getSetting } from "../../settings.js";
 import { addStatuses } from "../conditions.js";
@@ -297,7 +298,10 @@ export function chasePilotRound(actor) {
  * @param {object} side
  * @returns {boolean}
  */
-export const flies = (side) => AIR_VEHICLES.includes(actorOf(side?.vehicle)?.system?.vehicleType);
+export function flies(side) {
+	const system = actorOf(side?.vehicle)?.system;
+	return AIR_VEHICLES.includes(system?.vehicleType) && enginePowered(system?.qualityList ?? []);
+}
 
 /**
  * Table 6.2's feet a Lead point for a chase.

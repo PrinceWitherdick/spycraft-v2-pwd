@@ -173,8 +173,8 @@ export const legacySystemKey = (side) => side.organization || side.roller || `la
  * @returns {{side: string, stat: string}|null}
  */
 export function typedStat(path) {
-	const match = /^sides\.([ab])\.(stats\.(\w+)|computer)$/.exec(String(path ?? ""));
-	return match ? { side: match[1], stat: match[3] ?? "computer" } : null;
+	const match = /^sides\.([ab])\.(stats\.(\w+)|computer|(software\.\w+))$/.exec(String(path ?? ""));
+	return match ? { side: match[1], stat: match[3] ?? match[4] ?? "computer" } : null;
 }
 
 /**
@@ -277,6 +277,8 @@ export function sideFacts(conflict, sideKey) {
 		lead: conflict.lead,
 		approach: setup.approach,
 		role,
+		// How a chase side travels, for Insane Stunt's "on foot or driving a personal vehicle" (p83).
+		mode: conflict.type === "chase" ? side.stats?.mode ?? null : null,
 		// The uses left of the rules the class abilities' Strategies spend (M108).
 		// Once for the code running now: a render reads both sides many times.
 		ruleUses: agent ? perRun(`strategyRuleUses:${agent.uuid}`, () => strategyRuleUses(agent)) : null,
