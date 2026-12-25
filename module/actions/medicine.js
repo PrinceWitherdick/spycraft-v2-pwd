@@ -33,6 +33,8 @@ import {
 import { ATTRIBUTES } from "../config.js";
 import { stressAfter } from "../rules/healing.js";
 import { firstAidCareerLevel, hasFirstAidKit, medicineCombatError } from "../rules/sick-bay.js";
+import { takesPart } from "../rules/conflicts.js";
+import { SETTINGS, getSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { damageAttribute } from "./attribute-damage.js";
 import { chooseOption, registerCheckDialogPart, registerCheckInstead, registerCheckSituation } from "./check.js";
@@ -247,12 +249,12 @@ const episodesOf = (actor) => (actor.getFlag(SYSTEM_ID, CONDITIONING_FLAG) ?? []
 /**
  * Whether any of these characters takes part in a running Dramatic Conflict, which Therapy and R&R wait for (p145, p151).
  * @param {...Actor} actors
- * @returns {Promise<boolean>}
+ * @returns {boolean}
  */
-async function inDramaticConflict(...actors) {
-	const [{ activeConflicts }, { takesPart }] = await Promise.all([import("./conflict/reading.js"), import("../rules/conflicts.js")]);
-	const running = activeConflicts();
-	return actors.some((actor) => takesPart(running, actor?.uuid));
+function inDramaticConflict(...actors) {
+	// A read of who takes part, so the stored conflicts serve uncopied (takesPart keeps the active ones).
+	const conflicts = Object.values(getSetting(SETTINGS.conflicts) ?? {});
+	return actors.some((actor) => takesPart(conflicts, actor?.uuid));
 }
 
 /**
@@ -263,7 +265,7 @@ async function therapySituation(actor, { patient }) {
 	if (patient === actor) return refuse("spycraft.medicine.therapySelf");
 	if (!treatable(patient)) return refuse("spycraft.medicine.cantTreat", { name: patient.name });
 	if (inCombat(actor) || inCombat(patient)) return refuse("spycraft.medicine.notInCombat");
-	if (await inDramaticConflict(actor, patient)) return refuse("spycraft.medicine.notInConflict");
+	if (inDramaticConflict(actor, patient)) return refuse("spycraft.medicine.notInConflict");
 	const row = stressRow(patient.statuses);
 	// The patient's recorded episodes come first, each by what caused it, then any other the GC knows of (M116).
 	const episodes = episodesOf(patient);
@@ -295,7 +297,7 @@ async function therapySituation(actor, { patient }) {
 /** R&R (p151): the roller's own stress, never in combat or a Dramatic Conflict. */
 async function rAndRSituation(actor, { form } = {}) {
 	if (inCombat(actor)) return refuse("spycraft.medicine.notInCombat");
-	if (await inDramaticConflict(actor)) return refuse("spycraft.medicine.notInConflict");
+	if (inDramaticConflict(actor)) return refuse("spycraft.medicine.notInConflict");
 	const row = stressRow(actor.statuses);
 	// An Interest the GC allows adds 1 (p151), ticked in the roll dialog.
 	const interest = Boolean(form?.rAndRInterest) && hasInterests(actor);

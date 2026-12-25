@@ -10,7 +10,7 @@ import {
 	offeredCommands,
 	searchMinutes
 } from "../../module/rules/core-commands.js";
-import { barredBy, conflictBar, CALLED_OFF, heldFromOwner, sceneBarsEnded } from "../../module/rules/intel.js";
+import { barredBy, conflictBars, CALLED_OFF, heldFromOwner, sceneBarsEnded } from "../../module/rules/intel.js";
 import { quickInterrogation } from "../../module/rules/conflict-endings.js";
 import { moneyIncentiveBonus, moneyOffer, situationModifiers } from "../../module/rules/conflicts.js";
 import { personalShiftSign } from "../../module/rules/conflict-play.js";
@@ -151,7 +151,7 @@ describe("a manhunt's escaped Prey (p388; M159 item 11)", () => {
 	const parties = { predator: ["Actor.hunter"], prey: ["Actor.runner"] };
 
 	it("bars anyone from finding the Prey for the rest of the scene", () => {
-		const bar = conflictBar("manhunt", "prey", parties, "", { scene: 4 });
+		const [bar] = conflictBars("manhunt", "prey", parties, "", { scene: 4 });
 		expect(bar).toEqual({ kind: "barred", conflict: "manhunt", by: ["Actor.runner"], against: ["Actor.hunter"], scene: 4 });
 		expect(barredBy([bar], "manhunt", parties, { scene: 4 })).toBe(bar);
 		// Anyone at all, not only the hunter who lost.
@@ -159,7 +159,7 @@ describe("a manhunt's escaped Prey (p388; M159 item 11)", () => {
 	});
 
 	it("lapses with the scene, and bars no one else", () => {
-		const bar = conflictBar("manhunt", "prey", parties, "", { scene: 4 });
+		const [bar] = conflictBars("manhunt", "prey", parties, "", { scene: 4 });
 		expect(barredBy([bar], "manhunt", parties, { scene: 5 })).toBeNull();
 		expect(barredBy([bar], "manhunt", { predator: ["Actor.hunter"], prey: ["Actor.other"] }, { scene: 4 })).toBeNull();
 		expect(barredBy([bar], "interrogation", parties, { scene: 4 })).toBeNull();
@@ -167,10 +167,10 @@ describe("a manhunt's escaped Prey (p388; M159 item 11)", () => {
 	});
 
 	it("leaves a hunt called off for its publicity barring the hunter all mission, and a Predator's win barring nothing", () => {
-		expect(conflictBar("manhunt", "prey", parties, CALLED_OFF, { scene: 4 })).toMatchObject({ any: true });
-		expect(conflictBar("manhunt", "predator", parties, "", { scene: 4 })).toBeNull();
+		expect(conflictBars("manhunt", "prey", parties, CALLED_OFF, { scene: 4 })[0]).toMatchObject({ any: true });
+		expect(conflictBars("manhunt", "predator", parties, "", { scene: 4 })).toEqual([]);
 		// With no scene known, nothing is set.
-		expect(conflictBar("manhunt", "prey", parties)).toBeNull();
+		expect(conflictBars("manhunt", "prey", parties)).toEqual([]);
 	});
 });
 

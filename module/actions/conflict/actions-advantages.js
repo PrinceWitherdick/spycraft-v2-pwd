@@ -105,7 +105,7 @@ Object.assign(HANDLERS, {
 			if (next.predator !== conflict.predator) lines.push({ text: t("spycraft.conflict.swapped"), tone: "bad" });
 			if (next.setup.room !== conflict.setup.room) lines.push({ text: t("spycraft.conflict.roomNow", { room: t(`spycraft.conflict.room.${next.setup.room}`) }) });
 			for (const note of result.notes) lines.push({ text: t(`spycraft.conflict.notes.${note}`) });
-			if (crisisFirst) lines.push({ text: t(conflict.type === "chase" ? "spycraft.conflict.fleet.crisisFirst" : "spycraft.conflict.crisisFirst") });
+			if (crisisFirst) lines.push({ text: t("spycraft.conflict.crisisFirst") });
 			if (next.sides[winnerSide].commands && !actorOf(next.sides[loserSide].computer)) lines.push({ text: t("spycraft.coreCommand.noTarget") });
 			const advantages = Object.entries(counts).map(([key, count]) => advantageEntry(conflict.type, key, count));
 			await postRoundCard(next, "result", { heading: t("spycraft.conflict.resolutionHeading"), lines, advantages });

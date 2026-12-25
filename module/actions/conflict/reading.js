@@ -173,8 +173,8 @@ export const legacySystemKey = (side) => side.organization || side.roller || `la
  * @returns {{side: string, stat: string}|null}
  */
 export function typedStat(path) {
-	const match = /^sides\.([ab])\.(stats\.(\w+)|computer|(software\.\w+))$/.exec(String(path ?? ""));
-	return match ? { side: match[1], stat: match[3] ?? match[4] ?? "computer" } : null;
+	const match = /^sides\.([ab])\.(?:stats\.(\w+)|(computer|software\.\w+))$/.exec(String(path ?? ""));
+	return match ? { side: match[1], stat: match[2] ?? match[3] } : null;
 }
 
 /**
@@ -387,10 +387,13 @@ export function pendingCrisis(conflict, side) {
  * @param {string} move A key of MOVE_CONFLICTS.
  * @param {string} [strategy] The Strategy called.
  * @param {string} [type] The conflict the move's rule names (moveConflict).
+ * @param {string} [role] The one role the move is made in, if any: Breaking Points' pace the Predator's, Hold Out's the
+ *   Prey's (the rule's conflictRole, p210–211).
  * @returns {string}
  */
-export function featMoveProblem(conflict, side, move, strategy = "", type = "") {
+export function featMoveProblem(conflict, side, move, strategy = "", type = "", role = "") {
 	if (conflict.status !== "active" || !moveConflict(move, type).includes(conflict.type)) return "spycraft.vehicleFeats.wrongConflict";
+	if (role && roleOf(conflict, side) !== role) return `spycraft.vehicleFeats.wrongRole.${role}`;
 	const other = otherSide(side);
 	switch (move) {
 		case "call":

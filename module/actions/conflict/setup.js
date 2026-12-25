@@ -128,24 +128,25 @@ export function refreshSide(conflict, sideKey) {
 	const { computer, ...fresh } = readStats(vehicles, actorOf(side.roller), side.using?.computer);
 	const typed = side.typed ?? {};
 	const shift = side.shift ?? {};
-	const internal = conflict.type === "hacking" && conflict.setup?.access === "internal" && sideKey === conflict.predator;
+	const hacking = conflict.type === "hacking";
+	const internal = hacking && conflict.setup?.access === "internal" && sideKey === conflict.predator;
 	const terminal = internal && Boolean(conflict.setup?.accessPoint);
 	// A hacker the GC sets at one of the system's own terminals works at its Power Rating less 2 (p374; M159), as does an
 	// invader with Internal Access and no computer of their own, who must be at one (F-047).
 	const atTerminal = internal && !terminal && (Boolean(conflict.setup?.terminal) || !computer);
 	side.stats ??= {};
 	for (const stat of LIVE_STATS) {
-		if (typed[stat] || (stat === "computer" && (terminal || conflict.type !== "hacking"))) continue;
+		if (typed[stat] || (stat === "computer" && (terminal || !hacking))) continue;
 		// A character with no computer hacks with none: Power Rating 0, so Strategies that need one are closed (p373; F-047).
 		// A flat GC side's stays unknown.
 		const value = stat === "computer" ? (computer ? computer.system.powerValue ?? 0 : side.roller ? 0 : null) : fresh[stat];
 		side.stats[stat] = Number.isFinite(value) && Number.isFinite(shift[stat]) ? value + shift[stat] : value;
 	}
-	if (conflict.type === "hacking" && !terminal && !typed.computer) side.computer = computer?.uuid ?? "";
+	if (hacking && !terminal && !typed.computer) side.computer = computer?.uuid ?? "";
 	// The software the side's computer runs opens its Strategies and sets its ratings (p279, p374–376), unless the GC
 	// typed one in the drawer. A flat side with no computer keeps the GC's.
-	const running = conflict.type === "hacking" ? actorOf(side.computer) ?? (terminal ? null : computer) : null;
-	if (conflict.type === "hacking" && (running || side.roller)) {
+	const running = hacking ? actorOf(side.computer) ?? (terminal ? null : computer) : null;
+	if (running || (hacking && side.roller)) {
 		const read = softwareOn(running);
 		side.software = { ...side.software };
 		for (const kind of HACKING_SOFTWARE) if (!typed[`software.${kind}`]) side.software[kind] = read[kind];
@@ -205,7 +206,7 @@ function buildSide(type, { actors = [], roller = "", label = "", bonus = 0, unli
 		bonus: Math.trunc(Number(bonus) || 0),
 		stats,
 		// The Trace, Probe and Security software its computer runs (p279, p374–376).
-		software: type === "hacking" ? softwareOn(computer) : { trace: 0, probe: 0, security: 0 },
+		software: softwareOn(type === "hacking" ? computer : null),
 		covers: [],
 		org: Object.fromEntries(RATINGS.map((key) => [key, ratings?.[key] ?? null])),
 		twist: 0,

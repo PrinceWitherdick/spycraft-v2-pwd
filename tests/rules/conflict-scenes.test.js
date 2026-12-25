@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-	CRACKED_LEAD,
 	EARMARKED_EVENTS,
 	FIGHTS,
 	SHOWDOWN_LEAD,
@@ -10,7 +9,6 @@ import {
 	altitudeSmash,
 	chaseEdge,
 	convertBonus,
-	crackedLead,
 	earmarkedDice,
 	edgeBetween,
 	edgeLapsed,
@@ -24,7 +22,7 @@ import {
 } from "../../module/rules/conflict-scenes.js";
 import { actionBudget } from "../../module/rules/initiative.js";
 import { callToAction, stageActions, stageOf, stepStrip } from "../../module/rules/conflict-view.js";
-import { BARRING_CONFLICTS, MISSION_EFFECTS, barredBy, conflictBar, crackedBefore, crackedEffect } from "../../module/rules/intel.js";
+import { BARRING_CONFLICTS, MISSION_EFFECTS, barredBy, conflictBars, crackedBefore, crackedEffect } from "../../module/rules/intel.js";
 
 describe("chase Attack and Defense in combat (p369)", () => {
 	it("gives +4, and +2 and 1 more threat or error range for each time beyond the first", () => {
@@ -161,11 +159,11 @@ describe("interrogation and seduction endings (p384, p390)", () => {
 	it("bars the Predator from the same Prey once the Prey holds out", () => {
 		expect(BARRING_CONFLICTS).toEqual(expect.arrayContaining(["interrogation", "seduction"]));
 		for (const type of ["interrogation", "seduction"]) {
-			const bar = conflictBar(type, "prey", parties);
+			const bar = conflictBars(type, "prey", parties)[0];
 			expect(bar).toEqual({ kind: "barred", conflict: type, by: ["Actor.suspect"], against: ["Actor.cop"] });
 			expect(barredBy([bar], type, parties)).toBe(bar);
 			expect(barredBy([bar], type, { predator: ["Actor.cop"], prey: ["Actor.other"] })).toBeNull();
-			expect(conflictBar(type, "predator", parties)).toBeNull();
+			expect(conflictBars(type, "predator", parties)).toEqual([]);
 		}
 	});
 
@@ -176,8 +174,6 @@ describe("interrogation and seduction endings (p384, p390)", () => {
 		expect(crackedEffect("seduction", "predator", parties)).toBeNull();
 		expect(crackedBefore([effect], parties)).toBe(true);
 		expect(crackedBefore([effect], { predator: ["Actor.other"], prey: ["Actor.suspect"] })).toBe(false);
-		expect(crackedLead(6)).toBe(6 - CRACKED_LEAD);
-		expect(crackedLead(2)).toBe(1);
 		expect(MISSION_EFFECTS).toEqual(expect.arrayContaining(["cracked", "converted"]));
 	});
 });

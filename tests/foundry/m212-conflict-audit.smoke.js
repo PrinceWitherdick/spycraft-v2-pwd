@@ -42,7 +42,7 @@ describe("m212-conflict-audit", () => {
 		const { id } = await started({ type: "seduction", name: "M212 flat threat", sides: { a: FLAT("Flat A"), b: FLAT("Flat B") } });
 		await rewrite(id, (conflict) => {
 			conflict.step = "roll";
-			conflict.flat.a = { result: 25, bonus: 5, natural: 20, threat: true, error: false, critical: false, criticalFailure: false, success: null };
+			conflict.flat.a = { result: 25, bonus: 5, natural: 20, success: null };
 		});
 		const before = getSetting(SETTINGS.gcActionDice);
 		await setSetting(SETTINGS.gcActionDice, 2);

@@ -100,11 +100,16 @@ Object.assign(HANDLERS, {
 			// Whoever crashes is out of the chase, which ends if that empties a side (p367).
 			const bailedOut = await crashBailedOut(conflict);
 			const takenOut = bailedOut.length ? takeOutOfChase(conflict, bailedOut) : null;
+			// Once this chase is saved: its card, and the same crashes out of any other chase that holds them.
+			const announceOut = async () => {
+				if (!takenOut) return;
+				await postTakenOut(conflict, takenOut);
+				await takeOutElsewhere(conflict, bailedOut);
+			};
 			if (takenOut?.ending) {
 				markEnded(conflict, takenOut.ending.winner);
 				await save(conflict);
-				await postTakenOut(conflict, takenOut);
-				await takeOutElsewhere(conflict, bailedOut);
+				await announceOut();
 				return null;
 			}
 			// A round of a day or more may go on without moving the clock, when the GC says so (M161 item 5).
@@ -161,10 +166,7 @@ Object.assign(HANDLERS, {
 				conflict.duration = conflictRoundLength(conflict);
 			}
 			await save(conflict);
-			if (takenOut?.out.length) {
-				await postTakenOut(conflict, takenOut);
-				await takeOutElsewhere(conflict, bailedOut);
-			}
+			await announceOut();
 			if (notes.length) await postConflictCard(conflict, { title: t("spycraft.conflict.roundTitle", { round: conflict.round }), lines: notes });
 		}
 	},

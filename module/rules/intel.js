@@ -457,11 +457,13 @@ export const CALLED_OFF = "spycraft.conflict.calledOff";
 const PERSONAL_BARS = Object.freeze(["brainwashing", "interrogation", "seduction"]);
 
 /**
- * The bar a finished conflict sets on trying again this mission, if the Prey won one that sets one:
+ * The bars a finished conflict sets on trying again, if the Prey won one that sets them:
  * - a brainwashing: the Prey can't be brainwashed by the Predator or anyone of their group (p372);
  * - a hack: the invader is locked out of that system (p376);
  * - an infiltration: the infiltrator can't infiltrate that organization again (p381);
  * - an interrogation: the interrogator can't interrogate the Prey again (p384);
+ * - a manhunt: the Prey can't be found for the rest of the scene, by anyone (p388), and one called off for its publicity
+ *   also bars its Predator from starting any manhunt this mission (p384; M123, M212);
  * - a seduction: the Predator can't seduce the Prey again (p390).
  * @param {string} type
  * @param {"predator"|"prey"|null} winner The winning role.
@@ -470,49 +472,29 @@ const PERSONAL_BARS = Object.freeze(["brainwashing", "interrogation", "seduction
  * @param {string[]} parties.prey The Prey side's characters.
  * @param {string} [parties.system] A hack's system.
  * @param {string} [parties.organization] An infiltrated organization's UUID.
- * @param {string} [reason] Why it ended: a manhunt called off for its publicity (CALLED_OFF) bars its Predator from
- *   starting any manhunt this mission (p384; M123).
+ * @param {string} [reason] Why it ended: a manhunt called off for its publicity is CALLED_OFF.
  * @param {{scene?: number|null}} [options] scene: the scene now, which a manhunt's Prey escapes for (p388; M159).
- * @returns {object|null} The effect, without an id.
- */
-export function conflictBar(type, winner, { predator, prey, system = "", organization = "" }, reason = "", { scene = null } = {}) {
-	if (type === "manhunt") {
-		if (winner !== "prey" || !predator?.length) return null;
-		if (reason === CALLED_OFF) return { kind: "barred", conflict: type, by: [], against: predator, any: true };
-		// A Prey who wins a manhunt otherwise can't be found for the rest of the scene, by anyone (p388; M159).
-		return Number.isFinite(scene) && prey?.length ? { kind: "barred", conflict: type, by: prey, against: predator, scene } : null;
-	}
-	if (winner !== "prey" || !BARRING_CONFLICTS.includes(type) || !predator?.length) return null;
-	if (PERSONAL_BARS.includes(type)) return prey?.length ? { kind: "barred", conflict: type, by: prey, against: predator } : null;
-	if (type === "hacking") return system ? { kind: "barred", conflict: type, by: prey ?? [], against: predator, system } : null;
-	return organization ? { kind: "barred", conflict: type, by: [organization], against: predator, organization } : null;
-}
-
-/**
- * Every bar a finished conflict sets (p372–390): conflictBar's, and for a manhunt called off for its publicity the
- * scene-long escape as well, since that's a Prey's win too (p384, p388).
- * @param {string} type
- * @param {"predator"|"prey"|null} winner
- * @param {object} parties As for conflictBar.
- * @param {string} [reason]
- * @param {{scene?: number|null}} [options]
  * @returns {object[]} The effects, without ids.
  */
-export function conflictBars(type, winner, parties, reason = "", options = {}) {
-	const bar = conflictBar(type, winner, parties, reason, options);
-	const bars = bar ? [bar] : [];
-	if (type === "manhunt" && reason === CALLED_OFF) {
-		const escape = conflictBar(type, winner, parties, "", options);
-		if (escape) bars.push(escape);
+export function conflictBars(type, winner, { predator, prey, system = "", organization = "" }, reason = "", { scene = null } = {}) {
+	if (winner !== "prey" || !predator?.length) return [];
+	if (type === "manhunt") {
+		return [
+			...(reason === CALLED_OFF ? [{ kind: "barred", conflict: type, by: [], against: predator, any: true }] : []),
+			...(Number.isFinite(scene) && prey?.length ? [{ kind: "barred", conflict: type, by: prey, against: predator, scene }] : [])
+		];
 	}
-	return bars;
+	if (!BARRING_CONFLICTS.includes(type)) return [];
+	if (PERSONAL_BARS.includes(type)) return prey?.length ? [{ kind: "barred", conflict: type, by: prey, against: predator }] : [];
+	if (type === "hacking") return system ? [{ kind: "barred", conflict: type, by: prey ?? [], against: predator, system }] : [];
+	return organization ? [{ kind: "barred", conflict: type, by: [organization], against: predator, organization }] : [];
 }
 
 /**
  * The bar, if any, on a new conflict between these sides this mission (p372, p376, p381), or this scene (p388).
  * @param {object[]} effects
  * @param {string} type
- * @param {object} parties As for conflictBar.
+ * @param {object} parties As for conflictBars.
  * @param {{scene?: number|null}} [options] The scene now.
  * @returns {object|null}
  */

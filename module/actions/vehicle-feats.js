@@ -137,11 +137,8 @@ async function prepareMove(actor, rule) {
 	const running = conflictSideOf(actor, moveConflict(rule.conflictMove, type));
 	if (!running) return refuse("spycraft.vehicleFeats.wrongConflict");
 	const found = { conflict: foundry.utils.deepClone(running.conflict), side: running.side };
-	// A move made in one role alone: Breaking Points' pace as the Predator, Hold Out's as the Prey (p210–211).
-	if (rule.conflictRole && roleOf(found.conflict, found.side) !== rule.conflictRole) {
-		return refuse("spycraft.vehicleFeats.wrongRole", { role: t(`spycraft.conflict.roles.${rule.conflictRole}`) });
-	}
-	const now = featMoveProblem(found.conflict, found.side, rule.conflictMove, "", type);
+	const role = rule.conflictRole ?? "";
+	const now = featMoveProblem(found.conflict, found.side, rule.conflictMove, "", type, role);
 	if (now) return refuse(now);
 	let strategy = "";
 	if (rule.conflictMove === "call") {
@@ -153,7 +150,7 @@ async function prepareMove(actor, rule) {
 		});
 		if (!strategy) return false;
 	}
-	const problem = featMoveProblem(found.conflict, found.side, rule.conflictMove, strategy, type);
+	const problem = featMoveProblem(found.conflict, found.side, rule.conflictMove, strategy, type, role);
 	if (problem) return refuse(problem);
 	return { id: found.conflict.id, side: found.side, strategy };
 }

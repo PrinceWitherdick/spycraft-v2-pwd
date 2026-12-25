@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { conflictBar } from "../../module/rules/intel.js";
+import { conflictBars } from "../../module/rules/intel.js";
 import { SKILLS } from "../../module/config.js";
 import { CHECKS } from "../../module/rules/checks-table.js";
 import { REQUIREMENT_STATS, SOFTWARE, STRATEGIES, findStrategy, strategiesFor } from "../../module/rules/conflict-strategies.js";
@@ -466,7 +466,7 @@ describe("Advantages", () => {
 		const infiltration = conflict("infiltration", { setup: { approach: "low" } });
 		const result = applyAdvantages(infiltration, { winner: "predator", choices: { extraction: 1 } });
 		expect(result).toMatchObject({ ended: "none", reason: "extraction" });
-		expect(conflictBar("infiltration", null, { predator: ["a"], prey: ["b"], organization: "org" })).toBeNull();
+		expect(conflictBars("infiltration", null, { predator: ["a"], prey: ["b"], organization: "org" })).toEqual([]);
 		// Victory still decides it, whatever else was chosen.
 		expect(applyAdvantages(infiltration, { winner: "predator", choices: { extraction: 1, victory: 1 } })).toMatchObject({ ended: "a", reason: "" });
 	});

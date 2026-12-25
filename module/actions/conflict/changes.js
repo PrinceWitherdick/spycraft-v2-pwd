@@ -27,6 +27,7 @@ import { CONDITIONING_FLAG } from "../../rules/medicine.js";
 import { SILVER_TONGUE, flooredLoss } from "../../rules/standing.js";
 import { SETTINGS, getSetting } from "../../settings.js";
 import { SYSTEM_ID } from "../../system-id.js";
+import { giveRollerDice } from "../action-dice.js";
 import { damageAttribute } from "../attribute-damage.js";
 import { chooseMany, chooseOption, previewCheck } from "../check.js";
 import { setDisposition, setDispositions } from "../disposition.js";
@@ -190,8 +191,8 @@ function intelBase(conflict, key, count, learner) {
 function intelChange(conflict, key, count, sourceSide) {
 	const organization = actorOf(conflict.sides[sourceSide].organization);
 	// Revelation's winner gains a die for each fact it gives away, once it's given (p372, p380): the roller's.
-	const dice = key === "revelation" ? { diceTo: conflict.sides[sourceSide].roller ?? "" } : {};
-	const base = { ...intelBase(conflict, key, count, otherSide(sourceSide)), ...dice };
+	const base = intelBase(conflict, key, count, otherSide(sourceSide));
+	if (key === "revelation") base.diceTo = conflict.sides[sourceSide].roller ?? "";
 	const { pieces, title, who } = base;
 	if (organization?.type !== "organization") {
 		const about = conflict.sides[sourceSide].label;
@@ -566,9 +567,7 @@ function seducedChanges(conflict, winnerSide) {
  * @param {number} count
  */
 async function revelationDice(uuid, count) {
-	if (!(count > 0)) return;
-	const { giveRollerDice } = await import("../action-dice.js");
-	await giveRollerDice(actorOf(uuid) ?? null, count);
+	if (count > 0) await giveRollerDice(actorOf(uuid) ?? null, count);
 }
 
 /**

@@ -689,7 +689,7 @@ export const INTERROGATION_MODIFIERS = Object.freeze({
  */
 export function worseDuress(current, next) {
 	const order = Object.keys(INTERROGATION_MODIFIERS.duress);
-	return order.indexOf(next) > order.indexOf(current) ? next : (order.includes(current) ? current : next);
+	return order.indexOf(current) > order.indexOf(next) ? current : next;
 }
 
 /** Each doubling of a bribe adds +2 to the money offer (Table 6.11 ††). */
@@ -853,7 +853,7 @@ export const MANHUNT_SPENDING = Object.freeze(["spentThousands", "spentTensOfTho
  */
 export function oneSpendingBand(modifiers = {}, chosen = "") {
 	const ticked = MANHUNT_SPENDING.filter((key) => Number(modifiers?.[key]) > 0);
-	const keep = MANHUNT_SPENDING.includes(chosen) && ticked.includes(chosen) ? chosen : ticked.at(-1);
+	const keep = ticked.includes(chosen) ? chosen : ticked.at(-1);
 	const next = { ...modifiers };
 	for (const key of MANHUNT_SPENDING) if (key !== keep && key in next) next[key] = 0;
 	return next;
@@ -1921,6 +1921,26 @@ export function splintered(conflict, side) {
 	const splinter = conflict.sides[side]?.splinter;
 	const round = conflict.round ?? 1;
 	return Boolean(splinter) && round >= splinter.from && round < splinter.from + splinter.rounds;
+}
+
+/**
+ * A flat side's natural 20 and 1 (p98, p365): its threat, which the GC activates, and its error, which the other side
+ * does, each with an action die, and the field that records it paid for.
+ */
+export const FLAT_ACTIVATIONS = Object.freeze({
+	threat: Object.freeze({ natural: 20, sets: "critical" }),
+	error: Object.freeze({ natural: 1, sets: "criticalFailure" })
+});
+
+/**
+ * Whether a flat side's roll holds a threat or error not yet activated (FLAT_ACTIVATIONS).
+ * @param {{natural?: number, critical?: boolean, criticalFailure?: boolean}|null|undefined} flat
+ * @param {"threat"|"error"} kind
+ * @returns {boolean}
+ */
+export function flatActivatable(flat, kind) {
+	const how = FLAT_ACTIVATIONS[kind];
+	return Boolean(how && flat && flat.natural === how.natural && !flat[how.sets]);
 }
 
 /**

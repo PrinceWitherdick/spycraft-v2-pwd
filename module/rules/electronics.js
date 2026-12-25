@@ -251,6 +251,9 @@ export function programKind(name) {
 /** The software a hack reads (p279, p374–376): Trace and Probe open Strategies and set their checks' DCs, Security the system's rating. */
 export const HACKING_SOFTWARE = Object.freeze(["trace", "probe", "security"]);
 
+/** Each kind's word in a program's name. */
+const HACKING_SOFTWARE_WORDS = Object.freeze(Object.fromEntries(HACKING_SOFTWARE.map((kind) => [kind, new RegExp(`\\b${kind}\\b`)])));
+
 /**
  * A program by its name as one of the kinds a hack reads: "Software, Trace", "Software, Probe" and "Software, Security"
  * (p279).
@@ -259,7 +262,7 @@ export const HACKING_SOFTWARE = Object.freeze(["trace", "probe", "security"]);
  */
 export function hackingSoftwareKind(name) {
 	const value = String(name ?? "").trim().toLowerCase();
-	return HACKING_SOFTWARE.find((kind) => new RegExp(`\\b${kind}\\b`).test(value)) ?? null;
+	return HACKING_SOFTWARE.find((kind) => HACKING_SOFTWARE_WORDS[kind].test(value)) ?? null;
 }
 
 /**
@@ -271,7 +274,7 @@ export function hackingSoftware(programs = []) {
 	const ratings = Object.fromEntries(HACKING_SOFTWARE.map((kind) => [kind, 0]));
 	for (const { name, power } of programs) {
 		const kind = hackingSoftwareKind(name);
-		if (kind) ratings[kind] = Math.max(ratings[kind], Math.max(0, Math.trunc(Number(power) || 0)));
+		if (kind) ratings[kind] = Math.max(ratings[kind], Math.trunc(Number(power) || 0));
 	}
 	return ratings;
 }

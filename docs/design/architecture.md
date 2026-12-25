@@ -6060,7 +6060,7 @@ languages only under the rule (`languagesContext`), typed on one line like Inter
 - `FIGHTS`, `outOfFight` and `fightOutcome`: what a Showdown's or Confront's fight decides (p380, p387).
 - `earmarkedDice`, `EARMARKED_EVENTS`: the Prey's dice for the Predator alone (p379–380).
 - `altitudeSmash` and `altitudeAfter`: Smash from altitude, and altitude kept in step with Smash (p367).
-- `crackedLead`: a later interrogation of the same pair, 2 lower (p384).
+- A later interrogation of the same pair starts 2 lower: `interrogationStartingLead`'s `repeat` (p384).
 
 `module/rules/intel.js` adds interrogation and seduction to the bars a Prey's win sets (p384, p390), and the
 `cracked` and `converted` mission effects (`crackedEffect`, `crackedBefore`). `actionBudget` takes `chasing`: 1 half

@@ -1,12 +1,13 @@
 import { t, warn } from "../../i18n.js";
 import { altitudeAfter, altitudeSmash, edgeBetween } from "../../rules/conflict-scenes.js";
-import { SIDES, chaseDistance, chaseSpeed, otherSide, roleOf } from "../../rules/conflicts.js";
+import { quickOpen } from "../../rules/conflict-endings.js";
+import { SIDES, chaseDistance, chaseSpeed, otherSide, roleOf, sideOf } from "../../rules/conflicts.js";
 import { chaseClasses, chaseTops, groupGap, sideDrivers, sideVehicles } from "../../rules/chase-fleet.js";
 import { enginePowered } from "../../rules/vehicle-qualities.js";
 import { AIR_VEHICLES, chaseRangeFeet } from "../../rules/vehicles.js";
 import { SETTINGS, getSetting } from "../../settings.js";
 import { addStatuses } from "../conditions.js";
-import { aboardOf, crashOnFoot, crashVehicle } from "../vehicles.js";
+import { aboardOf, crashOnFoot, crashVehicle, trapVehicle } from "../vehicles.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
 import { sideName } from "./run.js";
 import { noteLeftover } from "./undo-notes.js";
@@ -19,6 +20,12 @@ import { noteLeftover } from "./undo-notes.js";
  * @returns {Actor[]}
  */
 export const sideVehicleActors = (side) => sideVehicles(side).map(actorOf).filter((actor) => actor?.type === "vehicle");
+
+/**
+ * Stop the Prey's vehicles in a chase the Predator won, unable to move this scene (p369).
+ * @param {object} conflict
+ */
+export const trapPreyVehicles = (conflict) => Promise.all(sideVehicleActors(conflict.sides[sideOf(conflict, "prey")]).map(trapVehicle));
 
 /**
  * The vehicles a chase's sides ride in, every one of each side's (p367; M158).
@@ -294,14 +301,19 @@ export function chasePilotRound(actor) {
 }
 
 /**
- * Whether a chase side flies a powered air vehicle, the only kind to gain Smash (p367).
+ * Whether a chase side flies an air vehicle.
  * @param {object} side
  * @returns {boolean}
  */
-export function flies(side) {
-	const system = actorOf(side?.vehicle)?.system;
-	return AIR_VEHICLES.includes(system?.vehicleType) && enginePowered(system?.qualityList ?? []);
-}
+export const flies = (side) => AIR_VEHICLES.includes(actorOf(side?.vehicle)?.system?.vehicleType);
+
+/**
+ * Whether a chase side flies a powered air vehicle, the only kind to gain Smash (p367): not a glider, parachute or
+ * balloon.
+ * @param {object} side
+ * @returns {boolean}
+ */
+const holdsSmash = (side) => flies(side) && enginePowered(actorOf(side?.vehicle)?.system?.qualityList ?? []);
 
 /**
  * Table 6.2's feet a Lead point for a chase.
@@ -322,6 +334,14 @@ export function chaseFeet(conflict) {
 }
 
 /**
+ * Whether a chase not yet under way is between vehicles too mismatched for rounds, so one opposed check settles it
+ * (p366).
+ * @param {object} conflict
+ * @returns {boolean}
+ */
+export const mismatchedChase = (conflict) => conflict.type === "chase" && quickOpen(conflict) && chaseFeet(conflict).mismatched;
+
+/**
  * Smash from the sides' altitudes (p367), set on the chase, when the GC changes one.
  * @param {object} conflict
  */
@@ -330,7 +350,7 @@ function smashFromAltitude(conflict) {
 	// Until both altitudes are known they say nothing, so Smash set by hand or earned in play stays.
 	if (!SIDES.every((side) => Number.isFinite(altitude[side]))) return;
 	conflict.setup.smash = altitudeSmash({
-		altitude, powered: Object.fromEntries(SIDES.map((side) => [side, flies(conflict.sides[side])])), per: perLeadOf(conflict)
+		altitude, powered: Object.fromEntries(SIDES.map((side) => [side, holdsSmash(conflict.sides[side])])), per: perLeadOf(conflict)
 	});
 }
 
@@ -342,7 +362,7 @@ function smashFromAltitude(conflict) {
  */
 export function chasePatch(conflict, path, value) {
 	// Only a powered aircraft gains Smash (p367), and altitude decides who holds it, and how much.
-	if (path === "setup.smash.side" && value && !flies(conflict.sides[value])) {
+	if (path === "setup.smash.side" && value && !holdsSmash(conflict.sides[value])) {
 		conflict.setup.smash = { side: null, points: 0 };
 		warn("spycraft.conflictScenes.smashNeedsAircraft");
 	}

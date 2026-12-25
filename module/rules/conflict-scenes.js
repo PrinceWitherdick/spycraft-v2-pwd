@@ -259,17 +259,3 @@ export function altitudeAfter(altitude, before, after, per) {
 	const points = after?.side === holder ? after.points : 0;
 	return { ...altitude, [holder]: altitude[other] + points * Math.max(1, per || 1) };
 }
-
-/* -------------------------------------------- */
-/*  Interrogation endings (p384)                 */
-/* -------------------------------------------- */
-
-/** A Predator's win takes this off the starting Lead of a later interrogation of the pair this mission (p384). */
-export const CRACKED_LEAD = 2;
-
-/**
- * A later interrogation's starting Lead with the pair's earlier one in mind (p384): 2 lower, at least 1.
- * @param {number} lead
- * @returns {number}
- */
-export const crackedLead = (lead) => Math.max(1, lead - CRACKED_LEAD);

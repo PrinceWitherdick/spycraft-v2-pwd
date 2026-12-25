@@ -2,7 +2,7 @@ import { openBriefingPage } from "../actions/briefing.js";
 import { openCoreCommands } from "../actions/core-commands.js";
 import { ROUND_GRANTS } from "../rules/core-commands.js";
 import { askFields, chooseMany, confirm, previewCheck } from "../actions/check.js";
-import { chaseFeet } from "../actions/conflict/chases.js";
+import { chaseFeet, mismatchedChase } from "../actions/conflict/chases.js";
 import { HANDLERS } from "../actions/conflict/handlers.js";
 import { conflictKind } from "../actions/conflict/kinds.js";
 import "../actions/conflict/info.js";
@@ -67,6 +67,7 @@ import {
 	crisisCheck,
 	hackWipes,
 	otherSide,
+	flatActivatable,
 	roleOf,
 	roomChoices,
 	sideOf,
@@ -722,7 +723,7 @@ export class ConflictTracker extends SingletonApp {
 			// Settling it the quick way, before the first round is under way (p366, p373, p382, p384).
 			quick: quickOpen(conflict) && Boolean(QUICK_VERSIONS[conflict.type]),
 			cancelQuick: isGM && quickCancellable(conflict, { rolled: quickRolled(conflict) }),
-			mismatched: quickOpen(conflict) && conflict.type === "chase" && chaseFeet(conflict).mismatched,
+			mismatched: mismatchedChase(conflict),
 			// A finished chase's ending moves, and the leap an Impact between vehicles offers (p369).
 			endings: conflictEndingMoves(conflict),
 			leap: Boolean(conflict.leap) && (conflict.status !== "active" || conflict.leap.round === conflict.round)
@@ -1100,8 +1101,8 @@ export class ConflictTracker extends SingletonApp {
 			critical: roll?.critical && !roll.hidden,
 			criticalFailure: roll?.criticalFailure && !roll.hidden,
 			// A flat side's natural 20 or 1, which counts only once a die is spent on it (p98, p365).
-			flatThreat: rollStep && isGM && Boolean(conflict.flat?.[key]?.threat) && !conflict.flat[key].critical,
-			flatError: rollStep && Boolean(conflict.flat?.[key]?.error) && !conflict.flat[key].criticalFailure && controlsSide(conflict, otherSide(key)),
+			flatThreat: rollStep && isGM && flatActivatable(conflict.flat?.[key], "threat"),
+			flatError: rollStep && flatActivatable(conflict.flat?.[key], "error") && controlsSide(conflict, otherSide(key)),
 			rollOff: conflict.rollOff[key],
 			canRoll: cta.canRoll,
 			twists: canTwist(conflict, key) && cta.canRoll && roller

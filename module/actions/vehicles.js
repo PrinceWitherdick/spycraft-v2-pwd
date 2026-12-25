@@ -361,8 +361,8 @@ async function resolveBailOut(actor, consequence, { message, lines }) {
 export async function accelerateVehicle(vehicle) {
 	const system = vehicle.system;
 	if (!vehicle.isOwner) return;
-	if (system.immobilized) return warn("spycraft.vehicle.cantMove", { name: vehicle.name });
-	if (isTrapped(vehicle)) return warn("spycraft.vehicle.trapped", { name: vehicle.name });
+	const stuck = moveRefusal(vehicle);
+	if (stuck) return warn(stuck, { name: vehicle.name });
 	const hazards = hazardsOf(vehicle);
 	if (hazards.impassable) warn("spycraft.vehicleHazards.impassable", { name: vehicle.name });
 	// Under sail, the wind's speed is as fast as it goes (p297; M121).
@@ -389,7 +389,18 @@ const TRAPPED_FLAG = "chaseTrapped";
  * @param {Actor} vehicle
  * @returns {boolean}
  */
-export const isTrapped = (vehicle) => trappedIn(vehicle?.getFlag?.(SYSTEM_ID, TRAPPED_FLAG), sceneEpoch());
+const isTrapped = (vehicle) => trappedIn(vehicle?.getFlag?.(SYSTEM_ID, TRAPPED_FLAG), sceneEpoch());
+
+/**
+ * Why a vehicle can't move off now, as a localization key, or "": immobilized until it's repaired, or trapped where a
+ * lost chase left it this scene (p369).
+ * @param {Actor} vehicle
+ * @returns {string}
+ */
+export function moveRefusal(vehicle) {
+	if (vehicle.system.immobilized) return "spycraft.vehicle.cantMove";
+	return isTrapped(vehicle) ? "spycraft.vehicle.trapped" : "";
+}
 
 /**
  * The Prey's vehicle when the Predator wins a chase (p369): it stops and can't move again this scene. The GC's client.
@@ -397,8 +408,8 @@ export const isTrapped = (vehicle) => trappedIn(vehicle?.getFlag?.(SYSTEM_ID, TR
  */
 export async function trapVehicle(vehicle) {
 	if (vehicle?.type !== "vehicle" || !vehicle.isOwner) return;
-	await stopVehicle(vehicle);
-	await vehicle.setFlag(SYSTEM_ID, TRAPPED_FLAG, { scene: sceneEpoch() });
+	// Stopped and flagged in one write, as stopVehicle stops it.
+	await vehicle.update({ "system.moving": false, "system.speed": null, [`flags.${SYSTEM_ID}.${TRAPPED_FLAG}`]: { scene: sceneEpoch() } });
 }
 
 /**
