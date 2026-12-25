@@ -1,7 +1,8 @@
 # M212–M214: The Night Desk, a tutorial mission with a coach
 
 Written 2026-12-25 for a session that hasn't seen the conversation. Read `CLAUDE.md` first. Grounded in the tree at
-`d5f8e1de`. Nothing here is built.
+`d5f8e1de`. Built so far: step 1 of §7, the coach's logic (`module/rules/tutorial.js`), unit-tested. Nothing is on
+screen yet.
 
 - **M212:** the coach: the panel, the ring round what it's talking about, and the engine that knows when a step is done.
 - **M213:** *The Night Desk* for one person at the GC's browser.
@@ -137,6 +138,16 @@ an error.
 - Words are `spycraft.tutorial.nightDesk.<id>.title`, `.text` and, if there's more to say, `.why`.
 - `next` may branch on the signal's outcome. The engine rejects a script with a step nothing reaches or an id that isn't
   there, in a unit test rather than in play.
+- Steps lead only forward, inside their chapter, so a script can't loop and a chapter's end is always a gate.
+
+Building it added two things a script needs that this plan had missed:
+
+- **`jumps` on a chapter:** `{ on: { signal: "fightEnd" }, to: "over" }`. The guard may fall to the first shot, before the
+  steps on his turn, and the agent may drop at any point. Without a jump the coach would wait for a turn that never comes.
+- **`when` on a step:** `{ step: "climb-roll", outcome: "failure" }` (or `not`). `next` can't cross chapters, and the
+  back hall reads differently after a fall.
+
+A result stands once it's in: going Back to a step already rolled shows Next, and a second roll doesn't change it.
 
 ### 4.3 Signals
 
@@ -260,7 +271,8 @@ leaves is dropped from the gate, and one who joins starts at the current chapter
 
 **M212, the coach**
 
-1. `module/rules/tutorial.js` and its tests: advance, branch, already-so, moments once each, gates, a bad script refused.
+1. **Done 2026-12-25.** `module/rules/tutorial.js` and its tests: advance, branch, already-so, moments once each, gates,
+   resuming, a bad script refused.
 2. `CoachPanel` and the ring, driven by a three-step practice script used only by tests.
 3. The signals. A smoke test for each row of §4.3 that the real card or hook produces it.
 4. The panel in the `layout`, `a11y` and `hints` batches, and the `text-centring` skill at 1.25× and 1.5×.
