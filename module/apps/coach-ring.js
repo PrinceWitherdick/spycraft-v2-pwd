@@ -2,7 +2,7 @@ import { showing } from "../rules/coach-place.js";
 import { still } from "./lead-slide.js";
 
 /**
- * The ring the tutorial's coach draws round what it's talking about (M212, module/apps/CoachPanel.js), over every window
+ * The ring the tutorial's coach draws round what it's talking about (M213, module/apps/CoachPanel.js), over every window
  * and taking no presses. It goes round what shows of a thing: not the part scrolled out of sight, and nothing at all when
  * another window is in front of it, since a ring over that window would point at the wrong thing.
  */

@@ -7,7 +7,7 @@ import { templatePath } from "../system-id.js";
 import { CoachRing, drawn, screenSize, seenBox } from "./coach-ring.js";
 
 /**
- * The tutorial's coach on screen (M212, docs/plans/m212-m214-tutorial.md §4.5): a small panel with one step's words, and a
+ * The tutorial's coach on screen (M213, docs/plans/m213-m215-tutorial.md §4.5): a small panel with one step's words, and a
  * ring round what they're about. It keeps one reader's place in a script (module/rules/tutorial.js), is told what happens
  * in the game through `signal`, and hands each new place to `onProgress` to be stored.
  *

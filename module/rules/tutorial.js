@@ -1,5 +1,5 @@
 /**
- * The tutorial coach's logic (M212): where one reader is in a script of chapters and steps, what a thing they did in
+ * The tutorial coach's logic (M213): where one reader is in a script of chapters and steps, what a thing they did in
  * the game does to that, the cards shown the first time something happens, and when a group's next chapter opens. The
  * coach's own glue, not the book's rules, so nothing here cites a page. Pure: the script is data, and what happens in
  * the game reaches it as small plain signals.
@@ -13,7 +13,7 @@ import { wholeNumber } from "./modifiers.js";
 /** Who does a step: the agent's player, the GC, or whichever the reader is. */
 export const STEP_SEATS = Object.freeze(["agent", "gc", "both"]);
 
-/** What a step may wait for (docs/plans/m212-m214-tutorial.md, "Signals"). */
+/** What a step may wait for (docs/plans/m213-m215-tutorial.md, "Signals"). */
 export const SIGNALS = Object.freeze([
 	"check", "boost", "threatSpent", "errorSpent", "attack", "initiative", "save", "damage", "damageApplied", "target",
 	"fightStart", "turn", "round", "fightEnd", "healed", "down", "open", "close"

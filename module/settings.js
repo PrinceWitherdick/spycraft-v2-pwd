@@ -38,7 +38,7 @@ export const SETTINGS = Object.freeze({
 	attackAdvancedOpen: "attackAdvancedOpen",
 	// Whether the roll dialogs' modifier guide opens, as the player last left it (M187); every roll dialog shares it.
 	modifierGuideOpen: "modifierGuideOpen",
-	// Where this reader last dragged the tutorial's coach (M212): {left, bottom} from the screen's edges; empty until then.
+	// Where this reader last dragged the tutorial's coach (M213): {left, bottom} from the screen's edges; empty until then.
 	coachPlace: "coachPlace",
 	// Whether a conflict outside combat reveals and resolves by itself (M160), and whether its nudges make a sound.
 	conflictAutoAdvance: "conflictAutoAdvance",

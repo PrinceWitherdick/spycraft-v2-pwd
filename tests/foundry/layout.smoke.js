@@ -1361,7 +1361,7 @@ describe("layout", () => {
 		expect(findings, listed(findings)).toEqual([]);
 	}, BUILDING);
 
-	// The tutorial's coach (M212): each kind of card, with its tag, page, Why? and note open.
+	// The tutorial's coach (M213): each kind of card, with its tag, page, Why? and note open.
 	it("the tutorial's coach", async () => {
 		const { practiceCoach } = await import("./practice-script.js");
 		const coach = practiceCoach({}, { openPage: () => {} });

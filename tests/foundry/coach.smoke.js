@@ -1,5 +1,5 @@
 /**
- * The tutorial's coach (M212, module/apps/CoachPanel.js) on the practice script: its panel over real windows, its ring
+ * The tutorial's coach (M213, module/apps/CoachPanel.js) on the practice script: its panel over real windows, its ring
  * round a real sheet's button, and both inside a modal dialog. The mission itself isn't here.
  */
 import { describe, expect, it, makeActor, renderSheet, waitFor } from "./harness.js";

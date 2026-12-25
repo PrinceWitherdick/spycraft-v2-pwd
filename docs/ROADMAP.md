@@ -7221,15 +7221,15 @@ on either core**, and steps 8–9 (v13 triage, v14 regression) wait for the Foun
   with no new failures and no deprecation warnings; the bundle boot on both (`npm run smoke -- --bundle --batch boot`,
   with and without `FOUNDRY_APP`); the API re-check script. Record the counts here.
 
-## M212–M214: The Night Desk, a tutorial mission with a coach (planned 2026-12-25; M212 begun)
+## M213–M215: The Night Desk, a tutorial mission with a coach (planned 2026-12-25; M213 begun)
 
 Alex asked for a tutorial that runs a new GC or player through the rules in a very short adventure, with pop-ups
 explaining them, and chose to have the solo and the group version planned. The brief is
-`docs/plans/m212-m214-tutorial.md`. M212 is the coach (a panel and a ring round what it's talking about, each step ending
-when the reader has done the thing), M213 the mission for one person at the GC's browser, M214 the same mission for a GC
+`docs/plans/m213-m215-tutorial.md`. M213 is the coach (a panel and a ring round what it's talking about, each step ending
+when the reader has done the thing), M214 the mission for one person at the GC's browser, M215 the same mission for a GC
 and their players. Its step 0 needs the Foundry machine.
 
-Built: M212's step 1, the coach's logic in `module/rules/tutorial.js` (`tests/rules/tutorial.test.js`). It keeps a reader's
+Built: M213's step 1, the coach's logic in `module/rules/tutorial.js` (`tests/rules/tutorial.test.js`). It keeps a reader's
 place, takes signals, shows each moment once, holds a group at a chapter's end, picks a stored run up again and checks a
 script for mistakes.
 

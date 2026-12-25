@@ -1,5 +1,5 @@
 /**
- * A practice script for the tutorial's coach (M212), used only by its tests: three steps and a moment in two windows it
+ * A practice script for the tutorial's coach (M213), used only by its tests: three steps and a moment in two windows it
  * makes for itself, so the panel and ring can be tried without a mission, an actor or a roll. coach.smoke.js runs it in
  * Foundry. Nothing in the system loads it. Its page numbers are only there to be drawn; it teaches nothing.
  */

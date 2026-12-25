@@ -1,5 +1,5 @@
 /**
- * Where the tutorial coach's panel and ring stand on the screen (M212, module/apps/CoachPanel.js): the ring round what
+ * Where the tutorial coach's panel and ring stand on the screen (M213, module/apps/CoachPanel.js): the ring round what
  * shows of the thing being talked about, and the panel clear of it. Screen geometry, not the book's rules, so nothing
  * here cites a page. Pure: boxes in, boxes out, in CSS pixels.
  */

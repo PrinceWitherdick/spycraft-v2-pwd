@@ -1,14 +1,16 @@
-# M212–M214: The Night Desk, a tutorial mission with a coach
+# M213–M215: The Night Desk, a tutorial mission with a coach
 
 Written 2026-12-25 for a session that hasn't seen the conversation. Read `CLAUDE.md` first. Grounded in the tree at
 `d5f8e1de`. Built so far: steps 1 and 2 of §7, the coach's logic (`module/rules/tutorial.js`) and its panel and ring
 (`module/apps/CoachPanel.js`). Nothing in the system opens it yet, and it hasn't been run in Foundry.
 
-- **M212:** the coach: the panel, the ring round what it's talking about, and the engine that knows when a step is done.
-- **M213:** *The Night Desk* for one person at the GC's browser.
-- **M214:** the same mission for a GC and their players.
+- **M213:** the coach: the panel, the ring round what it's talking about, and the engine that knows when a step is done.
+- **M214:** *The Night Desk* for one person at the GC's browser.
+- **M215:** the same mission for a GC and their players.
 
 Each can ship without the next.
+
+These were M212–M214 until 2026-12-25, and the first commits say so. `develop` had given M212 to the December gap audit.
 
 ## 1. Goal and constraints
 
@@ -230,7 +232,7 @@ a pack would be compiled for one of them. The smoke harness already creates scen
 both. The floor plan is one SVG we draw (`assets/tutorial/night-desk.svg`, credited as ours), placed as a Tile, with a
 few walls. If a Tile proves awkward on either core, use Drawings.
 
-## 6. The group version (M214)
+## 6. The group version (M215)
 
 The same script, chapters and words. What changes is who sees what, and when the table moves on.
 
@@ -263,7 +265,7 @@ leaves is dropped from the gate, and one who joins starts at the current chapter
 
 ## 7. Steps
 
-**Step 0, on the Foundry machine, before M212.** The design rests on these, and none could be checked while planning. On both cores:
+**Step 0, on the Foundry machine, before M213.** The design rests on these, and none could be checked while planning. On both cores:
 
 1. A `popover="manual"` element shows over a DialogV2 and a popped-out window, and a ring with no pointer events lets
    clicks through.
@@ -271,11 +273,11 @@ leaves is dropped from the gate, and one who joins starts at the current chapter
 3. What a player's browser receives when they roll blind (does the message document arrive?). §6 assumes it may not.
 4. Core's Tour really can't wait for an action.
 
-`tests/spikes/m212-coach-checks.js` checks all four: paste it into a Script macro, run it as a player in a second browser,
+`tests/spikes/m213-coach-checks.js` checks all four: paste it into a Script macro, run it as a player in a second browser,
 then as the GC, on each core, and copy the reports. It was dry-run in Chromium against stand-ins for Foundry's API only.
-Record the answers here. The script can go once M212 is built.
+Record the answers here. The script can go once M213 is built.
 
-**M212, the coach**
+**M213, the coach**
 
 1. **Done 2026-12-25.** `module/rules/tutorial.js` and its tests: advance, branch, already-so, moments once each, gates,
    resuming, a bad script refused.
@@ -298,16 +300,16 @@ What step 2 settled, where it differs from §4 or adds to it:
   where it's dragged until the next card.
 - **A moment may point** at something, as a step does.
 
-**M213, solo**
+**M214, solo**
 
 5. §4.4's helper, with tests that `gcRuns` is unchanged for every other actor.
 6. The floor plan, the actors, start and clear up. Check the fight against §3's table.
 7. Chapters 1 to 5 and the moments. Read every cited page in `.extract/pages/` before writing its words, then `npm run
    overlap` on them.
 8. Entry points, guide pages, a wiki shot, CHANGELOG and ROADMAP.
-9. **Alex plays it.** Better still, someone who has never played. Fix what they stumble on before M214.
+9. **Alex plays it.** Better still, someone who has never played. Fix what they stumble on before M215.
 
-**M214, group**
+**M215, group**
 
 10. Player state, gates and blind steps, unit-tested as pure functions first.
 11. Setting up, the GC's track, the shared fight.
@@ -345,7 +347,7 @@ Run the tutorial batch on Foundry 13 too (`FOUNDRY_APP`, see `docs/testing.md`).
 
 - **Upkeep.** Any change to a sheet may move what a step points at. Acceptance 4 is the guard; keep `point` selectors on
   `data-action` names, not CSS classes.
-- **Too many words.** The likeliest way for this to fail. Step 9 comes before M214 for that reason.
+- **Too many words.** The likeliest way for this to fail. Step 9 comes before M215 for that reason.
 - **Modules** that replace the combat tracker or the chat log may hide what's pointed at. Show me says so in words when it
   finds nothing, and Skip always works.
 

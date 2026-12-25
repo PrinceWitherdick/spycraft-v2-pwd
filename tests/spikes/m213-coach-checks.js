@@ -1,5 +1,5 @@
 /**
- * Step 0 of the tutorial's coach (docs/plans/m212-m214-tutorial.md, §7): four things about Foundry the coach rests on,
+ * Step 0 of the tutorial's coach (docs/plans/m213-m215-tutorial.md, §7): four things about Foundry the coach rests on,
  * which a cloud session can't check. Paste this whole file into a Script macro and run it on Foundry 13 and on 14:
  *
  * 1. as a player first, in a second browser: it posts one blind roll and says what the player's browser gets of it;
