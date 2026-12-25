@@ -129,6 +129,38 @@ function nextIndex(chapter, index, outcome) {
 	return to === CHAPTER_END ? chapter.steps.length : stepIndex(chapter, to);
 }
 
+/** Every way out of a step, as indexes in its chapter. The step after it is one, unless every outcome is sent somewhere. */
+function waysOut(chapter, index) {
+	const { next } = chapter.steps[index];
+	const named = typeof next === "string" ? [next] : Object.values(next ?? {});
+	const ways = named.map((id) => (id === CHAPTER_END ? chapter.steps.length : stepIndex(chapter, id)));
+	return typeof next === "string" || next?.otherwise ? ways : [...ways, index + 1];
+}
+
+/**
+ * Where a step's ways out come together again: the first place every one of them passes, the chapter's end if nowhere
+ * sooner.
+ */
+function meetingIndex(chapter, index) {
+	const common = (sets) => sets.reduce((all, set) => new Set([...all].filter((at) => set.has(at))));
+	const end = chapter.steps.length;
+	// What's certain to be passed from each place on. Steps only lead forward, so working back from the end finds it all.
+	const certain = [];
+	certain[end] = new Set([end]);
+	for (let at = end - 1; at > index; at--) certain[at] = new Set([at, ...common(waysOut(chapter, at).map((way) => certain[way]))]);
+	return Math.min(...common(waysOut(chapter, index).map((way) => certain[way])));
+}
+
+/**
+ * Where a step leads a reader who passes over it. Someone else's step leads by its result where that's known; where it
+ * isn't, to the place its ways meet, so nobody is told a thing went one way when it went the other.
+ */
+function passedIndex(progress, chapter, index) {
+	const step = chapter.steps[index];
+	if (seated(progress, step.seat)) return nextIndex(chapter, index);
+	return isDone(progress, step) ? nextIndex(chapter, index, progress.results[step.id]) : meetingIndex(chapter, index);
+}
+
 /* -------------------------------------------- */
 /*  Moving through it                            */
 /* -------------------------------------------- */
@@ -136,7 +168,7 @@ function nextIndex(chapter, index, outcome) {
 /** Settle on the first step for this reader from an index on, or on the chapter's end. */
 function land(progress, script, chapter, index) {
 	let at = index;
-	while (at < chapter.steps.length && !available(progress, chapter.steps[at])) at = nextIndex(chapter, at);
+	while (at < chapter.steps.length && !available(progress, chapter.steps[at])) at = passedIndex(progress, chapter, at);
 	if (at < chapter.steps.length) return { ...progress, chapter: chapter.id, step: chapter.steps[at].id };
 	const following = script.chapters[chapterIndex(script, chapter.id) + 1];
 	const ended = { ...progress, chapter: chapter.id, step: null, trail: [] };
@@ -232,6 +264,31 @@ export const goOn = (progress, script) => (canGoOn(progress, script) ? leave(pro
 
 /** Skip, which every step has. @type {(progress: Progress, script: Script) => Progress} */
 export const skipStep = (progress, script) => (currentStep(progress, script) ? leave(progress, script, SKIPPED) : progress);
+
+/**
+ * End the current step because someone else saw it done: a blind roll's card may never reach the player who made it.
+ * @param {Progress} progress
+ * @param {Script} script
+ * @param {string} id The step seen done.
+ * @returns {Progress} The same object when that isn't the step they're on, or it's done already.
+ */
+export function settleStep(progress, script, id) {
+	const step = currentStep(progress, script);
+	return step?.id === id && !isDone(progress, step) ? leave(progress, script, DONE) : progress;
+}
+
+/**
+ * Tell a reader how other people's steps went, for the steps after them to follow. Their own aren't touched.
+ * @param {Progress} progress
+ * @param {Script} script
+ * @param {Record<string, string>} known Results by step id.
+ * @returns {Progress} The same object when there's nothing new in it.
+ */
+export function learnResults(progress, script, known) {
+	const others = script.chapters.flatMap(({ steps }) => steps).filter((step) => !seated(progress, step.seat));
+	const news = others.filter(({ id }) => known[id] && known[id] !== progress.results[id]);
+	return news.length ? { ...progress, results: { ...progress.results, ...Object.fromEntries(news.map(({ id }) => [id, known[id]])) } } : progress;
+}
 
 /** Back to the step shown before, in this chapter. @type {(progress: Progress) => Progress} */
 export function goBack(progress) {
@@ -351,14 +408,6 @@ function partProblems(at, { pattern, seat, page }) {
 		!STEP_SEATS.includes(seat) ? `${at} has no such seat as "${seat}"` : "",
 		page !== undefined && !(wholeNumber(page) === page && page > 0) ? `${at} cites "${page}", which isn't a page` : ""
 	].filter(Boolean);
-}
-
-/** Every way out of a step. The step after it is one, unless every outcome is sent somewhere. */
-function waysOut(chapter, index) {
-	const { next } = chapter.steps[index];
-	const named = typeof next === "string" ? [next] : Object.values(next ?? {});
-	const ways = named.map((id) => (id === CHAPTER_END ? chapter.steps.length : stepIndex(chapter, id)));
-	return typeof next === "string" || next?.otherwise ? ways : [...ways, index + 1];
 }
 
 /** The steps of a chapter nothing leads to. */

@@ -7251,6 +7251,7 @@ The `tutorial` batch plays it through twice, once well and once badly, and compa
   `npm run smoke -- --batch coach,tutorial-signals,tutorial`, then `--batch layout,a11y,hints,welcome,gm-toolkit,combat`, and
   `npm run wiki:shots -- --only tutorial-coach`.
 - **Then step 9:** Alex, or someone who has never played, plays it. M215's shared fight and GC's track wait for that.
+  Its rules for places, gates and blind rolls are written (`module/rules/tutorial-group.js`); nothing uses them yet.
 
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

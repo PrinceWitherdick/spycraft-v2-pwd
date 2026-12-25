@@ -2,7 +2,8 @@
 
 Written 2026-12-25 for a session that hasn't seen the conversation. Read `CLAUDE.md` first. Grounded in the tree at
 `d5f8e1de`. Built so far: steps 1 to 8 of §7, so the coach and the mission for one person (M213, M214). It has never been
-run in Foundry: §7's step 0 and every smoke batch are still to do. Next is step 9, Alex playing it.
+run in Foundry: §7's step 0 and every smoke batch are still to do. Next is step 9, Alex playing it. Step 10's rules for a
+group are written too, and nothing uses them yet.
 
 - **M213:** the coach: the panel, the ring round what it's talking about, and the engine that knows when a step is done.
 - **M214:** *The Night Desk* for one person at the GC's browser.
@@ -336,10 +337,21 @@ What M214 settled, where it differs from §4 and §5 or adds to it:
 
 **M215, group**
 
-10. Player state, gates and blind steps, unit-tested as pure functions first.
+10. **The pure part built 2026-12-25,** ahead of step 9 as nothing in it shows on screen: `module/rules/tutorial-group.js` and
+    its tests. Nothing uses it yet. See "What step 10 settled". Still to do: storing it.
 11. Setting up, the GC's track, the shared fight.
 12. The smoke test with a GC and a player (`tests/foundry/player.js` has the second client). Two players can only be
     checked by hand.
+
+What step 10 settled, for step 11:
+
+- **Someone else's result isn't guessed.** Alone, a reader does every step. In a group they pass over the other seat's, and
+  the engine used to follow such a step's default way, so a player would read "He believes you" whatever the porter made of
+  it. Now a passed step leads by its result once the GC's record has it, and until then to where its ways meet, past the
+  cards that would tell. The GC says it aloud. Nobody waits for anything but a chapter's end.
+- **The record never holds how a secret check went,** only that it was made: every player can read a world setting.
+- **Stages need another rule in a group.** The cards that set the map after the climb (`over`, `short`) follow the climb, which
+  is each player's own, so the GC's place passes them by. Step 11 has to set the map from the chapter that opens.
 
 A cloud session can do 1, 5, 7 and 10, and the code for the rest, with `npm test` and lint. Everything on screen waits
 for the Foundry machine.
