@@ -1,0 +1,325 @@
+# M212–M214: The Night Desk, a tutorial mission with a coach
+
+Written 2026-12-25 for a session that hasn't seen the conversation. Read `CLAUDE.md` first. Grounded in the tree at
+`d5f8e1de`. Nothing here is built.
+
+- **M212:** the coach: the panel, the ring round what it's talking about, and the engine that knows when a step is done.
+- **M213:** *The Night Desk* for one person at the GC's browser.
+- **M214:** the same mission for a GC and their players.
+
+Each can ship without the next.
+
+## 1. Goal and constraints
+
+Alex asked for "a Tutorial scenario that kind of ran the gm/player through the rules", "through a very short adventure
+with skill checks and combat", with "popups explaining the rules", then chose to have both the solo and the group
+version planned. The aim: someone who has never played opens a world, presses one button, and 20 to 30 minutes later has
+made checks, spent action dice, fought a guard and healed, using the real sheets, dialogs and cards.
+
+**Rules for the build**
+
+1. **Nothing is faked.** Every roll is the system's own, with no fixed dice and no fixed results. A step has words for
+   success and for failure, and a failure changes the story but never ends it.
+2. **A step ends when the reader has done the thing,** not when they press Next. Steps with nothing to do have Next. Every
+   step has Skip.
+3. **It leaves the world as it found it** (§5). A GC may run it in the middle of a campaign.
+4. **It never blocks.** The coach doesn't dim the screen or catch clicks meant for something else. Closing it pauses the
+   run, and it can be resumed after a reload.
+5. **Our words only.** The story is original, and the rules text is paraphrased with its page. No book names, Factions
+   or quotes (`docs/LEGAL.md`). "Rulebook p63" is a PDF page, as everywhere else.
+6. **Short.** At most 60 words of coaching a step, held by a test. More goes behind "Why?".
+7. Foundry 13 and 14 both, with anything they spell differently in `module/foundry-compat.js`.
+
+**Not in scope:** chases, Dramatic Conflicts, gear picks, making an agent, vehicles, special attacks. The coach could
+carry short lessons on those later; the engine takes any script, so nothing here should assume *The Night Desk*.
+
+**Why not Foundry's tours.** Core's Tour steps on with its own Next button and lays an overlay over the page, so it can
+explain a button but can't wait while the reader opens a dialog, rolls and spends a die. (From knowledge of core, not
+checked here: there is no Foundry in a cloud session. Step 0 confirms it.)
+
+## 2. What the code already says
+
+Found while planning. Each of these shapes the design.
+
+| Finding | Where | What it means here |
+|---|---|---|
+| Bluff/Deception and Security/Disable are **secret**: rolled blind to the GC (p122, p158) | `module/rules/checks-table.js` | Neither can be the first lesson. A secret check may be boosted, but the player never sees the result. |
+| Athletics/Climb and Sneak/Hide are **active** (p115, p163) | same | They carry the lessons on boosting, threats and errors. |
+| Disable has no DC: its result is damage the lock saves against (p158) | same | Left out. It's the wrong rule to meet first. |
+| Noor Castellane (premade Intruder) has 4 ranks in Athletics, a Climbing Kit II, a climbing Interest, and *Burglar*, which makes her Sneak threat range 19–20 | `packs/src/agents` | She suits both checks and has a reason to talk about threat ranges. |
+| `gcRuns()` treats an agent **no player owns** as a special NPC the GC runs | `module/actions/action-dice.js:154` | In a solo game Noor would be an NPC to the rules. §4.4 fixes it. |
+| `opposingAgent()` lets a player activate an error only with their **assigned character** | `module/chat/check-card.js:845` | In a solo game a guard's error is the GC's to press. In a group the copies must be assigned, or the button is missing. |
+| An NPC with Threat Level 0 takes the **team's** | `module/data-models` (`threatLevel \|\| currentThreatLevel()`) | In a Level 10 campaign the guard would be Level 10. The tutorial's guard is stored at Threat Level 1. |
+| `startSession()` bumps the session count, deals the GC's dice and clears **every** organization's goal dice | `module/actions/action-dice.js:452` | Never called. The tutorial sets its own agents' dice directly. |
+| `endScene()` touches the actors of **every** Foundry scene | `module/actions/scene.js:245` | Never called, and the step on the wrap-up card points away from End scene. |
+| `awardMission()` pays the world's mission ledger | `module/actions/mission.js:468` | Never called. The last chapter shows the sum in words. |
+| The budget dial is **off** by default (M188), so half actions aren't shown or enforced | `module/actions/dials.js` | The combat steps count half actions in the coach's own words, and don't point at the pips unless `showsBudget()`. |
+| A GC may preview a briefing without sending it | `previewBriefing()` | The solo briefing leaves no transmission behind. |
+
+## 3. The mission
+
+*The Night Desk.* An auction house keeps a second set of books. The team wants the ledger from the night desk before the
+morning shift. One agent goes in over the back wall. Places and people are named by what they are ("the porter", "the
+night guard").
+
+| # | Chapter | What the reader does | What it teaches |
+|---|---|---|---|
+| 1 | The briefing | Reads the briefing, opens the sheet, finds Athletics | The agent file, the d20 roll, what a DC is, their action dice |
+| 2 | Over the wall | Athletics/Climb, DC 20, on a 7 ft. ledge with handholds (Table 2.19, p115) | Bonus and DC, gear bonus, reading a card, **boosting with an action die** |
+| 3 | The back hall | Sneak/Hide against the guard, then Bluff/Deception on the porter | **Opposed checks**, threats and errors; then a **secret** check, and why the result is hidden |
+| 4 | The night desk | A fight with the night guard | Initiative, the turn, drawing, targeting and the readout, attacking, damage, a standard NPC's Damage save, the guard's own turn |
+| 5 | Out the front | Heals with action dice, reads the wrap-up | Vitality and wounds, healing outside combat, how XP is earned, what to open next |
+
+**What failure does**
+
+- **Climb:** the ledge is 7 ft. up because a climb moves ¼ Speed a check (p115), so one check does it at Speed 30 or more,
+  and because a fall costs 1d6 per 10 ft. (p338), so this one costs none. A climb can't be retried. The agent goes round
+  by the yard door instead, and the guard has heard them: in the next check he is *looking* (Search/Perception), not just
+  noticing. That choice is already in the detection window.
+- **Hide or Deception:** the guard comes to look, and the fight starts nearer. Otherwise he walks in as the agent lifts
+  the ledger, and it starts at 30 ft.
+- **The agent drops in the fight:** the coach says what happens at 0 wounds and below (p333), offers "Get back up", which
+  restores the copy's health, and goes on to chapter 5.
+
+**The fight's size.** One guard for each agent, one attack on each guard's turn. The guard is the Security Guard sample
+(standard, attack +0, Defense 12, Damage save +7 at Threat Level 1) with a SiG-Sauer P220 in .32 ACP (1d6+1). A quick
+simulation of Noor (+2 to hit after recoil, 1d12, 10 vitality, 14 wounds) over 40,000 fights:
+
+| Fight | Agent wins | Rounds | Vitality lost | Loses wounds |
+|---|---|---|---|---|
+| **1 guard, 1 attack a turn** | 100% | 3.0 | 2.9 | 7% |
+| 1 guard, 2 attacks | 98% | 3.0 | 4.9 | 22% |
+| 2 guards, 1 attack each | 95% | 5.2 | 6.7 | 38% |
+| 2 guards, 2 attacks each | 69% | 4.5 | 8.7 | 72% |
+
+So the "two guards" first floated would beat a new player about a third of the time. The simulation left out cover, aim,
+criticals, errors and Initiative's changes; check it against the real numbers in step 6.
+
+**Moments.** Threats, errors, criticals, a capped result, a jam or a reeling guard may or may not come up in one honest
+run. Each is a *moment*: a short card shown the first time it really happens, over whatever step is open, and then never
+again. A threat's moment points at Activate, an error's at the GC's button. Chapter 5 lists the moments that never came
+up, each opening to its few lines, so nothing is missed.
+
+**Both seats.** The solo reader mostly plays the agent. A step marked for the GC's seat says so with a tag on the panel
+("You're the GC now"): asking for the climb, seeing the porter's hidden result, taking the guard's turn, spending a GC die on
+an error.
+
+## 4. Design
+
+### 4.1 Files
+
+| File | Holds |
+|---|---|
+| `module/rules/tutorial.js` | Pure: the run's state, `advance(run, script, signal)`, matching a signal to a step, moments, chapter gates. No Foundry globals. Header: "the coach's glue, no book page". |
+| `module/tutorial/night-desk.js` | The script: chapters and steps as data. Keys, selectors and pages only; the words are in `en.json`. |
+| `module/tutorial/scene.js` | The floor plan, tokens and actors as data. |
+| `module/actions/tutorial.js` | Turns Foundry's hooks into signals; starts, resumes, stops and clears a run; `registerTutorial()` at init. |
+| `module/apps/CoachPanel.js`, `templates/apps/coach.hbs`, `styles/tutorial.css` | The panel and the ring. The stylesheet goes in `system.json`. |
+| `languages/en.json` | `spycraft.tutorial.*`, added by hand. |
+| `tests/rules/tutorial.test.js`, `tests/tutorial.test.js` | The engine; the script's keys, lengths and pages. |
+| `tests/foundry/tutorial.smoke.js` | Plays the mission (§7). |
+
+### 4.2 A step
+
+```js
+{
+	id: "climb-roll",
+	seat: "agent",                     // "agent", "gc" or "both"
+	page: 115,                         // shown as "Rulebook p115", opens the reader when there is one
+	point: { app: "rollRequest", at: "[data-action=roll]" },   // what the ring goes round; optional
+	open: "agentSheet",                // what "Show me" opens when that isn't on screen; optional
+	until: { signal: "check", skill: "athletics", check: "climb" },   // none: a Next button
+	next: { success: "boost-spare", failure: "boost" }                // or one id
+}
+```
+
+- `point` names a window by a short key that `actions/tutorial.js` maps to its class, so a renamed class is one edit.
+- Words are `spycraft.tutorial.nightDesk.<id>.title`, `.text` and, if there's more to say, `.why`.
+- `next` may branch on the signal's outcome. The engine rejects a script with a step nothing reaches or an id that isn't
+  there, in a unit test rather than in play.
+
+### 4.3 Signals
+
+The engine sees small plain objects, so it can be tested without Foundry. All of these can be read today; no rules code
+needs to announce anything.
+
+| Signal | Read from |
+|---|---|
+| `check` (skill, check, outcome, natural, threat, error) | `createChatMessage` with the `check` flag, through `cardOutcome` |
+| `boost`, `threatSpent`, `errorSpent` | `updateChatMessage`: `boosts`, `threatDice` and `errorDice` on that flag |
+| `attack`, `initiative`, `save` | the same flag's `attack`, `initiative` and `save` parts |
+| `damage`, `damageApplied` | the damage card's flag and its `applied` list |
+| `target` | `targetToken`, this user's |
+| `fightStart`, `turn`, `round`, `fightEnd` | `combatStart`, `updateCombat`, `deleteCombat` |
+| `healed`, `down` | `updateActor` on `system.vitality` and `system.wounds` |
+| `open`, `close` | the render and close hooks of the windows `point` names |
+
+A signal counts only if it comes from the run's own actors, scene, combat or messages. A step also asks "is this already
+so?" as it opens (the sheet is open, the target is set), so doing something early isn't punished.
+
+### 4.4 The solo agent counts as a player's
+
+Add one helper beside `gcRuns`: whether a character is played as a player character, which is `hasPlayerOwner` or the
+tutorial's flag on the actor. Use it in `gcRuns` and in `isFullSpecialNpc` (`mission.js:291`). Go through the other
+`hasPlayerOwner` reads (about 20) and change one only when a step needs it; `documents/combat.js`'s Initiative
+grouping is the likely one.
+
+`teamAgent` excludes tutorial actors, as it does a Doppelganger copy, so they never move a campaign's Threat Level or
+take a share of its dice.
+
+Two other ways were weighed and dropped: making a player user to own her (it would leave a login with no password on a
+hosted world), and setting her default ownership to Owner (it does nothing in a world with no players).
+
+### 4.5 The panel and the ring
+
+- **Panel:** about 360px wide, at the bottom left by default, remembered where it's dragged. From the top: chapter and
+  progress ("2 of 5 · Over the wall"), the seat tag, the title, the text, the page. Foot: Back, Why?, Show me, Skip, and Next only
+  where there's nothing to do. It moves aside when it would cover what it points at.
+- **Above dialogs.** The panel and ring go in the page's top layer (`popover="manual"`), which
+  `module/apps/anchored-popover.js` already relies on for popovers.
+- **Ring:** a border round the element, `pointer-events: none`, following it by `requestAnimationFrame` while shown. If
+  the element is off screen or not drawn, there's no ring and Show me opens or scrolls to it. The pulse stops under
+  `prefers-reduced-motion`.
+- **Accessible:** a new step is announced (`aria-live="polite"`) and focus is never taken from what the reader is doing.
+  The panel can be reached and left by keyboard. Escape does nothing to it.
+- **Look:** Classic tokens from `styles/classic.css`. Mind the layout rules in `CLAUDE.md`: the foot's buttons are one
+  height, and a scrolling body runs to the foot's rule.
+
+### 4.6 Where it starts
+
+- A **Play the tutorial** button on the welcome card, for a GC.
+- A button on Game Control's **Mission** page, reading Resume while a run is paused.
+- `game.system.api.openTutorial()`.
+- A line in the GC's guide ("Setting up a world") and in the Players' Guide ("Start here"), which the wiki build picks up.
+
+A player can't start it: it makes a scene and actors. The Players' Guide says to ask the GC, or to open a world of one's own.
+
+## 5. Leaving no trace
+
+A run makes a folder "Tutorial: The Night Desk" for actors, one for the scene and one for the briefing. Everything made carries the
+system's `tutorial` flag with the run's id.
+
+- **Actors are copies.** The premade is imported afresh, and in a group a player's own agent is copied. Nobody's real
+  agent takes damage, spends a die or gains XP.
+- **The world setting `tutorialRun`** holds the run: its id, mode, chapter, step, moments seen, what it made, and a
+  snapshot of what it will change: the GC's dice (`gcActionDice`), the active scene, and in a group each player's assigned
+  character.
+- **Clear up** deletes the run's combat, messages, scene, actors, briefing and folders, in the smoke harness's order
+  (`deleteCreated`: combats, messages, scenes, actors, journal, folders), and puts the snapshot back. If the GC's dice were
+  changed by something outside the run, it asks before overwriting them.
+- **Chat:** every message whose speaker or flag belongs to the run is deleted. Messages the table typed are left.
+- If a session or mission is under way, starting the tutorial asks first, and says what it will and won't touch.
+- A test compares the world before and after (§7). The session, mission and scene counts, the ledger and Intel files must
+  be the same.
+
+**The scene is built in code,** not shipped in a Scene compendium: v13 and v14 store a scene's background differently, and
+a pack would be compiled for one of them. The smoke harness already creates scenes from `{ width, height, grid }` on
+both. The floor plan is one SVG we draw (`assets/tutorial/night-desk.svg`, credited as ours), placed as a Tile, with a
+few walls. If a Tile proves awkward on either core, use Drawings.
+
+## 6. The group version (M214)
+
+The same script, chapters and words. What changes is who sees what, and when the table moves on.
+
+- **Setting up.** The GC picks who's playing. Each player then chooses a premade agent or a copy of their own. The copies
+  are owned by and assigned to their players, which error activation needs. A step names a check, never Noor, and its words use
+  the agent's name. An agent with no Climb ranks still rolls it: untrained is a lesson too.
+- **Chapters are the gates.** Inside a chapter each person goes at their own pace. The next one opens when everyone is
+  done, or when the GC presses Move on. Nobody waits on a step, only at a chapter's end, and the panel says who for.
+- **One roller for the porter.** The GC or the players choose who does the talking. The others see why the card is hidden.
+- **The fight is shared.** Turn steps follow the combat, not the script: a player's turn steps show on their own turn, and
+  the rest see a short "watch for" card. One guard for each agent, up to 6, in one Initiative group.
+- **The GC's panel** has its own track: what to read aloud, then what to do (send the briefing, ask for the climb with a
+  roll request, run the guards, spend a die on an error). It lists each player's step, with Move on and Help, which shows that
+  player the ring again.
+
+**Who writes what.** Only the GC can write a world setting, so:
+
+| State | Written by | Kept in |
+|---|---|---|
+| Chapter, gates, the GC's own steps | the GC | `tutorialRun` |
+| A player's step and moments | that player | a flag on their own User, which the GC's browser can read |
+| A player's step that a **blind** roll ends | the GC, whose browser is the one sure to see the roll | `tutorialRun.settled[userId]` |
+
+A player's browser works out where it is from the first two and the third, so a reload or a late arrival needs no query. A player who
+leaves is dropped from the gate, and one who joins starts at the current chapter.
+
+- The group's briefing is really transmitted (that's the thing to learn), so its record is taken out of the Intel files
+  at the end.
+- With two GCs only the active one writes, as with the system's other seeding.
+
+## 7. Steps
+
+**Step 0, on the Foundry machine, before M212.** The design rests on these, and none could be checked while planning. On both cores:
+
+1. A `popover="manual"` element shows over a DialogV2 and a popped-out window, and a ring with no pointer events lets
+   clicks through.
+2. A scene made from code, with one Tile and three walls, looks right.
+3. What a player's browser receives when they roll blind (does the message document arrive?). §6 assumes it may not.
+4. Core's Tour really can't wait for an action.
+
+**M212, the coach**
+
+1. `module/rules/tutorial.js` and its tests: advance, branch, already-so, moments once each, gates, a bad script refused.
+2. `CoachPanel` and the ring, driven by a three-step practice script used only by tests.
+3. The signals. A smoke test for each row of §4.3 that the real card or hook produces it.
+4. The panel in the `layout`, `a11y` and `hints` batches, and the `text-centring` skill at 1.25× and 1.5×.
+
+**M213, solo**
+
+5. §4.4's helper, with tests that `gcRuns` is unchanged for every other actor.
+6. The floor plan, the actors, start and clear up. Check the fight against §3's table.
+7. Chapters 1 to 5 and the moments. Read every cited page in `.extract/pages/` before writing its words, then `npm run
+   overlap` on them.
+8. Entry points, guide pages, a wiki shot, CHANGELOG and ROADMAP.
+9. **Alex plays it.** Better still, someone who has never played. Fix what they stumble on before M214.
+
+**M214, group**
+
+10. Player state, gates and blind steps, unit-tested as pure functions first.
+11. Setting up, the GC's track, the shared fight.
+12. The smoke test with a GC and a player (`tests/foundry/player.js` has the second client). Two players can only be
+    checked by hand.
+
+A cloud session can do 1, 5, 7 and 10, and the code for the rest, with `npm test` and lint. Everything on screen waits
+for the Foundry machine.
+
+**Verification**
+
+```sh
+npm test
+npm run lint
+npm run smoke -- --batch tutorial
+npm run smoke -- --batch layout,a11y,hints
+npm run smoke -- --batch combat,rolls,players,queries
+npm run smoke:all
+```
+
+Run the tutorial batch on Foundry 13 too (`FOUNDRY_APP`, see `docs/testing.md`).
+
+**Accepted when**
+
+1. The smoke test plays all five chapters twice by clicking what the ring points at, once with every check passed and
+   once with every check failed. (The test may stub dice. The tutorial may not.)
+2. After Clear up, the world's documents, settings and world store match what they were before the run.
+3. A reload in each chapter resumes at the same step.
+4. Every step's `point` finds an element on both cores, so a moved button fails the suite, not a new player.
+5. No step has more than 60 words, and every rules step cites a page.
+6. In a group: a player's blind roll ends their step, a player who leaves doesn't hold the table up, and the GC can always
+   move on.
+
+## 8. Risks
+
+- **Upkeep.** Any change to a sheet may move what a step points at. Acceptance 4 is the guard; keep `point` selectors on
+  `data-action` names, not CSS classes.
+- **Too many words.** The likeliest way for this to fail. Step 9 comes before M214 for that reason.
+- **Modules** that replace the combat tracker or the chat log may hide what's pointed at. Show me says so in words when it
+  finds nothing, and Skip always works.
+
+## 9. Choices made, for Alex to overrule
+
+1. **Noor is the solo agent, with no choice.** The steps can then be written round what she's good at.
+2. **One guard per agent,** for the reasons in §3.
+3. **No sound or voice.**
+4. **The solo reader takes the GC's seat now and then,** since they're at the GC's browser and probably about to run a game.
+5. **Clear up is offered at the end,** not done unasked, so a GC may keep the map to play with.
