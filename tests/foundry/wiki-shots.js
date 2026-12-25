@@ -186,6 +186,26 @@ const SHOTS = {
 		element.scrollIntoView({ block: "end" });
 		return element;
 	},
+	"tutorial-coach": async () => {
+		// The tutorial (M214) at the step that finds Athletics, over its agent's file. hide() clears the run up.
+		made.push({ delete: () => api().clearTutorial() });
+		const opening = api().openTutorial();
+		const ask = await waitFor(() => dialogs().at(-1), { message: "the tutorial's question", timeout: WAIT });
+		ask.querySelector("[data-action=yes]").click();
+		const coach = await opening;
+		const at = (step) => waitFor(() => coach.progress.step === step, { message: `the coach's "${step}"`, timeout: WAIT });
+		coach.element.querySelector("[data-action=next]").click();
+		await at("open-briefing");
+		await coach.signal({ signal: "open", app: "briefing" });
+		await coach.signal({ signal: "close", app: "briefing" });
+		await at("open-sheet");
+		coach.element.querySelector("[data-action=showMe]").click();
+		await at("find-skill");
+		await waitFor(() => !coach.ring.classList.contains("spycraft-coach-ring--off"), { message: "the ring round Athletics", timeout: WAIT });
+		await sleep(300);
+		const agent = game.actors.find((actor) => actor.flags?.[ID]?.tutorial?.part === "agent");
+		return around([agent.sheet.element, coach.element]);
+	},
 	"gc-toolkit-agents": async () => {
 		const toolkit = await api().openGmToolkit("agents");
 		await waitFor(() => toolkit.element?.querySelector("[data-agent-id]"), { message: "the Toolkit's agents", timeout: WAIT });

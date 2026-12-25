@@ -7221,7 +7221,7 @@ on either core**, and steps 8–9 (v13 triage, v14 regression) wait for the Foun
   with no new failures and no deprecation warnings; the bundle boot on both (`npm run smoke -- --bundle --batch boot`,
   with and without `FOUNDRY_APP`); the API re-check script. Record the counts here.
 
-## M213–M215: The Night Desk, a tutorial mission with a coach (planned 2026-12-25; M213 begun)
+## M213–M215: The Night Desk, a tutorial mission with a coach (planned 2026-12-25; M213 and M214 built, not yet run in Foundry)
 
 Alex asked for a tutorial that runs a new GC or player through the rules in a very short adventure, with pop-ups
 explaining them, and chose to have the solo and the group version planned. The brief is
@@ -7237,7 +7237,20 @@ Step 2, the panel and the ring, was built ahead of step 0's answers: `module/app
 `templates/apps/coach.hbs`, `styles/tutorial.css` and the placing in `module/rules/coach-place.js`
 (`tests/rules/coach-place.test.js`). It was driven in Chromium with stand-ins for Foundry's API and core's styles, in both
 themes and at 1.25× and 1.5×, with the layout and accessibility audits clean. Its smoke batch (`coach`) and its test in the
-`layout` batch are written but not yet run in Foundry. Nothing in the system opens it yet; the hooks are step 3.
+`layout` batch are written but not yet run in Foundry.
+
+Steps 3 and 4 finish M213: the signals, read from the real cards, fight and windows (`module/rules/tutorial-signals.js`,
+`module/tutorial/watch.js`, batch `tutorial-signals`), and the coach in the `a11y` and `hints` batches.
+
+M214 is steps 5 to 8. The mission's script is `module/tutorial/night-desk.js`, its map and cast `module/tutorial/scene.js`,
+and `module/actions/tutorial.js` starts, resumes and clears a run (`tests/tutorial.test.js`, `tests/rules/tutorial-run.test.js`).
+It's opened from the welcome card, Game Control's Mission page or `game.system.api.openTutorial()`, and both guides say so.
+The `tutorial` batch plays it through twice, once well and once badly, and compares the world before and after.
+
+- **To run on the Foundry machine,** on 14 and then 13: the macro `tests/spikes/m213-coach-checks.js` (plan, step 0), then
+  `npm run smoke -- --batch coach,tutorial-signals,tutorial`, then `--batch layout,a11y,hints,welcome,gm-toolkit,combat`, and
+  `npm run wiki:shots -- --only tutorial-coach`.
+- **Then step 9:** Alex, or someone who has never played, plays it. M215's shared fight and GC's track wait for that.
 
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

@@ -1,8 +1,8 @@
 # M213–M215: The Night Desk, a tutorial mission with a coach
 
 Written 2026-12-25 for a session that hasn't seen the conversation. Read `CLAUDE.md` first. Grounded in the tree at
-`d5f8e1de`. Built so far: steps 1 and 2 of §7, the coach's logic (`module/rules/tutorial.js`) and its panel and ring
-(`module/apps/CoachPanel.js`). Nothing in the system opens it yet, and it hasn't been run in Foundry.
+`d5f8e1de`. Built so far: steps 1 to 8 of §7, so the coach and the mission for one person (M213, M214). It has never been
+run in Foundry: §7's step 0 and every smoke batch are still to do. Next is step 9, Alex playing it.
 
 - **M213:** the coach: the panel, the ring round what it's talking about, and the engine that knows when a step is done.
 - **M214:** *The Night Desk* for one person at the GC's browser.
@@ -283,8 +283,10 @@ Record the answers here. The script can go once M213 is built.
    resuming, a bad script refused.
 2. **Built 2026-12-25, not yet run in Foundry.** `CoachPanel` and the ring, driven by a three-step practice script used
    only by tests (`tests/foundry/practice-script.js`, `coach.smoke.js`). See "What step 2 settled" below.
-3. The signals. A smoke test for each row of §4.3 that the real card or hook produces it.
-4. The panel in the `layout`, `a11y` and `hints` batches, and the `text-centring` skill at 1.25× and 1.5×.
+3. **Built 2026-12-25, not yet run in Foundry.** The signals: `module/rules/tutorial-signals.js` (pure) and
+   `module/tutorial/watch.js` (the hooks), with a smoke test for each row of §4.3 (`tutorial-signals`).
+4. **Built 2026-12-25, not yet run in Foundry.** The panel in the `layout`, `a11y` and `hints` batches. Still to do: the
+   `text-centring` skill at 1.25× and 1.5×.
 
 What step 2 settled, where it differs from §4 or adds to it:
 
@@ -302,12 +304,35 @@ What step 2 settled, where it differs from §4 or adds to it:
 
 **M214, solo**
 
+Steps 5 to 8 were built on 2026-12-25 and unit-tested; nothing in them has been run in Foundry. See "What M214 settled".
+
 5. §4.4's helper, with tests that `gcRuns` is unchanged for every other actor.
 6. The floor plan, the actors, start and clear up. Check the fight against §3's table.
 7. Chapters 1 to 5 and the moments. Read every cited page in `.extract/pages/` before writing its words, then `npm run
    overlap` on them.
 8. Entry points, guide pages, a wiki shot, CHANGELOG and ROADMAP.
 9. **Alex plays it.** Better still, someone who has never played. Fix what they stumble on before M215.
+
+What M214 settled, where it differs from §4 and §5 or adds to it:
+
+- **More signals:** `settled` (a card whose DC or observers are only known after the roll), `request` (a roll asked for)
+  and `condition` (a status put on). The fight's start is read from `updateCombat`: `combatStart` fires only for whoever pressed the button.
+- **More on a step:** `stage` puts the tokens where the step wants them, `offer` is something the coach can do for the
+  reader (get back up, clear up), and `lists: "missed"` draws the moments that never came up. `point` may be a list, and the
+  last one drawn is ringed, so a ring goes from a button to the dialog it opens.
+- **What things are called:** `module/tutorial/windows.js` holds every window, card and token the script's short names stand
+  for. `module/actions/tutorial.js` starts, resumes and clears a run; `module/rules/tutorial-run.js` holds its pure rules.
+- **The scene is viewed, not activated,** so a table's players stay where they are.
+- **The tokens are moved by the coach** between steps. The reader moves nothing until the fight.
+- **The GC starts with 3 dice** (p399: one character, and 2 for Caliber 1), put back at the end.
+- **No wrap-up card on clearing up,** and none of its End scene button on the tutorial's own fight.
+- **What it does leave:** the fight moves the world clock on by its rounds. Turning the clock back would upset whatever
+  watches it, so it stays, and the GC's guide says so.
+- **The fight, simulated again** over 40,000 fights at each distance, with the guard's numbers in §3: attacking twice a turn
+  the agent wins 99.9% from 30 ft. and 100% from 15 ft., in 2.7 and 2.3 rounds; attacking once, 98% in 4.1. The smoke test
+  checks that the guard in Foundry has those numbers.
+- **Core's own buttons** on the combat tracker (`rollNPC`, `startCombat`, `nextTurn`, `endCombat`) were written from memory.
+  The `tutorial` batch presses each, so a wrong name fails there.
 
 **M215, group**
 

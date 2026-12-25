@@ -99,6 +99,11 @@ with the system, but not sell them on their own. We converted them to WOFF, whic
   shows beside the picture when it's enlarged. A picture the GC adds by address is the GC's to answer for.
 - **Don't commit a location's pictures, or a world's data.** Test fixtures name core Foundry icons.
 
+## The tutorial
+
+*The Night Desk* (M214) is our own: its story, its words and its floor plan (`assets/tutorial/night-desk.svg`, drawn for
+this system). Its people and places are named by what they are, so none of the setting's Product Identity comes into it.
+
 ## License obligations we meet
 
 - **Full license text:** `LICENSE-OGL.md` includes the complete OGL v1.0a.

@@ -9,6 +9,10 @@ and drafts the release with that section as its notes.
 Nothing has been released yet. This is everything built so far, by roadmap milestone (docs/ROADMAP.md).
 
 - Runs on Foundry VTT v13 as well as v14 (M211).
+- A tutorial (M213, M214): *The Night Desk*, a short mission for one person, with a coach that says what to do next and
+  why, and rings what it's talking about. You climb a wall, hide, lie, fight a guard and heal, on the real sheets, cards
+  and dice. Start it from the welcome card, Game Control's Mission page or `game.system.api.openTutorial()`. It keeps
+  your place, and clearing up takes away everything it made and puts the GC's action dice back.
 
 ### Books
 - The four Bag Full of Guns supplements (Crafty Games, 2006–2008) join the compendiums (M210): 144 weapons, 36 rounds

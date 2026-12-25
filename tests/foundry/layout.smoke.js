@@ -1393,6 +1393,29 @@ describe("layout", () => {
 		for (const [where, count] of Object.entries(measured)) expect(count, `${where}: pieces measured`).toBeGreaterThan(2);
 	});
 
+	// The mission's own cards that the practice script has none of (M214): one that lists the moments missed, with one open,
+	// and those with something the coach can do beside Next.
+	it("the tutorial's last cards", async () => {
+		const { CoachPanel } = await import("../../module/apps/CoachPanel.js");
+		const { NIGHT_DESK, nightDeskWords } = await import("../../module/tutorial/night-desk.js");
+		const { startProgress } = await import("../../module/rules/tutorial.js");
+		const findings = [];
+		for (const [chapter, step, shows] of [["out", "not-seen", ".spycraft-coach__missed"], ["out", "onward", "[data-action=offer]"], ["desk", "dropped", "[data-action=offer]"]]) {
+			const progress = { ...startProgress(NIGHT_DESK), chapter, step };
+			const coach = new CoachPanel({ script: NIGHT_DESK, words: nightDeskWords, progress, openPage: () => {}, offers: { getUp: () => false, clearUp: () => false } });
+			try {
+				await coach.open();
+				const piece = await waitFor(() => coach.element.querySelector(shows), { message: `${step}'s ${shows}` });
+				if (piece.localName === "details") piece.open = true;
+				await frames();
+				expect(measure(findings, `coach, ${step}`, coach.element).length, `${step}: pieces measured`).toBeGreaterThan(2);
+			} finally {
+				coach.close();
+			}
+		}
+		expect(findings, listed(findings)).toEqual([]);
+	});
+
 	// What M120 adds to the gear sheet and the Wealth panel: a tractor-trailer's sleeper cab tick and trailer selects, an
 	// armor's trauma plates tick, a Reputation-only vehicle's tick, the play buttons of a Detention pick holding someone,
 	// a lodging and the security drone; and a Lifestyle 10 agent's three homes to pick, in edit mode on both layouts.
