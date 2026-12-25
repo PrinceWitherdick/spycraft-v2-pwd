@@ -7231,7 +7231,13 @@ and their players. Its step 0 needs the Foundry machine.
 
 Built: M212's step 1, the coach's logic in `module/rules/tutorial.js` (`tests/rules/tutorial.test.js`). It keeps a reader's
 place, takes signals, shows each moment once, holds a group at a chapter's end, picks a stored run up again and checks a
-script for mistakes. Nothing calls it yet; the panel, the ring and the hooks come after step 0.
+script for mistakes.
+
+Step 2, the panel and the ring, was built ahead of step 0's answers: `module/apps/CoachPanel.js` and `coach-ring.js`, with
+`templates/apps/coach.hbs`, `styles/tutorial.css` and the placing in `module/rules/coach-place.js`
+(`tests/rules/coach-place.test.js`). It was driven in Chromium with stand-ins for Foundry's API and core's styles, in both
+themes and at 1.25× and 1.5×, with the layout and accessibility audits clean. Its smoke batch (`coach`) and its test in the
+`layout` batch are written but not yet run in Foundry. Nothing in the system opens it yet; the hooks are step 3.
 
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

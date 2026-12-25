@@ -1,8 +1,8 @@
 # M212–M214: The Night Desk, a tutorial mission with a coach
 
 Written 2026-12-25 for a session that hasn't seen the conversation. Read `CLAUDE.md` first. Grounded in the tree at
-`d5f8e1de`. Built so far: step 1 of §7, the coach's logic (`module/rules/tutorial.js`), unit-tested. Nothing is on
-screen yet.
+`d5f8e1de`. Built so far: steps 1 and 2 of §7, the coach's logic (`module/rules/tutorial.js`) and its panel and ring
+(`module/apps/CoachPanel.js`). Nothing in the system opens it yet, and it hasn't been run in Foundry.
 
 - **M212:** the coach: the panel, the ring round what it's talking about, and the engine that knows when a step is done.
 - **M213:** *The Night Desk* for one person at the GC's browser.
@@ -279,9 +279,24 @@ Record the answers here. The script can go once M212 is built.
 
 1. **Done 2026-12-25.** `module/rules/tutorial.js` and its tests: advance, branch, already-so, moments once each, gates,
    resuming, a bad script refused.
-2. `CoachPanel` and the ring, driven by a three-step practice script used only by tests.
+2. **Built 2026-12-25, not yet run in Foundry.** `CoachPanel` and the ring, driven by a three-step practice script used
+   only by tests (`tests/foundry/practice-script.js`, `coach.smoke.js`). See "What step 2 settled" below.
 3. The signals. A smoke test for each row of §4.3 that the real card or hook produces it.
 4. The panel in the `layout`, `a11y` and `hints` batches, and the `text-centring` skill at 1.25× and 1.5×.
+
+What step 2 settled, where it differs from §4 or adds to it:
+
+- **Not an ApplicationV2.** The panel is a plain popover, so Escape, minimizing and raising windows never touch it. It
+  still carries core's `application` class, for the themes.
+- **It's told, and tells.** `signal()` takes what happened, `onProgress` hands back each new place to store, `holds`
+  answers "is this already so?", and `windows` maps a script's short keys to `{ element, front, open }`. Step 3 supplies all
+  of them from `actions/tutorial.js`.
+- **Next or Skip, never both:** on a card with Next they'd do the same thing. Back isn't drawn where there's nowhere to go.
+- **No ring over a window in front.** If another window covers the thing, the ring hides, and Show me raises the right one.
+  Show me also opens a shut fold and scrolls within the window.
+- **Where it stands** is kept in the client setting `coachPlace`. It moves the shortest way clear of the ring, and stays
+  where it's dragged until the next card.
+- **A moment may point** at something, as a step does.
 
 **M213, solo**
 

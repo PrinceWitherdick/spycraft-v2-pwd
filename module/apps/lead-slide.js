@@ -10,7 +10,7 @@ import { slideMs, slidePosition } from "../rules/conflict-record.js";
 const EASING = "cubic-bezier(0.215, 0.61, 0.355, 1)";
 
 /** @returns {boolean} Whether this viewer wants no movement: their browser's choice, or Foundry's photosensitive mode. */
-function still() {
+export function still() {
 	return Boolean(globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches || game.settings.get("core", "photosensitiveMode"));
 }
 

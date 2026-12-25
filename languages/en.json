@@ -17517,6 +17517,32 @@
       "strayHint": "Anyone within {feet} ft. of {name}, or the attacker. To hit someone else, close this, target them and apply it again.",
       "strayAttacker": "{name} (the attacker)",
       "strayOption": "{name} ({feet} ft. from the target)"
+    },
+    "tutorial": {
+      "panel": {
+        "label": "Tutorial coach",
+        "progress": "{chapter} of {chapters} · {title}",
+        "gcTurn": "You're the GC now",
+        "moment": "This just happened",
+        "close": "Pause the tutorial",
+        "page": "Rulebook p{page}",
+        "nothingToShow": "It isn't on screen, and the coach can't open it from here. Look for it by name, or press Skip.",
+        "back": "Back",
+        "why": "Why?",
+        "showMe": "Show me",
+        "next": "Next",
+        "skip": "Skip",
+        "gotIt": "Got it",
+        "done": "Close",
+        "waiting": {
+          "title": "That's this chapter done",
+          "text": "The next one opens when everyone's ready, or when the GC moves on."
+        },
+        "finished": {
+          "title": "That's the tutorial",
+          "text": "You've reached the end."
+        }
+      }
     }
   }
 }

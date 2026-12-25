@@ -1,0 +1,33 @@
+<header class="spycraft-coach__head" data-part="head">
+	<h2 class="spycraft-coach__progress">{{progress}}</h2>
+	<button type="button" class="spycraft-plain-button spycraft-coach__close" data-action="close" aria-label="{{localize 'spycraft.tutorial.panel.close'}}"><i class="fa-solid fa-xmark" inert></i></button>
+</header>
+<div class="spycraft-coach__body" data-part="body" aria-live="polite">
+	{{#if tag}}<p class="spycraft-coach__tag"><span>{{tag}}</span></p>{{/if}}
+	<h3 class="spycraft-coach__title">{{title}}</h3>
+	<p>{{text}}</p>
+	{{#if whyOpen}}<p class="spycraft-coach__why">{{why}}</p>{{/if}}
+	{{#if missing}}<p class="spycraft-coach__missing">{{localize "spycraft.tutorial.panel.nothingToShow"}}</p>{{/if}}
+	{{#if page}}
+	<p class="spycraft-coach__page">
+		{{#if pageOpens}}
+		<button type="button" class="spycraft-plain-button spycraft-coach__page-link" data-action="page">{{localize "spycraft.tutorial.panel.page" page=page}}</button>
+		{{else}}{{localize "spycraft.tutorial.panel.page" page=page}}{{/if}}
+	</p>
+	{{/if}}
+</div>
+<footer class="spycraft-coach__foot" data-part="foot">
+	{{#if back}}<button type="button" class="spycraft-coach__button" data-action="back"><span>{{localize "spycraft.tutorial.panel.back"}}</span></button>{{/if}}
+	{{#if why}}<button type="button" class="spycraft-coach__button" data-action="why" aria-expanded="{{#if whyOpen}}true{{else}}false{{/if}}"><span>{{localize "spycraft.tutorial.panel.why"}}</span></button>{{/if}}
+	{{#if showMe}}<button type="button" class="spycraft-coach__button" data-action="showMe"><span>{{localize "spycraft.tutorial.panel.showMe"}}</span></button>{{/if}}
+	<span class="spycraft-coach__gap"></span>
+	{{#if moment}}
+	<button type="button" class="spycraft-coach__button spycraft-coach__button--main" data-action="dismiss"><span>{{localize "spycraft.tutorial.panel.gotIt"}}</span></button>
+	{{else if next}}
+	<button type="button" class="spycraft-coach__button spycraft-coach__button--main" data-action="next"><span>{{localize "spycraft.tutorial.panel.next"}}</span></button>
+	{{else if step}}
+	<button type="button" class="spycraft-coach__button" data-action="skip"><span>{{localize "spycraft.tutorial.panel.skip"}}</span></button>
+	{{else if finished}}
+	<button type="button" class="spycraft-coach__button spycraft-coach__button--main" data-action="close"><span>{{localize "spycraft.tutorial.panel.done"}}</span></button>
+	{{/if}}
+</footer>

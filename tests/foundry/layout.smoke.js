@@ -1361,6 +1361,38 @@ describe("layout", () => {
 		expect(findings, listed(findings)).toEqual([]);
 	}, BUILDING);
 
+	// The tutorial's coach (M212): each kind of card, with its tag, page, Why? and note open.
+	it("the tutorial's coach", async () => {
+		const { practiceCoach } = await import("./practice-script.js");
+		const coach = practiceCoach({}, { openPage: () => {} });
+		const findings = [];
+		const measured = {};
+		const audit = async (where) => {
+			await frames();
+			measured[where] = measure(findings, `coach, ${where}`, coach.element).length;
+		};
+		const press = async (action, shows) => {
+			coach.element.querySelector(`[data-action=${action}]`).click();
+			await waitFor(() => coach.element.querySelector(shows), { message: `the coach's ${shows}` });
+		};
+		try {
+			await coach.open();
+			await audit("a card to read");
+			await press("next", "[data-action=skip]");
+			await press("why", ".spycraft-coach__why");
+			await press("showMe", ".spycraft-coach__missing");
+			await audit("a step");
+			await coach.signal({ signal: "check", threat: true });
+			await audit("a moment");
+			await press("dismiss", "[data-action=skip]");
+			await audit("the GC's step");
+		} finally {
+			coach.close();
+		}
+		expect(findings, listed(findings)).toEqual([]);
+		for (const [where, count] of Object.entries(measured)) expect(count, `${where}: pieces measured`).toBeGreaterThan(2);
+	});
+
 	// What M120 adds to the gear sheet and the Wealth panel: a tractor-trailer's sleeper cab tick and trailer selects, an
 	// armor's trauma plates tick, a Reputation-only vehicle's tick, the play buttons of a Detention pick holding someone,
 	// a lodging and the security drone; and a Lifestyle 10 agent's three homes to pick, in edit mode on both layouts.
