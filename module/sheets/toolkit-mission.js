@@ -12,7 +12,7 @@ import { moraleSelected } from "../actions/morale.js";
 import { rollSelectedPossessions } from "../actions/possessions.js";
 import { endScene, targetedActor } from "../actions/scene.js";
 import { placeDevice } from "../actions/security.js";
-import { askClearTutorial, currentRun, openTutorial } from "../actions/tutorial.js";
+import { askClearTutorial, currentRun, openTutorial, openTutorialGroup } from "../actions/tutorial.js";
 import { IntelPhaseApp } from "../apps/IntelPhaseApp.js";
 import { MissionLedger } from "../apps/MissionLedger.js";
 import { MANUAL_TYPES, dealDamage } from "../chat/damage-card.js";
@@ -128,9 +128,12 @@ const MISSION_TOOLS = Object.freeze({
 	])
 });
 
-/** The tutorial's buttons: one to play it, or while there's a run, to go on with it and to clear it up. */
+/** The tutorial's buttons: to play it alone or with the players here, or while there's a run, to go on with it and to clear it up. */
 const LEARN_TOOLS = Object.freeze({
-	none: Object.freeze([tool("openTutorial", "fa-graduation-cap", "spycraft.tutorial.buttons.play", "spycraft.tutorial.buttons.playHint", () => openTutorial())]),
+	none: Object.freeze([
+		tool("openTutorial", "fa-graduation-cap", "spycraft.tutorial.buttons.play", "spycraft.tutorial.buttons.playHint", () => openTutorial()),
+		tool("openTutorialGroup", "fa-people-group", "spycraft.tutorial.buttons.playGroup", "spycraft.tutorial.buttons.playGroupHint", () => openTutorialGroup())
+	]),
 	paused: Object.freeze([
 		tool("openTutorial", "fa-play", "spycraft.tutorial.buttons.resume", "spycraft.tutorial.buttons.resumeHint", () => openTutorial()),
 		tool("clearTutorial", "fa-broom", "spycraft.tutorial.buttons.clear", "spycraft.tutorial.buttons.clearHint", () => askClearTutorial())
@@ -142,7 +145,7 @@ export const MISSION_ACTIONS = Object.freeze({
 	raiseCaliber: onRaiseCaliber,
 	// Gear already chosen stays (p223).
 	lowerCaliber: () => lowerCaliber(),
-	...Object.fromEntries([...Object.values(MISSION_TOOLS), LEARN_TOOLS.paused].flat().map(({ action, run }) => [action, run]))
+	...Object.fromEntries([...Object.values(MISSION_TOOLS), ...Object.values(LEARN_TOOLS)].flat().map(({ action, run }) => [action, run]))
 });
 
 /**

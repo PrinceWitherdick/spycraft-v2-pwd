@@ -10,11 +10,11 @@ import { t } from "../i18n.js";
  */
 
 /** The OK button of whichever roll dialog is open. */
-const OK = Object.freeze({ app: "dialog", at: "[data-action=ok]" });
+export const OK = Object.freeze({ app: "dialog", at: "[data-action=ok]" });
 
-const sheet = (at) => ({ app: "sheet", at });
-const skill = (key) => sheet(`[data-action=rollSkill][data-skill=${key}]`);
-const card = (app, action) => ({ app, at: `[data-check-action=${action}]` });
+export const sheet = (at) => ({ app: "sheet", at });
+export const skill = (key) => sheet(`[data-action=rollSkill][data-skill=${key}]`);
+export const card = (app, action) => ({ app, at: `[data-check-action=${action}]` });
 const apply = (app) => ({ app, at: "[data-damage-action=apply]" });
 
 const climb = { skill: "athletics", check: "climb" };

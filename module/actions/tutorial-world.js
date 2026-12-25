@@ -1,0 +1,240 @@
+import { packDocumentByName, packDocumentWhere } from "../apps/pack-entries.js";
+import { spycraftDialog } from "../dialogs.js";
+import { deletionUpdate } from "../foundry-compat.js";
+import { t } from "../i18n.js";
+import { serialQueue } from "../queries.js";
+import { TUTORIAL_FLAG, gcDiceMoved, isRunMessage, partIn } from "../rules/tutorial-run.js";
+import { SETTINGS, patchSetting, safeSetting, setSetting } from "../settings.js";
+import { SYSTEM_ID, SYSTEM_PATH } from "../system-id.js";
+import { CAST, GUARD_WEAPON, PLAN, SQUARE, planWalls } from "../tutorial/scene.js";
+import { gcDice, startingDice } from "./action-dice.js";
+import { BRIEFING_TYPE } from "./briefing.js";
+import { removeStatuses } from "./conditions.js";
+import { forgetTransmissions } from "./intel-phase.js";
+import { FORCED_MOVE } from "./token-moves.js";
+import { NO_WRAP_UP } from "./wrap-up.js";
+
+/**
+ * What a run of the tutorial makes in the world, and how it's taken away again (M214 and M215,
+ * docs/plans/m213-m215-tutorial.md §5): the map, the characters, the briefing and the fight. One person's run
+ * (module/actions/tutorial.js) and a group's (module/actions/tutorial-group.js) are both made from these. Everything
+ * carries the system's `tutorial` flag, and what a run changes that isn't its own is written in its record first, to be put back.
+ */
+
+/** The mission is at the first level (p425) and Caliber, which the GC's dice go by (p399). */
+export const LEVEL = 1;
+export const CALIBER = 1;
+
+/** A player's place in a group's run, on their own User: they can't write the run's record. */
+export const PLACE_FLAG = "tutorialPlace";
+
+/** Everything a fallen agent is let up from. */
+const FALLEN = Object.freeze(["dead", "dying", "unconscious", "bleeding"]);
+
+/** World collections a run leaves things in, in the order they're taken away: nothing points at what's already gone. */
+const TAKEN_AWAY = Object.freeze(["scenes", "actors", "journal", "folders"]);
+
+/**
+ * The run on this browser: `live.run` is null without one. `stop` puts its coach away and stops it listening.
+ * @type {{run: {id: string, scene: string, coach: import("../apps/CoachPanel.js").CoachPanel, stop: () => void}|null}}
+ */
+export const live = { run: null };
+
+/** Changes to the run's map and record, one after another: a step's map is set before the next step's. */
+export const stages = serialQueue();
+
+export const flagsOf = (document) => document?.flags?.[SYSTEM_ID];
+
+/** @returns {import("../rules/tutorial-run.js").TutorialRun|null} The run under way in this world, on screen or paused. */
+export function currentRun() {
+	const run = safeSetting(SETTINGS.tutorialRun, null);
+	return run?.id ? run : null;
+}
+
+/** Change the run's record, unless it's another's or gone by now. */
+export const patchRun = (id, changes) => patchSetting(SETTINGS.tutorialRun, (stored) => (stored?.id === id ? { ...stored, ...changes(stored) } : null));
+
+/** The flags of something a run makes. */
+export const runFlags = (run, more = {}) => ({ [SYSTEM_ID]: { [TUTORIAL_FLAG]: { run, ...more } } });
+
+/** What a run may change that isn't its own, as it is now. */
+export const worldBefore = () => ({ scene: canvas.scene?.id ?? null, gcDice: gcDice() });
+
+/* -------------------------------------------- */
+/*  Making it                                    */
+/* -------------------------------------------- */
+
+/** A folder for each kind of the run's documents. @returns {Promise<{actors: string, scenes: string, journal: string}>} */
+export async function makeFolders(flags) {
+	const [actors, scenes, journal] = await Promise.all(["Actor", "Scene", "JournalEntry"]
+		.map((type) => CONFIG.Folder.documentClass.create({ name: t("spycraft.tutorial.folder"), type, flags })));
+	return { actors: actors.id, scenes: scenes.id, journal: journal.id };
+}
+
+/** A sample character's data, by its pack and id. */
+async function sampleData({ pack, id }) {
+	const source = await packDocumentWhere(pack, (index) => index.find((entry) => entry._id === id));
+	if (!source) throw new Error(`The tutorial's "${id}" isn't in the "${pack}" compendium.`);
+	return game.actors.fromCompendium(source);
+}
+
+/** An agent as they start: their own token, and the agent file, which the coach points at whichever sheet this world opens agents with. */
+export const agentData = (data, { folder, flags }) => foundry.utils.mergeObject(data, {
+	folder, flags: { ...flags, core: { sheetClass: `${SYSTEM_ID}.ModernAgentSheet` } }, "prototypeToken.actorLink": true
+}, { inplace: true });
+
+/** A ready-made agent's data. */
+export const readyAgent = async (id, options) => agentData(await sampleData({ pack: CAST.agent.pack, id }), options);
+
+/** The guard's or the porter's data: named by what they are, and the guard armed. */
+export async function npcData(part, { folder, run, threatLevel = LEVEL, linked = true }) {
+	const data = await sampleData(CAST[part]);
+	data.name = t(`spycraft.tutorial.cast.${part}`);
+	foundry.utils.mergeObject(data, {
+		folder, flags: { ...runFlags(run, { part }), core: { sheetClass: `${SYSTEM_ID}.ModernNpcSheet` } },
+		"system.threatLevel": threatLevel, "prototypeToken.actorLink": linked, "prototypeToken.name": data.name,
+		"prototypeToken.appendNumber": false, "prototypeToken.prependAdjective": false,
+		"prototypeToken.disposition": part === "guard" ? CONST.TOKEN_DISPOSITIONS.HOSTILE : CONST.TOKEN_DISPOSITIONS.NEUTRAL
+	}, { inplace: true });
+	if (part === "guard") {
+		const weapon = await packDocumentByName(GUARD_WEAPON.pack, GUARD_WEAPON.name);
+		if (weapon) data.items = [...(data.items ?? []), game.items.fromCompendium(weapon)];
+	}
+	return data;
+}
+
+/** Give agents a session's dice for their levels (p63), as no session is started for them. */
+export async function dealDice(agents, team = agents) {
+	const levels = team.map((agent) => agent.system.careerLevel);
+	const threatLevel = Math.max(LEVEL, Math.round(levels.reduce((sum, level) => sum + level, 0) / levels.length));
+	for (const agent of agents) {
+		await agent.update({ "system.actionDice.value": startingDice(agent.system.actionDice, threatLevel, levels), "system.actionDice.spent": 0 });
+	}
+}
+
+/** The scene, its floor plan and walls, and the tokens on it. */
+export async function makeScene(tokens, { folder, flags }) {
+	const scene = await CONFIG.Scene.documentClass.create({
+		name: t("spycraft.tutorial.nightDesk.name"), folder, flags, width: PLAN.width, height: PLAN.height, padding: 0,
+		grid: { size: SQUARE }, tokenVision: false, navigation: false
+	});
+	const { NORMAL } = CONST.WALL_SENSE_TYPES;
+	await scene.createEmbeddedDocuments("Tile", [{ x: 0, y: 0, width: PLAN.width, height: PLAN.height, locked: true, texture: { src: `${SYSTEM_PATH}/${PLAN.picture}` } }]);
+	await scene.createEmbeddedDocuments("Wall", planWalls().map((c) => ({ c, move: CONST.WALL_MOVEMENT_TYPES.NORMAL, sight: NORMAL, light: NORMAL, sound: NORMAL })));
+	await scene.createEmbeddedDocuments("Token", tokens);
+	return scene;
+}
+
+/** A token's data for one of the run's characters. */
+export const tokenData = async (actor, data) => (await actor.getTokenDocument(data)).toObject();
+
+/** The briefing, in its own journal entry. */
+export async function makeBriefing({ folder, flags }) {
+	const name = t("spycraft.tutorial.nightDesk.name");
+	const said = (key) => t(`spycraft.tutorial.nightDesk.briefing.${key}`);
+	const entry = await CONFIG.JournalEntry.documentClass.create({
+		name, folder, flags,
+		pages: [{
+			name, type: BRIEFING_TYPE, system: { from: said("from"), to: said("to"), subject: said("subject") },
+			text: { content: ["job", "way", "word"].map((key) => `<p>${said(key)}</p>`).join("") }
+		}]
+	});
+	return entry.pages.contents[0];
+}
+
+/** The run's fight, if it's been made. */
+export const runFight = (run) => game.combats.find((combat) => flagsOf(combat)?.[TUTORIAL_FLAG]?.run === run) ?? null;
+
+/** Put tokens in the run's fight. */
+export const enlist = (combat, tokens) => combat.createEmbeddedDocuments("Combatant", tokens
+	.map((token) => ({ tokenId: token.id, sceneId: token.parent.id, actorId: token.actorId, hidden: token.hidden })));
+
+/** The fight, made with everyone who fights in it. The readers roll Initiative and the GC begins it. */
+export async function makeFight(run, scene) {
+	if (runFight(run.id)) return;
+	const combat = await CONFIG.Combat.documentClass.create({ scene: scene.id, active: true, flags: runFlags(run.id) });
+	await enlist(combat, scene.tokens.filter((token) => ["agent", "guard"].includes(partIn(flagsOf(token.actor), run.id))));
+}
+
+/** Put tokens where a part of the mission wants them, through walls and at once. */
+export async function placeTokens(scene, updates) {
+	if (updates.length) await scene.updateEmbeddedDocuments("Token", updates, { [FORCED_MOVE]: TUTORIAL_FLAG, animate: false });
+}
+
+/** Let a fallen agent up, so the reader can go on: the mission is a lesson, and the agent's a copy. */
+export async function getUp(agent) {
+	if (!agent) return;
+	await agent.update({ "system.vitality.damage": 0, "system.wounds.damage": 0, "system.stress": 0, "system.subdual": 0 });
+	await removeStatuses(agent, FALLEN.filter((status) => agent.statuses.has(status)));
+}
+
+/* -------------------------------------------- */
+/*  Taking it away                               */
+/* -------------------------------------------- */
+
+/** Put the GC's dice back as they were, asking first if something other than the run has changed them since. */
+async function restoreDice(run) {
+	const now = gcDice();
+	if (now === run.before.gcDice) return;
+	if (gcDiceMoved(run, now)) {
+		const back = await spycraftDialog.confirm({
+			window: { title: t("spycraft.tutorial.dice.title") },
+			content: `<p>${t("spycraft.tutorial.dice.text", { now, before: run.before.gcDice })}</p>`,
+			yes: { label: t("spycraft.tutorial.dice.back", { count: run.before.gcDice }), default: false },
+			no: { label: t("spycraft.tutorial.dice.keep", { count: now }), default: true },
+			rejectClose: false
+		});
+		if (!back) return;
+	}
+	await setSetting(SETTINGS.gcActionDice, run.before.gcDice);
+}
+
+/** Give each of a group's players the character they had, unless they've been given another since. */
+async function restoreCharacters(run, ours) {
+	for (const [id, character] of Object.entries(run.before.characters ?? {})) {
+		const user = game.users.get(id);
+		const theirs = game.actors.get(user?._source.character ?? "");
+		if (user && (!theirs || ours(theirs))) await user.update({ character: game.actors.has(character) ? character : null });
+	}
+}
+
+/** Take the players' places off their Users. */
+async function forgetPlaces() {
+	for (const user of game.users.filter((other) => flagsOf(other)?.[PLACE_FLAG])) await user.update(deletionUpdate(`flags.${SYSTEM_ID}.${PLACE_FLAG}`));
+}
+
+/**
+ * Take the tutorial away: the coach, everything the run made and everything it said in chat, and put the GC's dice and
+ * view back, with a group's characters and active scene. What's found by its flag goes, so a run only half made is
+ * cleared up as well.
+ * @returns {Promise<boolean>} Whether there was one.
+ */
+export async function clearTutorial() {
+	const run = currentRun();
+	if (!game.user.isGM || !run) return false;
+	// Told first, a group's players put their coaches away before what they point at goes.
+	if (run.group) await patchRun(run.id, () => ({ clearing: true }));
+	live.run?.stop();
+	// A stage being set would put back what's being taken away.
+	await stages(() => {});
+	const ours = (document) => flagsOf(document)?.[TUTORIAL_FLAG]?.run === run.id;
+	const actors = game.actors.filter(ours).map((actor) => actor.id);
+	await restoreCharacters(run, ours);
+	const active = game.scenes.get(run.before.active ?? "");
+	if (active && !active.active && game.scenes.get(run.scene)?.active) await active.activate();
+	await game.scenes.get(run.before.scene ?? "")?.view();
+	const remove = async (collection, is, options) => {
+		const ids = collection.filter(is).map((document) => document.id);
+		if (ids.length) await collection.documentClass.deleteDocuments(ids, options);
+	};
+	await remove(game.combats, (combat) => ours(combat) || (run.scene && combat.scene?.id === run.scene), { [NO_WRAP_UP]: true });
+	await remove(game.messages, (message) => isRunMessage({ content: message.content, flags: flagsOf(message), speaker: message.speaker }, { run: run.id, actors }));
+	// The Intel files forget a briefing as its journal entry goes (module/actions/briefing.js); the board doesn't.
+	if (run.page) await forgetTransmissions(run.page);
+	for (const name of TAKEN_AWAY) await remove(game[name], ours);
+	// Read afresh: the dice's last change may have been noted since.
+	await restoreDice(currentRun() ?? run);
+	await setSetting(SETTINGS.tutorialRun, {});
+	await forgetPlaces();
+	return true;
+}

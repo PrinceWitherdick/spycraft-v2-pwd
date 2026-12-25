@@ -53,7 +53,7 @@ export function checkSignals(state, { whoIs, before = null, after = checkMark(st
 	const kind = kindOf(state);
 	const { threat, error, critical, capped } = cardOutcome(state);
 	const said = {
-		who, kind, outcome: outcomeOf(after.success), natural: state.natural, threat, error, critical, capped: Boolean(capped),
+		who, actor: state.actor, kind, outcome: outcomeOf(after.success), natural: state.natural, threat, error, critical, capped: Boolean(capped),
 		secret: state.mode === "secret",
 		...(kind === "attack" ? { target: whoIs(state.attack.target?.uuid) } : { skill: state.skill, check: state.check })
 	};

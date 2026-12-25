@@ -43,3 +43,19 @@ export const practiceWords = (kind, id) => WORDS[kind][id];
  * @returns {CoachPanel}
  */
 export const practiceCoach = (windows, options = {}) => new CoachPanel({ script: PRACTICE_SCRIPT, words: practiceWords, windows, ...options });
+
+/** A group's GC's list with one of each kind of row (M215), a long name among them. @returns {import("../../module/apps/CoachPanel.js").CoachTable} */
+export const groupRows = () => ({
+	read: () => ({
+		moveOn: true,
+		rows: [
+			{ id: "p1", name: "Ann", where: "Climb the wall", help: true, add: false },
+			{ id: "p2", name: "A Player With Rather a Long Name", where: "Wait for the guard to notice you", help: true, add: false },
+			{ id: "p3", name: "Bob", where: "Ready", help: true, add: false },
+			{ id: "p4", name: "Cat", where: "Not started", help: true, add: false },
+			{ id: "p5", name: "Dee", where: "Away", help: false, add: false },
+			{ id: "p6", name: "Eve", where: "Not playing", help: false, add: true }
+		]
+	}),
+	moveOn: () => {}, help: () => {}, add: () => {}
+});

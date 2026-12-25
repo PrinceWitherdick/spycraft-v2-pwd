@@ -1416,6 +1416,30 @@ describe("layout", () => {
 		expect(findings, listed(findings)).toEqual([]);
 	});
 
+	// A group's GC has a list of the players under each card (M215), and a player's last card in a chapter says who it waits for.
+	it("the tutorial's list of players", async () => {
+		const { CoachPanel } = await import("../../module/apps/CoachPanel.js");
+		const { NIGHT_DESK_GROUP, nightDeskGroupWords } = await import("../../module/tutorial/night-desk-group.js");
+		const { startProgress } = await import("../../module/rules/tutorial.js");
+		const { groupRows } = await import("./practice-script.js");
+		const findings = [];
+		const fresh = startProgress(NIGHT_DESK_GROUP, { seats: ["gc"], gated: true });
+		for (const [where, progress] of [["a card", fresh], ["the chapter's end", { ...fresh, step: null }]]) {
+			const coach = new CoachPanel({ script: NIGHT_DESK_GROUP, words: nightDeskGroupWords, progress, table: groupRows(), waitingFor: () => ["Layout Player", "Layout Friend"] });
+			try {
+				await coach.open();
+				await waitFor(() => coach.element.querySelectorAll("[data-part=table] li").length === 6, { message: "the players' rows" });
+				await frames();
+				expect(measure(findings, `coach with players, ${where}`, coach.element).length, `${where}: pieces measured`).toBeGreaterThan(8);
+				const body = coach.element.querySelector("[data-part=body]");
+				expect(body.clientHeight, `${where}: room for the words`).toBeGreaterThan(60);
+			} finally {
+				coach.close();
+			}
+		}
+		expect(findings, listed(findings)).toEqual([]);
+	});
+
 	// What M120 adds to the gear sheet and the Wealth panel: a tractor-trailer's sleeper cab tick and trailer selects, an
 	// armor's trauma plates tick, a Reputation-only vehicle's tick, the play buttons of a Detention pick holding someone,
 	// a lodging and the security drone; and a Lifestyle 10 agent's three homes to pick, in edit mode on both layouts.

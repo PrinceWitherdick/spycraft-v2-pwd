@@ -17534,6 +17534,17 @@
         "skip": "Skip",
         "gotIt": "Got it",
         "done": "Close",
+        "waitingFor": "Waiting for {names}.",
+        "players": "The players",
+        "moveOn": "Move on",
+        "help": "Help",
+        "helpFor": "Help {name}: show what their card is about",
+        "add": "Add",
+        "addFor": "Add {name} to the mission",
+        "away": "Away",
+        "ready": "Ready",
+        "notStarted": "Not started",
+        "notPlaying": "Not playing",
         "waiting": {
           "title": "That's this chapter done",
           "text": "The next one opens when everyone's ready, or when the GC moves on."
@@ -17547,6 +17558,8 @@
         "heading": "Learn to play",
         "play": "Play the tutorial",
         "playHint": "A short mission for one person, with a coach that says what to do and why.",
+        "playGroup": "Play it with your group",
+        "playGroupHint": "The same mission for you and up to 6 players who are logged in, each with a coach of their own.",
         "resume": "Resume the tutorial",
         "resumeHint": "Go on from where you paused it.",
         "clear": "Clear up the tutorial",
@@ -17560,6 +17573,7 @@
       },
       "offers": {
         "getUp": "Get back up",
+        "talk": "I'll talk",
         "clearUp": "Clear up"
       },
       "gcOnly": "Only the GC can start the tutorial, since it makes a scene and characters. Ask your GC, or open a world of your own.",
@@ -17573,6 +17587,20 @@
         "busy": "Someone is playing in this world now. They'll see the tutorial's rolls in chat until you clear up.",
         "yes": "Play",
         "no": "Not now"
+      },
+      "group": {
+        "who": "Play it with your group",
+        "whoHint": "Tick who's playing. Each chooses an agent, or a copy of their own. It makes a map, characters and a briefing, and moves everyone to that map. When you clear up, all of it goes, and everyone has their own character back.",
+        "play": "Play",
+        "nobody": "No players are logged in. Ask them to join, or play it alone.",
+        "tooMany": "Up to {max} can play. The rest can watch.",
+        "choosing": "The players are choosing their agents.",
+        "agent": "Who will you play?",
+        "agentHint": "A short lesson in the rules, for the whole group. Whoever you choose is a copy, so nothing that happens to them matters afterwards.",
+        "own": "A copy of {name}",
+        "premade": "{name} (ready-made)",
+        "paused": "The coach is put away. It comes back with the next chapter, or when your GC presses Help.",
+        "full": "The mission is full."
       },
       "dice": {
         "title": "The GC's action dice",
@@ -17863,6 +17891,199 @@
           "reeling": {
             "title": "Knocked reeling",
             "text": "Someone's Initiative Count fell to 0, so they're reeling. They lose their next two half actions, and then their count goes back up."
+          }
+        },
+        "group": {
+          "chapters": {
+            "porter": {
+              "title": "The front office"
+            }
+          },
+          "steps": {
+            "welcome-gc": {
+              "title": "You're running this",
+              "text": "This card is yours alone. It says what to read out and what to do, and lists where each player is. A chapter ends when everyone's done with it. Move on opens the next one early, and Help shows a player what they're looking for.",
+              "why": "The players have cards of their own. You don't need to explain the rules, but do answer questions, and describe what happens. The dice are really rolled, so nobody knows how it goes."
+            },
+            "send-briefing": {
+              "title": "Send the briefing",
+              "text": "Every mission starts with a briefing. Press Show me to open this one, press Transmit, and send it to everyone. It opens on each player's screen.",
+              "why": "You can write your own as a journal page of the Briefing type. Game Control's Intel files page keeps them all, and shows who has read each one."
+            },
+            "welcome-player": {
+              "title": "This is the coach",
+              "text": "You'll play one short mission, and this card says what to do next. When there's something to do, do it and the card moves on by itself. Otherwise press Next. Go at your own pace: the others wait at the end of each chapter.",
+              "why": "Every die is really rolled, so things can go wrong. The mission goes on whatever happens. Your agent here is only a copy, so don't be careful with it."
+            },
+            "get-briefing": {
+              "title": "Wait for the briefing",
+              "text": "Every mission starts with a briefing. Your GC is about to send this one, and it opens by itself."
+            },
+            "open-sheet": {
+              "title": "Open your agent",
+              "text": "The ringed figure on the map is your agent. Double-click it to open the agent file, or press Show me.",
+              "why": "The agent file holds everything your character can do. The other figures beside yours are the rest of your team."
+            },
+            "gc-dice": {
+              "title": "Your action dice",
+              "text": "You have action dice as well: one for each player here, and two for each point of the mission's Caliber. Spend them to boost the guards' rolls, or to make a player's worst roll worse. They're on Game Control's Action dice page.",
+              "why": "You gain one whenever you award one to a player, so be generous. Any you have left when a session ends are lost. The tutorial puts your own count back at the end."
+            },
+            "gc-wall": {
+              "title": "Set the scene",
+              "text": "Read this out, or say it your own way: \"You're in the yard behind the auction house. It's dark. The back wall has a ledge 7 ft. up, with good handholds. What do you do?\" Let them answer before you ask for a roll.",
+              "why": "The players say what their agents do. You decide whether it needs a roll, and which. If something can't go wrong, or doesn't matter, just let it happen."
+            },
+            "ask": {
+              "title": "Ask for the climb",
+              "text": "Press Show me to open the request. Choose Athletics/Climb, set the DC to 20 and tick every agent. Then press Send Request.",
+              "why": "DC 20 is the book's number for a wall with ledges to climb between and handholds on the way. Everyone rolls from the one card in chat, so nobody has to hunt for the right button."
+            },
+            "gc-climbed": {
+              "title": "Say what happens",
+              "text": "The results fill in on the card as they roll. Whoever makes it drops down inside, unheard. Whoever doesn't finds the yard door open, but the guard has heard them. Failing changes the story. It never stops it.",
+              "why": "If the die lands on its worst and the roll fails, that's an error. You can spend an action die to make it a critical failure, before the player boosts. A card will tell you when."
+            },
+            "gc-hall": {
+              "title": "The guard",
+              "text": "Read this out: \"You're in a long back hall. A guard is walking slowly toward you with a flashlight.\" Then tell them to hide. Each player targets the guard and rolls.",
+              "why": "This is an opposed check. There's no DC: each player's result is set against the guard's own roll, and they have to beat it."
+            },
+            "gc-notice": {
+              "title": "Does he notice?",
+              "text": "When a player has rolled, press Compare and hide on their card. It rolls for the guard and sets his result against theirs.",
+              "why": "You make his roll because a player who sees it knows more than their agent does. If they failed the climb, he's looking for them, which makes him harder to hide from."
+            },
+            "gc-noticed": {
+              "title": "Do the rest",
+              "text": "Do the same with each player's card. Tell whoever stayed hidden that he walks on by. Tell the others that he stops, frowns, and goes to fetch the porter.",
+              "why": "If anyone was seen, the guards come into the last fight ready, and it starts at half the distance."
+            },
+            "hide-result": {
+              "title": "Did he see you?",
+              "text": "Your GC rolls for the guard and compares the two. You find out in a moment."
+            },
+            "gc-porter": {
+              "title": "The porter",
+              "text": "Read this out: \"You're in the front office. A porter comes in with two cups of tea, sees you, and stops.\" Ask who does the talking. That player targets him, says what they tell him, and rolls. The roll comes to you alone.",
+              "why": "A lie is a secret check, because an agent can't know at once whether it worked. The player is only told that they rolled."
+            },
+            "who-talks": {
+              "title": "Who does the talking?",
+              "text": "The porter has seen you, and somebody has to explain. Decide between you who tells the lie. If it's you, press I'll talk. If not, press Next.",
+              "why": "Bluff is the skill for it. Compare the number beside Bluff on each of your sheets: the highest is the best liar."
+            },
+            "listen": {
+              "title": "Listen to the lie",
+              "text": "Your teammate rolls Bluff in secret. The card in chat shows that they rolled, and not how well. Even they don't know. An agent can't tell at once whether a lie has worked.",
+              "why": "The GC sees the result and plays the porter by it. Some checks are always made like this, because knowing the result would give too much away."
+            },
+            "secret": {
+              "title": "You can't see it",
+              "text": "A lie is a secret check. The GC sees the result, and you only learn that you rolled. An agent can't know at once whether a lie worked. The porter just nods.",
+              "why": "You can still boost a secret roll with an action die, without knowing whether it needs one."
+            },
+            "guard-comes": {
+              "title": "The guards come in",
+              "text": "You have the ledger in your hands when the door opens and the guards walk in, one for each of you. They go for their guns. Now it's a fight, and time is counted in rounds of 6 seconds.",
+              "why": "If they'd been given no reason to worry, they're across the room. If not, they're half as far away. Fights start with everyone flat-footed, which makes them easier to hit until they act."
+            },
+            "initiative": {
+              "title": "Roll Initiative",
+              "text": "Initiative says who acts first. Press Initiative on your agent file to roll yours.",
+              "why": "The count isn't fixed. What you do in a round moves it up or down for the next."
+            },
+            "wait-turn": {
+              "title": "Wait for your turn",
+              "text": "The combat tracker lists everyone, highest first. While you wait, watch what the others roll against, and who's hurt. This card changes when it's your turn.",
+              "why": "On your turn you get two half actions or one full action. Attacking and moving are half actions. By default the system leaves the counting to you."
+            },
+            "target-foe": {
+              "title": "Target a guard",
+              "text": "It's your turn. Hover over a guard and press T. Your weapons are listed beside him, with your chance to hit.",
+              "why": "It helps to agree who you're shooting at. Two hits on one guard do more than one hit each on two. The list counts the range and any cover."
+            },
+            "attack": {
+              "title": "Attack",
+              "text": "Press one of your weapons, on the sheet or in the list beside him. In the window, leave everything as it is and press Roll. You need to match or beat his Defense.",
+              "why": "An attack is a d20 roll like any other, against Defense instead of a DC. You can boost it with an action die too."
+            },
+            "gc-applies": {
+              "title": "The GC does the rest",
+              "text": "Your GC applies the damage. The guards are standard characters, so they have no health to count down. Each makes a Damage save instead, and one failure puts him out of the fight.",
+              "why": "The DC is 10 plus half the damage. Even when he saves, the damage stays with him, so each hit is harder to shrug off."
+            },
+            "watch-fight": {
+              "title": "Fight it out",
+              "text": "Carry on like that until the fight's over. On your turn, target, attack, roll the damage and end your turn. On everyone else's, watch the cards in chat.",
+              "why": "At the end of each round the counts change. Losing wounds slows you down, and aiming speeds you up. Watch the order in the tracker."
+            },
+            "gc-desk": {
+              "title": "The guards come in",
+              "text": "Read this out: \"You have the ledger. Then the door opens, and the guards walk in and go for their guns.\" There's one for each player, already on the map and in the combat tracker. Ask everyone to roll Initiative from their sheets."
+            },
+            "guard-initiative": {
+              "title": "Roll for the guards",
+              "text": "The combat tracker lists everyone in the fight. Press the button at its top that rolls for the NPCs. The guards share one roll, so they act together."
+            },
+            "begin": {
+              "title": "Begin the fight",
+              "text": "When every player has rolled, press Begin Combat at the foot of the tracker. The highest count goes first. Players end their own turns, and you end the guards' with Next Turn.",
+              "why": "Until someone has acted in a fight they're flat-footed, and easier to hit. If the guards come first, that's bad luck for the players, so shoot at whoever has the most vitality."
+            },
+            "players-turns": {
+              "title": "The players' turns",
+              "text": "Each player attacks on their own turn. When one rolls damage, press Apply on the damage card. The guard makes a Damage save, and one failure puts him out of the fight. This card changes when a guard's turn comes.",
+              "why": "A standard character has no health to count down. The DC is 10 plus half the damage. What he takes stays with him, so each hit is harder to shrug off."
+            },
+            "guard-target": {
+              "title": "A guard's turn",
+              "text": "Click the guard whose turn it is to select him. Then hover over an agent and press T.",
+              "why": "Spread them out: one guard for each player makes a fair fight. Four on one doesn't."
+            },
+            "guard-attack": {
+              "title": "Shoot at them",
+              "text": "Double-click the guard to open his sheet, press his pistol and roll. One attack a turn is enough in this fight."
+            },
+            "guard-damage": {
+              "title": "A hit",
+              "text": "Press Roll damage on his card, then Apply on the damage card. It comes off the agent's vitality first, which is luck and near misses. Wounds are real injuries. If he missed, press Skip."
+            },
+            "fight-on": {
+              "title": "Keep it going",
+              "text": "Carry on, turn by turn. Apply the damage the players roll, and give each guard one attack. When a guard falls he's out. This card changes when the last one does.",
+              "why": "If an agent falls, their player is offered a way back up, as this is only a lesson. If the players are losing, let a guard run for help."
+            },
+            "end-fight": {
+              "title": "End the fight",
+              "text": "The last guard is down. Press End Combat at the foot of the tracker. A card in chat sums up what happened."
+            },
+            "over-now": {
+              "title": "It's quiet again",
+              "text": "The team has the ledger. All that's left is to walk out of the street door."
+            },
+            "onward": {
+              "title": "Where next?",
+              "text": "The GC's guide is in the compendiums, and Game Control has a page for each part of running a mission. When everyone has finished reading, Clear up takes this mission out of your world, and gives the players their own characters back.",
+              "why": "Not ready to clear up? Press Next and look around as long as you like. The button is on Game Control's Mission page too, until you use it."
+            },
+            "onward-player": {
+              "title": "Where next?",
+              "text": "The Players' Guide is in the compendiums. To make an agent of your own, press Create Actor. Your GC will clear this mission away, and you'll have your own character back.",
+              "why": "Everything you did here works the same in a real mission: the sheet, the cards in chat, the action dice and the tracker."
+            }
+          },
+          "moments": {
+            "fallen": {
+              "title": "You're down",
+              "text": "You're out of wounds. At 0 you're unconscious. Below 0 you're also dying, and a friend has to reach you in time. This is only a lesson, so you can get back up as if it never happened.",
+              "why": "Or stay down and let your team finish it, as you would in a real mission. Medicine skills and the hospital are how agents come back."
+            },
+            "foe-error": {
+              "title": "The guard slipped",
+              "text": "His die landed on its worst, and he missed. You can press Activate error on his card and spend an action die to make it a critical failure. His gun may jam, or worse.",
+              "why": "It works both ways: the GC can do the same to you."
+            }
           }
         }
       }

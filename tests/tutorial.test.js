@@ -4,19 +4,35 @@
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { advance, chapterGate, goOn, missedMoments, scriptProblems, skipStep, startProgress } from "../module/rules/tutorial.js";
+import { advance, chapterGate, dismissMoment, goOn, missedMoments, scriptProblems, skipStep, startProgress, takeOffer } from "../module/rules/tutorial.js";
+import { groupGate, isAlarmed, openNext, readerPlace, settleFor, shareResults, startGroup, wentRound } from "../module/rules/tutorial-group.js";
 import { NIGHT_DESK } from "../module/tutorial/night-desk.js";
-import { CAST, GUARD_WEAPON, PLAN, SQUARE, STAGES, planWalls, stageFor, stagePlaces } from "../module/tutorial/scene.js";
+import { NIGHT_DESK_GROUP } from "../module/tutorial/night-desk-group.js";
+import { CAST, GUARD_WEAPON, MAX_PLAYERS, PLAN, SQUARE, STAGES, TEAM, groupPlaces, planWalls, stageFor, stagePlaces } from "../module/tutorial/scene.js";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const WORDS = JSON.parse(read("languages/en.json")).spycraft.tutorial;
 const words = WORDS.nightDesk;
-const steps = NIGHT_DESK.chapters.flatMap((chapter) => chapter.steps);
-const cards = [...steps.map((step) => [words.steps, step]), ...NIGHT_DESK.moments.map((moment) => [words.moments, moment])];
+const stepsOf = (script) => script.chapters.flatMap((chapter) => chapter.steps);
+const steps = stepsOf(NIGHT_DESK);
+/** Every card of a script with the list its words are in: a group's own, or the solo script's where they do for both. */
+const cardsOf = (script, own = {}) => [["steps", stepsOf(script)], ["moments", script.moments]]
+	.flatMap(([kind, list]) => list.map((card) => [own[kind]?.[card.id] ? own[kind] : words[kind], card]));
+const cards = [...cardsOf(NIGHT_DESK), ...cardsOf(NIGHT_DESK_GROUP, words.group)];
 const count = (text) => text.trim().split(/\s+/).length;
 
 describe("the Night Desk's script", () => {
-	it("is sound", () => expect(scriptProblems(NIGHT_DESK)).toEqual([]));
+	it("is sound", () => {
+		expect(scriptProblems(NIGHT_DESK)).toEqual([]);
+		expect(scriptProblems(NIGHT_DESK_GROUP)).toEqual([]);
+	});
+
+	it("has words for each of a group's cards, and none of its own left over", () => {
+		for (const [from, { id }] of cards) expect(from[id], id).toMatchObject({ title: expect.any(String), text: expect.any(String) });
+		const ids = { chapters: NIGHT_DESK_GROUP.chapters, steps: stepsOf(NIGHT_DESK_GROUP), moments: NIGHT_DESK_GROUP.moments };
+		for (const [kind, own] of Object.entries(words.group)) expect(ids[kind].map(({ id }) => id), kind).toEqual(expect.arrayContaining(Object.keys(own)));
+		for (const { id } of NIGHT_DESK_GROUP.chapters) expect((words.group.chapters[id] ?? words.chapters[id])?.title, id).toBeTruthy();
+	});
 
 	it("has words for each of its cards, and for no others", () => {
 		expect(Object.keys(words.chapters)).toEqual(NIGHT_DESK.chapters.map(({ id }) => id));
@@ -34,8 +50,8 @@ describe("the Night Desk's script", () => {
 
 	it("cites a page wherever a roll is made or its result read", () => {
 		const rolls = ["check", "settled", "boost", "attack", "initiative", "damage", "damageApplied", "healed", "request", "fightStart"];
-		for (const step of steps.filter(({ until }) => rolls.includes(until?.signal))) expect(step.page, step.id).toBeGreaterThan(0);
-		for (const moment of NIGHT_DESK.moments) expect(moment.page, moment.id).toBeGreaterThan(0);
+		for (const step of [...steps, ...stepsOf(NIGHT_DESK_GROUP)].filter(({ until }) => rolls.includes(until?.signal))) expect(step.page, step.id).toBeGreaterThan(0);
+		for (const moment of NIGHT_DESK_GROUP.moments) expect(moment.page, moment.id).toBeGreaterThan(0);
 	});
 
 	it("points only at windows the run knows", () => {
@@ -50,7 +66,11 @@ describe("the Night Desk's script", () => {
 
 	it("sets only stages the scene has, and offers only what the run can do", () => {
 		for (const { id, stage } of steps.filter((step) => step.stage)) expect(STAGES, id).toHaveProperty(stageFor(stage));
-		expect(steps.map(({ offer }) => offer).filter(Boolean).sort()).toEqual(Object.keys(WORDS.offers).sort());
+		expect([...new Set(cards.map(([, { offer }]) => offer).filter(Boolean))].sort()).toEqual(Object.keys(WORDS.offers).sort());
+		const does = read("module/actions/tutorial-group.js").match(/offers: \{(.*)\}/)[1];
+		for (const offer of Object.keys(WORDS.offers)) expect(does, offer).toContain(`${offer}: `);
+		// A group's map is set as each chapter opens, not by its steps.
+		expect(stepsOf(NIGHT_DESK_GROUP).filter(({ stage }) => stage)).toEqual([]);
 	});
 
 	it("names buttons the sheets have", () => {
@@ -130,6 +150,95 @@ describe("a run of the Night Desk", () => {
 
 /* -------------------------------------------- */
 
+/**
+ * Play a group through to the end as their browsers would (module/actions/tutorial-group.js): each stores a place, the
+ * GC's results are shared, and a chapter opens once everyone's through the last.
+ * @param {(user: string, step: object) => string} outcome How each roll goes, by whose it is.
+ */
+function playGroup(outcome = () => "success", { talker = "ann" } = {}) {
+	const script = NIGHT_DESK_GROUP;
+	const run = "run1";
+	const players = ["ann", "bob"];
+	let group = startGroup(script, players);
+	const stored = {};
+	const shown = { gc: [], ann: [], bob: [] };
+	const placeOf = (user) => readerPlace(script, { run, user, gc: user === "gc", group, stored: stored[user] ?? null });
+	const members = () => ["gc", ...players].map((id) => ({ id, here: true, gc: id === "gc", progress: stored[id]?.progress ?? null }));
+	const done = () => Object.keys(shown).every((user) => placeOf(user).finished);
+	for (let round = 0; round < 400 && !done(); round++) {
+		for (const user of Object.keys(shown)) {
+			let progress = placeOf(user);
+			const step = stepsOf(script).find(({ id }) => id === progress.step);
+			if (step && shown[user].at(-1) !== step.id) shown[user].push(step.id);
+			if (step?.until?.signal === "settled" && user !== "gc") {
+				// Only the GC's browser can say, once the GC has seen to it.
+				const signal = { signal: "settled", who: "agent", skill: "sneak", check: "hide", outcome: outcome(user, step) };
+				group = settleFor(group, script, { user, progress, signal });
+				progress = placeOf(user);
+			} else if (step?.until) {
+				const signal = Object.fromEntries(Object.entries(step.until).map(([key, value]) => [key, [value].flat()[0]]));
+				progress = advance(progress, script, { ...signal, outcome: outcome(user, step) });
+			} else if (step) progress = step.offer === "talk" && user === talker ? takeOffer(progress, script) : goOn(progress, script);
+			stored[user] = { run, progress };
+			if (user === "gc") group = shareResults(group, script, progress);
+			const { open, next } = groupGate(group, script, members());
+			if (open && next) group = openNext(group, script);
+		}
+	}
+	return { finished: done(), shown, group, stored };
+}
+
+describe("a group's run of the Night Desk", () => {
+	it("ends for everyone, each on their own cards", () => {
+		const { finished, shown, group, stored } = playGroup();
+		expect(finished).toBe(true);
+		const seatOf = new Map(stepsOf(NIGHT_DESK_GROUP).map(({ id, seat }) => [id, seat]));
+		for (const [user, ids] of Object.entries(shown)) {
+			for (const id of ids) expect(["both", user === "gc" ? "gc" : "agent"], `${user}: ${id}`).toContain(seatOf.get(id));
+		}
+		expect(shown.ann).toEqual(expect.arrayContaining(["target-porter", "lie", "secret", "believed", "over", "unseen", "damage", "watch-fight"]));
+		expect(shown.ann).not.toContain("listen");
+		expect(shown.bob).toContain("listen");
+		for (const id of ["target-porter", "lie", "secret"]) expect(shown.bob).not.toContain(id);
+		expect(shown.gc).toEqual(expect.arrayContaining(["send-briefing", "ask", "gc-notice", "porter-answer", "guard-attack", "fight-on", "onward"]));
+		expect(isAlarmed(group, ["ann", "bob"].map((id) => stored[id].progress.results))).toBe(false);
+	});
+
+	it("tells each player what became of their own rolls, and all of them what became of the lie", () => {
+		const { finished, shown, group, stored } = playGroup((user, { id }) => (user === "bob" || id === "porter-answer" ? "failure" : "success"));
+		expect(finished).toBe(true);
+		expect(shown.ann).toEqual(expect.arrayContaining(["over", "unseen", "doubted"]));
+		expect(shown.bob).toEqual(expect.arrayContaining(["boost", "short", "hide-heard", "seen", "doubted", "missed"]));
+		expect([shown.ann, shown.bob].flat()).not.toContain("believed");
+		expect(["ann", "bob"].map((id) => wentRound(stored[id].progress.results))).toEqual([false, true]);
+		expect(isAlarmed(group, ["ann", "bob"].map((id) => stored[id].progress.results))).toBe(true);
+	});
+
+	it("goes on when nobody does the talking", () => {
+		expect(playGroup(undefined, { talker: "nobody" }).finished).toBe(true);
+	});
+
+	it("sends the GC to end the fight when the last guard falls, and the players to what comes after it", () => {
+		const down = { signal: "down", who: "guard" };
+		const at = (seat, step) => ({ ...startProgress(NIGHT_DESK_GROUP, { seats: [seat], gated: true }), chapter: "desk", step });
+		for (const step of ["players-turns", "guard-damage", "fight-on"]) expect(advance(at("gc", step), NIGHT_DESK_GROUP, down).step, step).toBe("end-fight");
+		for (const step of ["wait-turn", "attack", "watch-fight"]) expect(advance(at("agent", step), NIGHT_DESK_GROUP, down).step, step).toBe("over-now");
+	});
+
+	it("brings the way back up each time an agent falls", () => {
+		let progress = startProgress(NIGHT_DESK_GROUP, { seats: ["agent"], gated: true });
+		for (let fall = 0; fall < 2; fall++) {
+			progress = advance(progress, NIGHT_DESK_GROUP, { signal: "down", who: "agent" });
+			progress = advance(progress, NIGHT_DESK_GROUP, { signal: "down", who: "agent" });
+			expect(progress.due, `fall ${fall + 1}`).toEqual(["fallen"]);
+			progress = dismissMoment(progress);
+		}
+		expect(progress.seen).toEqual(["fallen"]);
+	});
+});
+
+/* -------------------------------------------- */
+
 describe("the Night Desk's map", () => {
 	const inside = ({ x, y }) => x >= 0 && y >= 0 && x + SQUARE <= PLAN.width && y + SQUARE <= PLAN.height;
 
@@ -157,6 +266,35 @@ describe("the Night Desk's map", () => {
 		expect(stageFor("yard")).toBe("yard");
 	});
 
+	it("has room for a group of any size, on whole squares, inside and off one another", () => {
+		for (let count = 1; count <= MAX_PLAYERS; count++) {
+			for (const mask of [0, 1, 2 ** count - 1]) {
+				const agents = Array.from({ length: count }, (_each, index) => ({ round: Boolean(mask & (1 << index)) }));
+				for (const alarmed of [false, true]) {
+					for (const { id } of NIGHT_DESK_GROUP.chapters) {
+						const places = groupPlaces(id, { agents, alarmed });
+						for (const place of places) expect(inside(place) && place.x % SQUARE === 0 && place.y % SQUARE === 0, `${id}: ${place.part}`).toBe(true);
+						expect(new Set(places.map(({ x, y }) => `${x},${y}`)).size, `${id} with ${count}`).toBe(places.length);
+						if (places.length) expect(places.filter(({ part }) => part === "agent"), id).toHaveLength(count);
+					}
+				}
+			}
+		}
+		expect(groupPlaces("wall", { agents: [{ round: false }] })).toEqual([]);
+	});
+
+	it("starts a group's fight with each guard 30 ft. from his agent, or 15 if they were expected", () => {
+		const agents = Array.from({ length: MAX_PLAYERS }, () => ({ round: false }));
+		for (const [alarmed, feet] of [[false, 30], [true, 15]]) {
+			const places = groupPlaces("desk", { agents, alarmed });
+			for (const guard of places.filter(({ part }) => part === "guard")) {
+				const agent = places.find(({ part, index }) => part === "agent" && index === guard.index);
+				expect(guard).toMatchObject({ y: agent.y, hidden: false });
+				expect(((agent.x - guard.x) / SQUARE) * 5).toBe(feet);
+			}
+		}
+	});
+
 	it("is drawn to its walls", () => {
 		const drawn = read(PLAN.picture);
 		for (const [x1, y1, x2, y2] of planWalls()) expect(drawn).toContain(`M${x1} ${y1}L${x2} ${y2}`);
@@ -166,6 +304,10 @@ describe("the Night Desk's map", () => {
 	it("casts characters the compendiums have", () => {
 		const names = { agent: "impossible-operative", guard: "security-guard", porter: "clerk" };
 		for (const [part, file] of Object.entries(names)) expect(JSON.parse(read(`packs/src/${CAST[part].pack}/${file}.json`))._id, part).toBe(CAST[part].id);
+		const agents = new Map(readdirSync(new URL("../packs/src/agents", import.meta.url)).map((file) => JSON.parse(read(`packs/src/agents/${file}`))).map((agent) => [agent._id, agent]));
+		expect(new Set(TEAM).size).toBe(TEAM.length);
+		expect(TEAM.length).toBeGreaterThanOrEqual(MAX_PLAYERS);
+		for (const id of TEAM) expect(agents.get(id)?.items.some(({ type, system }) => type === "weapon" && system.range), agents.get(id)?.name ?? id).toBe(true);
 		expect(JSON.parse(read("packs/src/weapons/sig-sauer-p220-32-acp-cal1.json")).name).toBe(GUARD_WEAPON.name);
 	});
 });

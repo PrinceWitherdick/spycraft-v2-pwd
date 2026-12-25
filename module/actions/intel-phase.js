@@ -471,6 +471,12 @@ export async function setObjectiveBriefed(id, on) {
  */
 export const recordTransmission = (record) => changeBoard((board) => addTransmission(board, record));
 
+/**
+ * Take a briefing's sendings back off the board, for the tutorial, which leaves nothing behind (M215). GM only.
+ * @param {string} page The briefing page's uuid.
+ */
+export const forgetTransmissions = (page) => changeBoard((board) => ({ ...board, transmissions: board.transmissions.filter((record) => record.page !== page) }));
+
 /* -------------------------------------------- */
 /*  The players' query                            */
 /* -------------------------------------------- */

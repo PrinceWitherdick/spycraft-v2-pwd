@@ -1,6 +1,6 @@
 import { drawn } from "../apps/coach-ring.js";
 import { RollRequestApp } from "../apps/RollRequestApp.js";
-import { previewBriefing } from "../actions/briefing.js";
+import { openBriefingPage, previewBriefing } from "../actions/briefing.js";
 import { cardState } from "../chat/check-card.js";
 import { flagState } from "../chat/cards.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -106,32 +106,35 @@ function tokenWindow(token, marks) {
 /**
  * Everything the run's steps can point at.
  * @param {object} options
- * @param {(part: string) => Actor|null} options.actorOf A part's character.
+ * @param {(part: string) => Actor[]} options.actorsOf A part's characters. Its sheet and token are the first's, and its
+ *   cards are any of theirs.
  * @param {() => Scene|null} options.scene The run's scene.
  * @param {() => JournalEntryPage|null} options.page Its briefing.
+ * @param {(page: JournalEntryPage) => unknown} [options.readBriefing] Opens it to read.
  * @returns {{windows: Record<string, CoachWindow>, remove: () => void}} `remove` takes the token marks off the page.
  */
-export function tutorialWindows({ actorOf, scene, page }) {
+export function tutorialWindows({ actorsOf, scene, page, readBriefing = previewBriefing }) {
+	const actorOf = (part) => actorsOf(part)[0] ?? null;
+	const plays = (part, uuid) => Boolean(uuid) && actorsOf(part).some((actor) => actor.uuid === uuid);
 	const marks = [];
 	const tokenOf = (part) => (canvas.scene?.id === scene()?.id
-		? canvas.tokens.placeables.find((token) => token.document.actorId === actorOf(part)?.id) ?? null : null);
+		? canvas.tokens.placeables.find((token) => token.actor && token.actor.uuid === actorOf(part)?.uuid) ?? null : null);
 	const rolledBy = (part, more = () => true) => (message) => {
 		const state = cardState(message);
-		return Boolean(state) && state.actor === actorOf(part)?.uuid && !state.initiative && more(state);
+		return Boolean(state) && plays(part, state.actor) && !state.initiative && more(state);
 	};
-	const hits = (part) => (message) => {
-		const target = flagState(message, "damage")?.target;
-		return Boolean(target) && target === actorOf(part)?.uuid;
-	};
+	const hits = (part) => (message) => plays(part, flagState(message, "damage")?.target);
 	const tracker = () => (ui.combat?.popout?.rendered ? ui.combat.popout : ui.combat);
 	const windows = {
-		briefing: appWindow(() => appById("briefing"), () => (page() ? previewBriefing(page()) : null)),
+		briefing: appWindow(() => appById("briefing"), () => (page() ? readBriefing(page()) : null)),
+		// Its page in the journal, where the GC sends it from.
+		briefingPage: appWindow(() => page()?.parent?.sheet, () => (page() ? openBriefingPage(page()) : null)),
 		sheet: sheetWindow(() => actorOf("agent"), "main"),
 		guardSheet: sheetWindow(() => actorOf("guard"), "combat"),
-		rollRequest: appWindow(() => appById("roll-request"), () => RollRequestApp.open({ agents: [actorOf("agent")].filter(Boolean) })),
+		rollRequest: appWindow(() => appById("roll-request"), () => RollRequestApp.open({ agents: actorsOf("agent") })),
 		// A roll's dialog, whichever it is: the last opened.
 		dialog: { element: () => [...document.querySelectorAll(".spycraft-dialog")].filter(drawn).at(-1) ?? null },
-		request: cardWindow((message) => Boolean(flagState(message, "rollRequest")?.participants?.some((entry) => entry.actor === actorOf("agent")?.uuid))),
+		request: cardWindow((message) => Boolean(flagState(message, "rollRequest")?.participants?.some((entry) => plays("agent", entry.actor)))),
 		agentCard: cardWindow(rolledBy("agent")),
 		guardCard: cardWindow(rolledBy("guard")),
 		guardDamage: cardWindow(hits("guard")),

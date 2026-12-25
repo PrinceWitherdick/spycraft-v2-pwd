@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { SIGNALS } from "../module/rules/tutorial.js";
+import { INTEL_FILES_HOOK } from "../module/settings.js";
 import { SYSTEM_ID } from "../module/system-id.js";
 
 const detection = vi.hoisted(() => ({ sides: { escaped: [], spotted: [], waiting: true } }));
@@ -150,6 +151,18 @@ describe("listening for the coach", () => {
 		watch.stop();
 		post(message("m", { check: check() }));
 		expect(names()).toEqual([]);
+	});
+
+	it("says once that the briefing was sent, and knows of one sent before", () => {
+		let sent = false;
+		watch = watchTutorial({ partOf: () => null, actors: () => [], windows: {}, briefed: () => sent, onSignal: (signal) => heard.push(signal) });
+		fire(INTEL_FILES_HOOK);
+		expect(names()).toEqual([]);
+		sent = true;
+		fire(INTEL_FILES_HOOK);
+		fire(INTEL_FILES_HOOK);
+		expect(names()).toEqual(["sent"]);
+		expect(watch.standing()).toContainEqual({ signal: "sent" });
 	});
 });
 

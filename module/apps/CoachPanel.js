@@ -1,7 +1,7 @@
 import { schemeOf } from "../dialogs.js";
 import { t } from "../i18n.js";
 import { clearSpot, homeOf, homeSpot, onScreen } from "../rules/coach-place.js";
-import { advance, dismissMoment, goBack, goOn, missedMoments, panelState, passHeld, skipStep, startProgress } from "../rules/tutorial.js";
+import { advance, dismissMoment, goBack, goOn, missedMoments, panelState, passHeld, skipStep, startProgress, takeOffer } from "../rules/tutorial.js";
 import { SETTINGS, safeSetting, setSetting } from "../settings.js";
 import { templatePath } from "../system-id.js";
 import { CoachRing, drawn, screenSize, seenBox } from "./coach-ring.js";
@@ -44,6 +44,13 @@ function scrollTo(element, root) {
  * @property {() => unknown} [open] Open it, or turn it to where the step's thing is.
  *
  * @typedef {{title: string, text?: string, why?: string}} CoachWords
+ *
+ * @typedef {object} CoachTable A group's GC's list of who's where (M215).
+ * @property {() => {rows: {id: string, name: string, where: string, help: boolean, add: boolean}[], moveOn: boolean}} read
+ *   The rows as they stand, and whether there's a next chapter to move on to.
+ * @property {() => unknown} moveOn
+ * @property {(id: string) => unknown} help Show a player what their card is about.
+ * @property {(id: string) => unknown} add Bring in someone who isn't playing.
  */
 
 export class CoachPanel {
@@ -56,6 +63,8 @@ export class CoachPanel {
 	#onProgress;
 	#onClose;
 	#offers;
+	#table;
+	#waitingFor;
 
 	/** @type {HTMLElement|null} The panel, while it's open. */
 	#panel = null;
@@ -87,8 +96,10 @@ export class CoachPanel {
 	 * @param {(progress: import("../rules/tutorial.js").Progress) => unknown} [options.onClose]
 	 * @param {Record<string, () => unknown>} [options.offers] What the coach can do for the reader, by the `offer` a step
 	 *   names. Its button's words are `spycraft.tutorial.offers.<name>`. False from one leaves the step as it was.
+	 * @param {CoachTable|null} [options.table] The players, for a group's GC.
+	 * @param {() => string[]} [options.waitingFor] The names of those a chapter's end waits for.
 	 */
-	constructor({ script, words, windows = {}, progress = null, holds = () => null, openPage = null, onProgress, onClose, offers = {} }) {
+	constructor({ script, words, windows = {}, progress = null, holds = () => null, openPage = null, onProgress, onClose, offers = {}, table = null, waitingFor = () => [] }) {
 		this.#script = script;
 		this.#words = words;
 		this.#windows = windows;
@@ -98,6 +109,8 @@ export class CoachPanel {
 		this.#onProgress = onProgress;
 		this.#onClose = onClose;
 		this.#offers = offers;
+		this.#table = table;
+		this.#waitingFor = waitingFor;
 	}
 
 	/** @returns {import("../rules/tutorial.js").Progress} The reader's place. */
@@ -163,6 +176,20 @@ export class CoachPanel {
 		return this.#goTo(advance(this.#progress, this.#script, signal));
 	}
 
+	/**
+	 * Take a place worked out elsewhere: a group's next chapter, or a step the GC saw done (module/rules/tutorial-group.js).
+	 * @param {import("../rules/tutorial.js").Progress} progress
+	 * @returns {Promise<void>} Once any new card is drawn.
+	 */
+	async take(progress) {
+		if (JSON.stringify(progress) !== JSON.stringify(this.#progress)) await this.#goTo(progress);
+	}
+
+	/** Draw it again, when something it shows of the others has changed. @returns {Promise<void>} */
+	refresh() {
+		return this.#draw();
+	}
+
 	/** The card on the panel: a moment over the step, or the step. */
 	#card(progress = this.#progress) {
 		const { moment, step } = panelState(progress, this.#script);
@@ -204,6 +231,8 @@ export class CoachPanel {
 			title: t(`spycraft.tutorial.panel.${state.finished ? "finished" : "waiting"}.title`),
 			text: t(`spycraft.tutorial.panel.${state.finished ? "finished" : "waiting"}.text`)
 		};
+		const waitingFor = state.waiting && !moment ? this.#waitingFor() : [];
+		const table = this.#table?.read();
 		// The tag says whose seat a step is for only to someone who has both.
 		const gcTurn = !moment && step?.seat === "gc" && this.#progress.seats.includes("agent");
 		return {
@@ -221,7 +250,15 @@ export class CoachPanel {
 			step: Boolean(step) && !moment,
 			// The cards the run never brought up, for the step that goes through them.
 			missed: !moment && step?.lists === "missed" ? missedMoments(this.#progress, this.#script).map(({ id, page }) => ({ ...this.#words("moment", id), page })) : [],
-			offer: !moment && step?.offer ? t(`spycraft.tutorial.offers.${step.offer}`) : "",
+			offer: card?.offer ? t(`spycraft.tutorial.offers.${card.offer}`) : "",
+			waitingFor: waitingFor.length ? t("spycraft.tutorial.panel.waitingFor", { names: game.i18n.getListFormatter().format(waitingFor) }) : "",
+			table: table?.rows.length ? {
+				moveOn: table.moveOn,
+				rows: table.rows.map((row) => ({
+					...row,
+					helpLabel: t("spycraft.tutorial.panel.helpFor", { name: row.name }), addLabel: t("spycraft.tutorial.panel.addFor", { name: row.name })
+				}))
+			} : null,
 			back: state.back,
 			next: state.next,
 			finished: state.finished && !moment
@@ -229,8 +266,8 @@ export class CoachPanel {
 	}
 
 	/**
-	 * Draw the card. The panel's three parts stay and only their contents are swapped, so the middle one is the same
-	 * live region throughout and a screen reader hears each new step.
+	 * Draw the card. The panel's parts stay and only their contents are swapped, so the words are in the same
+	 * live region throughout and a screen reader hears each new step, and not each move of the players'.
 	 */
 	async #draw() {
 		const panel = this.#panel;
@@ -250,11 +287,13 @@ export class CoachPanel {
 			for (const part of panel.querySelectorAll(":scope > [data-part]")) {
 				const fresh = template.content.querySelector(`[data-part="${part.dataset.part}"]`);
 				if (part.innerHTML !== fresh.innerHTML) part.replaceChildren(...fresh.childNodes);
+				part.hidden = fresh.hidden;
 			}
 		}
 		// A reader on the keyboard keeps their button, or the one that took its place.
 		if (focused && !focused.isConnected) {
-			const same = panel.querySelector(`[data-action="${focused.dataset.action}"]:not(:disabled)`);
+			const { action, user } = focused.dataset;
+			const same = panel.querySelector(`[data-action="${action}"]${user ? `[data-user="${user}"]` : ""}:not(:disabled)`);
 			(same ?? panel.querySelector("[data-part=foot] .spycraft-coach__button--main") ?? panel).focus();
 		}
 		if (!this.#dragged) this.#spot = null;
@@ -335,8 +374,9 @@ export class CoachPanel {
 	 * Show me: bring what the step is about into sight, opening its window first if need be, and pulse the ring. If
 	 * there's nothing to show, say so.
 	 */
-	async #showMe() {
+	async showMe() {
 		const card = this.#card();
+		if (!card) return;
 		const { open } = card;
 		const point = this.#points()[0];
 		const window = this.#windows[this.#aim().app];
@@ -380,12 +420,15 @@ export class CoachPanel {
 		next: () => this.#goTo(goOn(this.#progress, this.#script)),
 		skip: () => this.#goTo(skipStep(this.#progress, this.#script)),
 		dismiss: () => this.#goTo(dismissMoment(this.#progress)),
-		showMe: () => this.#showMe(),
+		showMe: () => this.showMe(),
 		why: () => {
 			this.#whyOpen = !this.#whyOpen;
 			return this.#draw();
 		},
 		offer: () => this.#takeOffer(),
+		moveOn: () => this.#table?.moveOn(),
+		help: (button) => this.#table?.help(button.dataset.user),
+		add: (button) => this.#table?.add(button.dataset.user),
 		// The step's page, or a listed card's own.
 		page: (button) => this.#openPage?.(Number(button.dataset.page) || this.#card().page)
 	};
@@ -398,7 +441,7 @@ export class CoachPanel {
 		this.#actions[button?.dataset.action]?.(button);
 	}
 
-	/** Do what the step offers, then go on from it. The button waits while it's done, so a second press does nothing. */
+	/** Do what the card offers, then go on from it. The button waits while it's done, so a second press does nothing. */
 	async #takeOffer() {
 		const { id, offer } = this.#card();
 		const button = this.#panel.querySelector("[data-action=offer]");
@@ -409,7 +452,8 @@ export class CoachPanel {
 			button.disabled = false;
 		}
 		// Doing it may have moved the coach on, or put it away.
-		if (this.#panel && this.#card()?.id === id) await this.#goTo(goOn(this.#progress, this.#script));
+		if (!this.#panel || this.#card()?.id !== id) return;
+		await this.#goTo(this.#progress.due.length ? dismissMoment(this.#progress) : takeOffer(this.#progress, this.#script));
 	}
 
 	/** Drag the panel by its head, and keep it where it's dropped. @param {PointerEvent} event */

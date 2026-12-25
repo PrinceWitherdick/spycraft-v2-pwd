@@ -2,6 +2,7 @@
  * The tutorial's signals (M213, module/tutorial/watch.js): each one the coach waits for comes from the real card, fight,
  * sheet or window that should say it, and from nobody outside the run (docs/plans/m213-m215-tutorial.md §4.3).
  */
+import { currentIntelFiles, transmitBriefing } from "../../module/actions/briefing.js";
 import { addStatus } from "../../module/actions/conditions.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { matchesSignal } from "../../module/rules/tutorial.js";
@@ -18,9 +19,9 @@ const stands = (watch, pattern) => watch.standing().some((signal) => matchesSign
 /**
  * Listen for a run of an agent and a guard on a scene, with a third character who isn't in it.
  * @param {(run: {agent: Actor, guard: Actor, other: Actor, heard: object[], watch: object, hear: (pattern: object) => Promise<object>}) => Promise<void>} body
- * @param {{windows?: object}} [options]
+ * @param {{windows?: object, briefed?: () => boolean}} [options]
  */
-async function withRun(body, { windows = {} } = {}) {
+async function withRun(body, { windows = {}, briefed } = {}) {
 	releaseTargets();
 	const agent = await agentWithGear([PISTOL]);
 	const guard = await makeActor("npc", { name: "Smoke Guard", ...linked, system: { category: "standard", threatLevel: 1 } });
@@ -30,7 +31,7 @@ async function withRun(body, { windows = {} } = {}) {
 	const parts = new Map([[agent.uuid, "agent"], [guard.uuid, "guard"]]);
 	const heard = [];
 	const watch = watchTutorial({
-		partOf: (actor) => parts.get(actor?.uuid) ?? null, actors: () => [agent, guard], windows,
+		partOf: (actor) => parts.get(actor?.uuid) ?? null, actors: () => [agent, guard], windows, briefed,
 		onSignal: (signal) => heard.push(signal)
 	});
 	const hear = (pattern) => waitFor(() => heard.find((signal) => matchesSignal(pattern, signal)), { message: `the signal ${JSON.stringify(pattern)}` });
@@ -133,6 +134,19 @@ describe("tutorial-signals", () => {
 			await hear({ signal: "healed", who: "agent", track: "vitality" });
 			await sheet.close({ animate: false });
 		});
+	}, SLOW);
+
+	it("the run's briefing, once it's sent", async () => {
+		const entry = await CONFIG.JournalEntry.documentClass.create({
+			name: "Smoke briefing", pages: [{ name: "Smoke briefing", type: "briefing", text: { content: "<p>Go in quietly.</p>" } }]
+		});
+		const page = entry.pages.contents[0];
+		await withRun(async ({ watch, hear }) => {
+			expect(stands(watch, { signal: "sent" }), "nothing sent yet").toBe(false);
+			await transmitBriefing(page, { quiet: true });
+			await hear({ signal: "sent" });
+			expect(stands(watch, { signal: "sent" }), "sent, it stands").toBe(true);
+		}, { briefed: () => Boolean(currentIntelFiles().files[page.uuid]?.sent.length) });
 	}, SLOW);
 
 	it("a save, and a window opening and shutting", async () => {

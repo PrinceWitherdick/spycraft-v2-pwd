@@ -7221,7 +7221,7 @@ on either core**, and steps 8–9 (v13 triage, v14 regression) wait for the Foun
   with no new failures and no deprecation warnings; the bundle boot on both (`npm run smoke -- --bundle --batch boot`,
   with and without `FOUNDRY_APP`); the API re-check script. Record the counts here.
 
-## M213–M215: The Night Desk, a tutorial mission with a coach (planned 2026-12-25; M213 and M214 built, not yet run in Foundry)
+## M213–M215: The Night Desk, a tutorial mission with a coach (built 2026-12-25, not yet run in Foundry)
 
 Alex asked for a tutorial that runs a new GC or player through the rules in a very short adventure, with pop-ups
 explaining them, and chose to have the solo and the group version planned. The brief is
@@ -7247,11 +7247,17 @@ and `module/actions/tutorial.js` starts, resumes and clears a run (`tests/tutori
 It's opened from the welcome card, Game Control's Mission page or `game.system.api.openTutorial()`, and both guides say so.
 The `tutorial` batch plays it through twice, once well and once badly, and compares the world before and after.
 
+M215 is steps 10 to 12, built ahead of step 9 as Alex asked. The script is `module/tutorial/night-desk-group.js`, a track
+for the players and one for the GC. `module/rules/tutorial-group.js` holds the rules for places, gates and what the GC's
+browser sees for a player, `module/actions/tutorial-group.js` runs it on each browser, and `module/actions/tutorial-world.js`
+makes and clears what both versions share (`tests/tutorial-group-run.test.js`). It's opened from Game Control's Mission page
+or `game.system.api.openTutorialGroup()`. The `tutorial-group` batch plays parts of it with a GC and one player.
+
 - **To run on the Foundry machine,** on 14 and then 13: the macro `tests/spikes/m213-coach-checks.js` (plan, step 0), then
-  `npm run smoke -- --batch coach,tutorial-signals,tutorial`, then `--batch layout,a11y,hints,welcome,gm-toolkit,combat`, and
+  `npm run smoke -- --batch coach,tutorial-signals,tutorial,tutorial-group`, then `--batch layout,a11y,hints,welcome,gm-toolkit,combat`, and
   `npm run wiki:shots -- --only tutorial-coach`.
-- **Then step 9:** Alex, or someone who has never played, plays it. M215's shared fight and GC's track wait for that.
-  Its rules for places, gates and blind rolls are written (`module/rules/tutorial-group.js`); nothing uses them yet.
+- **Then step 9:** Alex, or someone who has never played, plays it, alone and then with a group. Two or more
+  players at once can only be checked by hand.
 
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

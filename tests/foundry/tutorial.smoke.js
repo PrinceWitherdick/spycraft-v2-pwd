@@ -12,6 +12,7 @@ import {
 	attackFromSheet, click, clickCard, closeGameControl, fill, flagOf, frames, openGameControl, openWindow, releaseTargets, rollGcCheck, setting,
 	setSetting, tokenOf, withDice
 } from "./helpers.js";
+import { worldNow } from "./tutorial-world.js";
 
 const PLAYED = { timeout: 300_000 };
 const STEPS = new Map(NIGHT_DESK.chapters.flatMap(({ steps }) => steps.map((step) => [step.id, step])));
@@ -22,16 +23,6 @@ const newest = (is) => game.messages.contents.findLast(is);
 const checkBy = (actor) => newest((message) => { const state = flagOf(message, "check"); return state?.actor === actor.uuid && !state.initiative; });
 const damageTo = (actor) => newest((message) => flagOf(message, "damage")?.target === actor.uuid);
 const tracker = () => (ui.combat.popout?.rendered ? ui.combat.popout : ui.combat);
-
-/** What a run mustn't change: which documents there are, and the system's world settings but the run's own. */
-function worldNow() {
-	const ids = (collection) => collection.map((document) => document.id).sort();
-	const settings = game.settings.storage.get("world").contents.filter(({ key }) => key.startsWith(`${SYSTEM_ID}.`) && key !== `${SYSTEM_ID}.${SETTINGS.tutorialRun}`);
-	return {
-		...Object.fromEntries(["actors", "scenes", "journal", "folders", "combats", "messages"].map((name) => [name, ids(game[name])])),
-		settings: Object.fromEntries(settings.map(({ key, value }) => [key, JSON.stringify(value)]).sort(([a], [b]) => a.localeCompare(b)))
-	};
-}
 
 /** Whether something is ringed, soon. */
 const ringed = (coach) => waitFor(() => !coach.ring.classList.contains("spycraft-coach-ring--off"), { timeout: 3000, message: "a ring" }).then(() => true, () => false);
@@ -207,12 +198,11 @@ describe("tutorial", () => {
 			const control = await openGameControl("mission");
 			const buttons = () => [...control.element.querySelectorAll("[data-section=learn] [data-action]")].map((button) => button.dataset.action);
 			try {
-				await waitFor(() => buttons().length === 1, { message: "one button with no run" });
+				await waitFor(() => buttons().join() === "openTutorial,openTutorialGroup", { message: "to play alone or with a group" });
 				await openTutorial();
-				await waitFor(() => buttons().length === 2, { message: "two with one" });
-				expect(buttons()).toEqual(["openTutorial", "clearTutorial"]);
+				await waitFor(() => buttons().join() === "openTutorial,clearTutorial", { message: "to go on or clear up" });
 				await clearTutorial();
-				await waitFor(() => buttons().length === 1, { message: "one again" });
+				await waitFor(() => buttons().join() === "openTutorial,openTutorialGroup", { message: "to play again" });
 			} finally {
 				await closeGameControl(control);
 			}

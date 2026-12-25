@@ -5,7 +5,8 @@
 
 /**
  * The system's flag on every document a run makes: the run's id, and on a character the part it plays.
- * @typedef {{run: string, part?: "agent"|"guard"|"porter"}} TutorialFlag
+ * In a group's run (M215) an agent's also has its player, and a guard's token its number.
+ * @typedef {{run: string, part?: "agent"|"guard"|"porter", user?: string, index?: number}} TutorialFlag
  */
 export const TUTORIAL_FLAG = "tutorial";
 
@@ -38,11 +39,14 @@ export const partIn = (flags, run) => (run && flags?.[TUTORIAL_FLAG]?.run === ru
  * @property {string} user The GC who plays it.
  * @property {string} scene The scene it made.
  * @property {string} page Its briefing's uuid.
- * @property {{scene: string|null, gcDice: number}} before What to put back: the scene the GC was looking at, and the
- *   GC's action dice.
+ * @property {{scene: string|null, gcDice: number, active?: string|null, characters?: Record<string, string|null>}} before
+ *   What to put back: the scene the GC was looking at, the GC's action dice, and for a group the active scene and each
+ *   player's own character by user id.
  * @property {number} gcDice The GC's dice as the run last left them. Any other count now is someone else's doing.
  * @property {string[]} staged The steps whose stage has been set, so going Back doesn't set it again.
- * @property {import("./tutorial.js").Progress|null} progress
+ * @property {import("./tutorial.js").Progress|null} progress The GC's place, or the reader's when they're alone.
+ * @property {import("./tutorial-group.js").GroupRecord} [group] A group's run, once it's all made.
+ * @property {boolean} [clearing] A group's run that's being taken away.
  */
 
 /**

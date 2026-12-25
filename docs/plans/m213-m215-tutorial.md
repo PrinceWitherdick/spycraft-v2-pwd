@@ -1,9 +1,9 @@
 # M213–M215: The Night Desk, a tutorial mission with a coach
 
 Written 2026-12-25 for a session that hasn't seen the conversation. Read `CLAUDE.md` first. Grounded in the tree at
-`d5f8e1de`. Built so far: steps 1 to 8 of §7, so the coach and the mission for one person (M213, M214). It has never been
-run in Foundry: §7's step 0 and every smoke batch are still to do. Next is step 9, Alex playing it. Step 10's rules for a
-group are written too, and nothing uses them yet.
+`d5f8e1de`. Built: every step of §7 but 0 and 9, so the coach, the mission for one person and the group's (M213–M215). It has never
+been run in Foundry: §7's step 0 and every smoke batch are still to do. Next is step 9, Alex playing it. M215 was built
+ahead of that because Alex asked for it.
 
 - **M213:** the coach: the panel, the ring round what it's talking about, and the engine that knows when a step is done.
 - **M214:** *The Night Desk* for one person at the GC's browser.
@@ -337,10 +337,9 @@ What M214 settled, where it differs from §4 and §5 or adds to it:
 
 **M215, group**
 
-10. **The pure part built 2026-12-25,** ahead of step 9 as nothing in it shows on screen: `module/rules/tutorial-group.js` and
-    its tests. Nothing uses it yet. See "What step 10 settled". Still to do: storing it.
-11. Setting up, the GC's track, the shared fight.
-12. The smoke test with a GC and a player (`tests/foundry/player.js` has the second client). Two players can only be
+10. **Built 2026-12-25.** `module/rules/tutorial-group.js` and its tests. See "What step 10 settled".
+11. **Built 2026-12-25, not yet run in Foundry.** Setting up, the GC's track, the shared fight. See "What step 11 settled".
+12. **Written 2026-12-25, not yet run.** The smoke test with a GC and a player (`tutorial-group`) (`tests/foundry/player.js` has the second client). Two players can only be
     checked by hand.
 
 What step 10 settled, for step 11:
@@ -351,7 +350,28 @@ What step 10 settled, for step 11:
   cards that would tell. The GC says it aloud. Nobody waits for anything but a chapter's end.
 - **The record never holds how a secret check went,** only that it was made: every player can read a world setting.
 - **Stages need another rule in a group.** The cards that set the map after the climb (`over`, `short`) follow the climb, which
-  is each player's own, so the GC's place passes them by. Step 11 has to set the map from the chapter that opens.
+  is each player's own, so the GC's place passes them by. Step 11 sets the map from the chapter that opens.
+
+What step 11 settled, where it differs from §6 or adds to it:
+
+- **A script of its own,** `module/tutorial/night-desk-group.js`, made from the solo steps where they do for both. Words that
+  differ are under `spycraft.tutorial.nightDesk.group`. The back hall is two chapters, so everyone's figure moves on together.
+- **The GC's browser** makes the world, keeps the run's record and sets the map as each chapter opens (`scene.js`
+  `groupPlaces`). It's the one that started the run, not the active GC's: another GC can take it on once that one has left.
+- **`settled` holds a result as well,** for the check to hide: it rests on the guard's roll, which a player's browser may not
+  see. For a secret roll it still says only that it was made. A player's browser drops everything about how one went.
+- **The guards are tokens of one character,** unlinked, so each has his own health and they roll Initiative together.
+  "The guard is down" is said once, when the last is.
+- **A fallen agent is a moment, not a step,** since it can happen at any point and more than once: moments may now have an
+  `offer`, and `again`.
+- **The scene is activated,** and the one that was active is activated again at the end. Players get their own characters
+  back, and the briefing comes off the Intel Phase's board.
+- **Closing a coach only puts it away.** It goes on hearing, and comes back with the next chapter or at the GC's Help. The
+  GC's comes back from Game Control's Resume.
+- **A player with no answer after 2 minutes** is given the first agent on their list. A late arrival is brought in with Add.
+- **With every player gone at once,** a chapter stays shut until someone's back or the GC moves on.
+- **A copy of a player's own agent** starts unhurt with a session's dice. The guards are built at the agents' average level.
+  Only the first level's fight was weighed (§3), so a high-level group's may be lopsided.
 
 A cloud session can do 1, 5, 7 and 10, and the code for the rest, with `npm test` and lint. Everything on screen waits
 for the Foundry machine.
@@ -361,7 +381,7 @@ for the Foundry machine.
 ```sh
 npm test
 npm run lint
-npm run smoke -- --batch tutorial
+npm run smoke -- --batch tutorial,tutorial-group
 npm run smoke -- --batch layout,a11y,hints
 npm run smoke -- --batch combat,rolls,players,queries
 npm run smoke:all
@@ -384,7 +404,7 @@ Run the tutorial batch on Foundry 13 too (`FOUNDRY_APP`, see `docs/testing.md`).
 
 - **Upkeep.** Any change to a sheet may move what a step points at. Acceptance 4 is the guard; keep `point` selectors on
   `data-action` names, not CSS classes.
-- **Too many words.** The likeliest way for this to fail. Step 9 comes before M215 for that reason.
+- **Too many words.** The likeliest way for this to fail. Step 9 is there to find out.
 - **Modules** that replace the combat tracker or the chat log may hide what's pointed at. Show me says so in words when it
   finds nothing, and Skip always works.
 

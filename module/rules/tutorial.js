@@ -16,7 +16,7 @@ export const STEP_SEATS = Object.freeze(["agent", "gc", "both"]);
 /** What a step may wait for (docs/plans/m213-m215-tutorial.md, "Signals"). */
 export const SIGNALS = Object.freeze([
 	"check", "settled", "boost", "threatSpent", "errorSpent", "attack", "initiative", "save", "damage", "damageApplied",
-	"request", "target", "fightStart", "turn", "round", "fightEnd", "healed", "down", "condition", "open", "close"
+	"request", "sent", "target", "fightStart", "turn", "round", "fightEnd", "healed", "down", "condition", "open", "close"
 ]);
 
 /** What `next` may name as well as a step: the chapter's end. */
@@ -30,6 +30,9 @@ const DONE = "done";
 
 /** A step's result when the reader skipped it. */
 const SKIPPED = "skipped";
+
+/** A step's result when the reader took what it offered, for a later step's `when` to tell from Next. */
+export const OFFERED = "offered";
 
 /**
  * @typedef {{signal: string|string[]} & Record<string, *>} Pattern A signal to wait for. Each other key must equal the signal's
@@ -45,7 +48,8 @@ const SKIPPED = "skipped";
  * @property {string|{success?: string, failure?: string, otherwise?: string}} [next] A later step of its chapter, or
  *   CHAPTER_END; the step after it by default, and for an outcome that isn't named.
  * @property {string} [stage] What the run sets out on the map as the step comes up (module/tutorial/scene.js), once.
- * @property {string} [offer] Something the coach will do for the reader at a press, on a step with no `until`.
+ * @property {string} [offer] Something the coach will do for the reader at a press, on a step with no `until`. Taking it
+ *   ends the step "offered".
  * @property {"missed"} [lists] The moments that never came up, each to open.
  * @property {{step: string, outcome?: string, not?: string}} [when] Shown only if an earlier step ended that way, or
  *   didn't. A step never reached ended no way at all.
@@ -61,6 +65,8 @@ const SKIPPED = "skipped";
  * @property {Pattern} on
  * @property {"agent"|"gc"|"both"} [seat="both"]
  * @property {number} [page]
+ * @property {string} [offer] As a step's.
+ * @property {boolean} [again] Whether it comes up each time it happens, rather than once.
  *
  * @typedef {{id: string, chapters: Chapter[], moments?: Moment[]}} Script
  *
@@ -212,9 +218,9 @@ export function startProgress(script, { seats = ["agent", "gc"], gated = false }
  */
 export function advance(progress, script, signal) {
 	if (progress.finished) return progress;
-	const come = (script.moments ?? []).filter((moment) => !progress.seen.includes(moment.id) && seated(progress, moment.seat)
+	const come = (script.moments ?? []).filter((moment) => !progress[moment.again ? "due" : "seen"].includes(moment.id) && seated(progress, moment.seat)
 		&& matchesSignal(moment.on, signal)).map((moment) => moment.id);
-	const after = come.length ? { ...progress, due: [...progress.due, ...come], seen: [...progress.seen, ...come] } : progress;
+	const after = come.length ? { ...progress, due: [...progress.due, ...come], seen: [...new Set([...progress.seen, ...come])] } : progress;
 
 	const step = currentStep(after, script);
 	if (!step) return after;
@@ -262,6 +268,9 @@ export function canGoOn(progress, script) {
 /** Next. @type {(progress: Progress, script: Script) => Progress} */
 export const goOn = (progress, script) => (canGoOn(progress, script) ? leave(progress, script, DONE) : progress);
 
+/** Take what a step offers, and go on from it. @type {(progress: Progress, script: Script) => Progress} */
+export const takeOffer = (progress, script) => (canGoOn(progress, script) ? leave(progress, script, OFFERED) : progress);
+
 /** Skip, which every step has. @type {(progress: Progress, script: Script) => Progress} */
 export const skipStep = (progress, script) => (currentStep(progress, script) ? leave(progress, script, SKIPPED) : progress);
 
@@ -270,11 +279,12 @@ export const skipStep = (progress, script) => (currentStep(progress, script) ? l
  * @param {Progress} progress
  * @param {Script} script
  * @param {string} id The step seen done.
+ * @param {string} [result] How it ended, where that's for the reader to know.
  * @returns {Progress} The same object when that isn't the step they're on, or it's done already.
  */
-export function settleStep(progress, script, id) {
+export function settleStep(progress, script, id, result = DONE) {
 	const step = currentStep(progress, script);
-	return step?.id === id && !isDone(progress, step) ? leave(progress, script, DONE) : progress;
+	return step?.id === id && !isDone(progress, step) ? leave(progress, script, result) : progress;
 }
 
 /**

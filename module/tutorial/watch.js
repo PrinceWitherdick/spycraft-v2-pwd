@@ -2,6 +2,7 @@ import { detectionSides } from "../actions/detection.js";
 import { cardState } from "../chat/check-card.js";
 import { flagState } from "../chat/cards.js";
 import { isDown } from "../rules/bookends.js";
+import { INTEL_FILES_HOOK } from "../settings.js";
 import { checkMark, checkSignals, damageSignals, fightSignals, healthSignals, requestSignals } from "../rules/tutorial-signals.js";
 
 /**
@@ -31,9 +32,10 @@ const WINDOW_HOOKS = Object.freeze(["renderApplicationV2", "closeApplicationV2",
  * @param {() => Actor[]} options.actors The run's characters.
  * @param {Record<string, import("../apps/CoachPanel.js").CoachWindow>} options.windows What the script points at.
  * @param {(signal: import("../rules/tutorial.js").Signal) => unknown} options.onSignal
+ * @param {() => boolean} [options.briefed] Whether the run's briefing has been sent to its players.
  * @returns {Watch}
  */
-export function watchTutorial({ partOf, actors, windows, onSignal }) {
+export function watchTutorial({ partOf, actors, windows, onSignal, briefed = () => false }) {
 	const whoIs = (uuid) => (uuid ? partOf(fromUuidSync(uuid)) : null);
 	const say = (signals) => { for (const signal of signals) onSignal(signal); };
 
@@ -114,6 +116,15 @@ export function watchTutorial({ partOf, actors, windows, onSignal }) {
 		}
 	};
 
+	/* ---- The briefing ---- */
+
+	let sent = briefed();
+	const readBriefing = () => {
+		const before = sent;
+		sent = briefed();
+		if (sent && !before) say([{ signal: "sent" }]);
+	};
+
 	/* ---- Listening ---- */
 
 	const listening = [];
@@ -154,10 +165,12 @@ export function watchTutorial({ partOf, actors, windows, onSignal }) {
 		if (who) say([{ signal: "target", who }]);
 	});
 	for (const hook of WINDOW_HOOKS) on(hook, () => readWindows());
+	on(INTEL_FILES_HOOK, readBriefing);
 
 	return {
 		standing: () => [
 			...[...open].map((app) => ({ signal: "open", app })),
+			...(sent ? [{ signal: "sent" }] : []),
 			...[...game.user.targets].map((token) => partOf(token.actor)).filter(Boolean).map((who) => ({ signal: "target", who })),
 			...[...fights.values()].filter(({ round }) => round > 0).flatMap(({ round, who }) => [{ signal: "fightStart", round }, { signal: "turn", who, round }]),
 			...[...health.values()].filter(({ mark }) => mark.down).map(({ who }) => ({ signal: "down", who }))

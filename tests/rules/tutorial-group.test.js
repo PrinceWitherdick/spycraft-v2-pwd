@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupGate, openNext, playerSteps, readerPlace, settleBlind, shareResults, startGroup } from "../../module/rules/tutorial-group.js";
+import { groupGate, isAlarmed, openNext, playerSteps, readerPlace, settleFor, shareResults, startGroup, wentRound } from "../../module/rules/tutorial-group.js";
 import { advance, goOn, skipStep } from "../../module/rules/tutorial.js";
 import { NIGHT_DESK } from "../../module/tutorial/night-desk.js";
 
@@ -33,17 +33,48 @@ describe("a reader's place in a group", () => {
 	});
 
 	it("moves on when the GC saw a blind roll the player's browser wasn't sent, without saying how it went", () => {
-		const group = settleBlind(startGroup(SCRIPT), SCRIPT, { user: "ann", progress: place(), signal: SECRET });
-		expect(group.settled).toEqual({ ann: ["lie"] });
+		const group = settleFor(startGroup(SCRIPT), SCRIPT, { user: "ann", progress: place(), signal: SECRET });
+		expect(group.settled).toEqual({ ann: { lie: "done" } });
 		expect(JSON.stringify(group)).not.toContain("failure");
 		expect(place({ group })).toMatchObject({ step: "hidden", results: { lie: "done" } });
 		expect(place({ group, user: "bob" }).step).toBe("lie");
 		// Seen twice, or on a step it doesn't end, there's nothing to write.
-		expect(settleBlind(group, SCRIPT, { user: "ann", progress: place(), signal: SECRET })).toBe(group);
+		expect(settleFor(group, SCRIPT, { user: "ann", progress: place(), signal: SECRET })).toBe(group);
 		for (const signal of [{ ...SECRET, secret: false }, { ...SECRET, check: "climb" }]) {
-			expect(settleBlind(group, SCRIPT, { user: "bob", progress: place(), signal })).toBe(group);
+			expect(settleFor(group, SCRIPT, { user: "bob", progress: place(), signal })).toBe(group);
 		}
-		expect(settleBlind(group, SCRIPT, { user: "cat", progress: null, signal: SECRET })).toBe(group);
+		expect(settleFor(group, SCRIPT, { user: "cat", progress: null, signal: SECRET })).toBe(group);
+	});
+});
+
+describe("a result that rests on the GC's rolls", () => {
+	const script = { id: "s", chapters: [{ id: "hall", steps: [
+		{ id: "hide", seat: "agent", until: { signal: "settled" }, next: { success: "unseen", failure: "seen", otherwise: "end" } },
+		{ id: "unseen", seat: "agent", next: "end" }, { id: "seen", seat: "agent" }
+	] }] };
+
+	it("is told to the player whose roll it was", () => {
+		const start = startGroup(script, ["ann", "bob"]);
+		const at = (user, group) => readerPlace(script, { run: RUN, user, group });
+		const group = settleFor(start, script, { user: "ann", progress: at("ann", start), signal: { signal: "settled", outcome: "failure" } });
+		expect(group).toMatchObject({ players: ["ann", "bob"], settled: { ann: { hide: "failure" } } });
+		expect(at("ann", group)).toMatchObject({ step: "seen", results: { hide: "failure" } });
+		expect(at("bob", group).step).toBe("hide");
+	});
+});
+
+describe("what sets the map", () => {
+	it("is whether each climbed the wall, a boost included", () => {
+		expect([{ climb: "success" }, { climb: "failure", boost: "success" }, { climb: "failure", boost: "failure" }, { climb: "failure", short: "done" }, {}, undefined].map(wentRound))
+			.toEqual([false, false, true, true, false, false]);
+	});
+
+	it("is whether anyone gave the guards cause", () => {
+		const group = { ...startGroup(SCRIPT), known: { "porter-answer": "success" } };
+		const hid = { "hide-result": "success" };
+		expect(isAlarmed(group, [hid, hid])).toBe(false);
+		for (const other of [{ "hide-result": "failure" }, { "hide-result": "skipped" }, {}, undefined]) expect(isAlarmed(group, [hid, other])).toBe(true);
+		expect(isAlarmed(startGroup(SCRIPT), [hid])).toBe(true);
 	});
 });
 

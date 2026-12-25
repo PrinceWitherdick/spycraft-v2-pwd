@@ -13,6 +13,9 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   why, and rings what it's talking about. You climb a wall, hide, lie, fight a guard and heal, on the real sheets, cards
   and dice. Start it from the welcome card, Game Control's Mission page or `game.system.api.openTutorial()`. It keeps
   your place, and clearing up takes away everything it made and puts the GC's action dice back.
+- The tutorial for a group (M215): the same mission for a GC and up to 6 players, from Game Control's Mission page or
+  `game.system.api.openTutorialGroup()`. Each player picks a ready-made agent or a copy of their own and has a coach on
+  their own screen. The GC's says what to read aloud and do, and lists where each player is, with Help, Add and Move on.
 
 ### Books
 - The four Bag Full of Guns supplements (Crafty Games, 2006–2008) join the compendiums (M210): 144 weapons, 36 rounds

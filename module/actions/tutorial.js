@@ -1,63 +1,33 @@
 import { CoachPanel } from "../apps/CoachPanel.js";
-import { packDocumentByName, packDocumentWhere } from "../apps/pack-entries.js";
 import { spycraftDialog } from "../dialogs.js";
 import { t, warn } from "../i18n.js";
-import { serialQueue } from "../queries.js";
 import { openRulebook } from "../rulebook/BookReader.js";
 import { canOpenPage } from "../rulebook/store.js";
 import { gcSessionDice } from "../rules/action-dice.js";
 import { matchesSignal, resumeProgress, startProgress } from "../rules/tutorial.js";
-import { TUTORIAL_FLAG, gcDiceMoved, isRunMessage, isSystemCard, partIn, stagesDue } from "../rules/tutorial-run.js";
-import { SETTINGS, TUTORIAL_RUN_HOOK, getSetting, patchSetting, safeSetting, setSetting } from "../settings.js";
-import { SYSTEM_ID, SYSTEM_PATH } from "../system-id.js";
+import { TUTORIAL_FLAG, isSystemCard, partIn, stagesDue } from "../rules/tutorial-run.js";
+import { SETTINGS, TUTORIAL_RUN_HOOK, getSetting, setSetting } from "../settings.js";
+import { SYSTEM_ID } from "../system-id.js";
 import { NIGHT_DESK, nightDeskWords } from "../tutorial/night-desk.js";
-import { CAST, GUARD_WEAPON, PLAN, SQUARE, planWalls, stageFor, stagePlaces } from "../tutorial/scene.js";
+import { CAST, stageFor, stagePlaces } from "../tutorial/scene.js";
 import { watchTutorial } from "../tutorial/watch.js";
 import { tutorialWindows } from "../tutorial/windows.js";
-import { gcDice, startingDice } from "./action-dice.js";
-import { BRIEFING_TYPE } from "./briefing.js";
-import { removeStatuses } from "./conditions.js";
-import { FORCED_MOVE } from "./token-moves.js";
-import { NO_WRAP_UP } from "./wrap-up.js";
+import { makeGroupRun, openGroup, registerTutorialGroup } from "./tutorial-group.js";
+import {
+	CALIBER, clearTutorial, currentRun, dealDice, flagsOf, getUp, live, makeBriefing, makeFight, makeFolders, makeScene, npcData, patchRun, placeTokens,
+	readyAgent, runFlags, stages, tokenData, worldBefore
+} from "./tutorial-world.js";
 
 /**
- * Playing the tutorial, *The Night Desk* (M214, docs/plans/m213-m215-tutorial.md): one GC, alone, takes both seats. It
- * makes a small map, three characters and a briefing of its own, sets the coach (module/apps/CoachPanel.js) going over
- * them, and takes it all away again. Everything it makes carries the system's `tutorial` flag, and it changes one thing
- * that isn't its own, the GC's action dice, which it puts back.
+ * Playing the tutorial, *The Night Desk* (M214, docs/plans/m213-m215-tutorial.md): one GC, alone, takes both seats, with
+ * the coach (module/apps/CoachPanel.js) going over a map, three characters and a briefing made for the run
+ * (module/actions/tutorial-world.js). A GC and their players play the same mission through module/actions/tutorial-group.js,
+ * and both are started, gone on with and cleared up from here.
  *
  * It never starts a session, ends a scene or awards a mission: those are the campaign's.
  */
 
-/** The agent and the mission are both at the first level (p425), so the GC starts with 3 dice (p399). */
-const LEVEL = 1;
-const CALIBER = 1;
-
-/** Everything a fallen agent is let up from. */
-const FALLEN = Object.freeze(["dead", "dying", "unconscious", "bleeding"]);
-
-/** World collections a run leaves things in, in the order they're taken away: nothing points at what's already gone. */
-const TAKEN_AWAY = Object.freeze(["scenes", "actors", "journal", "folders"]);
-
-/**
- * The run on this screen.
- * @type {{id: string, scene: string, coach: CoachPanel}|null}
- */
-let live = null;
-
-/** Stages, one after another: a step's map is set before the next step's. */
-const stages = serialQueue();
-
-/** @returns {import("../rules/tutorial-run.js").TutorialRun|null} The run under way in this world, on screen or paused. */
-export function currentRun() {
-	const run = safeSetting(SETTINGS.tutorialRun, null);
-	return run?.id ? run : null;
-}
-
-const flagsOf = (document) => document?.flags?.[SYSTEM_ID];
-
-/** Change the run's record, unless it's another's or gone by now. */
-const patchRun = (id, changes) => patchSetting(SETTINGS.tutorialRun, (stored) => (stored?.id === id ? { ...stored, ...changes(stored) } : null));
+export { clearTutorial, currentRun };
 
 /** A part's character in a run. */
 const actorIn = (run, part) => game.actors.find((actor) => partIn(flagsOf(actor), run) === part) ?? null;
@@ -66,79 +36,28 @@ const actorIn = (run, part) => game.actors.find((actor) => partIn(flagsOf(actor)
 /*  Setting it up                                */
 /* -------------------------------------------- */
 
-/** A folder for one kind of the run's documents. */
-const makeFolder = (type, flags) => CONFIG.Folder.documentClass.create({ name: t("spycraft.tutorial.folder"), type, flags });
-
-/** A character for a part, copied from its sample. */
-async function castData(part, { folder, run }) {
-	const { pack, id } = CAST[part];
-	const source = await packDocumentWhere(pack, (index) => index.find((entry) => entry._id === id));
-	if (!source) throw new Error(`The tutorial's ${part} isn't in the "${pack}" compendium.`);
-	const data = game.actors.fromCompendium(source);
-	data.folder = folder;
-	foundry.utils.mergeObject(data, { flags: { [SYSTEM_ID]: { [TUTORIAL_FLAG]: { run, part } } }, "prototypeToken.actorLink": true }, { inplace: true });
-	if (part === "agent") {
-		// The coach points at the agent file, whichever sheet this world opens agents with.
-		foundry.utils.setProperty(data, "flags.core.sheetClass", `${SYSTEM_ID}.ModernAgentSheet`);
-		return data;
-	}
-	foundry.utils.setProperty(data, "flags.core.sheetClass", `${SYSTEM_ID}.ModernNpcSheet`);
-	data.name = t(`spycraft.tutorial.cast.${part}`);
-	data.system.threatLevel = LEVEL;
-	Object.assign(data.prototypeToken, { name: data.name, disposition: part === "guard" ? CONST.TOKEN_DISPOSITIONS.HOSTILE : CONST.TOKEN_DISPOSITIONS.NEUTRAL });
-	if (part === "guard") {
-		const weapon = await packDocumentByName(GUARD_WEAPON.pack, GUARD_WEAPON.name);
-		if (weapon) data.items = [...(data.items ?? []), game.items.fromCompendium(weapon)];
-	}
-	return data;
-}
-
-/** The scene, its floor plan and walls, and everyone's tokens where the mission opens. */
-async function makeScene(actors, { folder, flags }) {
-	const scene = await CONFIG.Scene.documentClass.create({
-		name: t("spycraft.tutorial.nightDesk.name"), folder, flags, width: PLAN.width, height: PLAN.height, padding: 0,
-		grid: { size: SQUARE }, tokenVision: false, navigation: false
-	});
-	const { NORMAL } = CONST.WALL_SENSE_TYPES;
-	await scene.createEmbeddedDocuments("Tile", [{ x: 0, y: 0, width: PLAN.width, height: PLAN.height, locked: true, texture: { src: `${SYSTEM_PATH}/${PLAN.picture}` } }]);
-	await scene.createEmbeddedDocuments("Wall", planWalls().map((c) => ({ c, move: CONST.WALL_MOVEMENT_TYPES.NORMAL, sight: NORMAL, light: NORMAL, sound: NORMAL })));
-	const tokens = await Promise.all(stagePlaces("yard").map(async ({ part, ...place }) => (await actors[part].getTokenDocument({ ...place, actorLink: true })).toObject()));
-	await scene.createEmbeddedDocuments("Token", tokens);
-	return scene;
-}
-
-/** The briefing, in its own journal entry. */
-async function makeBriefing({ folder, flags }) {
-	const name = t("spycraft.tutorial.nightDesk.name");
-	const said = (key) => t(`spycraft.tutorial.nightDesk.briefing.${key}`);
-	const entry = await CONFIG.JournalEntry.documentClass.create({
-		name, folder, flags,
-		pages: [{
-			name, type: BRIEFING_TYPE, system: { from: said("from"), to: said("to"), subject: said("subject") },
-			text: { content: ["job", "way", "word"].map((key) => `<p>${said(key)}</p>`).join("") }
-		}]
-	});
-	return entry.pages.contents[0];
-}
-
 /**
  * Make a run's world and record it. The record is written first, so a run that fails part way can still be cleared up.
  * @returns {Promise<import("../rules/tutorial-run.js").TutorialRun>}
  */
 async function makeRun() {
 	const id = foundry.utils.randomID();
-	const flags = { [SYSTEM_ID]: { [TUTORIAL_FLAG]: { run: id } } };
-	const before = { scene: canvas.scene?.id ?? null, gcDice: gcDice() };
+	const flags = runFlags(id);
+	const before = worldBefore();
 	await setSetting(SETTINGS.tutorialRun, { id, user: game.user.id, scene: "", page: "", before, gcDice: before.gcDice, staged: [], progress: null });
 
-	const [actorFolder, sceneFolder, journalFolder] = await Promise.all(["Actor", "Scene", "JournalEntry"].map((type) => makeFolder(type, flags)));
-	const parts = Object.keys(CAST);
-	const data = await Promise.all(parts.map((part) => castData(part, { folder: actorFolder.id, run: id })));
+	const folders = await makeFolders(flags);
+	const parts = ["agent", "guard", "porter"];
+	const data = await Promise.all([
+		readyAgent(CAST.agent.id, { folder: folders.actors, flags: runFlags(id, { part: "agent" }) }),
+		...parts.slice(1).map((part) => npcData(part, { folder: folders.actors, run: id }))
+	]);
 	const made = await CONFIG.Actor.documentClass.createDocuments(data);
-	const actors = Object.fromEntries(parts.map((part, index) => [part, made[index]]));
-	// She starts with a session's dice for her level (p63), as no session is started for her.
-	await actors.agent.update({ "system.actionDice.value": startingDice(actors.agent.system.actionDice, LEVEL, [LEVEL]), "system.actionDice.spent": 0 });
-	const [scene, page] = await Promise.all([makeScene(actors, { folder: sceneFolder.id, flags }), makeBriefing({ folder: journalFolder.id, flags })]);
+	// They needn't come back in the order they were asked for.
+	const actors = Object.fromEntries(parts.map((part) => [part, made.find((actor) => partIn(flagsOf(actor), id) === part)]));
+	await dealDice([actors.agent]);
+	const tokens = await Promise.all(stagePlaces("yard").map(({ part, ...place }) => tokenData(actors[part], { ...place, actorLink: true })));
+	const [scene, page] = await Promise.all([makeScene(tokens, { folder: folders.scenes, flags }), makeBriefing({ folder: folders.journal, flags })]);
 
 	const dice = gcSessionDice({ characters: 1, caliber: CALIBER });
 	await setSetting(SETTINGS.gcActionDice, dice);
@@ -149,14 +68,6 @@ async function makeRun() {
 /*  Setting the stage                            */
 /* -------------------------------------------- */
 
-/** The fight, made with both fighters in it. The reader rolls Initiative and begins it. */
-async function makeFight(run, scene) {
-	if (game.combats.some((combat) => flagsOf(combat)?.[TUTORIAL_FLAG]?.run === run.id)) return;
-	const combat = await CONFIG.Combat.documentClass.create({ scene: scene.id, active: true, flags: { [SYSTEM_ID]: { [TUTORIAL_FLAG]: { run: run.id } } } });
-	const fighters = scene.tokens.filter((token) => ["agent", "guard"].includes(partIn(flagsOf(token.actor), run.id)));
-	await combat.createEmbeddedDocuments("Combatant", fighters.map((token) => ({ tokenId: token.id, sceneId: scene.id, actorId: token.actorId })));
-}
-
 /** Put everyone where a step wants them. */
 async function setStage(run, step) {
 	const scene = game.scenes.get(run.scene);
@@ -166,7 +77,7 @@ async function setStage(run, step) {
 		const token = scene.tokens.find((other) => partIn(flagsOf(other.actor), run.id) === part);
 		return token ? [{ _id: token.id, ...place }] : [];
 	});
-	if (updates.length) await scene.updateEmbeddedDocuments("Token", updates, { [FORCED_MOVE]: TUTORIAL_FLAG, animate: false });
+	await placeTokens(scene, updates);
 	if (step.stage === "desk") await makeFight(run, scene);
 	selectAgent(run);
 }
@@ -192,14 +103,6 @@ async function onProgress(run, progress) {
 /*  Playing                                      */
 /* -------------------------------------------- */
 
-/** Let a fallen agent up, so the reader can go on: the mission is a lesson, and she's a copy. */
-async function getUp(run) {
-	const agent = actorIn(run.id, "agent");
-	if (!agent) return;
-	await agent.update({ "system.vitality.damage": 0, "system.wounds.damage": 0, "system.stress": 0, "system.subdual": 0 });
-	await removeStatuses(agent, FALLEN.filter((status) => agent.statuses.has(status)));
-}
-
 /** Put the coach on screen over a run, where the reader left it. */
 async function play(run) {
 	const scene = game.scenes.get(run.scene);
@@ -209,20 +112,19 @@ async function play(run) {
 		return clearTutorial();
 	}
 	if (canvas.scene?.id !== scene.id) await scene.view();
-	const actorOf = (part) => actorIn(run.id, part);
-	const { windows, remove } = tutorialWindows({ actorOf, scene: () => scene, page: () => fromUuidSync(run.page) });
+	const { windows, remove } = tutorialWindows({ actorsOf: (part) => [actorIn(run.id, part)].filter(Boolean), scene: () => scene, page: () => fromUuidSync(run.page) });
 	let watch = null;
 	const coach = new CoachPanel({
 		script: NIGHT_DESK, words: nightDeskWords, windows,
 		progress: resumeProgress(run.progress, NIGHT_DESK) ?? startProgress(NIGHT_DESK),
 		holds: (until) => watch?.standing().find((signal) => matchesSignal(until, signal)) ?? null,
 		openPage: canOpenPage() ? (page) => openRulebook({ page }) : null,
-		offers: { getUp: () => getUp(run), clearUp: () => clearTutorial() },
+		offers: { getUp: () => getUp(actorIn(run.id, "agent")), clearUp: () => clearTutorial() },
 		onProgress: (progress) => stages(() => onProgress(run, progress)).catch((error) => console.error(error)),
 		onClose: () => {
 			watch?.stop();
 			remove();
-			if (live?.coach === coach) live = null;
+			if (live.run?.coach === coach) live.run = null;
 			Hooks.callAll(TUTORIAL_RUN_HOOK);
 		}
 	});
@@ -232,7 +134,7 @@ async function play(run) {
 		windows,
 		onSignal: (signal) => coach.signal(signal).catch((error) => console.error(error))
 	});
-	live = { id: run.id, scene: scene.id, coach };
+	live.run = { id: run.id, scene: scene.id, coach, stop: () => coach.close() };
 	selectAgent(run);
 	await coach.open();
 	Hooks.callAll(TUTORIAL_RUN_HOOK);
@@ -259,17 +161,22 @@ let opening = null;
 
 async function openRun() {
 	if (!game.user.isGM) return warn("spycraft.tutorial.gcOnly");
-	if (live) return live.coach;
 	const run = currentRun();
+	if (run?.group) return openGroup(run);
+	if (live.run) return live.run.coach;
 	if (run) {
 		// Another GC is at it, on a screen of their own.
 		const player = game.users.get(run.user);
 		if (player?.active && !player.isSelf) return ui.notifications.warn(t("spycraft.tutorial.taken", { name: player.name }));
 		return play(run);
 	}
-	if (!await confirmStart()) return null;
+	return await confirmStart() ? start(async () => play(await makeRun())) : null;
+}
+
+/** Set a run up and play it. One that fails is cleared up. */
+async function start(begin) {
 	try {
-		return await play(await makeRun());
+		return await begin();
 	} catch (error) {
 		console.error(error);
 		ui.notifications.error(t("spycraft.tutorial.failed"));
@@ -287,53 +194,22 @@ export function openTutorial() {
 	return opening;
 }
 
+/**
+ * Play the tutorial with the players who are logged in (M215), or go on with the run there is. GC only.
+ * @returns {Promise<CoachPanel|null|undefined>} The GC's coach, once it's on screen.
+ */
+export function openTutorialGroup() {
+	const begin = () => (currentRun() || !game.user.isGM ? openRun() : start(async () => {
+		const run = await makeGroupRun();
+		return run ? openGroup(run) : null;
+	}));
+	opening ??= begin().finally(() => { opening = null; });
+	return opening;
+}
+
 /* -------------------------------------------- */
 /*  Clearing up                                  */
 /* -------------------------------------------- */
-
-/** Put the GC's dice back as they were, asking first if something other than the run has changed them since. */
-async function restoreDice(run) {
-	const now = gcDice();
-	if (now === run.before.gcDice) return;
-	if (gcDiceMoved(run, now)) {
-		const back = await spycraftDialog.confirm({
-			window: { title: t("spycraft.tutorial.dice.title") },
-			content: `<p>${t("spycraft.tutorial.dice.text", { now, before: run.before.gcDice })}</p>`,
-			yes: { label: t("spycraft.tutorial.dice.back", { count: run.before.gcDice }), default: false },
-			no: { label: t("spycraft.tutorial.dice.keep", { count: now }), default: true },
-			rejectClose: false
-		});
-		if (!back) return;
-	}
-	await setSetting(SETTINGS.gcActionDice, run.before.gcDice);
-}
-
-/**
- * Take the tutorial away: the coach, everything the run made and everything it said in chat, and put the GC's dice and
- * view back. What's found by its flag goes, so a run only half made is cleared up as well.
- * @returns {Promise<boolean>} Whether there was one.
- */
-export async function clearTutorial() {
-	const run = currentRun();
-	if (!game.user.isGM || !run) return false;
-	live?.coach.close();
-	// A stage being set would put back what's being taken away.
-	await stages(() => {});
-	const ours = (document) => flagsOf(document)?.[TUTORIAL_FLAG]?.run === run.id;
-	const actors = game.actors.filter(ours).map((actor) => actor.id);
-	await game.scenes.get(run.before.scene ?? "")?.view();
-	const remove = async (collection, is, options) => {
-		const ids = collection.filter(is).map((document) => document.id);
-		if (ids.length) await collection.documentClass.deleteDocuments(ids, options);
-	};
-	await remove(game.combats, (combat) => ours(combat) || (run.scene && combat.scene?.id === run.scene), { [NO_WRAP_UP]: true });
-	await remove(game.messages, (message) => isRunMessage({ content: message.content, flags: flagsOf(message), speaker: message.speaker }, { run: run.id, actors }));
-	for (const name of TAKEN_AWAY) await remove(game[name], ours);
-	// Read afresh: the dice's last change may have been noted since.
-	await restoreDice(currentRun() ?? run);
-	await setSetting(SETTINGS.tutorialRun, {});
-	return true;
-}
 
 /** Clear the tutorial up, asking first: the button that isn't at the mission's own end. */
 export async function askClearTutorial() {
@@ -348,14 +224,14 @@ export async function askClearTutorial() {
 
 /** Mark what the game says on the run's own map as the run's: a round's summary, say, which names nobody. */
 function markMessage(message) {
-	if (!live || canvas.scene?.id !== live.scene || !isSystemCard({ content: message.content, flags: flagsOf(message) })) return;
-	message.updateSource({ [`flags.${SYSTEM_ID}.${TUTORIAL_FLAG}`]: { run: live.id } });
+	if (!live.run || canvas.scene?.id !== live.run.scene || !isSystemCard({ content: message.content, flags: flagsOf(message) })) return;
+	message.updateSource({ [`flags.${SYSTEM_ID}.${TUTORIAL_FLAG}`]: { run: live.run.id } });
 }
 
 /** While the run is on screen, what the GC's dice come to is its own doing. */
 function noteDice() {
-	if (!live) return;
-	const { id } = live;
+	if (!live.run || !game.user.isGM) return;
+	const { id } = live.run;
 	const now = getSetting(SETTINGS.gcActionDice);
 	patchRun(id, () => ({ gcDice: now })).catch((error) => console.error(error));
 }
@@ -364,4 +240,5 @@ function noteDice() {
 export function registerTutorial() {
 	Hooks.on("preCreateChatMessage", markMessage);
 	Hooks.on(`${SYSTEM_ID}.gcActionDice`, noteDice);
+	registerTutorialGroup();
 }

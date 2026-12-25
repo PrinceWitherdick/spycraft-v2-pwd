@@ -6,6 +6,7 @@
 	{{#if tag}}<p class="spycraft-coach__tag"><span>{{tag}}</span></p>{{/if}}
 	<h3 class="spycraft-coach__title">{{title}}</h3>
 	<p>{{text}}</p>
+	{{#if waitingFor}}<p>{{waitingFor}}</p>{{/if}}
 	{{#if whyOpen}}<p class="spycraft-coach__why">{{why}}</p>{{/if}}
 	{{#each missed}}
 	<details class="spycraft-coach__missed">
@@ -23,13 +24,32 @@
 	</p>
 	{{/if}}
 </div>
+<section class="spycraft-coach__table" data-part="table"{{#unless table}} hidden{{/unless}}>
+	{{#if table}}
+	<div class="spycraft-coach__table-head">
+		<h3>{{localize "spycraft.tutorial.panel.players"}}</h3>
+		{{#if table.moveOn}}<button type="button" class="spycraft-coach__button" data-action="moveOn"><span>{{localize "spycraft.tutorial.panel.moveOn"}}</span></button>{{/if}}
+	</div>
+	<ul class="spycraft-coach__rows">
+		{{#each table.rows}}
+		<li class="spycraft-coach__row">
+			<span class="spycraft-coach__who">{{name}}</span>
+			<span class="spycraft-coach__where">{{where}}</span>
+			{{#if help}}<button type="button" class="spycraft-coach__button" data-action="help" data-user="{{id}}" aria-label="{{helpLabel}}"><span>{{localize "spycraft.tutorial.panel.help"}}</span></button>{{/if}}
+			{{#if add}}<button type="button" class="spycraft-coach__button" data-action="add" data-user="{{id}}" aria-label="{{addLabel}}"><span>{{localize "spycraft.tutorial.panel.add"}}</span></button>{{/if}}
+		</li>
+		{{/each}}
+	</ul>
+	{{/if}}
+</section>
 <footer class="spycraft-coach__foot" data-part="foot">
 	{{#if back}}<button type="button" class="spycraft-coach__button" data-action="back"><span>{{localize "spycraft.tutorial.panel.back"}}</span></button>{{/if}}
 	{{#if why}}<button type="button" class="spycraft-coach__button" data-action="why" aria-expanded="{{#if whyOpen}}true{{else}}false{{/if}}"><span>{{localize "spycraft.tutorial.panel.why"}}</span></button>{{/if}}
 	{{#if showMe}}<button type="button" class="spycraft-coach__button" data-action="showMe"><span>{{localize "spycraft.tutorial.panel.showMe"}}</span></button>{{/if}}
 	<span class="spycraft-coach__gap"></span>
 	{{#if moment}}
-	<button type="button" class="spycraft-coach__button spycraft-coach__button--main" data-action="dismiss"><span>{{localize "spycraft.tutorial.panel.gotIt"}}</span></button>
+	{{#if offer}}<button type="button" class="spycraft-coach__button spycraft-coach__button--main" data-action="offer"><span>{{offer}}</span></button>{{/if}}
+	<button type="button" class="spycraft-coach__button{{#unless offer}} spycraft-coach__button--main{{/unless}}" data-action="dismiss"><span>{{localize "spycraft.tutorial.panel.gotIt"}}</span></button>
 	{{else if next}}
 	{{#if offer}}<button type="button" class="spycraft-coach__button spycraft-coach__button--main" data-action="offer"><span>{{offer}}</span></button>{{/if}}
 	<button type="button" class="spycraft-coach__button{{#unless offer}} spycraft-coach__button--main{{/unless}}" data-action="next"><span>{{localize "spycraft.tutorial.panel.next"}}</span></button>

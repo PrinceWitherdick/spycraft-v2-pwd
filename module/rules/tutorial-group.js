@@ -1,10 +1,10 @@
 /**
  * The tutorial for a group (M215, docs/plans/m213-m215-tutorial.md §6): what the GC's record of the run and each
- * player's own stored place come to together. The coach's own glue, not the book's rules. Pure: module/actions/tutorial.js
- * is to store the two and run it.
+ * player's own stored place come to together. The coach's own glue, not the book's rules. Pure: module/actions/tutorial-group.js
+ * stores the two and runs it.
  *
  * Only the GC can write a world setting, so the run's record is the GC's: the chapter that's open, how the GC's own steps
- * went, and the blind rolls the GC saw for a player. A player's place is their own, kept on their User. Everyone can read
+ * went, and what the GC's browser saw for a player. A player's place is their own, kept on their User. Everyone can read
  * both, so nothing here writes down how a secret check went until the GC's step that shows it.
  */
 import { advance, chapterGate, currentStep, learnResults, openChapter, resumeProgress, settleStep, startProgress } from "./tutorial.js";
@@ -16,7 +16,9 @@ import { advance, chapterGate, currentStep, learnResults, openChapter, resumePro
  * @typedef {object} GroupRecord The GC's part, in the run's record.
  * @property {string} chapter The chapter that's open.
  * @property {Record<string, string>} known How the GC's own steps went, for the players' cards after them.
- * @property {Record<string, string[]>} settled By user id, the player's steps the GC saw done by a blind roll.
+ * @property {Record<string, Record<string, string>>} settled By user id, the player's steps the GC saw done, and how each
+ *   ended. A secret check's only says "done".
+ * @property {string[]} players The user ids of those playing, the GC aside.
  *
  * @typedef {{run: string, progress: Progress}} StoredPlace A player's place, on their User, and the run it's in.
  *
@@ -30,8 +32,16 @@ import { advance, chapterGate, currentStep, learnResults, openChapter, resumePro
 /** The seats a group's reader has: one each. */
 const seatsOf = (gc) => (gc ? ["gc"] : ["agent"]);
 
-/** @type {(script: Script) => GroupRecord} A group's record as a run starts. */
-export const startGroup = (script) => ({ chapter: script.chapters[0].id, known: {}, settled: {} });
+/**
+ * A group's record as a run starts.
+ * @param {Script} script
+ * @param {string[]} [players]
+ * @returns {GroupRecord}
+ */
+export const startGroup = (script, players = []) => ({ chapter: script.chapters[0].id, known: {}, settled: {}, players: [...players] });
+
+/** The end of a secret check's step, which is all anyone's told of it. */
+const DONE = "done";
 
 /**
  * A reader's place, from what's stored: worked out afresh each time, so a reload or a late arrival needs nobody's help.
@@ -50,13 +60,14 @@ export function readerPlace(script, { run, user, gc = false, group, stored = nul
 	const start = kept ?? startProgress(script, { seats: seatsOf(gc), gated: true });
 	let place = openChapter(learnResults(start, script, group.known), script, group.chapter);
 	// In the order they were seen, which is the order the steps come in.
-	for (const id of group.settled[user] ?? []) place = settleStep(place, script, id);
+	for (const [id, result] of Object.entries(group.settled[user] ?? {})) place = settleStep(place, script, id, result);
 	return place;
 }
 
 /**
- * What the GC's browser writes down for a player when it sees their secret roll: that the step is done, and not how it
- * went. The player's own browser may never be sent the card.
+ * What the GC's browser writes down for a player when it sees what their step waits for in a card their own may not be
+ * able to read: a secret roll, which may never reach it, and a result that rests on the GC's own rolls. For a secret
+ * roll that's only that it was made, and not how it went.
  * @param {GroupRecord} group
  * @param {Script} script
  * @param {object} options
@@ -65,13 +76,14 @@ export function readerPlace(script, { run, user, gc = false, group, stored = nul
  * @param {import("./tutorial.js").Signal} options.signal
  * @returns {GroupRecord} The same object when there's nothing to write.
  */
-export function settleBlind(group, script, { user, progress, signal }) {
-	const step = signal.secret && progress ? currentStep(progress, script) : null;
-	const seen = group.settled[user] ?? [];
-	if (!step?.until || seen.includes(step.id)) return group;
+export function settleFor(group, script, { user, progress, signal }) {
+	const step = progress && (signal.secret || signal.signal === "settled") ? currentStep(progress, script) : null;
+	const seen = group.settled[user] ?? {};
+	if (!step?.until || step.id in seen) return group;
 	const after = advance(progress, script, signal);
 	// Seeing a moment changes the place as well, and leaves the step where it is.
-	return step.id in after.results && !(step.id in progress.results) ? { ...group, settled: { ...group.settled, [user]: [...seen, step.id] } } : group;
+	if (!(step.id in after.results) || step.id in progress.results) return group;
+	return { ...group, settled: { ...group.settled, [user]: { ...seen, [step.id]: signal.secret ? DONE : after.results[step.id] } } };
 }
 
 /**
@@ -125,3 +137,19 @@ export function playerSteps(group, script, members) {
 		return { id: member.id, here: member.here, step: member.progress?.step ?? null, done: !waiting.length };
 	});
 }
+
+/**
+ * Whether an agent went round by the yard door: the climb failed, and no boost turned it.
+ * @param {Record<string, string>} [results] How the player's steps went.
+ * @returns {boolean}
+ */
+export const wentRound = (results = {}) => "short" in results || (results.climb === "failure" && results.boost !== "success");
+
+/**
+ * Whether the guards have reason to come in ready, as when anyone was seen in the hall or the porter wasn't fooled. A
+ * step skipped or never come to counts against them, as it does for one person (module/tutorial/scene.js stageFor).
+ * @param {GroupRecord} group
+ * @param {(Record<string, string>|undefined)[]} results Each player's.
+ * @returns {boolean}
+ */
+export const isAlarmed = (group, results) => group.known["porter-answer"] !== "success" || results.some((theirs) => theirs?.["hide-result"] !== "success");

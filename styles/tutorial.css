@@ -155,6 +155,81 @@
 	cursor: pointer;
 }
 
+/* ---------- A group's players, for the GC ---------- */
+
+.spycraft-coach .spycraft-coach__table {
+	flex: none;
+	padding: var(--spycraft-space-md) var(--spycraft-space-lg);
+	border-top: 1px solid var(--spycraft-rule);
+}
+
+.spycraft-coach .spycraft-coach__table[hidden] {
+	display: none;
+}
+
+.spycraft-coach .spycraft-coach__table-head,
+.spycraft-coach .spycraft-coach__row {
+	display: flex;
+	align-items: center;
+	gap: var(--spycraft-space-md);
+	min-height: var(--spycraft-box-height);
+}
+
+.spycraft-coach .spycraft-coach__table-head > h3 {
+	flex: 1;
+	margin: 0;
+	border: none;
+	color: inherit;
+	font-family: var(--font-body, sans-serif);
+	font-size: var(--spycraft-font-sm);
+	font-weight: var(--spycraft-weight-bold);
+	line-height: 1.2;
+}
+
+.spycraft-coach .spycraft-coach__rows {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spycraft-space-xs);
+	margin: var(--spycraft-space-xs) 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.spycraft-coach .spycraft-coach__row {
+	margin: 0;
+	font-size: var(--spycraft-font-sm);
+	line-height: 1.2;
+}
+
+/* A long name is cut short, so each row stays one line and the panel's height is known. */
+.spycraft-coach :is(.spycraft-coach__who, .spycraft-coach__where) {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* One width on every row, so where they are lines up whether or not there's a button after it. */
+.spycraft-coach .spycraft-coach__who {
+	flex: none;
+	width: 33%;
+	font-weight: var(--spycraft-weight-bold);
+}
+
+.spycraft-coach .spycraft-coach__where {
+	flex: 1;
+	color: var(--spycraft-soft);
+}
+
+/* With a list under them, the words keep room for a few lines and the panel may stand taller. */
+.spycraft-coach.spycraft-classic[popover]:has(> .spycraft-coach__table:not([hidden])) {
+	max-height: min(36rem, 100vh);
+}
+
+.spycraft-coach .spycraft-coach__body:has(+ .spycraft-coach__table:not([hidden])) {
+	min-height: 6rem;
+}
+
 /* ---------- The buttons, one height ---------- */
 
 .spycraft-coach .spycraft-coach__foot {

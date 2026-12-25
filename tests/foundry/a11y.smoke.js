@@ -489,7 +489,7 @@ describe("a11y", () => {
 	// The tutorial's coach (M213): every kind of card, in each scheme. It's a popover rather than a window, so it's measured
 	// where it stands, with no narrower width to look for.
 	it("the tutorial's coach", async () => {
-		const { practiceCoach } = await import("./practice-script.js");
+		const { groupRows, practiceCoach } = await import("./practice-script.js");
 		const views = [];
 		let before = null;
 		const press = async (coach, action, shows) => {
@@ -500,7 +500,7 @@ describe("a11y", () => {
 			for (const theme of SCHEMES) {
 				const was = await scheme(theme);
 				before ??= was;
-				const coach = practiceCoach({}, { openPage: () => {} });
+				let coach = practiceCoach({}, { openPage: () => {} });
 				const look = async (tab) => {
 					stage(`coach ${theme} ${tab}`);
 					await frames();
@@ -529,13 +529,21 @@ describe("a11y", () => {
 				} finally {
 					coach.close();
 				}
+				// A group's GC's, with the list of players (M215). `look` measures whichever is open.
+				coach = practiceCoach({}, { table: groupRows() });
+				try {
+					await coach.open();
+					await look("players");
+				} finally {
+					coach.close();
+				}
 			}
 		} finally {
 			if (before) await game.settings.set("core", "uiConfig", before);
 		}
 		globalThis.spycraftA11y.coach = views;
 		await tools.save?.("coach.json", JSON.stringify({ window: "coach", measured: new Date().toISOString(), views }, null, "\t"));
-		expectMeasured(views, SCHEMES.length * 4);
+		expectMeasured(views, SCHEMES.length * 5);
 		expectKeyboard(views);
 		expectReadable(views);
 	}, LONG);
