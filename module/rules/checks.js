@@ -58,6 +58,7 @@ export const capTooLow = (cap) => cap != null && cap < MIN_USABLE_CAP;
  *   eases (p83; M99).
  * @property {boolean} [multitasking=false]
  * @property {number} [baseError]        The check's own base error range, if not 1 (Table 2.9).
+ * @property {number} [baseThreat]       Its own base threat range, if not 20 (a squeeze's or swallow's, p451).
  */
 
 /**
@@ -69,12 +70,12 @@ export const capTooLow = (cap) => cap != null && cap < MIN_USABLE_CAP;
  */
 export function checkRanges({
 	threatIncrease = 0, errorIncrease = 0, errorToOne = 0, untrained = false, hailMary = false, untrainedError = UNTRAINED_ERROR,
-	multitasking = false, baseError = BASE_ERROR
+	multitasking = false, baseError = BASE_ERROR, baseThreat = BASE_THREAT
 } = {}) {
 	const error = baseError + errorIncrease
 		+ (untrained && !hailMary ? untrainedError : 0)
 		+ (multitasking ? MULTITASKING_ERROR : 0);
-	return { threat: BASE_THREAT - threatIncrease, error: Math.max(0, narrowedError(error, Math.max(0, errorToOne))) };
+	return { threat: baseThreat - threatIncrease, error: Math.max(0, narrowedError(error, Math.max(0, errorToOne))) };
 }
 
 /**
@@ -364,6 +365,8 @@ export const TAKE_REFUSALS = Object.freeze(["check", "error", "concentration", "
  * @property {number} [resolveRanks=0]     For the multi-tasking penalty.
  * @property {{untrained?: boolean, noCap?: boolean, active?: boolean}} [hailMary]
  * @property {0|10|20} [take=0]
+ * @property {{error: number, threat: number}|null} [baseRanges] The ranges the check starts from in place of a skill
+ *   check's (a grapple made with a squeeze or swallow, p451); everything that widens or narrows them still counts.
  * @property {number} [conditions=0]   Conditions' penalties with the check (checkConditions in module/rules/conditions.js).
  * @property {number} [capPenalty=0]   Conditions lowering the result cap, never below 0 (p342).
  * @property {"zero"|"half"|null} [skillRule] Incompetent drops the bonus to +0, baffled halves it rounding up (p342, p344).
@@ -462,7 +465,8 @@ export function assembleCheck({ skill, attributeMod, check = {}, ranksBySkill = 
 		hailMary: buyUntrained,
 		...(focus.eased ? { untrainedError: Math.floor(UNTRAINED_ERROR / 2) } : {}),
 		multitasking: Boolean(choices.multitasking),
-		baseError: check.error ?? BASE_ERROR
+		baseError: choices.baseRanges?.error ?? check.error ?? BASE_ERROR,
+		baseThreat: choices.baseRanges?.threat ?? BASE_THREAT
 	});
 	const hailMaryCost = (buyUntrained ? HAIL_MARY.untrained : 0)
 		+ (hailMary.noCap ? HAIL_MARY.noCap : 0)

@@ -453,6 +453,28 @@ const LEVEL_CHECKED = Object.freeze(["missingClass", "classTooEarly", "vitalityU
 const bonusPointsLeft = (agent) => (agent.skillPoints?.banked != null ? 0
 	: Math.max(0, (agent.skillPoints?.bonus?.total ?? 0) - (agent.skillPoints?.bonus?.used ?? 0)));
 
+/** Warnings that name what the GC left out of the campaign, so level mode reads them name by name. */
+const BAN_WARNINGS = Object.freeze(["classBanned", "crossClassBanned", "featBanned"]);
+
+/**
+ * A warning naming what the GC left out (p43, p67, p210), split into what the level brings, which blocks it, and what
+ * the agent held before, which stays and is only confirmed.
+ * @param {{key: string, data: {names: string}}} warning
+ * @param {{key: string, data: {names: string}}|undefined} earlier The agent's own before the level.
+ * @param {string[]} added The names of the feats and classes the level adds: another copy of a feat held is new too.
+ * @returns {{warning: object, old: boolean}[]}
+ */
+function splitBanWarning(warning, earlier, added) {
+	const list = (entry) => (entry?.data?.names ?? "").split(", ").filter(Boolean);
+	const before = list(earlier);
+	const part = (names, old) => (names.length ? [{ warning: { ...warning, data: { ...warning.data, names: names.join(", ") } }, old }] : []);
+	const isOld = (name) => before.includes(name);
+	return [
+		...part(list(warning).filter((name) => !isOld(name) || added.includes(name)), false),
+		...part(list(warning).filter((name) => isOld(name) && !added.includes(name)), true)
+	];
+}
+
 /** Where level mode puts a warning whose creation step it doesn't have (WARNING_STEPS). */
 const LEVEL_WARNING_STEPS = Object.freeze({ grantsUnchosen: "skills" });
 
@@ -467,24 +489,27 @@ const LEVEL_WARNING_STEPS = Object.freeze({ grantsUnchosen: "skills" });
  * - the choices still open (openChoices), an earlier level's too, since all
  *   of a level's facets are assigned before the next (p15);
  * - any other warning the level brings. Warnings the agent already had are
- *   the sheet's business, so they're only confirmed.
+ *   the sheet's business, so they're only confirmed. One naming what the GC left out goes by name (splitBanWarning).
  * Skill points, Interests and Wealth left unspent are only confirmed.
  * @param {object} input
  * @param {object} input.agent   The agent's derived values with the new level.
  * @param {object} input.before  Its derived values before it.
  * @param {{allowed: boolean, unmet?: string[], name?: string}} [input.entry] Whether the class chosen may take the level.
+ * @param {string[]} [input.added] The names of the feats and classes the level adds.
  * @returns {{order: string[], steps: Record<string, CreationStep>, blocking: number, confirm: CreationIssue[]}}
  *   `order` lists the steps shown, in LEVEL_STEPS' order.
  */
-export function levelSteps({ agent, before, entry = { allowed: true } }) {
+export function levelSteps({ agent, before, entry = { allowed: true }, added = [] }) {
 	const { issues, block, confirm } = stepIssues(LEVEL_STEPS);
 	const level = agent.careerLevel;
 	const row = agent.levels?.[level - 1];
 
-	const had = new Set((before.warnings ?? []).map((warning) => warning.key.split(".").at(-1)));
-	for (const warning of agent.warnings ?? []) {
-		const name = warning.key.split(".").at(-1);
-		const old = had.has(name);
+	const nameOf = (warning) => warning.key.split(".").at(-1);
+	const had = new Map((before.warnings ?? []).map((warning) => [nameOf(warning), warning]));
+	const warnings = (agent.warnings ?? []).flatMap((warning) => (BAN_WARNINGS.includes(nameOf(warning))
+		? splitBanWarning(warning, had.get(nameOf(warning)), added) : [{ warning, old: had.has(nameOf(warning)) }]));
+	for (const { warning, old } of warnings) {
+		const name = nameOf(warning);
 		if (LEVEL_CHECKED.includes(name) && !old) continue;
 		// One from a step level mode doesn't have is made on the sheet. An origin choice the level opens is made in its
 		// skills step, since it may price the level's ranks (Reliable, p22).

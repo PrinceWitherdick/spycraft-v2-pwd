@@ -104,6 +104,26 @@ function timeWords(seconds) {
 }
 
 /**
+ * Who sees a note about a check's work: only those who see the check's card, when that's hidden (p91), since the note
+ * names the check and, by being there at all, says it didn't fail.
+ * @param {ChatMessage} message The check's card.
+ * @returns {{mode?: string, whisper?: string[]}} As for postCard.
+ */
+function noteAudience(message) {
+	if (message.blind) return { mode: "blind" };
+	return message.whisper?.length ? { mode: "gm", whisper: [...message.whisper] } : {};
+}
+
+/**
+ * Whether this client holds a check's maker to its work: the roller's; for a blind check the active GC's, if there is
+ * one, since a message's author always sees a note they post.
+ * @param {ChatMessage} message The check's card.
+ * @param {Actor} actor Its maker.
+ * @returns {boolean}
+ */
+const holdsMaker = (message, actor) => (message.blind && game.users.activeGM ? game.user.isActiveGM : message.isAuthor && actor.isOwner);
+
+/**
  * Hold those a check's card calls on to its work for a span (p103): its maker, and its target where the target must
  * concentrate too (Therapy, p145). Starting another such check abandons the first, since only one may be made at a
  * time; a check that failed leaves no work to keep at (F-038), while one with no DC yet, the GC's to set, may still
@@ -113,7 +133,7 @@ function timeWords(seconds) {
  * @param {Actor} actor Its maker.
  * @param {{kind: "rounds"|"clock"|"open", rounds?: number, seconds?: number, left?: number}} span concentrationSpan's.
  * @param {{all?: boolean}} [options] Hold both from this client (the GC's, giving a time), rather than the maker from
- *   the roller's and the target from the active GC's.
+ *   the roller's (holdsMaker) and the target from the active GC's.
  */
 async function holdFor(message, state, actor, span, { all = false } = {}) {
 	const hold = async (held) => {
@@ -124,9 +144,11 @@ async function holdFor(message, state, actor, span, { all = false } = {}) {
 		if (!(await addStatus(held, STATUS, { ...length, flags: { concentration: record } })) || span.kind !== "clock") return;
 		const data = { name: held.name, check: checkTitle(state.skill, state.check), time: timeWords(span.seconds) };
 		const lines = [t("spycraft.concentration.held", data), ...(span.left > 0 ? [t("spycraft.concentration.heldSitting", { left: timeWords(span.left) })] : [])];
-		await postNote(held, lines.join(" "), { flags: { [NOTICE_FLAG]: { actor: held.uuid } } });
+		// A blind check rolled with no GC on goes unsaid.
+		if (message.blind && !game.user.isGM) return;
+		await postNote(held, lines.join(" "), { ...noteAudience(message), flags: { [NOTICE_FLAG]: { actor: held.uuid } } });
 	};
-	if (all || (message.isAuthor && actor.isOwner)) await hold(actor);
+	if (all || holdsMaker(message, actor)) await hold(actor);
 	if ((all || game.user.isActiveGM) && sharesConcentration(state.skill, state.check)) {
 		const patient = fromUuidSync(state.apply?.patient?.uuid ?? "");
 		if (patient && patient !== actor) await hold(patient);
@@ -152,7 +174,7 @@ async function onCheckPosted(message) {
 	const span = concentrationSpan(state.time ?? row.time, { fight });
 	if (!span) return;
 	if (span.kind !== "open" || fight) return holdFor(message, state, actor, span);
-	if (!message.isAuthor || !actor.isOwner) return;
+	if (!holdsMaker(message, actor)) return;
 	if (concentrationOf(actor)) await removeStatuses(actor, [STATUS]);
 	if (cardOutcome(state).success === false) return;
 	await postNote(actor, t("spycraft.concentration.askTime", { name: actor.name, check: checkTitle(state.skill, state.check) }), {

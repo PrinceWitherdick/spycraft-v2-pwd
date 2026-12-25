@@ -229,6 +229,21 @@ describe("m118 inventions", () => {
 		expect(cardOutcome(cardState(helped)).result - cardOutcome(cardState(plain)).result).toBe(1);
 	});
 
+	it("a contagion's bleeding may begin again even where a wound was bleeding already (Table 2.41 **, p155)", async () => {
+		const agent = await makeActor("agent", { name: "Smoke Bleeding Bleeder" });
+		await agent.toggleStatusEffect("bleeding", { active: true });
+		await contagionEffect(agent, inventedContagion(POISON).secondary.effect, "Smoke Venom");
+		await removeStatuses(agent, ["bleeding"]);
+		await waitFor(() => agent.getFlag(SYSTEM_ID, "bleedRelapse"), { message: "the stopped bleed noted" });
+		stage("a new wound, and then the hour's 1");
+		await agent.toggleStatusEffect("bleeding", { active: true });
+		await withDice([[1, 6]], () => advanceClock(3600 + 60));
+		await waitFor(() => !agent.getFlag(SYSTEM_ID, "bleedRelapse"), { message: "the bleeding begun again" });
+		await waitFor(() => agent.effects.some((effect) => effect.getFlag(SYSTEM_ID, "relapse")?.source === "Smoke Venom"), { message: "the wound's bleeding marked" });
+		await removeStatuses(agent, ["bleeding"]);
+		await waitFor(() => agent.getFlag(SYSTEM_ID, "bleedRelapse"), { message: "noted again" });
+	});
+
 	it("a contagion's bleeding, once stopped, may begin again each hour on a 1 in 6 (Table 2.41 **, p155)", async () => {
 		const agent = await makeActor("agent", { name: "Smoke Bleeder" });
 		// The secondary phase of an invented poison: bleeding, until stopped.

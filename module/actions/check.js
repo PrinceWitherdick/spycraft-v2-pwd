@@ -1664,12 +1664,14 @@ async function updateIfAny(actor, update) {
  *   The roll dialog's typed modifiers and choices, as rollSkillCheck hands them on (p98).
  * @param {boolean} [options.hasFocus] Whether the focus counts (the roll dialog's Focus); left out, whether the character
  *   has one. An alternate identity's Profession focus counts while the agent is in it (p211; M86).
+ * @param {{error: number, threat: number}|null} [options.baseRanges] The ranges the check starts from, where they aren't
+ *   a skill check's (rollQuickCheck's).
  * @returns {object} As assembleCheck.
  */
 export function defaultCheck(actor, skill, row, attribute, {
 	tags = [], action = "", featRules = quickRules(actor, skill, row, attribute, { tags, action }), aimedAt = null, senseRange = true,
 	conflict = null, forcedMode = null, capBonus = 0, modifiers = [], synergy, gearChoice = "auto", typed = {},
-	hasFocus = countingFocuses(actor, skill).focuses.length > 0
+	hasFocus = countingFocuses(actor, skill).focuses.length > 0, baseRanges = null
 } = {}) {
 	// A focus taken from Drive, for a personal vehicle's Acrobatics (Table 4.71's footnote, p110; F-046).
 	const { borrowed } = countingFocuses(actor, skill);
@@ -1679,6 +1681,7 @@ export function defaultCheck(actor, skill, row, attribute, {
 	return assembleWith(actor, skill, row, attribute, featRules, {
 		...base.choices,
 		...typed,
+		baseRanges,
 		hasFocus,
 		borrowedFocus: borrowed,
 		// For Multitasking's penalty.
@@ -1735,6 +1738,8 @@ function againstVillain(assembled, aimedAt, actor) {
  * @param {string} [input.action] The action the check is made for (a key of ACTIONS, or a contest's own such as
  *   "feintResist"), which feats may name; an ACTIONS key brings its error range (Table 5.15, p354–355).
  * @param {number} [input.errorIncrease=0] More error range, such as Table 2.31 gives a target resisting a request.
+ * @param {{error: number, threat: number}|null} [input.baseRanges] The ranges the check starts from in place of a skill
+ *   check's, such as a squeeze's or swallow's in a grapple (p451). What widens or narrows them is added on top.
  * @param {Actor|null} [input.aimedAt] Whom the check is against, for the situations that count here: an earlier
  *   threat or error against the same character (module/actions/check-tags.js).
  * @param {boolean} [input.senseRange=true] Whether the distance to them counts in sight and hearing increments; not
@@ -1747,7 +1752,7 @@ function againstVillain(assembled, aimedAt, actor) {
  */
 export async function rollQuickCheck(actor, {
 	skill, check = null, attribute, tags = [], modifiers = [], dc = null, reason = "", extra = {}, action = "", errorIncrease = 0,
-	aimedAt = null, senseRange = true, opponent = null, opposed = false, otherResult = null
+	aimedAt = null, senseRange = true, opponent = null, opposed = false, otherResult = null, baseRanges = null
 }) {
 	if (!actor.system.skills?.[skill]) return refuseRoll("spycraft.contest.noSkill", { name: actor.name });
 	const row = check ? findCheck(skill, check) : null;
@@ -1772,7 +1777,7 @@ export async function rollQuickCheck(actor, {
 	const declaring = extra?.contest || (opposed && otherResult != null) ? await askDeclare(featRules) : null;
 	if (declaring && !extra?.contest && otherResult != null) dc = otherResult;
 	const assembled = defaultCheck(actor, skill, row, attribute, {
-		tags, action, featRules, aimedAt, senseRange, capBonus: situation?.cap ?? 0, modifiers: situationModifiers(situation)
+		tags, action, featRules, aimedAt, senseRange, capBonus: situation?.cap ?? 0, modifiers: situationModifiers(situation), baseRanges
 	});
 	const applied = [...modifiers, ...(situation?.modifier ? [{ label: "unnamed", value: situation.modifier }] : [])]
 		.filter((modifier) => modifier.value);

@@ -526,7 +526,8 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		const id = this.draft.system.advancement.at(-1)?.class;
 		const item = this.draft.items.find((entry) => entry._id === id && entry.type === "class");
 		const entry = item ? { name: item.name, ...this.#classEntry(item) } : { allowed: true };
-		return levelSteps({ agent: this.preview.system, before: this.#before, entry });
+		const added = this.draft.items.filter((held) => ["feat", "class"].includes(held.type) && !this.#base.has(held._id)).map((held) => held.name);
+		return levelSteps({ agent: this.preview.system, before: this.#before, entry, added });
 	}
 
 	/**

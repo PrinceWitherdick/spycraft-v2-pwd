@@ -662,6 +662,27 @@ describe("levelSteps (p15, p29, p224)", () => {
 		expect(levelSteps(fresh).order).toContain("feats");
 	});
 
+	it("blocks a second feat or class the GC left out, by name, and only confirms the one held (p67, p210)", () => {
+		const input = gain(2, { vitality: 4 });
+		const banned = (key, names) => ({ key: `spycraft.warnings.${key}`, data: { names } });
+		const status = (before, after, added = []) => levelSteps({
+			before: { ...input.before, warnings: before }, agent: { ...input.agent, warnings: after }, added
+		});
+		const feats = (result) => result.steps.feats?.issues.filter((issue) => issue.key.endsWith("featBanned")).map((issue) => [issue.data.names, issue.blocking]);
+		const second = status([banned("featBanned", "Mole")], [banned("featBanned", "Mole, Brawl")], ["Brawl"]);
+		expect(feats(second)).toEqual([["Brawl", true], ["Mole", false]]);
+		expect(second.blocking).toBe(1);
+		// One held before blocks nothing, but another copy of it does.
+		expect(status([banned("featBanned", "Mole")], [banned("featBanned", "Mole")]).blocking).toBe(0);
+		expect(feats(status([banned("featBanned", "Mole")], [banned("featBanned", "Mole")], ["Mole"]))).toEqual([["Mole", true]]);
+		expect(status([], [banned("featBanned", "Mole")], ["Mole"]).blocking).toBe(1);
+		// A class and a Cross-Class Ability's pick go the same way.
+		for (const key of ["classBanned", "crossClassBanned"]) {
+			const both = status([banned(key, "Sniper")], [banned(key, "Sniper, Hacker")]);
+			expect(both.steps.class.issues.map((issue) => [issue.data.names, issue.blocking]), key).toEqual([["Hacker", true], ["Sniper", false]]);
+		}
+	});
+
 	it("shows the Wealth a level adds, and only confirms it unspent (p224)", () => {
 		const rich = { ...CLASSES.plain, table: table(20).map((row, index) => ({ ...row, wealth: index + 1 })) };
 		const status = levelSteps(gain(2, { vitality: 4 }, { classes: { ...CLASSES, plain: rich } }));

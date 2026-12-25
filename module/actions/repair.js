@@ -781,7 +781,7 @@ function optimizeSituation(skill) {
 
 /**
  * An Optimize check on an item, or on one of a vehicle's ratings. Its DC is the Power Rating's, but its time and money
- * go by the item's Complexity (Table 2.8; p124, p129, p142).
+ * go by the item's Complexity (Table 2.8; p124, p129, p142). The GC applies one on a vehicle the roller doesn't own.
  * @param {Item|Actor} item
  * @param {object} [options]
  * @param {string} [options.rating] A vehicle's rating (VEHICLE_POWER_RATINGS).
@@ -794,7 +794,7 @@ function optimizeCheck(item, { rating, computer = false } = {}) {
 		dc: optimizeDc(original, { computer }),
 		...investmentParts(item),
 		reason: t("spycraft.repair.optimizeReason", { item: name, power: original }),
-		state: { apply: { kind: "optimize", by: "owner", item: item.uuid, ...mark } }
+		state: { apply: { kind: "optimize", by: item.isOwner ? "owner" : "gm", item: item.uuid, ...mark } }
 	};
 }
 

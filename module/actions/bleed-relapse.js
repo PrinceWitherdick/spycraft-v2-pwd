@@ -2,7 +2,7 @@ import { appendControls, flagState, postNote } from "../chat/cards.js";
 import { t } from "../i18n.js";
 import { BLEEDING_RELAPSE, firstRelapse, relapseHours } from "../rules/inventions.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { addStatus } from "./conditions.js";
+import { addStatus, statusEffectsOf } from "./conditions.js";
 import { onClockTick } from "./scene.js";
 
 /**
@@ -24,6 +24,19 @@ const STATUS = "bleeding";
 
 /** The most hours rolled for at once: past it a 1 is all but sure, and the clock may have moved by months. */
 const MOST_HOURS = 100;
+
+/**
+ * Give a character a contagion's bleeding, which may begin again once it's stopped. One bleeding already, from a wound
+ * say, gains no new status, so the bleeding they have is marked as the contagion's too.
+ * @param {Actor} actor
+ * @param {string} source The contagion's name.
+ */
+export async function giveRelapsingBleed(actor, source) {
+	const relapse = { source };
+	if (await addStatus(actor, STATUS, { flags: { relapse } })) return;
+	const unmarked = statusEffectsOf(actor, STATUS).filter((effect) => effect.active && !effect.flags?.[SYSTEM_ID]?.relapse);
+	if (unmarked.length) await actor.updateEmbeddedDocuments("ActiveEffect", unmarked.map((effect) => ({ _id: effect.id, [`flags.${SYSTEM_ID}.relapse`]: relapse })));
+}
 
 /**
  * A contagion's bleeding status is gone: from now it may begin again. The active GC's client.
@@ -65,7 +78,7 @@ async function tickRelapses({ inPlay }) {
 			continue;
 		}
 		await actor.unsetFlag(SYSTEM_ID, FLAG);
-		await addStatus(actor, STATUS, { flags: { relapse: { source: record.source ?? "" } } });
+		await giveRelapsingBleed(actor, record.source ?? "");
 		await postNote(actor, t("spycraft.bleedRelapse.again", { name: actor.name, source: record.source ?? "", hour }), { rolls: [roll] });
 	}
 }

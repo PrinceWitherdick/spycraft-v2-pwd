@@ -43,6 +43,7 @@ import { nooseRounds } from "../rules/holds.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { feetBetween, hurtableTokens, pickPoint, regionData, snapToZero, toSquares, tokenCenter, tokenSquares } from "./area.js";
 import { damageAttribute } from "./attribute-damage.js";
+import { giveRelapsingBleed } from "./bleed-relapse.js";
 import { formDialog, num } from "./check.js";
 import { addStatus, addStatuses, buriedAirless, hasCondition, removeStatuses } from "./conditions.js";
 import { applyDamage, isCharacter, registerSaveConsequence, runSaveConsequence, targetKind } from "./damage.js";
@@ -809,8 +810,8 @@ export async function contagionEffect(actor, effect, reason, tally = null) {
 			// Each drain takes a level, even from a character drained already (p342).
 			// A contagion's bleeding may begin again once it's stopped (Table 2.41 **, p155): its status says where it came
 			// from, for module/actions/bleed-relapse.js. Only an invented contagion brings one (CONTAGION_CONDITIONS).
-			const relapse = CONTAGION_CONDITIONS[condition.id]?.relapse ? { flags: { relapse: { source: reason } } } : undefined;
-			if (!(await drainedBy(actor, condition.id))) await addStatus(actor, condition.id, relapse);
+			if (CONTAGION_CONDITIONS[condition.id]?.relapse) await giveRelapsingBleed(actor, reason);
+			else if (!(await drainedBy(actor, condition.id))) await addStatus(actor, condition.id);
 			lines.push(t(`spycraft.conditions.${condition.id}`));
 			continue;
 		}

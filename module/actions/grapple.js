@@ -1456,7 +1456,8 @@ const whileResolving = (resolve) => async (...args) => {
 
 /**
  * The error and threat ranges of a grapple check made with a squeeze or swallow (Table 7.12's note, p451): the natural
- * attack's own, for the Athletics check of the one who made the Grapple action with it.
+ * attack's own, for the Athletics check of the one who made the Grapple action with it. The check starts from them, so an
+ * untrained attacker's wider error range and what feats and conditions change still count.
  * @param {object} state The contest's.
  * @param {import("./contest.js").ContestSide} side
  * @returns {{error: number, threat: number}|null} Null for any other check.
@@ -1480,7 +1481,7 @@ const GRAPPLE_CHECK = {
 		// Feats about "skill checks made as part of a Grapple action" read it (module/rules/feat-conditions.js).
 		action: "grapple",
 		...((state.untrained ?? []).includes(side.members[0]?.uuid) ? { errorIncrease: UNTRAINED_ERROR } : {}),
-		extra: naturalRanges(state, side),
+		baseRanges: naturalRanges(state, side),
 		reason: t("spycraft.grapple.reason", { name: state.sides.find((entry) => entry.key !== side.key)?.name ?? "" })
 	})
 };

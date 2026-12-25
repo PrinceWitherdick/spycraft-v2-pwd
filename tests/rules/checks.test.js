@@ -132,6 +132,14 @@ describe("checkRanges (p94, p98, p100)", () => {
 		expect(checkRanges({ errorToOne: 2, errorIncrease: -2 }).error).toBe(0);
 	});
 
+	it("starts from a natural attack's own ranges in a grapple, with everything else still added (p451)", () => {
+		expect(checkRanges({ baseError: 0, baseThreat: 18 })).toEqual({ threat: 18, error: 0 });
+		expect(checkRanges({ baseError: 0, baseThreat: 18, threatIncrease: 1, errorIncrease: 1, untrained: true })).toEqual({ threat: 17, error: 3 });
+		const roll = (choices) => assembleCheck({ skill: { ranks: 4, resultCap: 25, threatIncrease: 1 }, attributeMod: 0, choices });
+		expect(roll({ baseRanges: { error: 0, threat: 18 }, errorIncrease: 2 })).toMatchObject({ threat: 17, error: 2 });
+		expect(roll({ baseRanges: null })).toMatchObject({ threat: 19, error: 1 });
+	});
+
 	it("can push the threat range beyond 20", () => {
 		expect(checkRanges({ threatIncrease: 1 }).threat).toBe(19);
 		expect(checkRanges({ threatIncrease: -2 }).threat).toBe(22);
