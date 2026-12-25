@@ -1,4 +1,5 @@
 import { EXTRA_SURPRISE_FLAG, claimAmbush } from "../actions/ambush.js";
+import { playedByPlayer } from "../actions/action-dice.js";
 import { addStatus, addStatuses, removeStatuses } from "../actions/conditions.js";
 import { noteCompulsions } from "../actions/condition-play.js";
 import { applyDamage } from "../actions/damage.js";
@@ -228,7 +229,7 @@ export class SpycraftCombat extends foundry.documents.Combat {
 	async rollByKind(combatants, { updateTurn = true } = {}) {
 		const owned = combatants.filter((combatant) => combatant?.isOwner);
 		const { own, groups } = initiativeRolls(owned.map((combatant) => ({
-			id: combatant.id, playerOwned: combatant.hasPlayerOwner || !game.user.isGM, kind: combatant.actorId ?? combatant.id
+			id: combatant.id, playerOwned: combatant.hasPlayerOwner || playedByPlayer(combatant.actor) || !game.user.isGM, kind: combatant.actorId ?? combatant.id
 		})));
 		if (own.length) await this.rollInitiative(own, { updateTurn });
 		if (groups.length) await this.rollGroupInitiative(groups.map((ids) => ids.map((id) => this.combatants.get(id))), { updateTurn });
@@ -259,7 +260,7 @@ export class SpycraftCombat extends foundry.documents.Combat {
 	 * @returns {Combatant[]}
 	 */
 	kindOf(combatant) {
-		if (!combatant || combatant.hasPlayerOwner) return [];
+		if (!combatant || combatant.hasPlayerOwner || playedByPlayer(combatant.actor)) return [];
 		const kind = combatant.actorId ?? combatant.id;
 		return this.combatants.filter((other) => !other.hasPlayerOwner && (other.actorId ?? other.id) === kind);
 	}

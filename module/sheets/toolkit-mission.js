@@ -12,6 +12,7 @@ import { moraleSelected } from "../actions/morale.js";
 import { rollSelectedPossessions } from "../actions/possessions.js";
 import { endScene, targetedActor } from "../actions/scene.js";
 import { placeDevice } from "../actions/security.js";
+import { askClearTutorial, currentRun, openTutorial } from "../actions/tutorial.js";
 import { IntelPhaseApp } from "../apps/IntelPhaseApp.js";
 import { MissionLedger } from "../apps/MissionLedger.js";
 import { MANUAL_TYPES, dealDamage } from "../chat/damage-card.js";
@@ -29,6 +30,7 @@ import { SETTINGS, getSetting } from "../settings.js";
  * - The mission: its Caliber raised or lowered (p223, p400), a new mission or its end (p224, p429), the ledger, the
  *   Intel Phase's window, where the phase is started and ended (p219), and the campaign qualities in play (p407).
  * - The scene: whether it's dramatic (p400, p426), its end, and the tools the GC reaches for during one.
+ * - Learning the game: the tutorial played or gone on with, and cleared up once there's one (M214).
  * The Threat Level is the banner's (module/sheets/toolkit-threat.js), and the dice the Action dice page's
  * (module/sheets/toolkit-dice.js). Page numbers are PDF pages (printed page + 2).
  */
@@ -43,6 +45,7 @@ export function toolkitMissionContext() {
 		dramatic: getSetting(SETTINGS.dramaticScene),
 		missionTools: MISSION_TOOLS.mission,
 		sceneTools: MISSION_TOOLS.scene,
+		learnTools: currentRun() ? LEARN_TOOLS.paused : LEARN_TOOLS.none,
 		// The campaign qualities in play, the season's and the mission's (p407).
 		campaign: activeQualityKeys().map(qualityName).sort(compareText).join(", ")
 	};
@@ -125,12 +128,21 @@ const MISSION_TOOLS = Object.freeze({
 	])
 });
 
+/** The tutorial's buttons: one to play it, or while there's a run, to go on with it and to clear it up. */
+const LEARN_TOOLS = Object.freeze({
+	none: Object.freeze([tool("openTutorial", "fa-graduation-cap", "spycraft.tutorial.buttons.play", "spycraft.tutorial.buttons.playHint", () => openTutorial())]),
+	paused: Object.freeze([
+		tool("openTutorial", "fa-play", "spycraft.tutorial.buttons.resume", "spycraft.tutorial.buttons.resumeHint", () => openTutorial()),
+		tool("clearTutorial", "fa-broom", "spycraft.tutorial.buttons.clear", "spycraft.tutorial.buttons.clearHint", () => askClearTutorial())
+	])
+});
+
 /** The page's buttons, by their data-action, for the sheet's actions: the Caliber's, and each tool's. */
 export const MISSION_ACTIONS = Object.freeze({
 	raiseCaliber: onRaiseCaliber,
 	// Gear already chosen stays (p223).
 	lowerCaliber: () => lowerCaliber(),
-	...Object.fromEntries(Object.values(MISSION_TOOLS).flat().map(({ action, run }) => [action, run]))
+	...Object.fromEntries([...Object.values(MISSION_TOOLS), LEARN_TOOLS.paused].flat().map(({ action, run }) => [action, run]))
 });
 
 /**

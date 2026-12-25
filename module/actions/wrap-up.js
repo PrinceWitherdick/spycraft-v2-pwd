@@ -1,6 +1,7 @@
 import { flagState, onCardClick, postCard, postNote, renderCard } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
 import { isDown, wrapUpSummary } from "../rules/bookends.js";
+import { TUTORIAL_FLAG } from "../rules/tutorial-run.js";
 
 /**
  * The fight's wrap-up card (M156): as a fight ends, the active GC gets a card of who fell, the rounds fought and any
@@ -11,6 +12,9 @@ import { isDown, wrapUpSummary } from "../rules/bookends.js";
 
 /** Message flag: the fight's former combatants, by actor UUID. */
 const WRAP_UP_FLAG = "wrapUp";
+
+/** Passed as a fight is deleted that should leave no card: the tutorial's, as it's cleared up. */
+export const NO_WRAP_UP = "spycraftNoWrapUp";
 
 /**
  * Each of a fight's actors once, with the combatant that stood for it.
@@ -97,6 +101,8 @@ function activateWrapUp(message, html) {
 		return;
 	}
 	if (!controls) return;
+	// The tutorial's fight is no part of the campaign's scene, so its card can't end that (M214).
+	if (flagState(message, TUTORIAL_FLAG)) controls.querySelector("[data-wrap-up-action=endScene]")?.remove();
 	onCardClick(controls, "[data-wrap-up-action]", async (button) => {
 		const action = button.dataset.wrapUpAction;
 		if (action === "endScene") {
@@ -111,6 +117,8 @@ function activateWrapUp(message, html) {
 
 /** Called during init. */
 export function registerWrapUp() {
-	Hooks.on("deleteCombat", (combat) => postWrapUp(combat).catch((error) => console.error(error)));
+	Hooks.on("deleteCombat", (combat, options) => {
+		if (!options?.[NO_WRAP_UP]) postWrapUp(combat).catch((error) => console.error(error));
+	});
 	Hooks.on("renderChatMessageHTML", activateWrapUp);
 }

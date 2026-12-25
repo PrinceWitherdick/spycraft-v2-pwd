@@ -7,6 +7,13 @@
 	<h3 class="spycraft-coach__title">{{title}}</h3>
 	<p>{{text}}</p>
 	{{#if whyOpen}}<p class="spycraft-coach__why">{{why}}</p>{{/if}}
+	{{#each missed}}
+	<details class="spycraft-coach__missed">
+		<summary>{{title}}</summary>
+		<p>{{text}}</p>
+		{{#if page}}<p class="spycraft-coach__page">{{#if @root.pageOpens}}<button type="button" class="spycraft-plain-button spycraft-coach__page-link" data-action="page" data-page="{{page}}">{{localize "spycraft.tutorial.panel.page" page=page}}</button>{{else}}{{localize "spycraft.tutorial.panel.page" page=page}}{{/if}}</p>{{/if}}
+	</details>
+	{{/each}}
 	{{#if missing}}<p class="spycraft-coach__missing">{{localize "spycraft.tutorial.panel.nothingToShow"}}</p>{{/if}}
 	{{#if page}}
 	<p class="spycraft-coach__page">
@@ -24,7 +31,8 @@
 	{{#if moment}}
 	<button type="button" class="spycraft-coach__button spycraft-coach__button--main" data-action="dismiss"><span>{{localize "spycraft.tutorial.panel.gotIt"}}</span></button>
 	{{else if next}}
-	<button type="button" class="spycraft-coach__button spycraft-coach__button--main" data-action="next"><span>{{localize "spycraft.tutorial.panel.next"}}</span></button>
+	{{#if offer}}<button type="button" class="spycraft-coach__button spycraft-coach__button--main" data-action="offer"><span>{{offer}}</span></button>{{/if}}
+	<button type="button" class="spycraft-coach__button{{#unless offer}} spycraft-coach__button--main{{/unless}}" data-action="next"><span>{{localize "spycraft.tutorial.panel.next"}}</span></button>
 	{{else if step}}
 	<button type="button" class="spycraft-coach__button" data-action="skip"><span>{{localize "spycraft.tutorial.panel.skip"}}</span></button>
 	{{else if finished}}

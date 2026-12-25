@@ -3,6 +3,7 @@ import { isSeedingGM } from "../macros.js";
 import { RECOMMENDED_FEATURES, featureStatus } from "../rules/recommended-modules.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { currentRun, openTutorial } from "../actions/tutorial.js";
 import { appendControls, postSystemCard, renderCard } from "./cards.js";
 
 /**
@@ -66,7 +67,7 @@ function paintFeature(section, status) {
 }
 
 /**
- * Draw what's on now, and give a GC the button to Manage Modules.
+ * Draw what's on now, and give a GC the buttons to play the tutorial and to Manage Modules.
  * @param {ChatMessage} message
  * @param {HTMLElement} html
  */
@@ -77,7 +78,10 @@ function activateWelcome(message, html) {
 		if (section) paintFeature(section, featureStatus(feature, moduleActive));
 	}
 	if (!game.user.isGM) return;
-	appendControls(html, [{ action: "modules", label: t("spycraft.welcome.manage"), icon: "fa-solid fa-puzzle-piece" }], "welcomeAction", manageModules);
+	appendControls(html, [
+		{ action: "tutorial", label: t(`spycraft.tutorial.buttons.${currentRun() ? "resume" : "play"}`), icon: "fa-solid fa-graduation-cap" },
+		{ action: "modules", label: t("spycraft.welcome.manage"), icon: "fa-solid fa-puzzle-piece" }
+	], "welcomeAction", (button) => (button.dataset.welcomeAction === "tutorial" ? openTutorial() : manageModules()));
 }
 
 /** Called during init. */

@@ -1,7 +1,7 @@
 import { schemeOf } from "../dialogs.js";
 import { t } from "../i18n.js";
 import { clearSpot, homeOf, homeSpot, onScreen } from "../rules/coach-place.js";
-import { advance, dismissMoment, goBack, goOn, panelState, passHeld, skipStep, startProgress } from "../rules/tutorial.js";
+import { advance, dismissMoment, goBack, goOn, missedMoments, panelState, passHeld, skipStep, startProgress } from "../rules/tutorial.js";
 import { SETTINGS, safeSetting, setSetting } from "../settings.js";
 import { templatePath } from "../system-id.js";
 import { CoachRing, drawn, screenSize, seenBox } from "./coach-ring.js";
@@ -55,6 +55,7 @@ export class CoachPanel {
 	#openPage;
 	#onProgress;
 	#onClose;
+	#offers;
 
 	/** @type {HTMLElement|null} The panel, while it's open. */
 	#panel = null;
@@ -84,8 +85,10 @@ export class CoachPanel {
 	 * @param {((page: number) => unknown)|null} [options.openPage] Opens the rulebook at a page, for a reader who has it.
 	 * @param {(progress: import("../rules/tutorial.js").Progress) => unknown} [options.onProgress]
 	 * @param {(progress: import("../rules/tutorial.js").Progress) => unknown} [options.onClose]
+	 * @param {Record<string, () => unknown>} [options.offers] What the coach can do for the reader, by the `offer` a step
+	 *   names. Its button's words are `spycraft.tutorial.offers.<name>`. False from one leaves the step as it was.
 	 */
-	constructor({ script, words, windows = {}, progress = null, holds = () => null, openPage = null, onProgress, onClose }) {
+	constructor({ script, words, windows = {}, progress = null, holds = () => null, openPage = null, onProgress, onClose, offers = {} }) {
 		this.#script = script;
 		this.#words = words;
 		this.#windows = windows;
@@ -94,6 +97,7 @@ export class CoachPanel {
 		this.#openPage = openPage;
 		this.#onProgress = onProgress;
 		this.#onClose = onClose;
+		this.#offers = offers;
 	}
 
 	/** @returns {import("../rules/tutorial.js").Progress} The reader's place. */
@@ -215,6 +219,9 @@ export class CoachPanel {
 			showMe: Boolean(card?.point || card?.open),
 			moment: Boolean(moment),
 			step: Boolean(step) && !moment,
+			// The cards the run never brought up, for the step that goes through them.
+			missed: !moment && step?.lists === "missed" ? missedMoments(this.#progress, this.#script).map(({ id, page }) => ({ ...this.#words("moment", id), page })) : [],
+			offer: !moment && step?.offer ? t(`spycraft.tutorial.offers.${step.offer}`) : "",
 			back: state.back,
 			next: state.next,
 			finished: state.finished && !moment
@@ -258,13 +265,30 @@ export class CoachPanel {
 	/*  Following what it points at                  */
 	/* -------------------------------------------- */
 
-	/** What the card points at: the first drawn match in its window, or the first of any. */
+	/** The places the card points at. */
+	#points() {
+		return [this.#card()?.point ?? []].flat();
+	}
+
+	/**
+	 * What the card points at. Of several places it's the last one drawn, since a later one is where pressing the first
+	 * leads: the skill, then the button in the dialog it opens. In a window it's the first drawn match.
+	 * @returns {{element: HTMLElement|null, app: string|undefined}} With nothing drawn, the first match of any, and its window.
+	 */
+	#aim() {
+		const points = this.#points();
+		const found = points.map(({ app, at }) => {
+			const root = this.#windows[app]?.element();
+			const all = !root ? [] : at ? [...root.querySelectorAll(at)] : [root];
+			const shown = all.find(drawn);
+			return { app, element: shown ?? all[0] ?? null, shown: Boolean(shown) };
+		});
+		return found.findLast((place) => place.shown) ?? found.find((place) => place.element) ?? { app: points[0]?.app, element: null };
+	}
+
+	/** The element the card points at now. */
 	#target() {
-		const point = this.#card()?.point;
-		const root = point && this.#windows[point.app]?.element();
-		if (!root || !point.at) return root ?? null;
-		const found = [...root.querySelectorAll(point.at)];
-		return found.find(drawn) ?? found[0] ?? null;
+		return this.#aim().element;
 	}
 
 	/** Each frame while it's open: stay in front, keep the ring round its thing, and stay clear of it. */
@@ -313,8 +337,9 @@ export class CoachPanel {
 	 */
 	async #showMe() {
 		const card = this.#card();
-		const { point, open } = card;
-		const window = this.#windows[point?.app];
+		const { open } = card;
+		const point = this.#points()[0];
+		const window = this.#windows[this.#aim().app];
 		if (window?.element()) await window.front?.();
 		// Something in a shut fold is there to be shown once the fold is open.
 		const unfold = (element) => {
@@ -335,7 +360,7 @@ export class CoachPanel {
 		const target = this.#target();
 		const missing = Boolean(point) && !drawn(target);
 		if (point && !missing) {
-			scrollTo(target, this.#windows[point.app].element());
+			scrollTo(target, this.#windows[this.#aim().app].element());
 			this.#stand();
 			this.#ring.pulse();
 		}
@@ -360,14 +385,31 @@ export class CoachPanel {
 			this.#whyOpen = !this.#whyOpen;
 			return this.#draw();
 		},
-		page: () => this.#openPage?.(this.#card().page)
+		offer: () => this.#takeOffer(),
+		// The step's page, or a listed card's own.
+		page: (button) => this.#openPage?.(Number(button.dataset.page) || this.#card().page)
 	};
 
 	/** @param {MouseEvent} event */
 	#onClick(event) {
 		// A modal dialog the panel is inside would take its buttons for the dialog's own.
 		if (this.#panel.parentElement !== document.body) event.stopPropagation();
-		this.#actions[event.target.closest("[data-action]")?.dataset.action]?.();
+		const button = event.target.closest("[data-action]");
+		this.#actions[button?.dataset.action]?.(button);
+	}
+
+	/** Do what the step offers, then go on from it. The button waits while it's done, so a second press does nothing. */
+	async #takeOffer() {
+		const { id, offer } = this.#card();
+		const button = this.#panel.querySelector("[data-action=offer]");
+		button.disabled = true;
+		try {
+			if (await this.#offers[offer]?.() === false) return;
+		} finally {
+			button.disabled = false;
+		}
+		// Doing it may have moved the coach on, or put it away.
+		if (this.#panel && this.#card()?.id === id) await this.#goTo(goOn(this.#progress, this.#script));
 	}
 
 	/** Drag the panel by its head, and keep it where it's dropped. @param {PointerEvent} event */

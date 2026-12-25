@@ -131,6 +131,15 @@
 	border-left: 2px solid var(--spycraft-rule);
 }
 
+/* The cards that never came up: a fold each, so the list stays a list. */
+.spycraft-coach .spycraft-coach__missed > summary {
+	cursor: pointer;
+}
+
+.spycraft-coach .spycraft-coach__missed > p {
+	padding-left: var(--spycraft-space-md);
+}
+
 .spycraft-coach .spycraft-coach__missing {
 	color: var(--spycraft-bad);
 }
@@ -247,4 +256,10 @@
 /* Put on for a viewer who hasn't asked for no movement (coach-ring.js). */
 .spycraft-coach-ring--pulse {
 	animation: spycraft-coach-ring 1.1s ease-out 4;
+}
+
+/* Stands over a token for the ring to go round (module/tutorial/windows.js). Nothing to see, and it takes no presses. */
+.spycraft-coach-mark {
+	position: fixed;
+	pointer-events: none;
 }

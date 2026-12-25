@@ -40,6 +40,8 @@ export const SETTINGS = Object.freeze({
 	modifierGuideOpen: "modifierGuideOpen",
 	// Where this reader last dragged the tutorial's coach (M213): {left, bottom} from the screen's edges; empty until then.
 	coachPlace: "coachPlace",
+	// The tutorial run under way (M214, module/rules/tutorial-run.js TutorialRun); empty when there's none.
+	tutorialRun: "tutorialRun",
 	// Whether a conflict outside combat reveals and resolves by itself (M160), and whether its nudges make a sound.
 	conflictAutoAdvance: "conflictAutoAdvance",
 	conflictSound: "conflictSound",
@@ -144,6 +146,9 @@ export const INTEL_PHASE_HOOK = `${SYSTEM_ID}.intelPhase`;
 
 /** Hook fired on every client when the GC's Intel files change: a briefing sent, marked shown, or opened by a player. */
 export const INTEL_FILES_HOOK = `${SYSTEM_ID}.intelFiles`;
+
+/** Hook fired on every client when a tutorial run starts, moves on or is cleared up (module/actions/tutorial.js). */
+export const TUTORIAL_RUN_HOOK = `${SYSTEM_ID}.tutorialRun`;
 
 /** How much a briefing moves: "auto" follows the browser's reduced-motion choice, "off" shows it finished. */
 export const BRIEFING_MOTIONS = Object.freeze(["auto", "full", "reduced", "off"]);
@@ -254,6 +259,10 @@ export function registerSettings() {
 	game.settings.register(SYSTEM_ID, SETTINGS.checkAdvancedOpen, { scope: "client", config: false, type: Boolean, default: false });
 	game.settings.register(SYSTEM_ID, SETTINGS.attackAdvancedOpen, { scope: "client", config: false, type: Boolean, default: false });
 	game.settings.register(SYSTEM_ID, SETTINGS.modifierGuideOpen, { scope: "client", config: false, type: Boolean, default: false });
+	game.settings.register(SYSTEM_ID, SETTINGS.tutorialRun, {
+		// Game Control's Mission page has the buttons to resume it and clear it up.
+		scope: "world", config: false, type: Object, default: {}, onChange: () => Hooks.callAll(TUTORIAL_RUN_HOOK)
+	});
 	game.settings.register(SYSTEM_ID, SETTINGS.coachPlace, { scope: "client", config: false, type: Object, default: {} });
 	game.settings.register(SYSTEM_ID, SETTINGS.conflictLastStart, { scope: "client", config: false, type: Object, default: {} });
 	game.settings.register(SYSTEM_ID, SETTINGS.campaign, {

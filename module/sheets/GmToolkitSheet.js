@@ -15,7 +15,7 @@ import { parseDc, t } from "../i18n.js";
 import { openRulebookOrSetup } from "../rulebook/RulebookSetup.js";
 import { hasRulebook } from "../rulebook/store.js";
 import { FILE_FILTERS } from "../rules/intel-files.js";
-import { BOOK_TEXT_HOOK, CAMPAIGN_HOOK, CONFLICT_HOOK, INTEL_FILES_HOOK, MISSION_HOOK, RULEBOOK_HOOK } from "../settings.js";
+import { BOOK_TEXT_HOOK, CAMPAIGN_HOOK, CONFLICT_HOOK, INTEL_FILES_HOOK, MISSION_HOOK, RULEBOOK_HOOK, TUTORIAL_RUN_HOOK } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { RailSheetMixin, watchWidth } from "./actor-sheets.js";
 import { SETTINGS_TAB_ENTRY, SETTINGS_TAB_PART, SettingsTabMixin, saveOrWarn } from "./settings-tab.js";
@@ -373,6 +373,8 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(DropPanelsMi
 		on(CONFLICT_HOOK, () => this.#redraw("header", "conflicts", "dice"));
 		// The Intel files page shows the briefing pages, and what's kept about each.
 		on(INTEL_FILES_HOOK, () => this.#redraw("intel"));
+		// The Mission page's tutorial button says Resume while there's a run.
+		on(TUTORIAL_RUN_HOOK, () => this.#redraw("mission"));
 		this.#journalOff = onJournalChange(() => this.#redraw("intel"));
 		// On the window, which lasts across renders. A page held back while the GC typed on it catches up once they move
 		// off its text fields.

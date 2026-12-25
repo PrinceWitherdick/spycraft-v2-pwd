@@ -17542,6 +17542,329 @@
           "title": "That's the tutorial",
           "text": "You've reached the end."
         }
+      },
+      "buttons": {
+        "heading": "Learn to play",
+        "play": "Play the tutorial",
+        "playHint": "A short mission for one person, with a coach that says what to do and why.",
+        "resume": "Resume the tutorial",
+        "resumeHint": "Go on from where you paused it.",
+        "clear": "Clear up the tutorial",
+        "clearHint": "Take away the map, characters, briefing and chat cards it made, and put the GC's dice back."
+      },
+      "clearConfirm": "Take away the tutorial's map, characters, briefing and chat cards? Your place in it goes as well.",
+      "folder": "Tutorial: The Night Desk",
+      "cast": {
+        "guard": "Night guard",
+        "porter": "Porter"
+      },
+      "offers": {
+        "getUp": "Get back up",
+        "clearUp": "Clear up"
+      },
+      "gcOnly": "Only the GC can start the tutorial, since it makes a scene and characters. Ask your GC, or open a world of your own.",
+      "taken": "{name} is playing the tutorial now.",
+      "broken": "Part of the tutorial was deleted, so it can't go on. What's left has been cleared up.",
+      "failed": "The tutorial couldn't be set up, so what it had made was cleared up. The browser's console says why.",
+      "start": {
+        "title": "Play the tutorial",
+        "makes": "A short mission for one person, about half an hour long. You play an agent, and take the GC's seat now and then. No rulebook needed.",
+        "leaves": "It makes a map, three characters and a briefing, each in a folder named for it, and sets the GC's action dice. When you clear up, all of it goes and your dice are put back.",
+        "busy": "Someone is playing in this world now. They'll see the tutorial's rolls in chat until you clear up.",
+        "yes": "Play",
+        "no": "Not now"
+      },
+      "dice": {
+        "title": "The GC's action dice",
+        "text": "The GC has {now} action dice now, and had {before} before the tutorial. Something else has changed them since. Put the old number back?",
+        "back": "Put back {count}",
+        "keep": "Keep {count}"
+      },
+      "nightDesk": {
+        "name": "The Night Desk",
+        "briefing": {
+          "from": "Your handler",
+          "to": "The agent on the job",
+          "subject": "The night desk",
+          "job": "An auction house keeps two sets of books. The second is in a ledger, and at night it's locked in the desk by the street door. We want it before the morning shift comes in.",
+          "way": "Go in over the back wall. The first ledge is 7 ft. up, with good handholds. Beyond it are a back hall and the front office. One guard walks the building, and a porter keeps him company.",
+          "word": "Nobody needs to get hurt, but the guard is armed. Get the ledger and walk out the front."
+        },
+        "chapters": {
+          "briefing": {
+            "title": "The briefing"
+          },
+          "wall": {
+            "title": "Over the wall"
+          },
+          "hall": {
+            "title": "The back hall"
+          },
+          "desk": {
+            "title": "The night desk"
+          },
+          "out": {
+            "title": "Out the front"
+          }
+        },
+        "steps": {
+          "welcome": {
+            "title": "This is the coach",
+            "text": "You'll play one short mission, and this card says what to do next. When there's something to do, do it and the card moves on by itself. Otherwise press Next. Close it whenever you like: it keeps your place.",
+            "why": "You take both seats. Mostly you're the agent's player. When a card says \"You're the GC now\", you're running the game. Every die is really rolled, so things can go wrong. The mission goes on whatever happens."
+          },
+          "open-briefing": {
+            "title": "Open the briefing",
+            "text": "Every mission starts with a briefing. Press Show me to open this one.",
+            "why": "The GC writes a briefing as a journal page and sends it to the players. It can be typed out on a terminal, handed over as a folder, and more."
+          },
+          "read-briefing": {
+            "title": "Read it",
+            "text": "Read the briefing, then close it. You're after a ledger in the night desk, and the way in is over the back wall."
+          },
+          "open-sheet": {
+            "title": "Open your agent",
+            "text": "The ringed figure on the map is your agent. Double-click it to open the agent file, or press Show me.",
+            "why": "The agent file holds everything your character can do. This agent is an Intruder at Career Level 1: good at climbing, sneaking and locks."
+          },
+          "find-skill": {
+            "title": "Find Athletics",
+            "text": "You'll climb a wall, so you need Athletics. The number beside it is your bonus: ranks of training, plus an attribute, plus anything your gear or abilities add.",
+            "why": "A skill can use more than one attribute, so it can show more than one number. Climbing uses Constitution. Hover over the name to see what the skill covers."
+          },
+          "the-roll": {
+            "title": "How a roll works",
+            "text": "To try something hard, roll a d20 and add your bonus. If you match or beat the Difficulty Class (DC), you've done it. The GC sets the DC: 10 is easy, 20 is a real test, and 60 is legendary.",
+            "why": "Your ranks also cap the result, so someone with little training can't get a brilliant result by luck alone. Rolling a threat lifts that cap."
+          },
+          "dice": {
+            "title": "Your action dice",
+            "text": "These are your action dice, your luck for the session. You can add one to nearly any roll, even after seeing it. You can also spend them to make a great roll greater, or to heal.",
+            "why": "You get a fresh set each session, and any left at the end are lost. So spend them. The GC has a set too, and spends it against you."
+          },
+          "ledge": {
+            "title": "The back wall",
+            "text": "You're in the yard. The ledge is 7 ft. up. Say what you want to do: \"I climb the wall.\" The GC decides whether that needs a roll, and which one.",
+            "why": "One climb moves you a quarter of your Speed. That's just enough for a 7 ft. ledge, so one roll will settle it."
+          },
+          "ask": {
+            "title": "Ask for the climb",
+            "text": "Press Show me to open the request. Choose Athletics/Climb, set the DC to 20 and tick your agent. Then press Send Request.",
+            "why": "DC 20 is the book's number for a wall with ledges to climb between and handholds on the way. A request puts the roll and its DC in chat, so nobody has to hunt for the right button."
+          },
+          "climb": {
+            "title": "Make the climb",
+            "text": "Press the button on the request in chat. A window shows what goes into the roll. Leave it as it is and press Roll.",
+            "why": "The window is where you'd add a bonus for help or good conditions. Your climbing kit is already counted if you're carrying it."
+          },
+          "boost": {
+            "title": "Spend an action die",
+            "text": "You fell short. Press Boost on the roll's card to add an action die to the result. If that's still not enough, you can boost again. If you'd rather keep your dice, press Skip.",
+            "why": "You can boost a roll after seeing it, but not once the GC has said what happens. If an action die lands on its highest number, it's rolled again and both count."
+          },
+          "made-it": {
+            "title": "You made it",
+            "text": "Your result beat the DC. If it hadn't, you could have pressed Boost to add an action die to it. Keep your dice for later: you'll want them."
+          },
+          "over": {
+            "title": "Over the wall",
+            "text": "You drop down inside, in the back hall. Nobody heard a thing."
+          },
+          "short": {
+            "title": "The long way round",
+            "text": "You can't get up the wall, and the scrape of boots carries. You find the yard door open instead. It's a way in, but the guard heard something and he's looking for you.",
+            "why": "A failed roll doesn't end the mission. It changes what happens next. Here it makes the guard harder to hide from."
+          },
+          "target-guard": {
+            "title": "Target the guard",
+            "text": "The guard is in the hall. Hover over him and press T to target him. A target tells the system who your next roll is about.",
+            "why": "Press T again to stop targeting. You can also use the target tool at the left of the map."
+          },
+          "hide": {
+            "title": "Hide",
+            "text": "Press Sneak on your sheet. In the window that opens, choose Hide. The guard isn't expecting anyone, so leave him as not looking. Then press Roll.",
+            "why": "There's no DC this time. Your result is set against the guard's own roll, and you have to beat it. That's an opposed check."
+          },
+          "hide-heard": {
+            "title": "Hide",
+            "text": "Press Sneak on your sheet and choose Hide. The guard heard you, so when you're asked who might notice, set him to looking. Then press Roll.",
+            "why": "There's no DC this time. Your result is set against the guard's own roll, and you have to beat it. Someone who's looking rolls Search instead of Notice."
+          },
+          "guard-notice": {
+            "title": "Does he notice?",
+            "text": "Press Compare and hide on the card. It rolls for the guard and sets his result against the agent's.",
+            "why": "A player who sees the guard's roll knows more than their agent does, so the GC makes it. You can roll for him first with the other button, and look at it before you compare."
+          },
+          "unseen": {
+            "title": "He walks on by",
+            "text": "You beat his roll, so he has no idea you're there. He goes off to check the yard, and you slip through to the office."
+          },
+          "seen": {
+            "title": "He saw something",
+            "text": "He's not sure what, so he sends the porter to look while he checks the yard. You're in the office when the porter comes in."
+          },
+          "target-porter": {
+            "title": "Target the porter",
+            "text": "The porter is right in front of you. Hover over him and press T.",
+            "why": "Targeting someone new lets go of the last one. Hold Shift as you press T to target several people at once."
+          },
+          "lie": {
+            "title": "Talk your way past",
+            "text": "Tell him something he'll believe: you're from the insurers, say. Press Bluff on your sheet and choose Deception. You'll be asked how the story looks to him. Answer as you see fit, then roll.",
+            "why": "A story that costs him nothing is easier to believe than one that could get him fired. Your answers change both sides of the roll."
+          },
+          "secret": {
+            "title": "You can't see it",
+            "text": "A lie is a secret check. The GC sees the result, and the player only learns that it was rolled. An agent can't know at once whether a lie worked. The porter just nods.",
+            "why": "You're in both seats, so you can see the card. A player's copy hides the number. A player can still boost a secret roll, without knowing whether it needs it."
+          },
+          "porter-answer": {
+            "title": "Does he believe it?",
+            "text": "Press the button on the card that rolls the porter's Sense Motive. His result is the number the lie had to beat."
+          },
+          "believed": {
+            "title": "He believes you",
+            "text": "He wishes you a quiet night and goes to put the kettle on. The desk is all yours."
+          },
+          "doubted": {
+            "title": "He doesn't buy it",
+            "text": "He smiles, backs away and goes to fetch the guard. You have only a moment at the desk."
+          },
+          "guard-comes": {
+            "title": "The guard comes in",
+            "text": "You have the ledger in your hands when the guard walks in and goes for his gun. Now it's a fight, and time is counted in rounds of 6 seconds.",
+            "why": "If he'd been given no reason to worry, he'd be across the room. If not, he's half as far away. Fights start with everyone flat-footed, which makes them easier to hit until they act."
+          },
+          "initiative": {
+            "title": "Roll Initiative",
+            "text": "Initiative says who acts first. Press Initiative on your agent file to roll yours.",
+            "why": "This agent has quick reflexes: Initiative is rolled twice and the better one kept. The count isn't fixed, either. What you do in a round moves it up or down for the next."
+          },
+          "guard-initiative": {
+            "title": "Roll for the guard",
+            "text": "The combat tracker lists everyone in the fight. Press the button at its top that rolls for the NPCs."
+          },
+          "begin": {
+            "title": "Begin the fight",
+            "text": "Both of you have a count now, so press Begin Combat at the foot of the tracker."
+          },
+          "your-turn": {
+            "title": "Whose turn is it?",
+            "text": "The highest count goes first. If the guard's ahead of you, he spends his first turn shouting and drawing his gun: press Next Turn to pass it.",
+            "why": "On your turn you get two half actions or one full action. Attacking and moving are half actions. By default the system leaves the counting to you."
+          },
+          "target-foe": {
+            "title": "Target the guard",
+            "text": "It's your turn. Hover over the guard and press T. Your weapons are listed beside him, with your chance to hit.",
+            "why": "The list counts the range and any cover. It works from the figure you've selected, which should be your agent."
+          },
+          "attack": {
+            "title": "Attack",
+            "text": "Press your pistol, on the sheet or in the list beside him. In the window, leave everything as it is and press Roll. You need to match or beat his Defense.",
+            "why": "An attack is a d20 roll like any other, against Defense instead of a DC. You can boost it with an action die too."
+          },
+          "damage": {
+            "title": "Roll the damage",
+            "text": "That's a hit. Press Roll damage on the attack's card."
+          },
+          "apply": {
+            "title": "Hurt him",
+            "text": "Press Apply on the damage card. The guard is a standard character, so he has no health to count down. He makes a Damage save instead, and one failure puts him out of the fight.",
+            "why": "The DC is 10 plus half the damage. Even when he saves, the damage stays with him, so each hit is harder to shrug off."
+          },
+          "missed": {
+            "title": "That's a miss",
+            "text": "You didn't reach his Defense. You could press Boost and add an action die, if you were close. Otherwise let it go."
+          },
+          "end-turn": {
+            "title": "Finish your turn",
+            "text": "You have another half action. Attack again if you like. When you're done, press Next Turn on the tracker.",
+            "why": "Moving takes a half action as well: drag your figure across the map. Putting something solid between you raises your Defense."
+          },
+          "guard-target": {
+            "title": "The guard's turn",
+            "text": "You run the guard. Click his figure to select him, then hover over the agent and press T."
+          },
+          "guard-attack": {
+            "title": "Shoot back",
+            "text": "Double-click the guard to open his sheet, press his pistol and roll. He attacks once a turn in this fight.",
+            "why": "Running someone from their own sheet works the same for every NPC. If you roll a threat for him, a guard like this can't make it a critical hit."
+          },
+          "guard-damage": {
+            "title": "The agent's hit",
+            "text": "Press Roll damage on his card, then Apply on the damage card. It comes off the agent's vitality first, which is luck and near misses. Wounds are real injuries.",
+            "why": "At 0 vitality, the rest goes to wounds. At 0 wounds you're unconscious, and below that you're dying."
+          },
+          "fight-on": {
+            "title": "Fight it out",
+            "text": "Carry on, turn by turn: target, attack, roll the damage, apply it, Next Turn. The coach will step in when somebody falls.",
+            "why": "At the end of each round the counts change. Losing wounds slows you down, and aiming speeds you up. Watch the order in the tracker."
+          },
+          "dropped": {
+            "title": "You're down",
+            "text": "You're out of wounds. At 0 you're unconscious. Below 0 you're also dying, and a friend has to reach you in time. This is only a lesson, so you can get back up as if it never happened.",
+            "why": "In a real mission, the rest of the team would have to finish the fight and treat you. Medicine skills and the hospital are how agents come back."
+          },
+          "end-fight": {
+            "title": "End the fight",
+            "text": "There's nobody left to fight. Press End Combat at the foot of the tracker. A card in chat sums up what happened."
+          },
+          "over-now": {
+            "title": "It's quiet again",
+            "text": "You have the ledger. Straighten your coat and head for the street door."
+          },
+          "health": {
+            "title": "Count the damage",
+            "text": "Look at vitality and wounds at the side of your sheet. Vitality comes back quickly with rest. Wounds take days, or a doctor."
+          },
+          "heal": {
+            "title": "Patch yourself up",
+            "text": "Once a fight's over, action dice can heal. Press Heal vitality and spend one. If you weren't hurt, or have no dice left, press Skip.",
+            "why": "Each die gives back its result in vitality, or 2 wounds. In the middle of a fight you'd have to take the Refresh action first."
+          },
+          "experience": {
+            "title": "What it was worth",
+            "text": "XP is earned at the end of a mission: for objectives, for the opponents in your way, and for complications. Enough XP takes an agent up a Career Level.",
+            "why": "The GC keeps the count in the mission ledger, from Game Control's Mission page, and pays it out from there. This mission pays nothing, since your agent here is only a copy."
+          },
+          "not-seen": {
+            "title": "What you didn't see",
+            "text": "The dice decide what comes up. These didn't, this time. Open any you'd like to read about. If the list is empty, you've seen it all."
+          },
+          "onward": {
+            "title": "Where next?",
+            "text": "The Players' Guide and the GC's guide are in the compendiums. To make an agent of your own, press Create Actor. Clear up takes this mission out of your world, map and all.",
+            "why": "Not ready to clear up? Press Next and look around as long as you like. The button is on Game Control's Mission page too, until you use it."
+          }
+        },
+        "moments": {
+          "threat": {
+            "title": "That's a threat",
+            "text": "The die landed high enough to threaten, and the roll succeeded. Press Activate threat to spend an action die and turn it into a critical success. Leave it, and it's still a good roll.",
+            "why": "A 20 is always in your threat range, and some feats widen it. A high roll that fails isn't a threat."
+          },
+          "error": {
+            "title": "That's an error",
+            "text": "The die landed on its worst, and the roll failed. The GC can press Activate error to spend a die and make it a critical failure. It has to be done before the agent boosts, and stops any boost.",
+            "why": "Most rolls have an error only on a 1. Trying something untrained makes one more likely."
+          },
+          "critical": {
+            "title": "A critical",
+            "text": "An action die made that roll critical. On a skill it does something extra, which its card explains. On an attack against a standard character like the guard, one die is enough to finish him."
+          },
+          "mishap": {
+            "title": "It gets worse",
+            "text": "The error was activated, so something goes wrong beyond failing. A gun may misfire or jam, and the more dice are spent, the worse it is. The card says what happened."
+          },
+          "capped": {
+            "title": "That's your limit",
+            "text": "Your ranks limit how high a result can go, and this one reached the limit. An action die still adds to it, and a threat lifts the limit."
+          },
+          "reeling": {
+            "title": "Knocked reeling",
+            "text": "Someone's Initiative Count fell to 0, so they're reeling. They lose their next two half actions, and then their count goes back up."
+          }
+        }
       }
     }
   }

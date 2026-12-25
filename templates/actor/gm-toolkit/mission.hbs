@@ -46,5 +46,11 @@ data-mission-toggle (GmToolkitSheet's _onChangeForm). --}}
 				</div>
 			</section>
 		</div>
+		<section class="spycraft-gc-dice__section" data-section="learn">
+			<h2 class="spycraft-heading"><span>{{localize "spycraft.tutorial.buttons.heading"}}</span></h2>
+			<div class="spycraft-gc-dice__grid spycraft-gc-dice__tools">
+				{{#each mission.learnTools}}{{> spycraft-mission-tool}}{{/each}}
+			</div>
+		</section>
 	</div>
 </section>

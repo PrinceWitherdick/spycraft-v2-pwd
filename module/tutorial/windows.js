@@ -1,0 +1,147 @@
+import { drawn } from "../apps/coach-ring.js";
+import { RollRequestApp } from "../apps/RollRequestApp.js";
+import { previewBriefing } from "../actions/briefing.js";
+import { cardState } from "../chat/check-card.js";
+import { flagState } from "../chat/cards.js";
+import { SYSTEM_ID } from "../system-id.js";
+
+/**
+ * What the tutorial's steps point at (M214, docs/plans/m213-m215-tutorial.md §4.2), by the short names the script gives
+ * them: windows, the newest chat card of a kind, and the tokens on the map. Everything that knows a window's class, id or
+ * place in the sidebar is here, so one that moves is one edit.
+ */
+
+/** @typedef {import("../apps/CoachPanel.js").CoachWindow} CoachWindow */
+
+const appById = (id) => foundry.applications.instances.get(`${SYSTEM_ID}-${id}`) ?? null;
+
+/** Bring an application to the front, up from its minimized bar. */
+async function toFront(app) {
+	if (app?.minimized) await app.maximize();
+	app?.bringToFront?.();
+}
+
+/**
+ * A window that's an application.
+ * @param {() => foundry.applications.api.ApplicationV2|null|undefined} find
+ * @param {() => unknown} [open]
+ * @returns {CoachWindow}
+ */
+const appWindow = (find, open) => ({
+	element: () => (find()?.rendered ? find().element : null),
+	front: () => toFront(find()),
+	...(open ? { open } : {})
+});
+
+/** A character's sheet, opened at the tab its rolls are on. */
+const sheetWindow = (actor, tab) => appWindow(() => actor()?.sheet, async () => {
+	const sheet = actor()?.sheet;
+	if (!sheet) return;
+	await sheet.render({ force: true });
+	await toFront(sheet);
+	if (sheet.tabGroups?.primary !== tab) sheet.changeTab(tab, "primary");
+});
+
+/** A message's element: where it's drawn, since the sidebar and the notices beside it can both hold it. */
+function messageElement(id) {
+	const found = [...document.querySelectorAll(`[data-message-id="${id}"]`)];
+	return found.find(drawn) ?? found[0] ?? null;
+}
+
+/**
+ * The newest chat card of a kind.
+ * @param {(message: ChatMessage) => boolean} is
+ * @returns {CoachWindow}
+ */
+const cardWindow = (is) => {
+	const element = () => {
+		const message = game.messages.contents.findLast(is);
+		return message ? messageElement(message.id) : null;
+	};
+	return {
+		element,
+		open: () => {
+			ui.chat.activate?.();
+			element()?.scrollIntoView({ block: "center" });
+		}
+	};
+};
+
+/**
+ * A token, which the page knows nothing of: the canvas draws it. An empty element is kept over it, taking no presses,
+ * for the ring to go round.
+ * @param {() => Token|null} token
+ * @param {HTMLElement[]} marks Every mark made, for the caller to take away.
+ * @returns {CoachWindow}
+ */
+function tokenWindow(token, marks) {
+	const mark = document.createElement("div");
+	mark.className = "spycraft-coach-mark";
+	marks.push(mark);
+	return {
+		element: () => {
+			const at = canvas.ready ? token() : null;
+			if (!at?.visible) {
+				mark.remove();
+				return null;
+			}
+			const from = canvas.clientCoordinatesFromCanvas({ x: at.document.x, y: at.document.y });
+			const to = canvas.clientCoordinatesFromCanvas({ x: at.document.x + at.w, y: at.document.y + at.h });
+			// Off the screen it isn't drawn at all, so Show me knows to go to it.
+			if (to.x <= 0 || to.y <= 0 || from.x >= window.innerWidth || from.y >= window.innerHeight) {
+				mark.remove();
+				return null;
+			}
+			Object.assign(mark.style, { left: `${from.x}px`, top: `${from.y}px`, width: `${to.x - from.x}px`, height: `${to.y - from.y}px` });
+			if (!mark.isConnected) document.body.append(mark);
+			return mark;
+		},
+		open: async () => {
+			const at = canvas.ready ? token() : null;
+			if (at) await canvas.animatePan({ x: at.center.x, y: at.center.y, duration: 250 });
+		}
+	};
+}
+
+/**
+ * Everything the run's steps can point at.
+ * @param {object} options
+ * @param {(part: string) => Actor|null} options.actorOf A part's character.
+ * @param {() => Scene|null} options.scene The run's scene.
+ * @param {() => JournalEntryPage|null} options.page Its briefing.
+ * @returns {{windows: Record<string, CoachWindow>, remove: () => void}} `remove` takes the token marks off the page.
+ */
+export function tutorialWindows({ actorOf, scene, page }) {
+	const marks = [];
+	const tokenOf = (part) => (canvas.scene?.id === scene()?.id
+		? canvas.tokens.placeables.find((token) => token.document.actorId === actorOf(part)?.id) ?? null : null);
+	const rolledBy = (part, more = () => true) => (message) => {
+		const state = cardState(message);
+		return Boolean(state) && state.actor === actorOf(part)?.uuid && !state.initiative && more(state);
+	};
+	const hits = (part) => (message) => {
+		const target = flagState(message, "damage")?.target;
+		return Boolean(target) && target === actorOf(part)?.uuid;
+	};
+	const tracker = () => (ui.combat?.popout?.rendered ? ui.combat.popout : ui.combat);
+	const windows = {
+		briefing: appWindow(() => appById("briefing"), () => (page() ? previewBriefing(page()) : null)),
+		sheet: sheetWindow(() => actorOf("agent"), "main"),
+		guardSheet: sheetWindow(() => actorOf("guard"), "combat"),
+		rollRequest: appWindow(() => appById("roll-request"), () => RollRequestApp.open({ agents: [actorOf("agent")].filter(Boolean) })),
+		// A roll's dialog, whichever it is: the last opened.
+		dialog: { element: () => [...document.querySelectorAll(".spycraft-dialog")].filter(drawn).at(-1) ?? null },
+		request: cardWindow((message) => Boolean(flagState(message, "rollRequest")?.participants?.some((entry) => entry.actor === actorOf("agent")?.uuid))),
+		agentCard: cardWindow(rolledBy("agent")),
+		guardCard: cardWindow(rolledBy("guard")),
+		guardDamage: cardWindow(hits("guard")),
+		agentDamage: cardWindow(hits("agent")),
+		tracker: { ...appWindow(tracker, () => ui.combat.renderPopout()), front: () => (ui.combat.popout?.rendered ? toFront(ui.combat.popout) : ui.combat.activate?.()) },
+		// The weapons listed beside a target (module/actions/targeting.js).
+		readout: { element: () => [...document.querySelectorAll(".spycraft-target-readout")].find(drawn) ?? null },
+		agentToken: tokenWindow(() => tokenOf("agent"), marks),
+		guardToken: tokenWindow(() => tokenOf("guard"), marks),
+		porterToken: tokenWindow(() => tokenOf("porter"), marks)
+	};
+	return { windows, remove: () => { for (const mark of marks) mark.remove(); } };
+}

@@ -44,6 +44,9 @@ const SKIPPED = "skipped";
  * @property {Pattern} [until] What ends it. Without one it has a Next button.
  * @property {string|{success?: string, failure?: string, otherwise?: string}} [next] A later step of its chapter, or
  *   CHAPTER_END; the step after it by default, and for an outcome that isn't named.
+ * @property {string} [stage] What the run sets out on the map as the step comes up (module/tutorial/scene.js), once.
+ * @property {string} [offer] Something the coach will do for the reader at a press, on a step with no `until`.
+ * @property {"missed"} [lists] The moments that never came up, each to open.
  * @property {{step: string, outcome?: string, not?: string}} [when] Shown only if an earlier step ended that way, or
  *   didn't. A step never reached ended no way at all.
  *
@@ -392,6 +395,7 @@ export function scriptProblems(script) {
 			const at = `step "${step.id}"`;
 			problems.push(...partProblems(at, { pattern: step.until, seat: step.seat, page: step.page }));
 			const { next } = step;
+			if (step.offer && step.until) problems.push(`${at} has an offer and something to wait for, so its button would never be drawn`);
 			for (const key of typeof next === "object" ? Object.keys(next) : []) {
 				if (!NEXT_KEYS.includes(key)) problems.push(`${at} leads somewhere on "${key}", which isn't an outcome`);
 			}
