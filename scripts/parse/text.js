@@ -14,13 +14,14 @@ export function normalize(text) {
 }
 
 /**
- * Join pages into one list of lines, each tagged with its PDF page.
+ * Join pages into one list of lines, each tagged with its PDF page and whether it opens a block: the first line of a
+ * page, or one after a blank line.
  * @param {{page: number, text: string}[]} pages
- * @returns {{page: number, text: string}[]}
+ * @returns {{page: number, text: string, opens: boolean}[]}
  */
 export function pageLines(pages) {
-	return pages.flatMap(({ page, text }) => normalize(text).split(/\r?\n/)
-		.map((line) => ({ page, text: line.trim() }))
+	return pages.flatMap(({ page, text }) => normalize(text).split(/\r?\n/).map((line) => line.trim())
+		.map((line, index, lines) => ({ page, text: line, opens: index === 0 || !lines[index - 1] }))
 		.filter((line) => line.text));
 }
 

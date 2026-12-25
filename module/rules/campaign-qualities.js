@@ -10,6 +10,7 @@
 import { DIE_STEPS } from "./action-dice.js";
 import { CQB_RANGE } from "./combat.js";
 import { MAX_LEVEL, narrowedError } from "./core-tables.js";
+import { netWorthDivisor } from "./wealth.js";
 
 /**
  * @typedef {object} CampaignQuality
@@ -304,20 +305,13 @@ export const PROGRESSIONS = Object.freeze({
  */
 
 /**
- * The Net Worth scales the GC may play at: standard, or every value divided by 5, 10, 100 or 1,000, the numbers the
- * Net Worth sidebar suggests (p223; the mission rewards' note names the last two, p442). The same list as
- * module/rules/wealth.js NET_WORTH_DIVISORS.
- */
-export const NET_WORTH_SCALES = Object.freeze([1, 5, 10, 100, 1000]);
-
-/**
  * The multiplier on every Net Worth amount (p409, p442; M125): Historical money's, divided by the GC's scale, so all Net
  * Worth rewards and modifiers fall by the same fraction. Stored Net Worth stays as it is.
  * @param {number} multiplier Historical money's (Table 7.4), or 1.
- * @param {number} [scale=1] One of NET_WORTH_SCALES; any other counts as 1.
+ * @param {number} [scale=1] One of module/rules/wealth.js NET_WORTH_DIVISORS; any other counts as 1.
  * @returns {number}
  */
-export const netWorthMoney = (multiplier, scale = 1) => (Number(multiplier) || 1) / (NET_WORTH_SCALES.includes(Number(scale)) ? Number(scale) : 1);
+export const netWorthMoney = (multiplier, scale = 1) => (Number(multiplier) || 1) / netWorthDivisor(scale);
 
 /** The effects with no quality in play. */
 export const NO_CAMPAIGN = Object.freeze(campaignEffects([]));

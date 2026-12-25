@@ -13,6 +13,8 @@
  * player and left to the GC (mayAdd).
  */
 
+import { cleanName } from "./campaign-setup.js";
+
 /** The book's classes by tier, in its order (p32–54, p67–86), for the Campaign page's ticks. */
 export const BOOK_CLASSES = Object.freeze({
 	base: Object.freeze(["Advocate", "Explorer", "Faceman", "Hacker", "Intruder", "Pointman", "Scientist", "Scout", "Sleuth", "Snoop", "Soldier", "Wheelman"]),
@@ -30,19 +32,19 @@ export const BAN_NAME_MAX = 80;
 export const BANS_DEFAULT = Object.freeze({ classes: Object.freeze([]), trees: Object.freeze([]), feats: Object.freeze([]) });
 
 /** @param {unknown} name @returns {string} A name as the bans keep it: one line, its spaces single, as the GC wrote it. */
-const cleanName = (name) => String(name ?? "").replace(/\s+/g, " ").trim().slice(0, BAN_NAME_MAX);
+const banName = (name) => cleanName(name, BAN_NAME_MAX);
 
 /**
  * A class's or feat's name as the bans match it: cleaned, in lower case.
  * @param {unknown} name
  * @returns {string}
  */
-export const banKey = (name) => cleanName(name).toLowerCase();
+export const banKey = (name) => banName(name).toLowerCase();
 
 /** @param {unknown} list @returns {string[]} Names, each once whatever its capitals, in order. */
 function cleanList(list) {
 	const seen = new Set();
-	return (Array.isArray(list) ? list : []).map(cleanName).filter((name) => name && !seen.has(banKey(name)) && seen.add(banKey(name))).slice(0, BAN_MAX);
+	return (Array.isArray(list) ? list : []).map(banName).filter((name) => name && !seen.has(banKey(name)) && seen.add(banKey(name))).slice(0, BAN_MAX);
 }
 
 /**
@@ -72,7 +74,7 @@ export function cleanBans(input = {}, treeKeys = null) {
 export function withBan(bans, kind, key, on) {
 	const clean = cleanBans(bans);
 	if (!(kind in clean)) return clean;
-	const entry = kind === "trees" ? String(key ?? "").trim() : cleanName(key);
+	const entry = kind === "trees" ? String(key ?? "").trim() : banName(key);
 	if (!entry) return clean;
 	const rest = clean[kind].filter((other) => (kind === "trees" ? other !== entry : banKey(other) !== banKey(entry)));
 	return cleanBans({ ...clean, [kind]: on ? [...rest, entry] : rest });
@@ -85,13 +87,20 @@ export function withBan(bans, kind, key, on) {
  */
 export const parseBanNames = (text) => cleanList(String(text ?? "").split(/[,;\n]+/));
 
+/** Whether a list of names left out has one, whatever its capitals. */
+function namesBanned(list, name) {
+	if (!list?.length) return false;
+	const key = banKey(name);
+	return list.some((other) => banKey(other) === key);
+}
+
 /**
  * Whether a class is left out of the campaign (p67).
  * @param {{classes?: string[]}|null|undefined} bans
  * @param {string} name The class's name.
  * @returns {boolean}
  */
-export const classBanned = (bans, name) => Boolean(bans?.classes?.length) && bans.classes.some((other) => banKey(other) === banKey(name));
+export const classBanned = (bans, name) => namesBanned(bans?.classes, name);
 
 /**
  * Whether a feat is left out of the campaign (p210): its tree is, or the feat itself by name.
@@ -99,8 +108,7 @@ export const classBanned = (bans, name) => Boolean(bans?.classes?.length) && ban
  * @param {{name?: string, tree?: string}} feat
  * @returns {boolean}
  */
-export const featBanned = (bans, feat) => (Boolean(bans?.trees?.length) && bans.trees.includes(feat?.tree ?? ""))
-	|| (Boolean(bans?.feats?.length) && bans.feats.some((other) => banKey(other) === banKey(feat?.name)));
+export const featBanned = (bans, feat) => Boolean(bans?.trees?.includes(feat?.tree ?? "")) || namesBanned(bans?.feats, feat?.name);
 
 /**
  * Whether a class or a feat may be added to a character, whatever brings it: a drop on the sheet, the feat tree's Add
@@ -127,21 +135,6 @@ export function mayAdd(bans, item, { gm = false, actorType = "agent" } = {}) {
 	if (!banned) return { allowed: true, banned: false, kind: null, tell: false };
 	if (actorType !== "agent") return { allowed: true, banned: true, kind, tell: false };
 	return { allowed: gm, banned: true, kind, tell: true };
-}
-
-/**
- * The Cross-Class Ability's entries still on offer (p43): those of a class left out are gone, but for one picked
- * already, which stays so the sheet can show it.
- * @template {{key: string, className?: string}} T
- * @param {{classes?: string[]}|null|undefined} bans
- * @param {T[]} entries The ability's `crossClass` entries, or anything with a `className`.
- * @param {Iterable<string>} [picked] Option keys picked already.
- * @returns {T[]}
- */
-export function crossClassOnOffer(bans, entries, picked = []) {
-	if (!bans?.classes?.length) return entries ?? [];
-	const kept = new Set(picked);
-	return (entries ?? []).filter((entry) => kept.has(entry.key) || !classBanned(bans, entry.className));
 }
 
 /**

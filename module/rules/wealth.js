@@ -169,12 +169,15 @@ export const STARTING_NET_WORTH = 100000;
  */
 export const NET_WORTH_DIVISORS = Object.freeze([1, 5, 10, 100, 1000]);
 
+/** @param {unknown} scale @returns {number} The scale, when it's one of NET_WORTH_DIVISORS; any other counts as 1. */
+export const netWorthDivisor = (scale) => (NET_WORTH_DIVISORS.includes(Number(scale)) ? Number(scale) : 1);
+
 /**
  * The starting Net Worth at the GC's Net Worth scale (p223, p442; M125).
  * @param {number} [scale=1] One of NET_WORTH_DIVISORS; any other counts as 1.
  * @returns {number}
  */
-export const startingNetWorth = (scale = 1) => Math.round(STARTING_NET_WORTH / (NET_WORTH_DIVISORS.includes(Number(scale)) ? Number(scale) : 1));
+export const startingNetWorth = (scale = 1) => Math.round(STARTING_NET_WORTH / netWorthDivisor(scale));
 
 /**
  * A Caliber as the book writes it, I to V.

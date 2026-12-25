@@ -17,7 +17,7 @@ import { inSight, readsMap } from "../actions/map-reading.js";
 import { actorToken } from "../actions/scene.js";
 import { showsDefense } from "../actions/targeting.js";
 import { boostBonus, cardGoalUse, goalPayments, refundGoalDice, spendGoalDice } from "../actions/membership.js";
-import { checkTitle, damageWords, parseDc, saveTitle, signed, t, warn } from "../i18n.js";
+import { checkTitle, checkUnitWord, damageWords, parseDc, saveTitle, signed, t, warn } from "../i18n.js";
 import {
 	allowedActions, boostedCap, cardFluid, cardModifiers, cardOutcome, changeCard, errorDiceLeft, errorDiscount, isPlayerChange, threatCutsLeft,
 	typedDc
@@ -420,16 +420,14 @@ function campaignNotes(state, outcome) {
 		notes.push(t("spycraft.campaign.cardDcShift", { change: signed(state.dcShift.change), typed: state.dcTyped ?? "—" }));
 	}
 	if (state.time) {
-		// One of a unit is said as one ("Takes 1 minute"), not "1 minutes" (F-025).
-		const unitWord = (count, key) => t(`spycraft.check.${count === 1 && game.i18n.has(`spycraft.check.timeUnitsOne.${key}`) ? "timeUnitsOne" : "timeUnits"}.${key}`);
-		const unit = unitWord(state.time.count, state.time.unit);
+		const unit = checkUnitWord(state.time.count, state.time.unit);
 		// A cut time that varies keeps the shortest a rule lets it become (Bookworm's 5 minutes, p35).
 		const atLeast = state.time.atLeast ? wholeTime(state.time.atLeast) : null;
 		// A check made as a free action (Quick Change, p36; M106).
 		if (state.time.free) notes.push(t("spycraft.check.timeFree"));
 		else notes.push(state.time.count == null
 			? (atLeast
-				? t("spycraft.check.timeVariesMin", { multiplier: state.time.multiplier, count: atLeast.count, unit: unitWord(atLeast.count, atLeast.unit) })
+				? t("spycraft.check.timeVariesMin", { multiplier: state.time.multiplier, count: atLeast.count, unit: checkUnitWord(atLeast.count, atLeast.unit) })
 				: t("spycraft.check.timeVaries", { multiplier: state.time.multiplier }))
 			: t("spycraft.check.timeLine", { count: state.time.count, unit }));
 		// Over 8 hours: one 8-hour increment a day, more in a day costing sleep (p104; M126).

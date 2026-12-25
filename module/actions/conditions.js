@@ -101,15 +101,25 @@ export function ownStatuses(actor) {
 }
 
 /**
+ * A status's length as the options give it: in rounds, else on the game clock (a Concentration check's hours, p103), else
+ * none.
+ * @param {{rounds?: number, seconds?: number}} options
+ * @returns {{value: number, units: "rounds"|"seconds"}|null}
+ */
+function lengthOf({ rounds, seconds }) {
+	if (rounds > 0) return { value: rounds, units: "rounds" };
+	return seconds > 0 ? { value: seconds, units: "seconds" } : null;
+}
+
+/**
  * Whether a new length for a status outlasts what's left of the ones held:
  * the higher of the two durations applies (p342). A status held with no end
  * already outlasts anything.
  * @param {ActiveEffect[]} held
- * @param {number|undefined} rounds
- * @param {number} [seconds] A length on the game clock, when there are no rounds.
+ * @param {ReturnType<typeof lengthOf>} length Null for no end.
  * @returns {boolean}
  */
-function outlasts(held, rounds, seconds = 0) {
+function outlasts(held, length) {
 	// Foundry measures what's left in seconds both in a fight and out of one; in rounds only in a fight.
 	const roundTime = CONFIG.time?.roundTime || 0;
 	const left = (effect) => {
@@ -119,8 +129,7 @@ function outlasts(held, rounds, seconds = 0) {
 	};
 	const remaining = Math.max(...held.map(left));
 	if (!Number.isFinite(remaining)) return false;
-	if (!(rounds > 0) && seconds > 0) return seconds > remaining;
-	return !(rounds > 0) || rounds * (roundTime || 1) > remaining;
+	return !length || length.value * (length.units === "rounds" ? roundTime || 1 : 1) > remaining;
 }
 
 /**
@@ -149,19 +158,18 @@ export function heldSince(effect) {
  * it; null if it has it already for as long, or can't gain it.
  * @param {Actor} actor
  * @param {string} id
- * @param {number} [rounds] How long it lasts, in rounds.
+ * @param {ReturnType<typeof lengthOf>} length How long it lasts; null for no end.
  * @param {object|null} [flags]
  * @param {Actor|TokenDocument|string|null} [prompter] Whose action brought it: a length in rounds runs to the start
  *   of that character's Initiative Count (p348; module/foundry-compat.js effectTiming).
- * @param {number} [seconds] How long it lasts on the game clock, when it isn't counted in rounds.
  * @returns {Promise<{create?: object, update?: object, remove?: string[]}|null>}
  */
-async function statusEffectChange(actor, id, rounds, flags = null, prompter = null, seconds = 0) {
+async function statusEffectChange(actor, id, length, flags = null, prompter = null) {
 	if (!statusConfig(id)) return null;
 	const held = statusEffectsOf(actor, id).filter((effect) => effect.active);
-	if (held.length && !outlasts(held, rounds, seconds)) return null;
-	// A length on the game clock (a Concentration check's hours, p103) rather than in rounds.
-	const byClock = !(rounds > 0) && seconds > 0;
+	if (held.length && !outlasts(held, length)) return null;
+	// Only a length in rounds runs to a character's count; one on the clock runs from now.
+	const timing = (options) => effectTiming(length?.value, length?.units ?? "rounds", { prompter: length?.units === "seconds" ? null : prompter, ...options });
 	// A construct never gains some conditions (p449), nor one with Uncanny Dodge V flat-footed (p86).
 	if (actor.system?.construct && CONSTRUCT_IMMUNITIES.includes(id)) return null;
 	if (id === "flatFooted" && actor.system?.featEffects?.neverFlatFooted) return null;
@@ -180,14 +188,12 @@ async function statusEffectChange(actor, id, rounds, flags = null, prompter = nu
 		// The longer length restarts from the new prompter's count (p342, p348). v13 keeps the start in the system's
 		// flags, which go in with the rest of them.
 		const timingFlags = { ...flags, ...(after ? { after } : {}), began };
-		const timing = byClock ? effectTiming(seconds, "seconds", { flags: timingFlags }) : effectTiming(rounds, "rounds", { prompter, flags: timingFlags });
-		return { update: { _id: kept.id, ...timing }, remove: rest.map((effect) => effect.id) };
+		return { update: { _id: kept.id, ...timing({ flags: timingFlags }) }, remove: rest.map((effect) => effect.id) };
 	}
 	const effect = await ActiveEffect.fromStatusEffect(id, { parent: actor });
 	// Whom a status is about (the one a fixated character can't look away from, those a hidden one is hidden from) goes
 	// in with its length. Core starts a new effect itself (v14), unless a prompter's count starts it (p348).
-	if (rounds > 0) effect.updateSource(effectTiming(rounds, "rounds", { prompter, start: false, flags }));
-	else if (byClock) effect.updateSource(effectTiming(seconds, "seconds", { start: false, flags }));
+	if (length) effect.updateSource(timing({ start: false, flags }));
 	else if (flags) effect.updateSource({ [`flags.${SYSTEM_ID}`]: flags });
 	if (CONDITIONS[id]?.overlay) effect.updateSource({ "flags.core.overlay": true });
 	return { create: effect.toObject() };
@@ -236,7 +242,7 @@ export function swapLines(actor, ids) {
  */
 export async function addStatuses(actor, ids, { rounds, seconds = 0, flags = null, swap = true, prompter = null } = {}) {
 	const unique = [...new Set(swap ? ids.map((id) => statusInPlaceOf(actor, id)) : ids)];
-	const changes = await Promise.all(unique.map((id) => statusEffectChange(actor, id, rounds, flags, prompter, seconds)));
+	const changes = await Promise.all(unique.map((id) => statusEffectChange(actor, id, lengthOf({ rounds, seconds }), flags, prompter)));
 	const created = changes.flatMap((change) => (change?.create ? [change.create] : []));
 	const updated = changes.flatMap((change) => (change?.update ? [change.update] : []));
 	const removed = changes.flatMap((change) => change?.remove ?? []);
@@ -284,7 +290,7 @@ export async function addStatusWithAdds(actor, id, adds, { rounds, sum = false, 
 	}
 	// A status held already keeps its effect, lengthened if this lasts longer, and its numbers change in place, in one
 	// update. They keep the same fields or gain some, so Foundry's merge of the flag leaves them right.
-	const change = await statusEffectChange(actor, id, rounds, flags, prompter);
+	const change = await statusEffectChange(actor, id, lengthOf({ rounds }), flags, prompter);
 	const addsChanged = !deepEquals(before, next);
 	// The flags given (what follows it, such as Mental Leap's exhaustion) go on the held effect even when the length
 	// doesn't change.

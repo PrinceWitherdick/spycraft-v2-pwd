@@ -86,6 +86,28 @@ export async function punishError({ skill, check, ids }, dice) {
 }
 
 /**
+ * What a directed check left an actor for a check: the synergy kept for it, the penalty of a directed error's dice, and
+ * the `commit` that spends the synergy, since it's for the next identical check alone.
+ * @param {Actor} actor
+ * @param {string} key The flags' key for the check (keyOf).
+ * @returns {{kept: object|undefined, bonus: number, punished: number, spend: {commit?: () => Promise<boolean>}}|null} Null
+ *   when there's neither.
+ */
+function keptDirected(actor, key) {
+	const at = { scene: sceneNow(), now: game.time.worldTime };
+	const kept = actor.getFlag(SYSTEM_ID, FLAG)?.[key];
+	const penalty = actor.getFlag(SYSTEM_ID, PENALTY_FLAG)?.[key];
+	const bonus = directedHolds(kept, at) ? kept.bonus : 0;
+	const punished = penalty?.scene === at.scene ? penalty.value : 0;
+	if (!bonus && !punished) return null;
+	const commit = async () => {
+		await actor.update(deletionUpdate(`flags.${SYSTEM_ID}.${FLAG}.${key}`));
+		return true;
+	};
+	return { kept, bonus, punished, spend: bonus ? { commit } : {} };
+}
+
+/**
  * A check that matches a kept directed synergy takes it, once; one under a directed error's dice takes their penalty.
  * @param {Actor} actor
  * @param {object} _context
@@ -95,12 +117,9 @@ export async function punishError({ skill, check, ids }, dice) {
 async function directedSituation(actor, context, key) {
 	if (!key && !context?.skill) return null;
 	key = key ?? directedKey(context.skill, null);
-	const at = { scene: sceneNow(), now: game.time.worldTime };
-	const kept = actor.getFlag(SYSTEM_ID, FLAG)?.[keyOf(key)];
-	const penalty = actor.getFlag(SYSTEM_ID, PENALTY_FLAG)?.[keyOf(key)];
-	const bonus = directedHolds(kept, at) ? kept.bonus : 0;
-	const punished = penalty?.scene === at.scene ? penalty.value : 0;
-	if (!bonus && !punished) return null;
+	const directed = keptDirected(actor, keyOf(key));
+	if (!directed) return null;
+	const { kept, bonus, punished, spend } = directed;
 	// Brain Trust's tutor's bonus in place of the synergy, when it's better than the watcher's own with the check (p87).
 	const benefit = bonus ? directedBenefit({ synergy: bonus, tutorBonus: kept.tutorBonus, own: skillBonusWith(actor, key.split(".")[0], context?.attribute) }) : {};
 	const lentBonus = benefit.modifier ?? 0;
@@ -113,11 +132,7 @@ async function directedSituation(actor, context, key) {
 			lentBonus ? t("spycraft.expertise.brainTrustLent", { name: kept.tutor ?? "", bonus: signed(kept.tutorBonus), value: signed(lentBonus) }) : "",
 			punished ? t("spycraft.group.directedPenalty", { value: punished }) : ""
 		].filter(Boolean).join(" · "),
-		// The synergy is for the next identical check alone.
-		...(bonus ? { commit: async () => {
-			await actor.update(deletionUpdate(`flags.${SYSTEM_ID}.${FLAG}.${keyOf(key)}`));
-			return true;
-		} } : {})
+		...spend
 	};
 }
 
@@ -132,23 +147,15 @@ async function directedSituation(actor, context, key) {
  */
 function directedKnowledge(actor, _assembled, { kind } = {}) {
 	if (!KNOWLEDGE_GROUP_KINDS.includes(kind)) return null;
-	const key = keyOf(directedKey(KNOWLEDGE_SKILL, kind));
-	const at = { scene: sceneNow(), now: game.time.worldTime };
-	const kept = actor.getFlag(SYSTEM_ID, FLAG)?.[key];
-	const penalty = actor.getFlag(SYSTEM_ID, PENALTY_FLAG)?.[key];
-	const bonus = directedHolds(kept, at) ? kept.bonus : 0;
-	const punished = penalty?.scene === at.scene ? penalty.value : 0;
-	if (!bonus && !punished) return null;
+	const directed = keptDirected(actor, keyOf(directedKey(KNOWLEDGE_SKILL, kind)));
+	if (!directed) return null;
+	const { bonus, punished, spend } = directed;
 	return {
 		modifiers: [
 			...(bonus ? [{ label: "feat", name: t("spycraft.group.directedSynergy", { bonus }), type: "synergy", value: bonus }] : []),
 			...(punished ? [{ label: "feat", name: t("spycraft.group.directedPenalty", { value: punished }), value: punished }] : [])
 		],
-		// The synergy is for the next identical check alone.
-		...(bonus ? { commit: async () => {
-			await actor.update(deletionUpdate(`flags.${SYSTEM_ID}.${FLAG}.${key}`));
-			return true;
-		} } : {})
+		...spend
 	};
 }
 

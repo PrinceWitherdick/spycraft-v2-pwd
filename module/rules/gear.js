@@ -15,7 +15,7 @@ import { unbuckledDr } from "./grapple.js";
 import { toolLimit } from "./organizations.js";
 import { vehicleGearProblems } from "./vehicle-upgrades.js";
 import { WEALTH_STAT_MIN, personalVehicles, possessionPicks, raisedStat } from "./wealth.js";
-import { LARGE_SCALE_UPGRADES, installedCost, limitedUpgradeBarred, locationsOverfilled, opticMountTakes, upgradeBarred, weaponFit } from "./gear-fit.js";
+import { LARGE_SCALE_UPGRADES, installedCost, locationsOverfilled, upgradeFit, weaponFit } from "./gear-fit.js";
 import { possessionKindOf } from "./requested-gear.js";
 
 /**
@@ -1145,7 +1145,7 @@ export const restrictedName = (name) => String(name ?? "").trim().replace(/\s+/g
  * @returns {import("./gear-fit.js").FitWeapon}
  */
 const fitWeapon = (item) => ({
-	name: item.name ?? "", category: item.weaponCategory ?? "", subCategory: item.subCategory ?? "", qualityList: item.qualityList ?? [],
+	id: item.id, name: item.name ?? "", category: item.weaponCategory ?? "", subCategory: item.subCategory ?? "", qualityList: item.qualityList ?? [],
 	hands: item.hands ?? null, sizeCategory: item.size ?? "", fireModes: item.fireModes ?? [], ammoOptions: item.ammoOptions ?? [],
 	errorRange: item.errorRange ?? null, locations: item.locations ?? null
 });
@@ -1485,20 +1485,13 @@ function installWarnings(inventory, byId, vehicleProblems, warning) {
 		const host = hostId ? byId.get(hostId) : null;
 		if (host?.type !== "weapon") continue;
 		const data = { upgrade: item.name ?? "", weapon: host.name ?? "" };
-		// A bow with an optic mount takes any 1 firearm optics upgrade (p319); the locations check below holds it to 1.
-		if (item.type === "upgrade" && opticMountTakes(item, fitWeapon(host))) continue;
-		if (item.type === "upgrade" && upgradeBarred(host.weaponCategory, item, host.qualityList)) {
-			warning("spycraft.warnings.upgradeBarred", data);
-			continue;
-		}
-		// A limited upgrades weapon has no rail, optic or underbarrel location but for what came with it (LUG; F-063).
-		if (item.type === "upgrade" && limitedUpgradeBarred(item, host)) {
-			warning("spycraft.warnings.upgradeLimited", { ...data, location: item.location });
-			continue;
-		}
-		const fit = weaponFit(item.availableFor, fitWeapon(host));
+		const weapon = fitWeapon(host);
+		// An optic mount's upgrade fits here (p319); the locations check below holds it to 1.
+		const fit = item.type === "upgrade" ? upgradeFit(item, weapon) : weaponFit(item.availableFor, weapon);
 		if (!fit || fit.fits) continue;
-		if (fit.reason === "quality" && fit.missing.length) warning("spycraft.warnings.upgradeQuality", { ...data, qualities: fit.missing.join(", ") });
+		if (fit.reason === "barred") warning("spycraft.warnings.upgradeBarred", data);
+		else if (fit.reason === "limited") warning("spycraft.warnings.upgradeLimited", { ...data, location: item.location });
+		else if (fit.reason === "quality" && fit.missing.length) warning("spycraft.warnings.upgradeQuality", { ...data, qualities: fit.missing.join(", ") });
 		else if (fit.reason === "quality") warning("spycraft.warnings.upgradeBarredQuality", { ...data, qualities: fit.barred.join(", ") });
 		else warning("spycraft.warnings.upgradeFit", { ...data, availableFor: item.availableFor });
 	}

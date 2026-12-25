@@ -30,6 +30,14 @@ export const t = (key, data) => {
  */
 export const keyOptions = (keys, prefix) => keys.map((key) => ({ value: key, label: t(`${prefix}.${key}`) }));
 
+/**
+ * A check's unit of time for a count of it: one of a unit is said as one ("1 minute"), not "1 minutes" (F-025).
+ * @param {number} count
+ * @param {string} unit A key of spycraft.check.timeUnits.
+ * @returns {string}
+ */
+export const checkUnitWord = (count, unit) => t(`spycraft.check.${count === 1 && game.i18n.has(`spycraft.check.timeUnitsOne.${unit}`) ? "timeUnitsOne" : "timeUnits"}.${unit}`);
+
 /** The game language's collator, made on first use: game.i18n isn't ready when modules load. */
 let collator = null;
 

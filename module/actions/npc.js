@@ -154,11 +154,27 @@ async function linkNaturalPoison(actor, caliber) {
 }
 
 /**
- * Add a natural attack quality entry to the NPC as an unarmed weapon, with
- * Table 7.12's damage, ranges and quality at its Caliber (p451). The weapon
- * names which attack it is, so the attack roll holds it to its attack type
- * (a Standard Attack or a Kick action), its grapple and its target's Size
- * (module/actions/attack/roll.js). A poison makes no weapon: it's linked to
+ * A natural attack as an unarmed weapon's item data, with Table 7.12's damage, ranges and quality at its Caliber (p451).
+ * It names which attack it is, for its attack type, grapple and target Size (module/actions/attack/roll.js).
+ * @param {string} kind A key of NATURAL_ATTACKS.
+ * @param {number} caliber
+ * @param {object} [flags] This system's other flags for it.
+ * @returns {object}
+ */
+export function naturalWeaponData(kind, caliber, flags = {}) {
+	const { damage, errorThreat, qualities } = naturalAttack(kind, caliber);
+	return {
+		type: "weapon",
+		name: t(`spycraft.npc.naturalAttacks.${kind}`),
+		img: "icons/skills/melee/unarmed-punch-fist.webp",
+		system: { category: "unarmed", caliber, damage, errorThreat, qualities, source: sourceFor(451) },
+		flags: { [SYSTEM_ID]: { ...flags, [NATURAL_KIND_FLAG]: kind } }
+	};
+}
+
+/**
+ * Add a natural attack quality entry to the NPC as an unarmed weapon
+ * (naturalWeaponData; p451). A poison makes no weapon: it's linked to
  * one of the NPC's other attacks.
  * @param {Actor} actor
  * @param {number} index The entry's place in `system.qualities`.
@@ -169,21 +185,7 @@ export async function makeNaturalWeapon(actor, index) {
 	const attack = entry && naturalAttack(entry.choice, entry.rank);
 	if (attack?.action === "linked") return linkNaturalPoison(actor, entry.rank);
 	if (!attack?.damage) return null;
-	const name = t(`spycraft.npc.naturalAttacks.${entry.choice}`);
-	const [item] = await actor.createEmbeddedDocuments("Item", [{
-		type: "weapon",
-		name,
-		img: "icons/skills/melee/unarmed-punch-fist.webp",
-		system: {
-			category: "unarmed",
-			caliber: entry.rank,
-			damage: attack.damage,
-			errorThreat: attack.errorThreat,
-			qualities: attack.qualities,
-			source: sourceFor(451)
-		},
-		flags: { [SYSTEM_ID]: { [NATURAL_KIND_FLAG]: entry.choice } }
-	}]);
-	if (item) ui.notifications.info(t("spycraft.npc.weaponMade", { name }));
+	const [item] = await actor.createEmbeddedDocuments("Item", [naturalWeaponData(entry.choice, entry.rank)]);
+	if (item) ui.notifications.info(t("spycraft.npc.weaponMade", { name: item.name }));
 	return item ?? null;
 }

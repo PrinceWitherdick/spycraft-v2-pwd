@@ -3,6 +3,7 @@ import { t } from "../i18n.js";
 import { BANS_DEFAULT, cleanBans, mayAdd, parseBanNames, withBan } from "../rules/campaign-bans.js";
 import { CAMPAIGN_HOOK, SETTINGS, patchSetting, safeSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { hasClassAbility } from "./class-abilities.js";
 import { actorsInPlay, rederiveActors } from "./scene.js";
 
 /**
@@ -15,8 +16,8 @@ import { actorsInPlay, rederiveActors } from "./scene.js";
 export const campaignBans = () => cleanBans(safeSetting(SETTINGS.campaignBans, BANS_DEFAULT), FEAT_TREES);
 
 /**
- * Called during init: the setting. A change works every agent and NPC out again, for their warnings, and tells the
- * windows that follow the campaign (the feat tree, an open builder) as a campaign quality's does.
+ * Called during init: the setting. A change works out again the actors whose data reads it, the agents and the NPCs with
+ * a class ability, for their warnings, and tells the windows that follow the campaign as a campaign quality's does.
  */
 export function registerCampaignBansSetting() {
 	game.settings.register(SYSTEM_ID, SETTINGS.campaignBans, {
@@ -25,7 +26,7 @@ export function registerCampaignBansSetting() {
 		type: Object,
 		default: { classes: [], trees: [], feats: [] },
 		onChange: () => {
-			rederiveActors(actorsInPlay({ allScenes: true }));
+			rederiveActors(actorsInPlay({ allScenes: true }).filter((actor) => actor.type === "agent" || hasClassAbility(actor)));
 			Hooks.callAll(CAMPAIGN_HOOK);
 		}
 	});
@@ -75,21 +76,22 @@ function registerBanGate() {
 	});
 }
 
+/** Change the bans, writing nothing when they come out the same. Each write waits for the one before (patchSetting). */
+const changeBans = (change) => patchSetting(SETTINGS.campaignBans, (stored) => {
+	const bans = cleanBans(stored ?? BANS_DEFAULT, FEAT_TREES);
+	const next = cleanBans(change(bans), FEAT_TREES);
+	return JSON.stringify(next) === JSON.stringify(bans) ? null : next;
+});
+
 /**
- * Leave a class or a feat tree out, or let it back in, as the Campaign page's ticks do. Each write waits for the one
- * before (patchSetting).
+ * Leave a class or a feat tree out, or let it back in, as the Campaign page's ticks do.
  * @param {"classes"|"trees"} kind
  * @param {string} key The class's name or the tree's key.
  * @param {boolean} on
  * @returns {Promise<void>}
  */
 export async function setCampaignBan(kind, key, on) {
-	if (!["classes", "trees"].includes(kind)) return;
-	await patchSetting(SETTINGS.campaignBans, (stored) => {
-		const bans = cleanBans(stored ?? BANS_DEFAULT, FEAT_TREES);
-		const next = cleanBans(withBan(bans, kind, key, on), FEAT_TREES);
-		return JSON.stringify(next) === JSON.stringify(bans) ? null : next;
-	});
+	await changeBans((bans) => withBan(bans, kind, key, on));
 }
 
 /**
@@ -98,9 +100,5 @@ export async function setCampaignBan(kind, key, on) {
  * @returns {Promise<void>}
  */
 export async function setBannedFeats(text) {
-	await patchSetting(SETTINGS.campaignBans, (stored) => {
-		const bans = cleanBans(stored ?? BANS_DEFAULT, FEAT_TREES);
-		const next = { ...bans, feats: parseBanNames(text) };
-		return JSON.stringify(next) === JSON.stringify(bans) ? null : next;
-	});
+	await changeBans((bans) => ({ ...bans, feats: parseBanNames(text) }));
 }

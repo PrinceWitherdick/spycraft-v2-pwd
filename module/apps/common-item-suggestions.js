@@ -3,9 +3,8 @@
  * Common Items are typed: Foundry's `<string-tags>` holds a text input, which is given a `<datalist>` of the samples the
  * field doesn't hold yet. Anything else may still be typed.
  */
+import { t } from "../i18n.js";
 import { commonItemSuggestions } from "../rules/common-items.js";
-
-const t = (key) => game.i18n.localize(key);
 
 /** The `<string-tags>` fields that list Common Items: an agent's own and the mission's, on its sheets and the Intel Phase board. */
 const FIELDS = ["system.gear.commonItems", "system.gear.missionItems"]

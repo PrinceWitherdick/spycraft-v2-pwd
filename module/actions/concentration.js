@@ -1,6 +1,6 @@
 import { appendControls, flagState, postNote } from "../chat/cards.js";
 import { cardState } from "../chat/check-card.js";
-import { checkName, checkTitle, t } from "../i18n.js";
+import { checkName, checkTitle, checkUnitWord, t } from "../i18n.js";
 import { CHECKS, findCheck } from "../rules/checks-table.js";
 import { effectLengthened } from "../foundry-compat.js";
 import { CHECK_UNIT_SECONDS, wholeTime } from "../rules/check-time.js";
@@ -100,8 +100,7 @@ function roundOf(actor) {
  */
 function timeWords(seconds) {
 	const { count, unit } = wholeTime(seconds);
-	const one = count === 1 && game.i18n.has(`spycraft.check.timeUnitsOne.${unit}`);
-	return `${count} ${t(`spycraft.check.${one ? "timeUnitsOne" : "timeUnits"}.${unit}`)}`;
+	return `${count} ${checkUnitWord(count, unit)}`;
 }
 
 /**

@@ -349,8 +349,7 @@ export const GEAR_TABLES = Object.freeze([
 	{ id: "4.12", pack: "gear", family: "gear", category: "S", folder: "Security", noun: "Security pick", icon: "security", text: ["security"] },
 	{ id: "4.13", pack: "armor", family: "armor", folder: null, noun: "piece of armor or protective gear", icon: "armor", text: ["armor"] },
 	{
-		id: "4.14", pack: "upgrades", family: "armorUpgrade", folder: "Armor Upgrades", noun: "armor upgrade", icon: "armorUpgrade", text: ["armor"],
-		extraUpgrades: EXTRA_UPGRADES.filter((extra) => extra.table === "4.14")
+		id: "4.14", pack: "upgrades", family: "armorUpgrade", folder: "Armor Upgrades", noun: "armor upgrade", icon: "armorUpgrade", text: ["armor"]
 	},
 	{ id: "4.15", pack: "gear", family: "gear", category: "T", folder: "Tradecraft", noun: "Tradecraft pick", icon: "tradecraft", text: ["tradecraft"] },
 	...VEHICLE_TABLES,
@@ -367,8 +366,7 @@ export const GEAR_TABLES = Object.freeze([
 	})),
 	{
 		id: "4.60", pack: "upgrades", family: "weaponUpgrade", folder: "Weapon Upgrades", noun: "weapon upgrade", icon: "weaponUpgrade",
-		text: ["weapon-upgrades"], groups: /^(?:Melee and Hurled Weapon Upgrades|Firearm Upgrades(?: Continued)?|Explosives Upgrades \(Detonators\))$/,
-		extraUpgrades: EXTRA_UPGRADES.filter((extra) => extra.table === "4.60")
+		text: ["weapon-upgrades"], groups: /^(?:Melee and Hurled Weapon Upgrades|Firearm Upgrades(?: Continued)?|Explosives Upgrades \(Detonators\))$/
 	},
 	{ id: "4.61", pack: "upgrades", family: "detonator", folder: "Explosive Detonators", noun: "explosive detonator", icon: "detonator", text: ["weapons"], scope: "§ Raw Explosives" },
 	{
@@ -785,7 +783,7 @@ export function buildGearEntries(read) {
 		}
 		for (const note of used) report.footnotes.push(`${config.id} ${note}`);
 		entries.push(...(config.extras ?? []).map((extra) => extraAmmunition(config, extra)));
-		entries.push(...(config.extraUpgrades ?? []).map((extra) => extraUpgrade(config, extra)));
+		entries.push(...EXTRA_UPGRADES.filter((extra) => extra.table === config.id).map((extra) => extraUpgrade(config, extra)));
 	}
 	return { entries: dedupe(entries, report), report };
 }
@@ -1019,28 +1017,28 @@ function armorEntry(config, row, name, caliber) {
 /** A vehicle row, with what comes with it and, for Table 4.19's tractor-trailer, its cab and trailer options. */
 function vehicleEntries(config, row, notes, common, caliber) {
 	const standing = common.caliberKey === "rep";
-	const vehicle = (source, name, extra = {}) => {
-		const v = source.values;
+	const vehicle = (name, extra = {}) => {
+		const v = row.values;
 		return {
 			...common,
 			name,
 			type: "vehicle",
 			icon: config.icon,
 			system: {
-				...bookSystem(config, { page: source.page, caliber, quantity: quantityOf(name), complexity: v.complexity, year: v.year, streetValue: v.streetValue }),
+				...bookSystem(config, { page: row.page, caliber, quantity: quantityOf(name), complexity: v.complexity, year: v.year, streetValue: v.streetValue }),
 				vehicleType: config.vehicleType,
 				size: v.size,
 				occupancy: v.occupancy,
 				// A speed its note gives by the wind or the Skydiving check takes the pointer (p241, p244–245).
-				accelerationTurning: source === row ? speedCell(v.accelerationTurning, notes, "accelerationTurning") : v.accelerationTurning,
-				mph: source === row ? speedCell(v.mph, notes, "mph") : v.mph,
+				accelerationTurning: speedCell(v.accelerationTurning, notes, "accelerationTurning"),
+				mph: speedCell(v.mph, notes, "mph"),
 				defenseSave: v.defenseSave,
 				upgrades: countOf(v.upgrades),
 				cargo: v.cargo,
 				rangeFuel: v.rangeFuel,
 				qualities: tidyQualities(v.qualities),
 				// A submarine's maximum depth, and the submersible sled's (p244, p246); blank for every other vehicle.
-				maxDepth: source === row ? maxDepthCell(v.size, notes) : "",
+				maxDepth: maxDepthCell(v.size, notes),
 				perTeam: false,
 				// A Reputation-only vehicle's Upg cell is "Reputation/upgrades"; its Net Worth is the Reputation × $50,000
 				// (p242–246; M120).
@@ -1055,11 +1053,11 @@ function vehicleEntries(config, row, notes, common, caliber) {
 	// The trailers listed under Table 4.19's notes go with the tractor-trailer, a Caliber II pick (p240).
 	if (row.afterFootnotes) {
 		// Each is taken with the cab for 1 of its upgrades, never with a pick of its own (Table 4.19 *; M120).
-		const trailer = vehicle(row, row.name);
+		const trailer = vehicle(row.name);
 		trailer.system.caliber = 0;
 		return [{ ...trailer, group: "Trailers", caliberKey: "trailer" }];
 	}
-	const main = vehicle(row, row.name, { perTeam });
+	const main = vehicle(row.name, { perTeam });
 	main.system.includes = row.subRows.filter((sub) => !sub.isRow).map((sub) => sub.text.replace(/^\+\s*/, "").replace(/\s*\(see page \d+\)\s*$/i, ""));
 	// Stat rows under a vehicle are its options: the tractor-trailer's sleeper cab and trailers (p240). Each is taken
 	// with the vehicle for 1 of its upgrades (Table 4.19 *), so they're kept on it, with the cells each prints (M120).

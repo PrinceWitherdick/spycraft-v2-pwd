@@ -32,8 +32,13 @@ export const NAME_MAX = 120;
 /** The setup a world starts with, before the GC has been shown the Campaign page. */
 export const SETUP_DEFAULT = Object.freeze({ done: false, organization: "", campaign: "" });
 
-/** @param {unknown} text @returns {string} Trimmed, one line, at most NAME_MAX long. */
-const cleanName = (text) => String(text ?? "").replace(/\s+/g, " ").trim().slice(0, NAME_MAX);
+/**
+ * A name typed in a field: trimmed, one line, its spaces single, and no longer than it may be.
+ * @param {unknown} text
+ * @param {number} [max=NAME_MAX]
+ * @returns {string}
+ */
+export const cleanName = (text, max = NAME_MAX) => String(text ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 
 /**
  * The setup as it's stored: the two names cleaned, and whether the GC has been shown the Campaign page.

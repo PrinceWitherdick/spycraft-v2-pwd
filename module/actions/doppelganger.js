@@ -2,7 +2,7 @@ import { BY_HAND_FLAG } from "../apps/agent-builder/shared.js";
 import { t } from "../i18n.js";
 import { askOrRun } from "../queries.js";
 import {
-	DOPPELGANGER_FLAG, cappedAgentData, cappedThreatLevel, copiedParts, doppelgangerRefusal, isDoppelgangerCopy, portrayalLevel
+	DOPPELGANGER_FLAG, IMPLANT_FLAGS, cappedAgentData, cappedThreatLevel, copiedParts, doppelgangerRefusal, isDoppelgangerCopy, portrayalLevel
 } from "../rules/doppelganger.js";
 import { BLOWN_FLAG, IN_CHARACTER_FLAG, PERSONA_FLAG } from "../rules/identities.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -115,7 +115,7 @@ const facemanLevel = (actor) => (actor.system.classes ?? []).find((entry) => /^f
  * @returns {string[]}
  */
 function builtInNames(actor) {
-	const flagged = actor.items.filter((item) => item.getFlag(SYSTEM_ID, "fitted") || item.getFlag(SYSTEM_ID, "naturalAttack") || item.getFlag(SYSTEM_ID, "naturalKind")).map((item) => item.name);
+	const flagged = actor.items.filter((item) => IMPLANT_FLAGS.some((flag) => item.getFlag(SYSTEM_ID, flag))).map((item) => item.name);
 	const augmented = (actor.system.qualities ?? []).filter((entry) => entry.key === "augmented").map((entry) => entry.choice);
 	return [...flagged, ...augmented];
 }

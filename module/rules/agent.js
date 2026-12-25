@@ -378,15 +378,21 @@ export function featRefusal(held, incoming) {
 	return reason === "repeated" || reason === "tooMany" ? reason : null;
 }
 
+/** A class source's Cross-Class Ability and the option keys picked for it (p42), or null when it has none. */
+function crossClassPicks(source) {
+	const ability = (source.abilities ?? []).find((entry) => entry.crossClass?.length);
+	if (!ability) return null;
+	const key = abilityKey(ability.name);
+	return { ability, chosen: (source.picks ?? []).filter((pick) => pick.ability === key).map((pick) => pick.option) };
+}
+
 /** deriveOnce's warnings for a cross-class pick taken more often than its grades allow, or held already (p42). */
 function crossClassWarnings(classes, input, native) {
 	const warnings = [];
 	for (const cls of classes.filter((entry) => entry.level > 0)) {
-		const ability = (input.classes[cls.id].abilities ?? []).find((entry) => entry.crossClass?.length);
-		if (!ability) continue;
-		const key = abilityKey(ability.name);
-		const chosen = (input.classes[cls.id].picks ?? []).filter((pick) => pick.ability === key).map((pick) => pick.option);
-		const { repeated, held: dup } = crossClassProblems(ability.crossClass, chosen, native);
+		const picks = crossClassPicks(input.classes[cls.id]);
+		if (!picks) continue;
+		const { repeated, held: dup } = crossClassProblems(picks.ability.crossClass, picks.chosen, native);
 		if (repeated.length) warnings.push(warning("spycraft.warnings.crossClassRepeated", { names: repeated.join(", ") }));
 		if (dup.length) warnings.push(warning("spycraft.warnings.crossClassHeld", { names: dup.join(", ") }));
 	}
@@ -398,16 +404,14 @@ function crossClassWarnings(classes, input, native) {
  * feat, a cross-class pick of a base class ruled out. Each is kept and still works; the GC decides what becomes of it.
  */
 function banWarnings(classes, input, owned) {
-	if (!input.bans) return [];
-	const crossClass = classes.filter((cls) => cls.level > 0).flatMap((cls) => {
-		const source = input.classes[cls.id];
-		const ability = (source.abilities ?? []).find((entry) => entry.crossClass?.length);
-		if (!ability) return [];
-		const chosen = new Set((source.picks ?? []).filter((pick) => pick.ability === abilityKey(ability.name)).map((pick) => pick.option));
-		return ability.crossClass.filter((entry) => chosen.has(entry.key));
+	if (!["classes", "trees", "feats"].some((kind) => input.bans?.[kind]?.length)) return [];
+	const taken = classes.filter((cls) => cls.level > 0);
+	const crossClass = taken.flatMap((cls) => {
+		const picks = crossClassPicks(input.classes[cls.id]);
+		return picks ? picks.ability.crossClass.filter((entry) => picks.chosen.includes(entry.key)) : [];
 	});
 	const held = heldBanned(input.bans, {
-		classes: classes.filter((cls) => cls.level > 0).map((cls) => cls.name),
+		classes: taken.map((cls) => cls.name),
 		// A feat lent for a while is its lender's to answer for.
 		feats: owned.filter((feat) => heldAs(feat) === "permanent").map((feat) => ({ name: feat.name, tree: feat.tree })),
 		crossClass

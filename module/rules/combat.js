@@ -183,25 +183,6 @@ export function sizeSquares(size = "M") {
 }
 
 /**
- * The footprint a token should take when its character's Size has changed, or null to leave it alone: the new
- * Size's squares (Table 5.13, p351), but only for a token that still stands at the footprint of the Size it was last
- * sized for. One the GC has resized by hand (the book expects real footprints to vary, p349) keeps its squares.
- * @param {object} input
- * @param {string} input.size The character's Size now.
- * @param {string} [input.sizedFor="M"] The Size its tokens were last sized for.
- * @param {number} [input.width=1] The token's width in squares.
- * @param {number} [input.height=1] Its height.
- * @returns {{width: number, height: number}|null}
- */
-export function footprintChange({ size, sizedFor = "M", width = 1, height = 1 }) {
-	const before = sizeSquares(sizedFor || "M");
-	const after = sizeSquares(size || "M");
-	if (width !== before.width || height !== before.height) return null;
-	if (after.width === width && after.height === height) return null;
-	return after;
-}
-
-/**
  * Square occupancy (p328, Table 5.13 p351): how many characters of a Size share one square. Medium and bigger fill
  * it alone; 2 Small, 4 Tiny, 8 Diminutive or 16 Fine fit; any number of Nuisance. Missing Sizes count as Medium.
  */

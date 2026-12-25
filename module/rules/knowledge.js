@@ -10,6 +10,7 @@
  */
 
 import { succeeded } from "./check-card.js";
+import { wholeNumber } from "./modifiers.js";
 
 /** What a Knowledge check is for: a question answered, a route navigated, or another simple task. */
 export const KNOWLEDGE_KINDS = Object.freeze(["question", "navigate", "task"]);
@@ -65,7 +66,7 @@ export function parseKnowledgeCheck(value) {
  * @param {number} careerLevel
  * @returns {number}
  */
-export const knowledgeRanks = (careerLevel) => Math.max(0, Math.trunc(Number(careerLevel)) || 0);
+export const knowledgeRanks = (careerLevel) => wholeNumber(careerLevel);
 
 /** A critical success's shortcut takes 10% off a die, to 60% at least (p101). */
 export const SHORTCUT = Object.freeze({ step: 10, floor: 60 });

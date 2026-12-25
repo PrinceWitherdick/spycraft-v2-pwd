@@ -49,7 +49,7 @@ import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { RailSheetMixin, actorSheetActions, enrichNotes, healthFormData, interestsFormData, languagesContext, typedDeltaFormData, typedHurt } from "./actor-sheets.js";
 import { typedHealthConditions } from "../actions/damage.js";
 import { agentTools, bindConditionSearch, combatActions, readyControl, statusContext, weaponRow } from "./combat-context.js";
-import { armorInfo, carryControl, categoryLabel, isWearable, kitSummary, pickSourceOptions } from "./gear-labels.js";
+import { armorInfo, carryControl, categoryLabel, isWearable, kitSummary, pickSourceOptions, speedLabel } from "./gear-labels.js";
 import { gearPicksContext } from "./gear-picks-context.js";
 import { VEHICLE_RECORD_HEADS } from "./gear-columns.js";
 import { dossierLists } from "./dossier-context.js";
@@ -1099,8 +1099,7 @@ export class AgentSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(Ha
 			// A tractor-trailer's are the rig's, with its sleeper cab and trailers (Table 4.19, p240; M120).
 			case "vehicle": {
 				const columns = system.equipped ?? system;
-				// A speed given by the wind or the Skydiving check has no MPH to print (Tables 4.20, 4.25, p241, p244).
-				return parts(columns.size, columns.mph && (/\d/.test(columns.mph) ? `${columns.mph} MPH` : columns.mph), columns.defenseSave);
+				return parts(columns.size, columns.mph && speedLabel(columns.mph), columns.defenseSave);
 			}
 			// The Power Rating as it counts now: a scene's Perfect Cover, a dossier's Permanent Record (F-231).
 			default: return parts(categoryLabel(system.category), system.powerRating && `PR ${heldPowerOf(item) ?? system.powerRating}`, system.cap);

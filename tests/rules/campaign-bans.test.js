@@ -7,7 +7,7 @@ import { deriveAgent } from "../../module/rules/agent.js";
 import { WARNING_STEPS } from "../../module/rules/creation.js";
 import { bannedClassAbilities, npcWarnings } from "../../module/rules/npc.js";
 import {
-	BANS_DEFAULT, BOOK_CLASSES, banKey, classBanned, cleanBans, crossClassBarred, crossClassOnOffer, featBanned, heldBanned, mayAdd, parseBanNames, withBan
+	BANS_DEFAULT, BOOK_CLASSES, banKey, classBanned, cleanBans, crossClassBarred, featBanned, heldBanned, mayAdd, parseBanNames, withBan
 } from "../../module/rules/campaign-bans.js";
 import { CROSS_CLASS_LIST, crossClassKey } from "../../module/rules/cross-class.js";
 import { ROOT } from "../../scripts/files.js";
@@ -61,14 +61,9 @@ describe("what the GC leaves out of the campaign", () => {
 		expect(featBanned(undefined, { name: "Mole", tree: "tradecraft" })).toBe(false);
 	});
 
-	it("takes a base class's entries off the Cross-Class Ability list, but for one picked already (p43)", () => {
+	it("takes a base class's entries off the Cross-Class Ability list (p43)", () => {
 		const entries = CROSS_CLASS_LIST.map((entry) => ({ ...entry, key: crossClassKey(entry.className, entry.name) }));
 		const bans = cleanBans({ classes: ["Hacker"] });
-		const left = crossClassOnOffer(bans, entries);
-		expect(left.some((entry) => entry.className === "Hacker")).toBe(false);
-		expect(left).toHaveLength(entries.length - 4);
-		expect(crossClassOnOffer(bans, entries, ["hacker: trap door"]).filter((entry) => entry.className === "Hacker").map((entry) => entry.name)).toEqual(["Trap Door"]);
-		expect(crossClassOnOffer(BANS_DEFAULT, entries)).toBe(entries);
 		expect([...crossClassBarred(bans, entries)].sort()).toEqual(["hacker: 'l337", "hacker: bonus feat", "hacker: master key", "hacker: trap door"]);
 		expect(crossClassBarred(BANS_DEFAULT, entries).size).toBe(0);
 	});

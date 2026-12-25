@@ -5,7 +5,7 @@ import { possessionPick } from "../../rules/own-gear.js";
 import { internals } from "./internals.js";
 import { setRanks } from "./shared.js";
 import { featShown } from "./feat-sort.js";
-import { dimFeatNodes, rememberTreeScroll } from "../feat-tree-view.js";
+import { dimFeatNodes, redrawTree } from "../feat-tree-view.js";
 
 /**
  * The character builder's (module/apps/AgentBuilder.js) inputs: each saved to
@@ -110,12 +110,7 @@ export function onFilterInput(app, event) {
 }
 
 /** Draw the Feats step again with the chosen martial arts style marked, the tree's scroll and the select's focus kept. */
-async function markStyle(app) {
-	const restore = rememberTreeScroll(app.element);
-	await app.render({ parts: ["step"] });
-	restore();
-	app.element.querySelector("select[data-feat-filter=style]")?.focus({ preventScroll: true });
-}
+const markStyle = (app) => redrawTree(app, () => app.render({ parts: ["step"] }), "select[data-feat-filter=style]");
 
 /**
  * Add or remove one entry of a list, such as a focus or a proficiency.

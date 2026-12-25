@@ -8,6 +8,7 @@
  */
 
 import { contagion, isDisease } from "./contagions.js";
+import { TIME_UNITS } from "./time.js";
 
 /** Each Science focus and what it invents (p153). */
 export const INVENTION_FOCUSES = Object.freeze({ engineering: "structure", genetics: "disease", pharmacology: "poison" });
@@ -146,7 +147,7 @@ export const DAMAGE_AMOUNTS = Object.freeze({
  * 1 in 6 chance that it begins again. `on` is the d6's face that restarts it, and `seconds` the time between rolls.
  * The table sets no end to the hours.
  */
-export const BLEEDING_RELAPSE = Object.freeze({ on: 1, faces: 6, seconds: 3600 });
+export const BLEEDING_RELAPSE = Object.freeze({ on: 1, faces: 6, seconds: TIME_UNITS.hour });
 
 /**
  * The whole hours gone by since a stopped bleed was last rolled for, each owed a roll (BLEEDING_RELAPSE).

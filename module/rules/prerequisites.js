@@ -132,7 +132,7 @@ export function parsePrerequisites(text) {
 }
 
 /** Feat names compare without case or curly quotes. */
-const featKey = (name) => String(name).toLowerCase().replace(/[‘’]/g, "'").trim();
+export const featKey = (name) => String(name).toLowerCase().replace(/[‘’]/g, "'").trim();
 
 /**
  * Whether an owned feat satisfies a named one: the same name, or for "Name

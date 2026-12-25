@@ -1480,7 +1480,7 @@ const GRAPPLE_CHECK = {
 		// Feats about "skill checks made as part of a Grapple action" read it (module/rules/feat-conditions.js).
 		action: "grapple",
 		...((state.untrained ?? []).includes(side.members[0]?.uuid) ? { errorIncrease: UNTRAINED_ERROR } : {}),
-		...(naturalRanges(state, side) ? { extra: naturalRanges(state, side) } : {}),
+		extra: naturalRanges(state, side),
 		reason: t("spycraft.grapple.reason", { name: state.sides.find((entry) => entry.key !== side.key)?.name ?? "" })
 	})
 };

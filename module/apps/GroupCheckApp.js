@@ -7,7 +7,6 @@ import { SIZE_ORDER } from "../rules/gear-codes.js";
 import {
 	GROUP_BARRED_CHECKS, GROUP_MODES, GROUP_MODE_RULES, TEAM_NEEDS, assignRoles, cooperativeSizeAllows, npcGroupBarred, npcTeamNeed, withCommanders
 } from "../rules/group-checks.js";
-import { parseKnowledgeCheck } from "../rules/knowledge.js";
 import { INNUENDO_GRADES, innuendoMessage } from "../rules/talk.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { SingletonApp } from "./SingletonApp.js";
@@ -144,9 +143,7 @@ export class GroupCheckApp extends SingletonApp {
 		const rules = GROUP_MODE_RULES[mode];
 		// An Innuendo exchange is always Sense Motive/Innuendo, its DC and error range from Table 2.42 (p160–161).
 		const innuendo = mode === "innuendo" ? innuendoMessage(data.grade) : null;
-		// A choice is a skill's check, or a Knowledge check made for a task (p101).
-		const parse = (value) => parseKnowledgeCheck(value) ?? parseCheck(value);
-		const groupCheck = rules.check ? { ...rules.check } : parse(data.check);
+		const groupCheck = rules.check ? { ...rules.check } : parseCheck(data.check);
 		if (!groupCheck) return warn("spycraft.group.noCheck");
 		// No group rule may apply to a Profession/Accomplishment check (p442; M116).
 		if (GROUP_BARRED_CHECKS.includes(`${groupCheck.skill}.${groupCheck.check}`)) return warn("spycraft.group.barredCheck", { check: checkName(`${groupCheck.skill}.${groupCheck.check}`) });
@@ -200,7 +197,7 @@ export class GroupCheckApp extends SingletonApp {
 		const roles = assignRoles(mode, chosen.map(({ key }) => key), lead?.key ?? null);
 		const participants = chosen.map(({ key, actor, row }) => {
 			// Each side of an opposed check may use its own check (p93).
-			const own = rules.ownChecks ? parse(row.check) ?? groupCheck : groupCheck;
+			const own = rules.ownChecks ? parseCheck(row.check) ?? groupCheck : groupCheck;
 			return {
 				actor: actor.uuid,
 				name: actor.name,

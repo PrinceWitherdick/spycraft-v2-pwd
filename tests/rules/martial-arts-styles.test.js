@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-	MARTIAL_ARTS_STYLES, STYLE_FEATS, STYLE_FEAT_ALIASES, STYLE_TREES, martialArtsStyle, styleProgress, styleReadout, styleSteps, stylesWithFeat
+	MARTIAL_ARTS_STYLES, STYLE_FEAT_ALIASES, martialArtsStyle, styleReadout, styleSteps
 } from "../../module/rules/martial-arts-styles.js";
 import { ROOT } from "../../scripts/files.js";
 import { fileName } from "../../scripts/parse/documents.js";
@@ -16,8 +16,8 @@ describe("the Martial Arts Styles sidebar (p188–189)", () => {
 			"aikido", "capoeira", "karate", "kungFu", "judo", "muayThai", "proBoxing", "proWrestling", "savate", "taeKwonDo"
 		]);
 		for (const style of MARTIAL_ARTS_STYLES) {
-			expect(style.feats, style.key).toHaveLength(STYLE_FEATS);
-			expect(new Set(style.feats.map((entry) => entry.name)).size, style.key).toBe(STYLE_FEATS);
+			expect(style.feats, style.key).toHaveLength(4);
+			expect(new Set(style.feats.map((entry) => entry.name)).size, style.key).toBe(4);
 			expect(typeof en.spycraft.martialArts.styles[style.key], style.key).toBe("string");
 		}
 	});
@@ -28,7 +28,6 @@ describe("the Martial Arts Styles sidebar (p188–189)", () => {
 			for (const entry of style.feats) {
 				const doc = feat(entry.name);
 				expect(doc.name, `${style.key}: ${entry.name}`).toBe(entry.name);
-				expect(STYLE_TREES, `${style.key}: ${entry.name}`).toContain(doc.system.tree);
 				if (doc.system.tree !== "unarmedCombat") outside.push(`${style.key}: ${entry.name} (${doc.system.tree})`);
 			}
 		}
@@ -48,8 +47,8 @@ describe("the Martial Arts Styles sidebar (p188–189)", () => {
 
 	it("reads the three feats the sidebar misnames as the feats they mean", () => {
 		expect(STYLE_FEAT_ALIASES).toEqual({ "Kick Basics": "Kicking Basics", "Vital Point Basics": "Vital Points Basics", "Fencing Style": "Fencing Basics" });
-		expect(martialArtsStyle("capoeira").feats[1]).toEqual({ name: "Kicking Basics", printed: "Kick Basics" });
-		expect(martialArtsStyle("kungFu").feats[2]).toEqual({ name: "Vital Points Basics", printed: "Vital Point Basics" });
+		expect(martialArtsStyle("capoeira").feats[1]).toEqual({ name: "Kicking Basics" });
+		expect(martialArtsStyle("kungFu").feats[2]).toEqual({ name: "Vital Points Basics" });
 		expect(martialArtsStyle("savate").feats.map((entry) => entry.name)).toEqual(["Kicking Basics", "Rolling Moves", "Fencing Basics", "Dueling Basics"]);
 		expect(feat("Fencing Basics").system.tree).toBe("meleeCombat");
 	});
@@ -62,17 +61,6 @@ describe("the Martial Arts Styles sidebar (p188–189)", () => {
 	it("marks a style's feats by their step, for a tree to show", () => {
 		expect([...styleSteps("savate")]).toEqual([["kicking basics", 1], ["rolling moves", 2], ["fencing basics", 3], ["dueling basics", 4]]);
 		expect(styleSteps("nothing").size).toBe(0);
-		expect(stylesWithFeat("Two-Hit Combo")).toEqual([{ key: "kungFu", step: 4 }, { key: "judo", step: 4 }, { key: "proBoxing", step: 3 }, { key: "taeKwonDo", step: 4 }]);
-		expect(stylesWithFeat("Cleave Basics")).toEqual([]);
-	});
-
-	it("says how far along a style an agent is", () => {
-		const progress = styleProgress("capoeira", ["Rolling Basics", "rolling moves"]);
-		expect(progress.feats.map((entry) => entry.held)).toEqual([true, false, true, false]);
-		expect(progress.next).toBe("Kicking Basics");
-		expect(progress.complete).toBe(false);
-		expect(styleProgress("judo", ["Submission Basics", "Submission Moves", "Wrestling Moves", "Two-Hit Combo"])).toMatchObject({ next: null, complete: true });
-		expect(styleProgress("nothing")).toBeNull();
 	});
 
 	it("reads a style against a tree's rows: each step's state, the next to learn, and whether it can be taken", () => {
@@ -84,17 +72,20 @@ describe("the Martial Arts Styles sidebar (p188–189)", () => {
 			{ name: "Cleave Basics", met: true }
 		];
 		const readout = styleReadout("capoeira", rows);
+		const next = (read) => read.steps.filter((entry) => entry.next).map((entry) => [entry.name, entry.state]);
 		expect(readout.steps).toEqual([
 			{ step: 1, name: "Rolling Basics", state: "taken", next: false },
 			{ step: 2, name: "Kicking Basics", state: "locked", next: true },
 			{ step: 3, name: "Rolling Moves", state: "taken", next: false },
 			{ step: 4, name: "Martial Arts", option: "dex", state: "unknown", next: false }
 		]);
-		expect(readout).toMatchObject({ key: "capoeira", held: 2, total: 4, next: "Kicking Basics", nextState: "locked", complete: false });
+		expect(readout).toMatchObject({ key: "capoeira", held: 2, total: 4 });
 		// The next step's prerequisites met.
-		expect(styleReadout("capoeira", rows.map((row) => ({ ...row, met: true })))).toMatchObject({ next: "Kicking Basics", nextState: "available" });
+		expect(next(styleReadout("capoeira", rows.map((row) => ({ ...row, met: true }))))).toEqual([["Kicking Basics", "available"]]);
 		// All four held.
-		expect(styleReadout("capoeira", rows.map((row) => ({ ...row, taken: true })))).toMatchObject({ held: 4, next: null, nextState: null, complete: true });
+		const done = styleReadout("capoeira", rows.map((row) => ({ ...row, taken: true })));
+		expect(done).toMatchObject({ held: 4, total: 4 });
+		expect(next(done)).toEqual([]);
 		expect(styleReadout("nothing", rows)).toBeNull();
 		expect(styleReadout("", rows)).toBeNull();
 	});
@@ -104,9 +95,10 @@ describe("the Martial Arts Styles sidebar (p188–189)", () => {
 		expect(plain.steps.map((entry) => [entry.name, entry.state, entry.next])).toEqual([
 			["Kicking Basics", "plain", false], ["Rolling Moves", "plain", false], ["Fencing Basics", "missing", false], ["Dueling Basics", "missing", false]
 		]);
-		expect(plain).toMatchObject({ held: 0, next: null, complete: false });
+		expect(plain).toMatchObject({ held: 0, total: 4 });
 		// Against an agent, a feat the catalog lacks can still be the next one: the readout says so.
-		expect(styleReadout("savate", [{ name: "Kicking Basics", met: true, taken: true }, { name: "Rolling Moves", met: true, taken: true }]))
-			.toMatchObject({ held: 2, next: "Fencing Basics", nextState: "missing" });
+		const short = styleReadout("savate", [{ name: "Kicking Basics", met: true, taken: true }, { name: "Rolling Moves", met: true, taken: true }]);
+		expect(short.held).toBe(2);
+		expect(short.steps.find((entry) => entry.next)).toMatchObject({ name: "Fencing Basics", state: "missing" });
 	});
 });

@@ -86,6 +86,18 @@ function itemsFor(actor, aimedAt, skill, wanted) {
 }
 
 /**
+ * The vehicles a check may work on: one targeted, and the one the roller is aboard.
+ * @param {Actor} actor
+ * @param {Actor|null} aimedAt
+ * @param {(vehicle: Actor) => boolean} wanted
+ * @returns {Actor[]}
+ */
+function vehiclesFor(actor, aimedAt, wanted) {
+	const found = [aimedAt, vehicleAboard(actor)?.vehicle].filter((vehicle) => vehicle?.type === "vehicle" && wanted(vehicle));
+	return [...new Map(found.map((vehicle) => [vehicle.uuid, vehicle])).values()];
+}
+
+/**
  * The vehicles a Mechanics/Repair check may mend (p143; F-216): a broken or harmed vehicle targeted, and the one the
  * roller is aboard, as Vehicle Familiarity's and Driven's repairs are for (p52–53). A vehicle is an actor, so its own
  * Repair check is made at its Complexity, as an item's is.
@@ -93,13 +105,9 @@ function itemsFor(actor, aimedAt, skill, wanted) {
  * @param {Actor|null} aimedAt
  * @returns {Actor[]}
  */
-function repairableVehicles(actor, aimedAt) {
-	const found = [aimedAt, vehicleAboard(actor)?.vehicle].filter((vehicle) => vehicle?.type === "vehicle" && vehicleRepairable({
-		state: vehicle.system.state, harm: vehicle.system.harm, criticalsTaken: vehicle.system.criticalsTaken ?? 0,
-		repairBarred: Boolean(vehicle.system.repairBarred)
-	}));
-	return [...new Map(found.map((vehicle) => [vehicle.uuid, vehicle])).values()];
-}
+const repairableVehicles = (actor, aimedAt) => vehiclesFor(actor, aimedAt, ({ system }) => vehicleRepairable({
+	state: system.state, harm: system.harm, criticalsTaken: system.criticalsTaken ?? 0, repairBarred: Boolean(system.repairBarred)
+}));
 
 /**
  * A skill's name for a picker's title: Science (Chemistry) works on acids and explosives (p151) as "chemistry".
@@ -741,14 +749,13 @@ async function applyModify(_message, state, tier, { choice } = {}) {
  * @param {"electronics"|"mechanics"|"computers"} skill
  */
 function optimizeSituation(skill) {
-	const computer = skill === "computers";
 	const forItems = optimizeItemSituation(skill);
 	// A vehicle is a mechanical item too, and the one with two Power Ratings (p142).
 	if (skill !== "mechanics") return forItems;
 	return async (actor, context = {}) => {
 		const vehicles = optimizableVehicles(actor, context.aimedAt ?? null);
 		if (!vehicles.length) return forItems(actor, context);
-		const items = optimizableItems(actor, skill, computer);
+		const items = optimizableItems(actor, skill);
 		// Each of a vehicle's Power Ratings is a choice of its own: only one may be optimized at any time (p142).
 		const choice = await chooseOption({
 			title: t("spycraft.repair.optimizeTitle", { skill: skillName(skill) }), label: t("spycraft.repair.optimizeWhat"),
@@ -770,7 +777,7 @@ function optimizeSituation(skill) {
 		return {
 			dc: optimizeDc(power),
 			...investmentParts(vehicle),
-			reason: t("spycraft.repair.optimizeReason", { item: `${vehicle.name} (${t(`spycraft.repair.vehicleRatings.${rating}`)})`, power }),
+			reason: t("spycraft.repair.optimizeReason", { item: ratedName(vehicle, rating), power }),
 			state: { apply: { kind: "optimize", by: "owner", item: vehicle.uuid, rating } }
 		};
 	};
@@ -781,11 +788,10 @@ function optimizeSituation(skill) {
  * Each holds one Power Rating, so the rule that only one of an item's ratings is optimized at a time never binds here.
  * @param {Actor} actor
  * @param {string} skill
- * @param {boolean} computer
  * @returns {Item[]}
  */
-const optimizableItems = (actor, skill, computer) => actor.items.filter((item) => item.system.basePower != null && item.system.condition === "intact"
-	&& (computer ? item.system.computer : !item.system.computer && itemSkills(item).includes(skill)));
+const optimizableItems = (actor, skill) => actor.items.filter((item) => item.system.basePower != null && item.system.condition === "intact"
+	&& (skill === "computers" ? item.system.computer : !item.system.computer && itemSkills(item).includes(skill)));
 
 /**
  * The vehicles a Mechanics/Optimize check may boost (p142): one targeted, and the one the roller is aboard, while it's
@@ -794,27 +800,26 @@ const optimizableItems = (actor, skill, computer) => actor.items.filter((item) =
  * @param {Actor|null} aimedAt
  * @returns {Actor[]}
  */
-function optimizableVehicles(actor, aimedAt) {
-	const found = [aimedAt, vehicleAboard(actor)?.vehicle]
-		.filter((vehicle) => vehicle?.type === "vehicle" && vehicle.system.vehicleType !== "mount" && vehicle.system.state === "intact");
-	return [...new Map(found.map((vehicle) => [vehicle.uuid, vehicle])).values()];
-}
+const optimizableVehicles = (actor, aimedAt) => vehiclesFor(actor, aimedAt, ({ system }) => system.vehicleType !== "mount" && system.state === "intact");
 
 /**
  * The original Power Rating an Optimize check's DC and its Damage saves read (p122, p129, p142): an item's printed
  * rating, or for a vehicle the printed Acceleration or Turning Rating named.
  * @param {Item|Actor} item
- * @param {string} [rating] A vehicle's rating (VEHICLE_POWER_RATINGS).
+ * @param {string|null} [rating] A vehicle's rating (VEHICLE_POWER_RATINGS).
  * @returns {number}
  */
 const originalPower = (item, rating) => (item?.documentName === "Actor" ? item.system.printed?.[rating] ?? 0 : item?.system.basePower ?? 0);
+
+/** A vehicle's name with the Power Rating an Optimize check is for, such as "Sedan (Turning Rating)". */
+const ratedName = (vehicle, rating) => `${vehicle.name} (${t(`spycraft.repair.vehicleRatings.${rating}`)})`;
 
 /** optimizeSituation for the roller's own items. */
 function optimizeItemSituation(skill) {
 	const computer = skill === "computers";
 	return itemSituation({
 		skill, nothing: computer ? "spycraft.repair.noComputer" : "spycraft.repair.nothingToOptimize", title: "spycraft.repair.optimizeTitle",
-		items: (actor) => optimizableItems(actor, skill, computer),
+		items: (actor) => optimizableItems(actor, skill),
 		// Its DC is the Power Rating's, but its time and money go by the item's Complexity (Table 2.8; p124, p129, p142).
 		situation: (item) => ({
 			dc: optimizeDc(item.system.basePower, { computer }),
@@ -830,7 +835,7 @@ function optimizeItemSituation(skill) {
  * p129, p142). DC 15 + its printed Power Rating × 3; a failure counts against it as damage does. Once it has saved
  * with the benefit that spares it further saves, it makes no more this scene.
  * @param {Item|Actor} item The item, or a vehicle.
- * @param {string} [rating] A vehicle's rating the save is for, where no boost names it: an Optimize error's (p142).
+ * @param {string|null} [rating] A vehicle's rating the save is for, where no boost names it: an Optimize error's (p142).
  * @returns {Promise<boolean>} Whether it saved.
  */
 export async function optimizedSave(item, rating) {
@@ -895,9 +900,9 @@ async function applyOptimize(_message, state, tier, { choice }) {
 	// A vehicle's Acceleration or Turning Rating (p142): the one the check named, and the only one boosted.
 	const rating = item.documentName === "Actor" && VEHICLE_POWER_RATINGS.includes(state.apply.rating) ? state.apply.rating : null;
 	const owner = item.parent ?? item;
-	const name = rating ? `${item.name} (${t(`spycraft.repair.vehicleRatings.${rating}`)})` : item.name;
+	const name = rating ? ratedName(item, rating) : item.name;
 	if (outcome.save) {
-		await optimizedSave(item, rating ?? undefined);
+		await optimizedSave(item, rating);
 		return;
 	}
 	if (outcome.lost) {
@@ -918,7 +923,7 @@ async function applyOptimize(_message, state, tier, { choice }) {
 	await item.update({ "system.optimized": { ...(rating ? { rating } : {}), boost, noSaves, saved: false, scene: sceneEpoch() } });
 	await postResult(owner, title, [
 		t("spycraft.repair.optimized", { item: name, power: (rating ? item.system[rating] : item.system.powerValue) ?? 0, boost }),
-		noSaves ? t("spycraft.repair.optimizedNoSaves") : t("spycraft.repair.optimizedSaves", { dc: optimizeSaveDc(originalPower(item, rating ?? undefined)) }),
+		noSaves ? t("spycraft.repair.optimizedNoSaves") : t("spycraft.repair.optimizedSaves", { dc: optimizeSaveDc(originalPower(item, rating)) }),
 		// A threat beating the DC by 10 or more halves the time too (p125).
 		...(outcome.time < 1 ? [t("spycraft.repair.sabotageFaster", { share: "½" })] : [])
 	]);

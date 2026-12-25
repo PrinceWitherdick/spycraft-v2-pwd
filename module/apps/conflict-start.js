@@ -39,18 +39,21 @@ export const FIELD_OPTIONS = Object.freeze({
  * @returns {{type: string, hint: string, fields: object[]}[]}
  */
 function setupGroups() {
-	return CONFLICT_KEYS.filter((type) => DIALOG_SETUP[type]?.length).map((type) => ({
-		type,
+	return CONFLICT_KEYS.filter((type) => DIALOG_SETUP[type]?.length).map((type) => {
 		// What must hold before this type can start at all (a manhunt, p384–385), said under its fields.
-		hint: startCondition(type) ? t(startCondition(type).key, startCondition(type).data) : "",
-		fields: DIALOG_SETUP[type].map((key) => {
-			const value = SETUP[type]?.[key];
-			return {
-				id: `${type}-${key}`, name: `setup.${type}.${key}`, key, value, label: t(`spycraft.conflict.fields.${key}`),
-				options: FIELD_OPTIONS[key]?.(type) ?? null, checkbox: typeof value === "boolean"
-			};
-		})
-	}));
+		const condition = startCondition(type);
+		return {
+			type,
+			hint: condition ? t(condition.key, condition.data) : "",
+			fields: DIALOG_SETUP[type].map((key) => {
+				const value = SETUP[type]?.[key];
+				return {
+					id: `${type}-${key}`, name: `setup.${type}.${key}`, key, value, label: t(`spycraft.conflict.fields.${key}`),
+					options: FIELD_OPTIONS[key]?.(type) ?? null, checkbox: typeof value === "boolean"
+				};
+			})
+		};
+	});
 }
 
 /**

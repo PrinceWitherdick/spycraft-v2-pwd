@@ -4,7 +4,7 @@
  * comes along only so an author can summarize it in our own words; it is
  * never written outside .extract/ (docs/LEGAL.md).
  */
-import { normalize } from "./text.js";
+import { pageLines } from "./text.js";
 
 /**
  * The feat trees in book order (p173), each with the first feat printed in
@@ -255,15 +255,13 @@ function startsPair(lines, index) {
 }
 
 /**
- * A chapter's lines, each tagged with its PDF page and whether it opens a block: the first line of a page, or one
- * after a blank line.
+ * A chapter's lines (pageLines), a name the page breaks over two of them joined (SPLIT_NAMES).
  * @param {{page: number, text: string}[]} pages
  * @returns {{page: number, text: string, opens: boolean}[]}
  */
 function blockLines(pages) {
-	return pages.flatMap(({ page, text }) => {
-		const lines = normalize(text).split(/\r?\n/).map((line) => line.trim());
-		const tagged = lines.map((line, index) => ({ page, text: line, opens: index === 0 || !lines[index - 1] })).filter((line) => line.text);
+	return pages.flatMap((page) => {
+		const tagged = pageLines([page]);
 		return tagged.filter((line, index) => {
 			const next = tagged[index + 1];
 			if (next && SPLIT_NAMES.includes(`${line.text} ${next.text}`)) next.joined = line;

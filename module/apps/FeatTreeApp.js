@@ -1,7 +1,6 @@
 import { activeCampaign } from "../actions/campaign.js";
-import { campaignBans } from "../actions/campaign-bans.js";
+import { campaignBans, mayAddToActor } from "../actions/campaign-bans.js";
 import { t } from "../i18n.js";
-import { mayAdd } from "../rules/campaign-bans.js";
 import { featFitsChoice } from "../rules/campaign-qualities.js";
 import { boostedFacts, prerequisitesWithBoost } from "../rules/feat-picks.js";
 import { claimKeyboard } from "../sheets/actor-sheets.js";
@@ -9,7 +8,7 @@ import { SYSTEM_ID, packId, templatePath } from "../system-id.js";
 import { openEntry } from "./catalog-filters.js";
 import { enrichOnce } from "./enrich-once.js";
 import { barredCheck, featRow, loadFeatCatalog, plainCheck } from "./feat-catalog.js";
-import { activateFeatTree, featTreeContext, rememberTreeScroll, showFeatNode, shownFeatTree, shownStyle, styleOptions } from "./feat-tree-view.js";
+import { activateFeatTree, featTreeContext, redrawTree, showFeatNode, shownFeatTree, shownStyle, styleOptions } from "./feat-tree-view.js";
 import { SingletonApp } from "./SingletonApp.js";
 
 /** The feats' compendium, whose changes make the window read its feats again. */
@@ -222,7 +221,7 @@ export class FeatTreeApp extends SingletonApp {
 		if (taken >= allowed) return { add: "", note: t("spycraft.featTree.window.levelUp", { name: actor.name }) };
 		// One the GC left out isn't a player's to add (p210); the GC keeps the button, and is told as it's added
 		// (module/actions/campaign-bans.js, the gate every new feat passes).
-		if (!mayAdd(campaignBans(), { type: "feat", name: detail.name, tree: detail.tree }, { gm: game.user.isGM, actorType: actor.type }).allowed) {
+		if (!mayAddToActor(actor, { type: "feat", name: detail.name, system: { tree: detail.tree } }, { quiet: true })) {
 			return { add: "", note: t("spycraft.bans.panelLeftOut") };
 		}
 		return { add: t("spycraft.featTree.window.add", { name: actor.name }), note: "" };
@@ -309,11 +308,7 @@ export class FeatTreeApp extends SingletonApp {
 	 */
 	async markStyle(key) {
 		this.#style = shownStyle(key);
-		if (!this.rendered) return;
-		const restore = rememberTreeScroll(this.element);
-		await this.render();
-		restore();
-		this.element.querySelector("select[data-feat-style]")?.focus({ preventScroll: true });
+		if (this.rendered) await redrawTree(this, () => this.render(), "select[data-feat-style]");
 	}
 
 	/** @this {FeatTreeApp} */

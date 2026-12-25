@@ -8,7 +8,7 @@ import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 import { bookAliases } from "../../module/rules/book-aliases.js";
 import { COMMON_ITEM_SAMPLES, commonItemSuggestions } from "../../module/rules/common-items.js";
-import { NET_WORTH_SCALES, netWorthMoney } from "../../module/rules/campaign-qualities.js";
+import { netWorthMoney } from "../../module/rules/campaign-qualities.js";
 import { shotsUsed } from "../../module/rules/combat.js";
 import { needsMount, weaponHandling } from "../../module/rules/field-gear.js";
 import { DR_ONLY, wornProtection } from "../../module/rules/gear.js";
@@ -287,7 +287,6 @@ describe("the sample Common Items (p214–215)", () => {
 describe("the Net Worth divisor (sidebar p223, note p442)", () => {
 	it("offers the numbers the book names: 5, 10, 100 or 1,000", () => {
 		expect(NET_WORTH_DIVISORS).toEqual([1, 5, 10, 100, 1000]);
-		expect(NET_WORTH_SCALES).toEqual(NET_WORTH_DIVISORS);
 		expect(NET_WORTH_DIVISORS.map((scale) => startingNetWorth(scale))).toEqual([100000, 20000, 10000, 1000, 100]);
 		// Any other number is the standard scale.
 		expect(startingNetWorth(7)).toBe(100000);

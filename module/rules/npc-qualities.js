@@ -17,7 +17,7 @@
  */
 
 import { stashFits } from "./detection.js";
-import { SIZE_ORDER, parseErrorThreat } from "./gear-codes.js";
+import { SIZE_ORDER, hasQuality, parseErrorThreat, parseQualities } from "./gear-codes.js";
 import { wholeNumber } from "./modifiers.js";
 import { BASE_THREAT } from "./skills.js";
 import { SHIFT_CHECKS } from "./disposition.js";
@@ -814,6 +814,9 @@ export const NATURAL_POISON_FLAG = "naturalPoison";
  * @property {number} smaller How many Sizes smaller its target must be, or 0.
  */
 
+/** @param {string} attack @returns {object|null} Table 7.12's row for a natural attack, or null when there's no such one. */
+const naturalRow = (attack) => (Object.hasOwn(NATURAL_ATTACKS, attack) ? NATURAL_ATTACKS[attack] : null);
+
 /**
  * A natural attack at a Caliber, as a weapon's columns (p451).
  * @param {string} attack A key of NATURAL_ATTACKS.
@@ -821,17 +824,17 @@ export const NATURAL_POISON_FLAG = "naturalPoison";
  * @returns {NaturalAttack|null}
  */
 export function naturalAttack(attack, caliber) {
-	const row = Object.hasOwn(NATURAL_ATTACKS, attack) ? NATURAL_ATTACKS[attack] : null;
+	const row = naturalRow(attack);
 	const cell = row?.calibers[wholeNumber(caliber, { min: 1, max: 5 }) - 1];
 	if (!cell) return null;
 	return { damage: cell[0], errorThreat: cell[1], qualities: row.quality, action: row.action, grapple: Boolean(row.grapple), smaller: row.smaller ?? 0 };
 }
 
-/** The attack actions a natural attack's Attack Type sorts out (p451, p450): the rest aren't its business. */
-const NATURAL_ACTIONS = Object.freeze({
-	standardAttack: Object.freeze(["standardAttack", "finalAttack"]),
-	kick: Object.freeze(["kick"])
-});
+/**
+ * The attack actions a natural attack's Attack Type sorts out, each with the type that makes it, none for a Pummel (p451,
+ * p450): the rest aren't its business.
+ */
+const NATURAL_ACTIONS = Object.freeze({ standardAttack: "standardAttack", finalAttack: "standardAttack", kick: "kick", pummel: null });
 
 /**
  * Whether a natural attack may be made with an attack action (p450–451). Every natural attack is an unarmed Standard
@@ -843,12 +846,10 @@ const NATURAL_ACTIONS = Object.freeze({
  * @returns {boolean}
  */
 export function naturalAttackAllows(attack, action) {
-	const row = Object.hasOwn(NATURAL_ATTACKS, attack) ? NATURAL_ATTACKS[attack] : null;
+	const row = naturalRow(attack);
 	if (!row) return true;
 	if (row.grapple) return action === "grapple";
-	const sorted = Object.values(NATURAL_ACTIONS).flat();
-	if (!sorted.includes(action) && action !== "pummel") return true;
-	return (NATURAL_ACTIONS[row.action] ?? []).includes(action);
+	return !Object.hasOwn(NATURAL_ACTIONS, action) || NATURAL_ACTIONS[action] === row.action;
 }
 
 /**
@@ -860,7 +861,7 @@ export function naturalAttackAllows(attack, action) {
  * @returns {{allowed: boolean, smaller: number}} `smaller`: the Sizes smaller the attack asks.
  */
 export function naturalAttackSize(attack, sizesAbove) {
-	const smaller = (Object.hasOwn(NATURAL_ATTACKS, attack) ? NATURAL_ATTACKS[attack].smaller : 0) ?? 0;
+	const smaller = naturalRow(attack)?.smaller ?? 0;
 	return { allowed: !smaller || -Math.trunc(Number(sizesAbove) || 0) >= smaller, smaller };
 }
 
@@ -890,7 +891,7 @@ const NO_NATURAL_THREAT = 21;
 export function poisonLinked(qualities) {
 	const codes = String(qualities ?? "").split(",").map((code) => code.trim()).filter((code) => code && code !== "—" && code !== "-");
 	const injector = NATURAL_ATTACKS.poison.quality;
-	return (codes.some((code) => code.split(/\s|\(/)[0] === injector) ? codes : [...codes, injector]).join(", ");
+	return (hasQuality(parseQualities(qualities), injector) ? codes : [...codes, injector]).join(", ");
 }
 
 /**
@@ -902,8 +903,7 @@ export function poisonLinked(qualities) {
 export function sharedRowAttacks(entries) {
 	const rows = new Map();
 	for (const entry of entries ?? []) {
-		if (entry.key !== "naturalAttack" || !Object.hasOwn(NATURAL_ATTACKS, entry.choice ?? "")) continue;
-		const { row } = NATURAL_ATTACKS[entry.choice];
+		const row = entry.key === "naturalAttack" ? naturalRow(entry.choice)?.row : null;
 		if (row) rows.set(row, [...(rows.get(row) ?? []), entry.choice]);
 	}
 	return [...rows.values()].filter((attacks) => attacks.length > 1);

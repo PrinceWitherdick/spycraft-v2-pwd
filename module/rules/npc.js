@@ -623,7 +623,8 @@ export function deriveNpc(input) {
 	const insight = (target) => (grants.insight[target] ?? 0) + (grants.bonus[target] ?? 0) + fromRules(target);
 
 	// Health (p454): a special NPC's table values, or a Damage save for everyone else.
-	const woundShift = (attributes.con.value - NPC_ATTRIBUTE) + grants.wounds + fromRules("wounds");
+	const conShift = attributes.con.value - NPC_ATTRIBUTE;
+	const addedWounds = grants.wounds + fromRules("wounds");
 	// A promoted NPC reads its v/wp at the grade its stat block gives the Damage save (p445).
 	// An animal partner's vitality grade is a step higher than its stat block's (p203).
 	const healthGrade = promoted && !partner ? grade("damageSave") : partner ? partnerVitalityGrade(grade("vitality")) : grade("vitality");
@@ -631,11 +632,11 @@ export function deriveNpc(input) {
 	const vitalityMax = special ? Math.max(0, health.vitality + grants.vitality + fromRules("vitality")) : 0;
 	// A special character's wounds are scaled by Size (Table 5.13, p351; p349): the table's figure and the Con shift stand
 	// for the Con a Medium character's wounds equal, and wounds an option adds come on top. A standard NPC's or animal's
-	// Damage save is unaffected by Size (p349), so woundShift carries no Size term.
+	// Damage save is unaffected by Size (p349), so its share carries no Size term.
 	const woundsMax = special
-		? Math.max(1, sizedWounds(health.wounds + (attributes.con.value - NPC_ATTRIBUTE), effects.size) + grants.wounds + fromRules("wounds"))
+		? Math.max(1, sizedWounds(health.wounds + conShift, effects.size) + addedWounds)
 		: 0;
-	const damageSave = stats.damageSave + (special ? 0 : woundShift + Math.trunc(grants.vitality / 2));
+	const damageSave = stats.damageSave + (special ? 0 : conShift + addedWounds + Math.trunc(grants.vitality / 2));
 
 	const saves = Object.fromEntries(Object.entries(saveParts({ base: { fortitude: stats.resilience, reflex: stats.resilience, will: stats.resilience }, mod, insight, conditions }))
 		.map(([key, save]) => [key, save.insight && grantNames(grants, key) ? { ...save, insightName: grantNames(grants, key) } : save]));

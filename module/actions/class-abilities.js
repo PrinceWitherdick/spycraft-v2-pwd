@@ -21,6 +21,9 @@ export function classAbilityDefinition(name) {
 	return definitions.get(abilityKey(name)) ?? null;
 }
 
+/** @param {Actor} actor @returns {boolean} Whether it's an NPC with a class ability among its qualities (p448). */
+export const hasClassAbility = (actor) => actor.type === "npc" && (actor.system.qualities ?? []).some((entry) => entry.key === "classAbility");
+
 /**
  * Read the classes compendium's abilities, then work out again the NPCs
  * prepared before they were known. Called once the world is ready.
@@ -40,5 +43,5 @@ export async function loadClassAbilities() {
 		}
 	}
 	definitions = loaded;
-	rederiveActors(actorsInPlay({ type: "npc" }).filter((actor) => (actor.system.qualities ?? []).some((entry) => entry.key === "classAbility")));
+	rederiveActors(actorsInPlay({ type: "npc" }).filter(hasClassAbility));
 }

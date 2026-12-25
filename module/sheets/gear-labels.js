@@ -16,6 +16,14 @@ import { carryState, wearableGear } from "../rules/carrying.js";
  */
 export const categoryLabel = (letter) => t(`spycraft.gearCategories.${letter}`);
 
+/**
+ * A vehicle's speed with its MPH; one the book gives by the wind or the Skydiving check has none to print (Tables 4.20,
+ * 4.25, p241, p244).
+ * @param {string|number} mph
+ * @returns {string}
+ */
+export const speedLabel = (mph) => (/\d/.test(String(mph)) ? t("spycraft.agent.file.vehicleSpec.mph", { mph }) : String(mph));
+
 /** @returns {{value: string, label: string}[]} Every gear category, as options for a select. */
 export const categoryOptions = () => CATEGORY_LETTERS.map((letter) => ({ value: letter, label: categoryLabel(letter) }));
 

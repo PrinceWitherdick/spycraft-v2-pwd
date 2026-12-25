@@ -14,12 +14,7 @@
  */
 
 import { nodeState } from "./feat-tree.js";
-
-/** The trees the styles draw on, the tree views a style could be marked in. */
-export const STYLE_TREES = Object.freeze(["unarmedCombat", "meleeCombat", "covert"]);
-
-/** How many feats a style suggests. */
-export const STYLE_FEATS = 4;
+import { featKey } from "./prerequisites.js";
 
 /** The sidebar's page. */
 export const STYLES_PAGE = 189;
@@ -32,12 +27,12 @@ export const STYLE_FEAT_ALIASES = Object.freeze({
 });
 
 /** A step: a feat by its name in the feat lists, and Martial Arts's attribute where the style names one. */
-const step = (name, option = "") => Object.freeze({ name: STYLE_FEAT_ALIASES[name] ?? name, ...(option ? { option } : {}), ...(STYLE_FEAT_ALIASES[name] ? { printed: name } : {}) });
+const step = (name, option = "") => Object.freeze({ name: STYLE_FEAT_ALIASES[name] ?? name, ...(option ? { option } : {}) });
 
 /**
  * The ten styles, in the sidebar's order, each feat in the order suggested. The names are the arts' own, real-world
  * names, so they're data; a label for each is under `spycraft.martialArts.styles` in languages/en.json.
- * @type {readonly {key: string, feats: readonly {name: string, option?: string, printed?: string}[]}[]}
+ * @type {readonly {key: string, feats: readonly {name: string, option?: string}[]}[]}
  */
 export const MARTIAL_ARTS_STYLES = Object.freeze([
 	{ key: "aikido", feats: [step("Wrestling Basics"), step("Equilibrium Basics"), step("Submission Moves"), step("Martial Arts", "wis")] },
@@ -52,9 +47,6 @@ export const MARTIAL_ARTS_STYLES = Object.freeze([
 	{ key: "taeKwonDo", feats: [step("Kicking Basics"), step("Kicking Moves"), step("Rolling Basics"), step("Two-Hit Combo")] }
 ].map((style) => Object.freeze({ ...style, feats: Object.freeze(style.feats) })));
 
-/** @param {string} name @returns {string} A feat's name for comparing: lower case, plain quotes. */
-export const styleFeatKey = (name) => String(name ?? "").toLowerCase().replace(/[‘’]/g, "'").trim();
-
 /**
  * A style by its key.
  * @param {string} key
@@ -68,36 +60,7 @@ export const martialArtsStyle = (key) => MARTIAL_ARTS_STYLES.find((style) => sty
  * @returns {Map<string, number>} Keyed by the feat's name in lower case; empty for no such style.
  */
 export function styleSteps(key) {
-	return new Map((martialArtsStyle(key)?.feats ?? []).map((feat, index) => [styleFeatKey(feat.name), index + 1]));
-}
-
-/**
- * The styles that suggest a feat, and where in each.
- * @param {string} name A feat's name.
- * @returns {{key: string, step: number}[]}
- */
-export function stylesWithFeat(name) {
-	const wanted = styleFeatKey(name);
-	return MARTIAL_ARTS_STYLES.flatMap((style) => {
-		const index = style.feats.findIndex((feat) => styleFeatKey(feat.name) === wanted);
-		return index < 0 ? [] : [{ key: style.key, step: index + 1 }];
-	});
-}
-
-/**
- * How far along a style an agent is: its feats in order, each marked held or not, and the next to learn.
- * @param {string} key A style's key.
- * @param {Iterable<string>} held The names of the feats the agent holds.
- * @returns {{feats: {name: string, option?: string, step: number, held: boolean}[], next: string|null, complete: boolean}|null}
- *   Null for no such style.
- */
-export function styleProgress(key, held = []) {
-	const style = martialArtsStyle(key);
-	if (!style) return null;
-	const have = new Set([...held].map(styleFeatKey));
-	const feats = style.feats.map(({ name, option }, index) => ({ name, ...(option ? { option } : {}), step: index + 1, held: have.has(styleFeatKey(name)) }));
-	const next = feats.find((feat) => !feat.held)?.name ?? null;
-	return { feats, next, complete: next === null };
+	return new Map((martialArtsStyle(key)?.feats ?? []).map((feat, index) => [featKey(feat.name), index + 1]));
 }
 
 /**
@@ -111,26 +74,21 @@ export function styleProgress(key, held = []) {
  * @param {object} [options]
  * @param {boolean} [options.plain=false] No agent: no states.
  * @returns {{key: string, steps: {step: number, name: string, option?: string, state: "taken"|"available"|"unknown"|"locked"|"missing"|"plain", next: boolean}[],
- *   held: number, total: number, next: string|null, nextState: string|null, complete: boolean}|null} Null for no such
- *   style. A step is "missing" when no feat on offer has its name.
+ *   held: number, total: number}|null} Null for no such style. A step is "missing" when no feat on offer has its name.
  */
 export function styleReadout(key, rows = [], { plain = false } = {}) {
-	const byName = new Map([...rows].map((row) => [styleFeatKey(row.name), row]));
-	const progress = styleProgress(key, plain ? [] : [...byName.values()].filter((row) => row.taken).map((row) => row.name));
-	if (!progress) return null;
-	const next = plain ? null : progress.next;
-	const steps = progress.feats.map((feat) => {
-		const row = byName.get(styleFeatKey(feat.name));
-		const state = !row ? "missing" : plain ? "plain" : nodeState(row);
-		return { step: feat.step, name: feat.name, ...(feat.option ? { option: feat.option } : {}), state, next: feat.name === next };
+	const style = martialArtsStyle(key);
+	if (!style) return null;
+	const byName = new Map([...rows].map((row) => [featKey(row.name), row]));
+	const states = style.feats.map(({ name }) => {
+		const row = byName.get(featKey(name));
+		return !row ? "missing" : plain ? "plain" : nodeState(row);
 	});
+	const next = plain ? -1 : states.findIndex((state) => state !== "taken");
 	return {
 		key,
-		steps,
-		held: steps.filter((entry) => entry.state === "taken").length,
-		total: steps.length,
-		next,
-		nextState: steps.find((entry) => entry.next)?.state ?? null,
-		complete: !plain && progress.complete
+		steps: style.feats.map((feat, index) => ({ step: index + 1, ...feat, state: states[index], next: index === next })),
+		held: states.filter((state) => state === "taken").length,
+		total: states.length
 	};
 }

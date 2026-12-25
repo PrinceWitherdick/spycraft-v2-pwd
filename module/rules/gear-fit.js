@@ -305,6 +305,22 @@ export function limitedUpgradeBarred(upgrade, weapon) {
 }
 
 /**
+ * Whether a weapon upgrade goes on a weapon, by each rule in turn: a bow's optic mount takes any optics upgrade (p319),
+ * nothing goes on an explosive or a launcher (p317), a limited upgrades weapon has no rail, optic or underbarrel location
+ * but for what came with it (LUG; F-063), and the rest is its Available For (weaponFit).
+ * @param {{location?: string, includedWith?: string, availableFor?: string, detonator?: boolean}} upgrade
+ * @param {{id?: string} & Partial<FitWeapon>} weapon
+ * @returns {{fits: boolean, reason?: string, missing?: string[], barred?: string[]}|null} `reason` is "barred", "limited"
+ *   or weaponFit's; null for an Available For the rules can't read.
+ */
+export function upgradeFit(upgrade, weapon) {
+	if (opticMountTakes(upgrade, weapon)) return { fits: true };
+	if (upgradeBarred(weapon.category ?? "", upgrade, weapon.qualityList)) return { fits: false, reason: "barred" };
+	if (limitedUpgradeBarred(upgrade, weapon)) return { fits: false, reason: "limited" };
+	return weaponFit(upgrade.availableFor ?? "", weapon);
+}
+
+/**
  * Whether an owned item may be tied to another of its owner's items (F-065): ammunition to a weapon its Available For
  * allows (Table 4.62, p322), and an upgrade to an item of its target (p214): a weapon upgrade to a weapon its Available
  * For allows and not an explosive or launcher (Table 4.60, p317) or an optics upgrade to a bow with an optic mount
@@ -315,14 +331,11 @@ export function limitedUpgradeBarred(upgrade, weapon) {
  * @returns {boolean}
  */
 export function hostFits(item, host) {
-	const fitsWeapon = () => {
-		const fit = weaponFit(item.availableFor ?? "", host);
-		return !fit || fit.fits;
-	};
-	if (item.type === "ammunition") return host.type === "weapon" && fitsWeapon();
+	const unlessBarred = (fit) => !fit || fit.fits;
+	if (item.type === "ammunition") return host.type === "weapon" && unlessBarred(weaponFit(item.availableFor ?? "", host));
 	if (item.type !== "upgrade") return true;
 	switch (item.target ?? "weapon") {
-		case "weapon": return host.type === "weapon" && (opticMountTakes(item, host) || !upgradeBarred(host.category ?? "", item, host.qualityList ?? []) && !limitedUpgradeBarred(item, host) && fitsWeapon());
+		case "weapon": return host.type === "weapon" && unlessBarred(upgradeFit(item, host));
 		case "armor": return host.type === "armor" || (host.type === "upgrade" && host.target === "armor");
 		case "vehicle": return host.type === "vehicle";
 		default: return true;

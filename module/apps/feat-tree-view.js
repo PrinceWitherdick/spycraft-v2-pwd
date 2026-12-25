@@ -11,7 +11,8 @@
 import { FEAT_TREES } from "../config.js";
 import { t } from "../i18n.js";
 import { bandChain, featPath, layoutFeatTree, nameInChain, nodeState } from "../rules/feat-tree.js";
-import { MARTIAL_ARTS_STYLES, STYLES_PAGE, martialArtsStyle, styleFeatKey, styleReadout } from "../rules/martial-arts-styles.js";
+import { featKey } from "../rules/prerequisites.js";
+import { MARTIAL_ARTS_STYLES, STYLES_PAGE, martialArtsStyle, styleReadout, styleSteps } from "../rules/martial-arts-styles.js";
 import { featTreeLabel } from "../sheets/feat-labels.js";
 import { templatePath } from "../system-id.js";
 import { featShown } from "./agent-builder/feat-sort.js";
@@ -78,7 +79,7 @@ export function featTreeContext({ rows, graph, tree, filter = {}, selected = "",
 	const stateLabel = (current) => (current === PLAIN ? "" : t(`spycraft.featTree.states.${current}`));
 	const readout = styleReadout(style, rows, { plain });
 	const styleLabel = readout ? t(`spycraft.martialArts.styles.${readout.key}`) : "";
-	const stepOf = new Map((readout?.steps ?? []).map((entry) => [styleFeatKey(entry.name), entry.step]));
+	const stepOf = styleSteps(style);
 	const dimFilter = { search: filter.search ?? "", available: Boolean(filter.available), tree: "" };
 	let index = 0;
 
@@ -92,7 +93,7 @@ export function featTreeContext({ rows, graph, tree, filter = {}, selected = "",
 		const path = featPath(graph, id);
 		const gates = entry.gates.map((text) => ({ text, unmet: status.get(text) === "unmet" }));
 		const bonus = !place.stub && slots.has(entry.tree) && ["available", "unknown"].includes(current);
-		const step = stepOf.get(styleFeatKey(row.name)) ?? 0;
+		const step = stepOf.get(featKey(row.name)) ?? 0;
 		const stepWords = step ? `. ${t("spycraft.martialArts.stepOf", { style: styleLabel, step, total: readout.total })}` : "";
 		return {
 			uuid: id,
@@ -211,9 +212,9 @@ function detailContext(byUuid, graph, selected, state, stateLabel) {
  * @returns {{key: string, label: string, summary: string, steps: object[]}}
  */
 function styleContext(readout, label, rows, tree, stateLabel) {
-	const byName = new Map(rows.map((row) => [styleFeatKey(row.name), row]));
+	const byName = new Map(rows.map((row) => [featKey(row.name), row]));
 	const steps = readout.steps.flatMap((entry) => {
-		const row = byName.get(styleFeatKey(entry.name));
+		const row = byName.get(featKey(entry.name));
 		if (!row) return [];
 		const name = entry.option ? t("spycraft.martialArts.featWith", { name: row.name, option: t(`spycraft.attributesAbbr.${entry.option}`) }) : row.name;
 		return [{
@@ -229,16 +230,12 @@ function styleContext(readout, label, rows, tree, stateLabel) {
 			stateLabel: stateLabel(entry.state)
 		}];
 	});
-	const nextName = readout.steps.find((entry) => entry.next)?.name ?? "";
-	const counts = { held: readout.held, total: readout.total, name: nextName, page: STYLES_PAGE };
-	const summary = readout.complete ? t("spycraft.martialArts.progress.complete", counts)
-		: readout.next ? t(`spycraft.martialArts.progress.${STYLE_NEXT_WORDS[readout.nextState] ?? "locked"}`, counts)
-			: t("spycraft.martialArts.progress.plain", counts);
+	const next = readout.steps.find((entry) => entry.next);
+	// The next step's state names the line: available, unknown, locked or missing.
+	const progress = next?.state ?? (readout.held === readout.total ? "complete" : "plain");
+	const summary = t(`spycraft.martialArts.progress.${progress}`, { held: readout.held, total: readout.total, name: next?.name ?? "", page: STYLES_PAGE });
 	return { key: readout.key, label, heading: t("spycraft.martialArts.steps", { style: label }), summary, steps };
 }
-
-/** The progress line's words by the next step's state (spycraft.martialArts.progress). */
-const STYLE_NEXT_WORDS = Object.freeze({ available: "available", unknown: "unknown", locked: "locked", missing: "missing" });
 
 /**
  * The martial arts style select's options (p189), for both hosts' filter bars: no style first, then the ten.
@@ -387,12 +384,27 @@ export function dimFeatNodes(root, filter) {
  * @param {HTMLElement} root
  * @returns {() => void} Puts the scroll back.
  */
-export function rememberTreeScroll(root) {
+function rememberTreeScroll(root) {
 	const left = root.querySelector(".spycraft-feat-tree__main")?.scrollLeft ?? 0;
 	return () => {
 		const main = root.querySelector(".spycraft-feat-tree__main");
 		if (main) main.scrollLeft = left;
 	};
+}
+
+/**
+ * Redraw a window's tree with its sideways scroll kept, and give a control in it focus back without scrolling to it.
+ * @param {foundry.applications.api.ApplicationV2} app
+ * @param {() => Promise<unknown>} render Redraws the window's tree.
+ * @param {string} selector The control that had focus.
+ * @param {{switching?: boolean}} [options] `switching`: another tree is shown, so no scroll is kept and the control is
+ *   scrolled to.
+ */
+export async function redrawTree(app, render, selector, { switching = false } = {}) {
+	const restore = switching ? () => {} : rememberTreeScroll(app.element);
+	await render();
+	restore();
+	app.element.querySelector(selector)?.focus({ preventScroll: !switching });
 }
 
 /**
@@ -405,10 +417,7 @@ export function rememberTreeScroll(root) {
  * @param {() => Promise<unknown>} render Redraws the window's tree.
  */
 export async function showFeatNode(app, uuid, switching, render) {
-	const restore = switching ? () => {} : rememberTreeScroll(app.element);
-	await render();
-	restore();
-	app.element.querySelector(`.spycraft-feat-tree [data-feat-node][data-uuid="${CSS.escape(uuid)}"]`)?.focus({ preventScroll: !switching });
+	await redrawTree(app, render, `.spycraft-feat-tree [data-feat-node][data-uuid="${CSS.escape(uuid)}"]`, { switching });
 }
 
 /** The tree first shown: the one chosen, else the first an open bonus slot takes, else Basic Combat. */

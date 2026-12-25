@@ -1,13 +1,13 @@
 import { postNote } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
-import { ALTERNATE_IDENTITY, NATURAL_KIND_FLAG, naturalAttack } from "../rules/npc-qualities.js";
+import { ALTERNATE_IDENTITY, naturalAttack } from "../rules/npc-qualities.js";
 import { registerGearPlay } from "../sheets/gear-play.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { registerCheckSituation } from "./check.js";
 import { refuse } from "./check-results.js";
 import { registerActionPart } from "./feat-rules.js";
+import { naturalWeaponData } from "./npc.js";
 import { FITTED_FLAG } from "./readiness.js";
-import { sourceFor } from "../rules/books.js";
 
 /**
  * M138: Test Subject's NPC qualities that were notes (p27; the qualities on p448–450), played for an agent.
@@ -80,7 +80,7 @@ function prepareNaturalWeapon(actor, rule) {
 	const attack = naturalAttack(spec.attack, spec.caliber);
 	if (!attack?.damage) return refuse("spycraft.testSubject.pickAttack", { source: rule.name });
 	if (actor.items.some((item) => item.getFlag(SYSTEM_ID, NATURAL_FLAG) === rule.ref)) return refuse("spycraft.testSubject.hasAttack", { source: rule.name });
-	return { attack, key: spec.attack, caliber: Number(spec.caliber) || 1 };
+	return { key: spec.attack, caliber: Number(spec.caliber) || 1 };
 }
 
 /**
@@ -89,17 +89,9 @@ function prepareNaturalWeapon(actor, rule) {
  * @param {object} rule
  * @param {object} state prepareNaturalWeapon's.
  */
-async function runNaturalWeapon(actor, rule, { attack, key, caliber }) {
-	const name = t(`spycraft.npc.naturalAttacks.${key}`);
-	const [item] = await actor.createEmbeddedDocuments("Item", [{
-		type: "weapon",
-		name,
-		img: "icons/skills/melee/unarmed-punch-fist.webp",
-		system: { category: "unarmed", caliber, damage: attack.damage, errorThreat: attack.errorThreat, qualities: attack.qualities, source: sourceFor(451) },
-		// Which attack it is, for its attack type, grapple and target Size (module/actions/attack/roll.js).
-		flags: { [SYSTEM_ID]: { [NATURAL_FLAG]: rule.ref, [NATURAL_KIND_FLAG]: key, [FITTED_FLAG]: true } }
-	}]);
-	if (item) await postNote(actor, t("spycraft.testSubject.attackMade", { name: actor.name, item: name, source: rule.name }));
+async function runNaturalWeapon(actor, rule, { key, caliber }) {
+	const [item] = await actor.createEmbeddedDocuments("Item", [naturalWeaponData(key, caliber, { [NATURAL_FLAG]: rule.ref, [FITTED_FLAG]: true })]);
+	if (item) await postNote(actor, t("spycraft.testSubject.attackMade", { name: actor.name, item: item.name, source: rule.name }));
 }
 
 /**

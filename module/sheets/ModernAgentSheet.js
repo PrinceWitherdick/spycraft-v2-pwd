@@ -10,7 +10,7 @@ import { AgentSheet } from "./AgentSheet.js";
 import {
 	bindSkillFilter, FileSheetMixin, fileWeapon, fixesLine, healthMeters, markUses, RULE_ACTION_KINDS, skillPills, stampLabel, trackMeter
 } from "./file-parts.js";
-import { carryEntry, pickSourceOptions } from "./gear-labels.js";
+import { carryEntry, pickSourceOptions, speedLabel } from "./gear-labels.js";
 import { chosenLabel } from "./item-facts.js";
 import { carryChanges, nextCarryState } from "../rules/carrying.js";
 import { inventoryEntry } from "../data-models/agent.js";
@@ -21,12 +21,12 @@ import { attackKindOf } from "../rules/combat.js";
 /**
  * A vehicle's spec on the Gear list and the Wealth tab's Possessions, in reading order: what it is and holds, how it
  * moves, how tough it is, then how far it goes. Each its record's key (Table 4.16–4.27, p238–246), the words before it, the long
- * name a shortened one gives as its hint, and the words its value is set in.
+ * name a shortened one gives as its hint, and what sets its value in words.
  */
 const VEHICLE_SPEC = Object.freeze([
 	{ key: "size", label: "spycraft.gearColumns.size" },
 	{ key: "occupancy", label: "spycraft.gearColumns.occupancy" },
-	{ key: "mph", label: "spycraft.agent.file.vehicleSpec.speed", value: "spycraft.agent.file.vehicleSpec.mph" },
+	{ key: "mph", label: "spycraft.agent.file.vehicleSpec.speed", words: speedLabel },
 	{ key: "accelerationTurning", label: "spycraft.agent.file.vehicleSpec.accelerationTurning", hint: "spycraft.gearColumns.accelerationTurning" },
 	{ key: "defenseSave", label: "spycraft.gearColumns.defenseSave" },
 	{ key: "cargo", label: "spycraft.gearColumns.cargo" },
@@ -486,12 +486,10 @@ export class ModernAgentSheet extends FileSheetMixin(AgentSheet, { fieldTab: "ma
 	 */
 	static #vehicleSpec(vehicle) {
 		const system = vehicle.system;
-		return VEHICLE_SPEC.map(({ key, label, hint, value }) => {
+		return VEHICLE_SPEC.map(({ key, label, hint, words = String }) => {
 			const raw = system.equipped?.[key] ?? system[key];
 			if (!raw && raw !== 0) return null;
-			// A speed the book gives by the wind or the Skydiving check has no MPH to print (Tables 4.20, 4.25, p241, p244).
-			const worded = value && /\d/.test(String(raw));
-			return { label: t(label), hint: hint ? t(hint) : "", value: worded ? t(value, { [key]: raw }) : String(raw) };
+			return { label: t(label), hint: hint ? t(hint) : "", value: words(raw) };
 		}).filter(Boolean);
 	}
 

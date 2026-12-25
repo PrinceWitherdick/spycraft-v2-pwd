@@ -469,6 +469,8 @@ async function attackOffers(state) {
 		if (action === "grapple") return !weapon || system.hands === 1 || grappleWith || Boolean(trickToGrapple);
 		return true;
 	});
+	// A weapon with no Standard Attack (a natural attack that's a Kick action, p451) falls back on its first action.
+	const defaultAction = actions.includes("standardAttack") ? "standardAttack" : actions[0] ?? "standardAttack";
 	const standardEffects = earlyEffects("standardAttack");
 	const tricks = fixedAction ? [] : ATTACK_TRICKS.filter((trick) => {
 		if (trick !== "none" && !asAnimal(trick)) return false;
@@ -577,14 +579,14 @@ async function attackOffers(state) {
 		hint.hidden = !line;
 	};
 	return { situation, aimFeet, distance, aimed, chase, reach, melee, flanks, unaware, armor, firearm, fixedAction,
-		coupTricks, featTricks, trickDeclined, grappleWith, trickToGrapple, actions, tricks, trickActions, strength, chain, gapAt,
+		coupTricks, featTricks, trickDeclined, grappleWith, trickToGrapple, naturalKind, actions, defaultAction, tricks, trickActions, strength, chain, gapAt,
 		attackContext, featToggles, coverTargets, tradeoffs, adjustedMorale, fluidFor, showCost };
 }
 
 /** rollAttack's third step: the attack dialog, with what the map and the round already say. */
 async function askAttack(state) {
 	const { target, flanks, actor, weapon, missile, aimSpot, aimFeet, distance, chase, kind, system, has, sighted,
-		actions, tricks, featTricks, trickDeclined, trickActions, armor, indirectCapable, guidance, lock, adjustedMorale, indirectOnly,
+		actions, defaultAction, tricks, featTricks, trickDeclined, trickActions, armor, indirectCapable, guidance, lock, adjustedMorale, indirectOnly,
 		outOfSight, ammo, profile, volleyLimit, firearm, squareLimit, chain, opposed, charge, preset, fixedAction, effects,
 		aimed, situation, unaware, coverTargets, featToggles, tradeoffs, untargeted, quick, trickToGrapple, showCost,
 		bash, from, roller, dialogRules } = state;
@@ -657,7 +659,7 @@ async function askAttack(state) {
 		finalOptions: Object.keys(FINAL_ATTACK).map((key) => ({ value: key, label: t(`spycraft.attack.finalFrom.${key}`) })),
 		// An item the target carries, which a Standard Attack may aim at instead (p331; M117).
 		aimItems: target && !opposed && !charge ? carriedItems(target.actor).map((item) => ({ value: item.id, label: item.name })) : [],
-		actionSelected: actions.includes(preset?.action) ? preset.action : fixedAction ?? (actions.includes("standardAttack") ? "standardAttack" : actions[0] ?? "standardAttack"),
+		actionSelected: actions.includes(preset?.action) ? preset.action : fixedAction ?? defaultAction,
 		finalSelected: preset?.finalFrom ?? "",
 		// A trick chosen already, such as one whose move was made first (module/actions/style-moves.js, M69).
 		// A group attack's Burst (M154) is one of the basic tricks.
@@ -738,7 +740,7 @@ async function askAttack(state) {
 /** rollAttack's fourth step: the dialog's choices read and held to the rules, and the actions that make no attack check of their own. */
 async function attackChosen(state) {
 	const { indirectOnly, indirectCapable, form, outOfSight, sighted, weapon, guidance, target, actions, actor, cornered,
-		untargeted, command, profile, system, tradeoffs, featTricks, tricks, stepContext, targets, from, situationOf, reach,
+		naturalKind, defaultAction, untargeted, command, profile, system, tradeoffs, featTricks, tricks, stepContext, targets, from, situationOf, reach,
 		melee, earlyEffects, distance, situation, category, effects, ammo, grappleWith, kind, preset, coupTricks, chain,
 		squareLimit, volleyLimit, qualityList } = state;
 	let { opposed } = state;
@@ -751,10 +753,8 @@ async function attackChosen(state) {
 	const lockCheck = Boolean(guidance && form.lockOn && target);
 	const guide = guidance ? SELF_GUIDANCE[guidance] : null;
 	if (!observer.allowed) return { result: warn("spycraft.attack.observerFailed") };
-	// A weapon with no Standard Attack (a natural attack that's a Kick action, p451) falls back on its first action.
-	const action = actions.includes(form.action) ? form.action : actions.includes("standardAttack") ? "standardAttack" : actions[0] ?? "standardAttack";
+	const action = actions.includes(form.action) ? form.action : defaultAction;
 	// A trample's target is at least 1 Size smaller, and a swallow's at least 2 (Table 7.12's notes, p451).
-	const naturalKind = weapon?.getFlag(SYSTEM_ID, NATURAL_KIND_FLAG) ?? "";
 	if (naturalKind && target && !untargeted) {
 		const fits = naturalAttackSize(naturalKind, sizeSteps(actorSize(actor), actorSize(target.actor)));
 		if (!fits.allowed) return { result: warn("spycraft.npc.natural.tooBig", { weapon: weapon.name, name: target.token.name, sizes: fits.smaller }) };

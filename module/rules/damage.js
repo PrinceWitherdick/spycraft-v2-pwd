@@ -277,27 +277,18 @@ export const WOUND_SIZE_FRACTIONS = Object.freeze({
 });
 
 /**
- * A figure scaled by a Size's fraction of Table 5.13's Wounds column (p351). The Small and smaller rows round up (the
- * table's first note) and Large's 1.5 rounds down (its second); the bigger rows are whole.
- * @param {number} value
+ * A special character's wounds for their Size (Table 5.13, p351; "Wounds", p349): the figure a Medium character has
+ * (their Constitution score), times the Size's fraction. The Small and smaller rows round up (the table's first note) and
+ * Large's 1.5 rounds down (its second); the bigger rows are whole. A standard character's Damage save is unaffected by
+ * Size.
+ * @param {number} base The wounds a Medium character would have.
  * @param {string} [size="M"] A SIZES letter; anything else counts as Medium.
  * @returns {number}
  */
-function scaledBySize(value, size = "M") {
-	const [numerator, denominator] = WOUND_SIZE_FRACTIONS[size] ?? WOUND_SIZE_FRACTIONS.M;
-	const scaled = (value * numerator) / denominator;
-	return numerator < denominator ? Math.ceil(scaled) : Math.floor(scaled);
-}
-
-/**
- * A special character's wounds for their Size (Table 5.13, p351; "Wounds", p349): the figure a Medium character has
- * (their Constitution score), times the Size's fraction. A standard character's Damage save is unaffected by Size.
- * @param {number} base The wounds a Medium character would have.
- * @param {string} [size="M"] A SIZES letter.
- * @returns {number}
- */
 export function sizedWounds(base, size = "M") {
-	return scaledBySize(Math.trunc(Number(base) || 0), size);
+	const [numerator, denominator] = WOUND_SIZE_FRACTIONS[size] ?? WOUND_SIZE_FRACTIONS.M;
+	const scaled = (Math.trunc(Number(base) || 0) * numerator) / denominator;
+	return numerator < denominator ? Math.ceil(scaled) : Math.floor(scaled);
 }
 
 /**
@@ -309,8 +300,7 @@ export function sizedWounds(base, size = "M") {
  * @returns {number}
  */
 export function deathThreshold(size = "M") {
-	const [numerator, denominator] = WOUND_SIZE_FRACTIONS[size] ?? WOUND_SIZE_FRACTIONS.M;
-	return numerator < denominator ? -scaledBySize(-WOUND_THRESHOLDS.dead, size) : WOUND_THRESHOLDS.dead;
+	return Math.max(WOUND_THRESHOLDS.dead, -sizedWounds(-WOUND_THRESHOLDS.dead, size));
 }
 
 /**

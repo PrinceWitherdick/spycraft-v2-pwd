@@ -4135,7 +4135,7 @@ NPC ammunition; and a withheld reward (p401–447). Pure rules are in `module/ru
 `eventCast`, `THIEF_PRIZE`, `thiefTrigger`, `gearHomeTrigger`, `ignoredObjectives`, `ATTENTION_BLAST`, `blastTrigger`,
 `loggedRecently`), `mission.js` (`RESERVE_TIMINGS`, `sceneEntry`, `reserveEntry`, `scriptedDramatic`, `CRUCIAL_CHECKS`,
 `crucialCheck`, `rewardWithheld`, `standingReward`'s `withheld`, `standing`'s `money`), `disposition.js`
-(`silenceCost`), `campaign-qualities.js` (`NET_WORTH_SCALES`, `netWorthMoney`), `wealth.js` (`startingNetWorth`),
+(`silenceCost`), `campaign-qualities.js` (`netWorthMoney`), `wealth.js` (`NET_WORTH_DIVISORS`, `startingNetWorth`),
 `npc.js` (`shiftedEquipment`) and `ammo.js` (`NPC_STOCKPILES`, `npcStockpiles`, `ammoState`'s `stockpiles`). The Foundry
 side is in `module/actions/events.js`, `companions.js` (`makeSampleNpc`, `placeRow`), `disposition.js`, `contacts.js`,
 `mission.js` (`postCrucialTask`, `startScriptedScene`), `dramatic.js`, `scene.js`, `gear.js`, `area.js`, `ammo.js`,

@@ -17,7 +17,7 @@ import { GROUP_ROLE_RULES } from "../rules/group-checks.js";
 import { synergyBonus } from "../rules/modifiers.js";
 import { ANIMAL_CHECKS, checkNoCritical } from "../rules/npc.js";
 import { ALL_THUMBS_ERROR, ALL_THUMBS_TAGS, villainCheck } from "../rules/npc-qualities.js";
-import { KNOWLEDGE_KINDS, KNOWLEDGE_GROUP_KINDS, KNOWLEDGE_SKILL, knowledgeRanks } from "../rules/knowledge.js";
+import { KNOWLEDGE_KINDS, KNOWLEDGE_GROUP_KINDS, KNOWLEDGE_SKILL, knowledgeRanks, parseKnowledgeCheck } from "../rules/knowledge.js";
 import { bonusWith } from "../rules/skills.js";
 import { cakewalkError, campaignCheck, campaignDcShift } from "../rules/campaign-qualities.js";
 import { HONORABLE, composeDc } from "../rules/check-card.js";
@@ -536,12 +536,13 @@ export function knowledgeGroup() {
 }
 
 /**
- * @param {string} value "skill|check|attribute", as from checkGroups.
+ * @param {string} value "skill|check|attribute", as from checkGroups, or a Knowledge check made for a task, as from
+ *   knowledgeGroup (p101).
  * @returns {{skill: string, check: string|null, attribute: string}|null}
  */
 export function parseCheck(value) {
 	const [skill, check, attribute] = String(value ?? "").split("|");
-	if (!SKILLS[skill] || !attribute) return null;
+	if (!SKILLS[skill] || !attribute) return parseKnowledgeCheck(value);
 	return { skill, check: check || null, attribute };
 }
 
