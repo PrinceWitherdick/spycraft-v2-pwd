@@ -33,6 +33,15 @@ export const playsTutorialAgent = (flags) => isTutorialMade(flags) && flags[TUTO
 export const madeBy = (flags, run) => Boolean(run) && flags?.[TUTORIAL_FLAG]?.run === run;
 
 /**
+ * Whether two characters are in the same game: both the campaign's, or both one run's. An ability that reaches another
+ * character's card goes by it, so the tutorial's agents and the campaign's leave each other's checks alone.
+ * @param {object|null|undefined} flags The system's flags on one.
+ * @param {object|null|undefined} others The system's flags on the other.
+ * @returns {boolean}
+ */
+export const sameGame = (flags, others) => (flags?.[TUTORIAL_FLAG]?.run || "") === (others?.[TUTORIAL_FLAG]?.run || "");
+
+/**
  * A character's part in one run.
  * @param {object|null|undefined} flags
  * @param {string} run The run's id.

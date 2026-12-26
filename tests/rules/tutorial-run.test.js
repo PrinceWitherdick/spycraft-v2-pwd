@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gcDiceMoved, isHalfMade, isRunMessage, isSystemCard, isTutorialMade, partIn, playsTutorialAgent, stagesDue } from "../../module/rules/tutorial-run.js";
+import { gcDiceMoved, isHalfMade, isRunMessage, isSystemCard, isTutorialMade, partIn, playsTutorialAgent, sameGame, stagesDue } from "../../module/rules/tutorial-run.js";
 
 const RUN = "run1";
 const made = (part) => ({ tutorial: { run: RUN, ...(part ? { part } : {}) } });
@@ -12,6 +12,16 @@ describe("a tutorial run's documents", () => {
 		expect(partIn(made("guard"), "run2")).toBe(null);
 		expect(partIn(made(), RUN)).toBe(null);
 		expect(partIn({}, undefined)).toBe(null);
+	});
+
+	it("are in one game with their own run's alone, and the campaign's with each other", () => {
+		expect(sameGame(made("agent"), made("guard"))).toBe(true);
+		expect(sameGame({}, undefined)).toBe(true);
+		// A copy the GC makes of a tutorial character has its run emptied, and is the campaign's.
+		expect(sameGame({ tutorial: { run: "", part: "agent" } }, {})).toBe(true);
+		expect(sameGame(made("agent"), {})).toBe(false);
+		expect(sameGame(undefined, made("guard"))).toBe(false);
+		expect(sameGame(made("agent"), { tutorial: { run: "run2" } })).toBe(false);
 	});
 });
 

@@ -12,6 +12,8 @@ import { appliedNames, boxRef, ruleEffects, threatCutOffers } from "../rules/fea
 import { wholeNumber } from "../rules/modifiers.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { convincingDue, persistentLeft, persistentOpen } from "../rules/sure-success.js";
+import { sameGame } from "../rules/tutorial-run.js";
+import { SYSTEM_ID } from "../system-id.js";
 
 /**
  * M79: sure successes and Complex Tasks, the Foundry side of module/rules/sure-success.js. A check card's lines for
@@ -101,6 +103,18 @@ async function cheatDeath(message, state) {
 }
 
 /**
+ * The agents who might hold Convincing against a card: any but its roller, in the roller's own game, so the tutorial's
+ * agents never spend theirs on a campaign's check, nor the campaign's on the tutorial's.
+ * @param {object} state
+ * @returns {Actor[]}
+ */
+function convincingAgents(state) {
+	const roller = fromUuidSync(state.actor ?? "");
+	return game.actors.filter((actor) => actor.type === "agent" && actor.uuid !== state.actor
+		&& sameGame(actor.flags?.[SYSTEM_ID], roller?.flags?.[SYSTEM_ID]));
+}
+
+/**
  * The agent this user plays who may force a card's re-roll with Convincing (p36; M108): their own, not the roller,
  * holding a `convincing` rule with a use left. The GC, who owns every character, has none.
  * @param {object} state
@@ -108,8 +122,7 @@ async function cheatDeath(message, state) {
  */
 function convincingHolder(state) {
 	if (game.user.isGM) return null;
-	const agents = game.actors.filter((actor) => actor.type === "agent" && actor.isOwner && actor.uuid !== state.actor);
-	for (const actor of agents) {
+	for (const actor of convincingAgents(state).filter((agent) => agent.isOwner)) {
 		const rule = ruleWithUse(actor, "convincing");
 		if (rule) return { actor, rule };
 	}
@@ -128,7 +141,7 @@ function convincingHolder(state) {
 function hiddenConvincingHolders(message, state) {
 	if (!game.user.isGM || !(message.blind || message.whisper?.length)) return [];
 	if (!convincingDue(state, cardOutcome(state))) return [];
-	return game.actors.filter((actor) => actor.type === "agent" && actor.uuid !== state.actor && actor.hasPlayerOwner)
+	return convincingAgents(state).filter((actor) => actor.hasPlayerOwner)
 		.flatMap((actor) => {
 			const rule = ruleWithUse(actor, "convincing");
 			return rule ? [{ actor, rule }] : [];

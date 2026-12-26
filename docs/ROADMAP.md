@@ -7347,6 +7347,10 @@ or `game.system.api.openTutorialGroup()`. The `tutorial-group` batch plays parts
   finished or closed group coach stays away over a reload; a run isn't begun over another GC's; a fold open in "What you
   didn't see" stays open as the players move; a copy the GC makes of a tutorial character is kept; and a fight's cards
   that name nobody carry its id (`ofCombat`), so the tutorial's go whichever GC's browser posted them.
+- **Fixed after the merge into `develop` (2026-12-26),** unit-tested, for batches `b04-offers,m108-sure`: Convincing (p36),
+  on the GC's hidden cards and the player's own, is offered only to agents in the roller's game (`sameGame`,
+  `module/rules/tutorial-run.js`), so a tutorial agent never spends it on a campaign check, nor the campaign's on the
+  tutorial's.
 - **Then step 9:** Alex, or someone who has never played, plays it, alone and then with a group. Two or more
   players at once can only be checked by hand.
 

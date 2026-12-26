@@ -12,6 +12,7 @@ import { promptSave } from "../../module/actions/save.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { abilityPickParts, classPickInput } from "../../module/rules/ability-picks.js";
 import { abilityKey } from "../../module/rules/classes.js";
+import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, giveItems, importFromPack, it, makeActor, waitFor } from "./harness.js";
 import {
 	PISTOL, agentWithGear, change, everyDie, fight, fill, fillNext, freshAgent, giveFeats, linked, loc, makePlayer, newMessage, refusedWith, rendered,
@@ -414,5 +415,15 @@ describe("B4 reactions offered where they can't apply", () => {
 		expect(card.whisper.length > 0 || card.blind, "a passive check goes to the GC alone").toBe(true);
 		const element = await rendered(card, (html) => html.querySelector("[data-card-extra]"));
 		expect(element.querySelector("[data-card-extra]").textContent).toContain(loc("spycraft.sureSuccess.convincing.buttonFor", { name: faceman.name }));
+		// The tutorial's agents leave the campaign's checks alone (M215), and its guards' are theirs.
+		const offered = async () => {
+			// The buttons are worked out as the card is drawn.
+			await ui.chat.updateMessage(card);
+			return [...(await rendered(card)).querySelectorAll("[data-card-extra]")].map((button) => button.textContent).join(" ");
+		};
+		await faceman.setFlag(SYSTEM_ID, "tutorial", { run: "smoke", part: "agent" });
+		expect(await offered(), "a tutorial agent on a campaign check").not.toContain(faceman.name);
+		await npc.setFlag(SYSTEM_ID, "tutorial", { run: "smoke", part: "guard" });
+		expect(await offered(), "both in one run").toContain(faceman.name);
 	});
 });
