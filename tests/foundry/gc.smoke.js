@@ -345,6 +345,20 @@ describe("gc", () => {
 		await closeGameControl(app);
 	}, SLOW);
 
+	it("the Action dice page deals no session's dice to the tutorial's copy of an agent, nor calls its player away", async () => {
+		const user = await makePlayer();
+		const own = await playerAgent(user, { name: "Smoke Own" });
+		const copy = await playerAgent(user, { name: "Smoke Practice", flags: { [SYSTEM_ID]: { tutorial: { run: "smoke", part: "agent" } } } });
+		const app = await openGameControl("dice");
+		const row = (actor) => app.element.querySelector(`tr[data-agent-id="${actor.id}"]`);
+		await waitFor(() => row(own) && row(copy), { message: "both agents' rows" });
+		const starts = loc("spycraft.gmToolkit.dice.start", { dice: "" }).trim();
+		expect(row(own).textContent, "the player's own agent's start").toContain(starts);
+		expect(row(copy).textContent, "the copy's").not.toContain(starts);
+		expect(row(copy).querySelector(".spycraft-gc-dice__offline"), "the copy isn't marked away").toBeFalsy();
+		await closeGameControl(app);
+	}, SLOW);
+
 	it("Subplots on the Dossier: the GM activates one for a die, and the agent rolls its Challenge", async () => {
 		const user = await makePlayer();
 		const agent = await playerAgent(user);

@@ -4,7 +4,7 @@
  * conflict (a hack's back door and silhouettes, cleared or kept by the next mission).
  */
 import { conflictAction, getConflict, readRoll, rollForSide } from "../../module/actions/conflict.js";
-import { relocateIntel, revealIntel } from "../../module/actions/intel.js";
+import { manualNote, relocateIntel, revealIntel } from "../../module/actions/intel.js";
 import { newMission } from "../../module/actions/gear.js";
 import { IntelApp } from "../../module/apps/IntelApp.js";
 import { hiddenFacts } from "../../module/rules/intel.js";
@@ -117,6 +117,21 @@ describe("intel", () => {
 		expect(seen.text).toContain("Smoke shell companies");
 		expect(seen.text).not.toContain(loc("spycraft.intel.facts.goal", { goal: loc("spycraft.organization.goals.conquest") }));
 		expect(seen.forget, "only the GC forgets").toBe(false);
+	}, SLOW);
+
+	it("asks who knows a thing with the players' agents ticked, and not the tutorial's copies of them", async () => {
+		const own = await makeActor("agent", { name: "Smoke Own" });
+		const copy = await makeActor("agent", { name: "Smoke Practice", flags: { [SYSTEM_ID]: { tutorial: { run: "smoke", part: "agent" } } } });
+		for (const actor of [own, copy]) await givePlayer(actor);
+		let ticked = null;
+		answerDialog((_dialog, element) => {
+			const boxes = [own, copy].map((actor) => element.querySelector(`input[name="${actor.id}"]`));
+			ticked = boxes.map((box) => box?.checked);
+			// With nobody ticked, nothing's written down.
+			for (const box of element.querySelectorAll(".spycraft-choose-many input")) box.checked = false;
+		});
+		expect(await manualNote()).toBe(null);
+		expect(ticked).toEqual([true, false]);
 	}, SLOW);
 
 	it("winning an infiltration reveals every Rating and goal at once", async () => {

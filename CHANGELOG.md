@@ -19,7 +19,8 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
 
 - Fixes to what the tutorial shares with the campaign: a deleted briefing leaves the Intel Phase window's list; the
   tutorial's agents don't count for teamwork, exposure, Slander and Endorsement or an Agency's growth, and a Doppelganger
-  copy isn't offered in the last two; Roll NPCs leaves the solo tutorial's agent to roll their own.
+  copy isn't offered in the last two; neither is ticked by default as knowing intel, or shown a session's dice on Game
+  Control's Action dice page; Roll NPCs leaves the solo tutorial's agent to roll their own.
 
 ### Books
 - The four Bag Full of Guns supplements (Crafty Games, 2006–2008) join the compendiums (M210): 144 weapons, 36 rounds
