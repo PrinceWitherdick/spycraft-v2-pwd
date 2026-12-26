@@ -14,6 +14,12 @@ import { applyChatMode } from "../foundry-compat.js";
  */
 export const flagState = (message, flag) => message?.flags?.[SYSTEM_ID]?.[flag] ?? null;
 
+/** The flag on a card about a whole fight, which speaks for nobody: the combat's id. It tells the tutorial's from the campaign's. */
+export const OF_COMBAT_FLAG = "ofCombat";
+
+/** The flags for a card about a whole fight. @param {Combat} combat */
+export const ofCombat = (combat) => ({ [OF_COMBAT_FLAG]: combat.id });
+
 /** By flag, the ids of the messages carrying it, so hooks that run often needn't scan the whole chat log. */
 const FLAG_INDEX = new Map();
 

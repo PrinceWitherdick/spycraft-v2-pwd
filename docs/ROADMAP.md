@@ -7268,6 +7268,11 @@ or `game.system.api.openTutorialGroup()`. The `tutorial-group` batch plays parts
   request has to have its DC of 20; "I'll talk" can be taken after going Back; Show me goes back to the run's map from
   another scene; a solo run is told of its clearing up and of the GC who takes it on, as a group's was; a run cut short
   while it was made is cleared up, and a stage cut short is set again; and gear fitted to a player's own agent fits the copy.
+- **Fixed after a second review (2026-12-26),** unit-tested, for the same batches: the GC's dice are the campaign's again
+  once the coach is put away or at its end, so clearing up asks about them; Clear up pressed during the set-up stops it; a
+  finished or closed group coach stays away over a reload; a run isn't begun over another GC's; a fold open in "What you
+  didn't see" stays open as the players move; a copy the GC makes of a tutorial character is kept; and a fight's cards
+  that name nobody carry its id (`ofCombat`), so the tutorial's go whichever GC's browser posted them.
 - **Then step 9:** Alex, or someone who has never played, plays it, alone and then with a group. Two or more
   players at once can only be checked by hand.
 

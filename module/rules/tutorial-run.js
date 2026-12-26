@@ -54,6 +54,7 @@ export const partIn = (flags, run) => (madeBy(flags, run) ? flags[TUTORIAL_FLAG]
  * @property {string[]} staged The steps whose stage has been set, so going Back doesn't set it again. One is added once it's set, so a stage cut short is set again.
  * @property {import("./tutorial.js").Progress|null} progress The GC's place, or the reader's when they're alone.
  * @property {import("./tutorial-group.js").GroupRecord} [group] A group's run, once it's all made.
+ * @property {string|null} [shut] In a group's run, the chapter the GC put their coach away in, while it's put away.
  * @property {boolean} [clearing] Whether it's being taken away.
  */
 

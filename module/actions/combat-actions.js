@@ -1,5 +1,5 @@
 import { registerNoteAction } from "../chat/note-actions.js";
-import { appendControls, flagState, flaggedMessages, outcomeTracker, postCard, postNote, renderCard } from "../chat/cards.js";
+import { appendControls, flagState, flaggedMessages, ofCombat, outcomeTracker, postCard, postNote, renderCard } from "../chat/cards.js";
 import { cardState, commitCheckChange, registerCardAction } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
 import { askActiveGm, askOrRun } from "../queries.js";
@@ -1323,7 +1323,7 @@ async function failJointAction(state) {
 	await combat.keepTurn(() => combat.updateEmbeddedDocuments("Combatant", involved.map((member) => ({
 		_id: member.id, "system.jointLeader": "", "system.jointRound": null, "system.spent": Math.max(member.system.spent, combatantBudget(member).halves)
 	})), { turnEvents: false }));
-	await postNote(null, t("spycraft.combat.jointFailed", { names: involved.map((member) => member.name).join(", ") }));
+	await postNote(null, t("spycraft.combat.jointFailed", { names: involved.map((member) => member.name).join(", ") }), { flags: ofCombat(combat) });
 }
 
 /**

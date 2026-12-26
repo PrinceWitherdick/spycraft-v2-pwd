@@ -1,12 +1,12 @@
 import { CoachPanel } from "../apps/CoachPanel.js";
+import { OF_COMBAT_FLAG, flagState } from "../chat/cards.js";
 import { spycraftDialog } from "../dialogs.js";
 import { t, warn } from "../i18n.js";
 import { openRulebook } from "../rulebook/BookReader.js";
 import { canOpenPage } from "../rulebook/store.js";
-import { gcSessionDice } from "../rules/action-dice.js";
 import { appsWaitedFor, matchesSignal, resumeProgress, startProgress } from "../rules/tutorial.js";
 import { TUTORIAL_FLAG, isHalfMade, isSystemCard, stagesDue } from "../rules/tutorial-run.js";
-import { SETTINGS, TUTORIAL_RUN_HOOK, getSetting, setSetting } from "../settings.js";
+import { SETTINGS, TUTORIAL_RUN_HOOK, getSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { NIGHT_DESK, nightDeskWords } from "../tutorial/night-desk.js";
 import { CAST, stageFor, stagePlaces } from "../tutorial/scene.js";
@@ -16,8 +16,8 @@ import { confirm } from "./check.js";
 import { placedToken } from "./scene.js";
 import { makeGroupRun, openGroup, registerTutorialGroup } from "./tutorial-group.js";
 import {
-	CALIBER, agentsOf, beginRecord, clearTutorial, currentRun, dealDice, flagsOf, getUp, live, makeBriefing, makeFight, makeFolders, makeScene, npcData,
-	patchRun, placeTokens, playersHere, playsIn, readyAgent, runFlags, stages, takeOver, tokenData
+	BY_RUN, agentsOf, clearTutorial, currentRun, dealDice, dealGcDice, flagsOf, getUp, live, makeBriefing, makeFight, makeFolders, makeScene, npcData,
+	patchRun, placeTokens, playersHere, playsIn, readyAgent, registerTutorialWorld, runFlags, setUp, stages, tagOf, takeOver, tokenData
 } from "./tutorial-world.js";
 
 /**
@@ -40,28 +40,28 @@ const actorIn = (run, part) => game.actors.find((actor) => playsIn(actor, run) =
 
 /**
  * Make a run's world and record it.
- * @returns {Promise<import("../rules/tutorial-run.js").TutorialRun>}
+ * @returns {Promise<import("../rules/tutorial-run.js").TutorialRun|null>} Null when it was stopped (setUp).
  */
-async function makeRun() {
-	const id = await beginRecord();
+const makeRun = () => setUp({}, async (id, keepOn) => {
 	const flags = runFlags(id);
 	const folders = await makeFolders(flags);
+	keepOn();
 	const parts = ["agent", "guard", "porter"];
 	const data = await Promise.all([
 		readyAgent(CAST.agent.id, { folder: folders.actors, flags: runFlags(id, { part: "agent" }) }),
 		...parts.slice(1).map((part) => npcData(part, { folder: folders.actors, run: id }))
 	]);
-	const made = await CONFIG.Actor.documentClass.createDocuments(data);
+	const made = await CONFIG.Actor.documentClass.createDocuments(data, BY_RUN);
+	keepOn();
 	// They needn't come back in the order they were asked for.
 	const actors = Object.fromEntries(parts.map((part) => [part, made.find((actor) => playsIn(actor, id) === part)]));
 	await dealDice([actors.agent]);
 	const tokens = await Promise.all(stagePlaces("yard").map(({ part, ...place }) => tokenData(actors[part], { ...place, actorLink: true })));
 	const [scene, page] = await Promise.all([makeScene(tokens, { folder: folders.scenes, flags }), makeBriefing({ folder: folders.journal, flags })]);
-
-	const dice = gcSessionDice({ characters: 1, caliber: CALIBER });
-	await setSetting(SETTINGS.gcActionDice, dice);
-	return patchRun(id, () => ({ scene: scene.id, page: page.uuid, gcDice: dice }));
-}
+	keepOn();
+	await dealGcDice(id, 1);
+	await patchRun(id, () => ({ scene: scene.id, page: page.uuid }));
+});
 
 /* -------------------------------------------- */
 /*  Setting the stage                            */
@@ -101,10 +101,12 @@ async function onProgress(run, progress) {
 /*  Playing                                      */
 /* -------------------------------------------- */
 
-/** Put the coach on screen over a run, where the reader left it. */
+/** Put the coach on screen over a run, where the reader left it. @returns {Promise<CoachPanel|null>} Null for a run that's gone. */
 async function play(run) {
 	const scene = game.scenes.get(run.scene);
-	if (canvas.scene?.id !== scene.id) await scene.view();
+	if (canvas.scene?.id !== scene?.id) await scene?.view();
+	// It may have been cleared up while its map was drawn.
+	if (currentRun()?.id !== run.id || currentRun().clearing) return null;
 	const { windows, remove } = tutorialWindows({ actorsOf: (part) => [actorIn(run.id, part)].filter(Boolean), scene: () => scene, page: () => fromUuidSync(run.page) });
 	let watch = null;
 	const keep = (progress) => stages(() => onProgress(run, progress)).catch((error) => console.error(error));
@@ -163,7 +165,7 @@ async function openRun() {
 	if (!game.user.isGM) return warn("spycraft.tutorial.gcOnly");
 	const run = currentRun();
 	if (live.run && !run?.group) return live.run.coach;
-	if (!run) return await confirmStart() ? start(async () => play(await makeRun())) : null;
+	if (!run) return await confirmStart() ? start(makeRun, play) : null;
 	// Another GC is at it, on a screen of their own.
 	const host = game.users.get(run.user);
 	if (host?.active && !host.isSelf) return ui.notifications.warn(t("spycraft.tutorial.taken", { name: host.name }));
@@ -175,14 +177,20 @@ async function openRun() {
 	return run.group ? openGroup(run) : play(await takeOver(run));
 }
 
-/** Set a run up and play it. One that fails is cleared up. */
-async function start(begin) {
+/**
+ * Set a run up and play it. One that fails is cleared up.
+ * @param {() => Promise<object|null>} make Null when it was called off.
+ * @param {(run: object) => Promise<CoachPanel|null>} begin
+ */
+async function start(make, begin) {
 	try {
-		return await begin();
+		const run = await make();
+		return run ? await begin(run) : null;
 	} catch (error) {
 		console.error(error);
 		ui.notifications.error(t("spycraft.tutorial.failed"));
-		await clearTutorial();
+		// Not another GC's, begun while this one was asking who's playing.
+		if (currentRun()?.user === game.user.id) await clearTutorial();
 		return null;
 	}
 }
@@ -201,10 +209,7 @@ export function openTutorial() {
  * @returns {Promise<CoachPanel|null|undefined>} The GC's coach, once it's on screen.
  */
 export function openTutorialGroup() {
-	const begin = () => (currentRun() || !game.user.isGM ? openRun() : start(async () => {
-		const run = await makeGroupRun();
-		return run ? openGroup(run) : null;
-	}));
+	const begin = () => (currentRun() || !game.user.isGM ? openRun() : start(makeGroupRun, openGroup));
 	opening ??= begin().finally(() => { opening = null; });
 	return opening;
 }
@@ -219,15 +224,23 @@ export async function askClearTutorial() {
 	return await confirm(t("spycraft.tutorial.buttons.clear"), t("spycraft.tutorial.clearConfirm")) ? clearTutorial() : false;
 }
 
-/** Mark what the game says on the run's own map as the run's: a round's summary, say, which names nobody. */
+/**
+ * Mark what the game says on the run's own map as the run's, and what it says of the run's fight: a round's summary, say,
+ * which names nobody, and is posted by the active GC's browser whoever has the coach.
+ */
 function markMessage(message) {
-	if (!live.run || canvas.scene?.id !== live.run.scene || !isSystemCard(flagsOf(message))) return;
-	message.updateSource({ [`flags.${SYSTEM_ID}.${TUTORIAL_FLAG}`]: { run: live.run.id } });
+	if (!isSystemCard(flagsOf(message))) return;
+	const run = live.run && canvas.scene?.id === live.run.scene ? live.run.id : tagOf(game.combats.get(flagState(message, OF_COMBAT_FLAG) ?? "")).run;
+	if (run) message.updateSource({ [`flags.${SYSTEM_ID}.${TUTORIAL_FLAG}`]: { run } });
 }
 
-/** While the run is on screen, what the GC's dice come to is its own doing. */
+/**
+ * While the run is being played, what the GC's dice come to is its own doing. A coach put away or at its end isn't
+ * playing, though a group's still listens: the dice are the campaign's again, and clearing up asks about them.
+ */
 function noteDice() {
-	if (!live.run || !game.user.isGM) return;
+	const coach = live.run?.coach;
+	if (!coach?.element || coach.progress.finished || !game.user.isGM) return;
 	const { id } = live.run;
 	const now = getSetting(SETTINGS.gcActionDice);
 	patchRun(id, () => ({ gcDice: now })).catch((error) => console.error(error));
@@ -238,5 +251,6 @@ export function registerTutorial() {
 	Hooks.on("preCreateChatMessage", markMessage);
 	Hooks.on(`${SYSTEM_ID}.gcActionDice`, noteDice);
 	Hooks.on(TUTORIAL_RUN_HOOK, letGo);
+	registerTutorialWorld();
 	registerTutorialGroup();
 }

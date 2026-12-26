@@ -4,9 +4,12 @@
  */
 import { describe, expect, it, makeActor, renderSheet, waitFor } from "./harness.js";
 import { frames, setSetting } from "./helpers.js";
-import { practiceCoach } from "./practice-script.js";
+import { groupRows, practiceCoach } from "./practice-script.js";
+import { CoachPanel } from "../../module/apps/CoachPanel.js";
 import { spycraftDialog } from "../../module/dialogs.js";
+import { startProgress } from "../../module/rules/tutorial.js";
 import { SETTINGS } from "../../module/settings.js";
+import { NIGHT_DESK_GROUP, nightDeskGroupWords } from "../../module/tutorial/night-desk-group.js";
 
 const OFF = "spycraft-coach-ring--off";
 const title = (coach) => coach.element.querySelector(".spycraft-coach__title").textContent;
@@ -90,6 +93,26 @@ describe("coach", () => {
 			await answer;
 			await waitFor(() => coach.element.parentElement === document.body && coach.element.matches(":popover-open"), { message: "the coach back on the page" });
 		});
+	});
+
+	it("keeps a fold the GC is reading open, and its place, as the players move", async () => {
+		const rows = groupRows().read().rows;
+		const progress = { ...startProgress(NIGHT_DESK_GROUP, { seats: ["gc"], gated: true }), chapter: "out", step: "not-seen" };
+		const coach = new CoachPanel({ script: NIGHT_DESK_GROUP, words: nightDeskGroupWords, progress, table: { ...groupRows(), read: () => ({ rows, moveOn: false }) } });
+		try {
+			await coach.open();
+			const fold = coach.element.querySelector("details");
+			fold.open = true;
+			fold.querySelector("summary").focus();
+			rows[0].where = "Somewhere else";
+			await coach.refresh();
+			expect(coach.element.querySelector("[data-part=table]").textContent).toContain("Somewhere else");
+			expect(coach.element.querySelector("details"), "the same words, not drawn again").toBe(fold);
+			expect(fold.open).toBe(true);
+			expect(document.activeElement).toBe(fold.querySelector("summary"));
+		} finally {
+			coach.close();
+		}
 	});
 
 	it("isn't shut by Escape, and leaves nothing behind when it's paused", async () => {

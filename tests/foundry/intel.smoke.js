@@ -121,7 +121,9 @@ describe("intel", () => {
 
 	it("asks who knows a thing with the players' agents ticked, and not the tutorial's copies of them", async () => {
 		const own = await makeActor("agent", { name: "Smoke Own" });
-		const copy = await makeActor("agent", { name: "Smoke Practice", flags: { [SYSTEM_ID]: { tutorial: { run: "smoke", part: "agent" } } } });
+		const copy = await makeActor("agent", { name: "Smoke Practice" });
+		// Marked once it's made: a copy brought in with the mark loses it.
+		await copy.update({ [`flags.${SYSTEM_ID}.tutorial`]: { run: "smoke", part: "agent" } });
 		for (const actor of [own, copy]) await givePlayer(actor);
 		let ticked = null;
 		answerDialog((_dialog, element) => {

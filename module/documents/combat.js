@@ -13,7 +13,7 @@ import { idleStanceMarks } from "../actions/opponent-facts.js";
 import { countInSight } from "../actions/senses.js";
 import { grantStartDice, noteRoundInitiative, roundInitiativeBonuses } from "../actions/team-rules.js";
 import { grantTemporaryVitality } from "../actions/teamwork.js";
-import { cardData, notesData, postNote, renderCard } from "../chat/cards.js";
+import { cardData, notesData, ofCombat, postNote, renderCard } from "../chat/cards.js";
 import { dial, tick } from "../actions/dials.js";
 import { isDown, newlyDown, ownRoundLine, roundHeadline } from "../rules/bookends.js";
 import { flatFootedPlan } from "../rules/dials.js";
@@ -306,7 +306,7 @@ export class SpycraftCombat extends foundry.documents.Combat {
 			const footing = flatFootedPlan(dial("flatFooted"));
 			if (footing.apply) await Promise.all([...actors].map((actor) => addStatus(actor, "flatFooted")));
 			if (footing.tell && actors.size) {
-				await postNote(null, t("spycraft.bookends.flatFootedSkipped", { names: [...actors].map((actor) => actor.name).join(", ") }), { mode: "gm" });
+				await postNote(null, t("spycraft.bookends.flatFootedSkipped", { names: [...actors].map((actor) => actor.name).join(", ") }), { mode: "gm", flags: ofCombat(this) });
 			}
 			// Who's down as it starts, so the round's public line names only those who fall in the fight (M156). It's
 			// written below, with the surprise round's flags, in one combat update.
@@ -502,13 +502,13 @@ export class SpycraftCombat extends foundry.documents.Combat {
 		})));
 		if (lines.length) {
 			const content = await renderCard("round-summary", { title: t("spycraft.combat.roundEnds", { round }), lines });
-			messages.unshift(cardData(null, content, { mode: "gm" }));
+			messages.unshift(cardData(null, content, { mode: "gm", flags: ofCombat(this) }));
 		}
 		// The round's public line, when the world has it on: names only, never counts.
 		const parts = tick("roundHeadline") ? roundHeadline({ reeling: headline.reeling, fell }) : [];
 		if (parts.length) {
 			const text = [t("spycraft.bookends.headline.round", { round }), ...parts.map((part) => t(`spycraft.bookends.headline.${part.key}`, { names: part.names }))].join(" ");
-			messages.push(...(await notesData([{ actor: null, text, options: { mode: "public" } }])));
+			messages.push(...(await notesData([{ actor: null, text, options: { mode: "public", flags: ofCombat(this) } }])));
 		}
 		if (messages.length) await ChatMessage.implementation.createDocuments(messages);
 	}

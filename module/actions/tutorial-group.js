@@ -4,11 +4,10 @@ import { compareText, t, warn } from "../i18n.js";
 import { onceAtATime, queryUser } from "../queries.js";
 import { openRulebook } from "../rulebook/BookReader.js";
 import { canOpenPage } from "../rulebook/store.js";
-import { gcSessionDice } from "../rules/action-dice.js";
 import { isDown } from "../rules/bookends.js";
 import { transmissionsFor } from "../rules/intel-phase.js";
 import { appsWaitedFor, chapterIndex, matchesSignal } from "../rules/tutorial.js";
-import { groupGate, nextChapter, openNext, playerSteps, readerPlace, settleFor, shareResults, startGroup } from "../rules/tutorial-group.js";
+import { comesBack, groupGate, nextChapter, openNext, playerSteps, readerPlace, settleFor, shareResults, startGroup } from "../rules/tutorial-group.js";
 import { madeBy } from "../rules/tutorial-run.js";
 import { forPlayer, gcSettles } from "../rules/tutorial-signals.js";
 import { SETTINGS, TUTORIAL_RUN_HOOK, setSetting } from "../settings.js";
@@ -24,8 +23,8 @@ import { UNHURT } from "./conditions.js";
 import { currentBoard } from "./intel-phase.js";
 import { enlist, placedToken } from "./scene.js";
 import {
-	CALIBER, PLACE_FLAG, agentData, agentsOf, beginRecord, clearTutorial, currentRun, dealDice, flagsOf, getUp, live, makeBriefing, makeFight, makeFolders,
-	makeScene, npcData, patchRun, placeTokens, playersHere, playsIn, readyAgent, runFight, runFlags, stages, tagOf, takeOver, tokenData
+	BY_RUN, PLACE_FLAG, agentData, agentsOf, clearTutorial, currentRun, dealDice, dealGcDice, flagsOf, getUp, live, makeBriefing, makeFight, makeFolders,
+	makeScene, npcData, patchRun, placeTokens, playersHere, playsIn, readyAgent, runFight, runFlags, setUp, stages, tagOf, takeOver, tokenData
 } from "./tutorial-world.js";
 
 /**
@@ -49,11 +48,14 @@ const CHOOSING_MS = 120_000;
 
 const PLACE_PATH = `flags.${SYSTEM_ID}.${PLACE_FLAG}`;
 
-/** A player's place in a run as they last stored it. */
-const storedPlace = (run, id) => {
+/** What a player last stored of their place in a run. @returns {import("../rules/tutorial-group.js").StoredPlace|null} */
+const storedBy = (run, id) => {
 	const stored = flagsOf(game.users.get(id))?.[PLACE_FLAG];
-	return stored?.run === run.id ? stored.progress : null;
+	return stored?.run === run.id ? stored : null;
 };
+
+/** A player's place in a run as they last stored it. */
+const storedPlace = (run, id) => storedBy(run, id)?.progress ?? null;
 
 /** Everyone in a run, for its gates and the GC's list. */
 const membersOf = (run) => [
@@ -146,7 +148,7 @@ const tokensFor = (places, { run, agents, guard, porter }) => Promise.all(places
 
 /**
  * Ask who's playing and as whom, then make the run's world, move everyone to it and record it.
- * @returns {Promise<import("../rules/tutorial-run.js").TutorialRun|null>} Null when the GC called it off.
+ * @returns {Promise<import("../rules/tutorial-run.js").TutorialRun|null>} Null when the GC called it off, or it was stopped (setUp).
  */
 export async function makeGroupRun() {
 	const players = await choosePlayers();
@@ -154,29 +156,38 @@ export async function makeGroupRun() {
 	ui.notifications.info(t("spycraft.tutorial.group.choosing"));
 	const choices = await Promise.all(players.map(askForAgent));
 
-	const id = await beginRecord({ active: game.scenes.active?.id ?? null, characters: Object.fromEntries(players.map((user) => [user.id, ownCharacter(user)])) });
+	const before = { active: game.scenes.active?.id ?? null, characters: Object.fromEntries(players.map((user) => [user.id, ownCharacter(user)])) };
+	return setUp(before, (id, keepOn) => makeGroupWorld(id, keepOn, { players, choices }));
+}
+
+/** Make a group's world, and move everyone to it. */
+async function makeGroupWorld(id, keepOn, { players, choices }) {
 	const flags = runFlags(id);
 	const folders = await makeFolders(flags);
+	keepOn();
 	const { documentClass } = CONFIG.Actor;
 	// Neither these nor the two below need come back in the order they were asked for.
-	const made = await documentClass.createDocuments(await Promise.all(players.map((user, index) => playerAgentData(user, choices[index], { run: id, folder: folders.actors }))));
+	const made = await documentClass.createDocuments(await Promise.all(players.map((user, index) => playerAgentData(user, choices[index], { run: id, folder: folders.actors }))), BY_RUN);
+	keepOn();
 	const agents = players.map((user) => made.find((actor) => tagOf(actor).user === user.id));
 	await dealDice(agents);
 	const threatLevel = Math.max(1, Math.round(agents.reduce((sum, agent) => sum + agent.system.careerLevel, 0) / agents.length));
 	const others = await documentClass.createDocuments(await Promise.all([
 		npcData("guard", { folder: folders.actors, run: id, threatLevel, linked: false }), npcData("porter", { folder: folders.actors, run: id })
-	]));
+	]), BY_RUN);
+	keepOn();
 	const [guard, porter] = ["guard", "porter"].map((part) => others.find((actor) => playsIn(actor, id) === part));
 
 	const places = groupPlaces(SCRIPT.chapters[0].id, { agents: players.map(() => ({ round: false })) });
 	const scene = await makeScene(await tokensFor(places, { run: id, agents, guard, porter }), { folder: folders.scenes, flags });
 	const page = await makeBriefing({ folder: folders.journal, flags });
-	const dice = gcSessionDice({ characters: players.length, caliber: CALIBER });
-	await setSetting(SETTINGS.gcActionDice, dice);
+	keepOn();
+	await dealGcDice(id, players.length);
 	await CONFIG.User.documentClass.updateDocuments(players.map((user, index) => ({ _id: user.id, character: agents[index].id })));
 	await patchRun(id, () => ({ scene: scene.id }));
+	keepOn();
 	await scene.activate();
-	return patchRun(id, () => ({ page: page.uuid, gcDice: dice, group: startGroup(SCRIPT, players.map((user) => user.id)) }));
+	await patchRun(id, () => ({ page: page.uuid, group: startGroup(SCRIPT, players.map((user) => user.id)) }));
 }
 
 /**
@@ -195,7 +206,7 @@ async function addPlayer(id) {
 		const { players, chapter } = run.group;
 		if (players.length >= MAX_PLAYERS) return warn("spycraft.tutorial.group.full");
 		await patchRun(run.id, ({ before }) => ({ before: { ...before, characters: { ...before.characters, [id]: ownCharacter(user) } } }));
-		const agent = await CONFIG.Actor.documentClass.create(await playerAgentData(user, choice, { run: run.id, folder: folderOf(run) }));
+		const agent = await CONFIG.Actor.documentClass.create(await playerAgentData(user, choice, { run: run.id, folder: folderOf(run) }), BY_RUN);
 		await dealDice([agent]);
 
 		const index = players.length;
@@ -211,9 +222,11 @@ async function addPlayer(id) {
 		const tokens = await scene.createEmbeddedDocuments("Token", await tokensFor(mine, { run: run.id, agents: { [index]: agent }, guard }));
 		if (fight) await enlist(fight, tokens);
 		// A die for each player here (p399).
-		await setSetting(SETTINGS.gcActionDice, gcDice() + 1);
+		const dice = gcDice();
+		await setSetting(SETTINGS.gcActionDice, dice + 1);
 		await user.update({ character: agent.id });
-		await patchRun(run.id, ({ group }) => ({ group: { ...group, players: [...group.players, id] } }));
+		// The die is the run's own, even with the GC's coach put away since Add was pressed.
+		await patchRun(run.id, ({ group, gcDice: noted }) => ({ gcDice: noted === dice ? dice + 1 : noted, group: { ...group, players: [...group.players, id] } }));
 	});
 }
 
@@ -286,13 +299,20 @@ const report = (error) => console.error(error);
 /** Queue the GC's look round the group. */
 const tendSoon = () => { if (live.run?.gc) stages(tend).catch(report); };
 
-/** Store this reader's place. */
+/** What this reader last stored: their progress, and the chapter their coach is put away in. */
+const keptHere = (run, gc) => {
+	const { progress = null, shut = null } = (gc ? run : storedBy(run, game.user.id)) ?? {};
+	return { progress, shut };
+};
+
+/** Store this reader's place, and whether their coach is put away. */
 async function store(session, progress) {
 	const run = currentRun();
 	if (run?.id !== session.id || run.clearing) return;
-	const same = JSON.stringify(session.gc ? run.progress : storedPlace(run, game.user.id)) === JSON.stringify(progress);
-	if (!session.gc) return same ? null : game.user.update(replacementUpdate(PLACE_PATH, { run: run.id, progress }));
-	if (!same) await patchRun(run.id, ({ group }) => ({ progress, group: shareResults(group, SCRIPT, progress) }));
+	const kept = { progress, shut: session.shut };
+	const same = JSON.stringify(keptHere(run, session.gc)) === JSON.stringify(kept);
+	if (!session.gc) return same ? null : game.user.update(replacementUpdate(PLACE_PATH, { run: run.id, ...kept }));
+	if (!same) await patchRun(run.id, ({ group }) => ({ ...kept, group: shareResults(group, SCRIPT, progress) }));
 	await tend();
 }
 
@@ -328,14 +348,20 @@ function tableOf() {
 	};
 }
 
+/** Whether this browser's the one of the GC who runs it. */
+const runsIt = (run) => run.user === game.user.id && game.user.isGM;
+
 /**
  * Start this reader's coach over a run.
  * @param {import("../rules/tutorial-run.js").TutorialRun} run
+ * @param {object} [options]
+ * @param {boolean} [options.shown=true] Whether to bring it up, and the GC to the run's map. One that isn't listens all
+ *   the same, for the next chapter or for Help.
  * @returns {Promise<CoachPanel>}
  */
-async function begin(run) {
+async function begin(run, { shown = true } = {}) {
 	if (live.run) return live.run.coach;
-	const gc = run.user === game.user.id && game.user.isGM;
+	const gc = runsIt(run);
 	const scene = () => game.scenes.get(run.scene) ?? null;
 	const page = () => (run.page ? fromUuidSync(run.page) : null);
 	// A player's own agent is the one their cards are about, and the rest are friends. All of them are, to the GC.
@@ -365,15 +391,21 @@ async function begin(run) {
 		}
 	});
 	let watch = null;
-	const session = { id: run.id, scene: run.scene, group: true, gc, chapter: run.group.chapter, seen: [], coach: null, stop: null };
+	const session = { id: run.id, scene: run.scene, group: true, gc, chapter: run.group.chapter, shut: shown ? null : keptHere(run, gc).shut, seen: [], coach: null, stop: null };
+	const keep = (progress) => stages(() => store(session, progress)).catch(report);
 	const coach = session.coach = new CoachPanel({
 		script: SCRIPT, words: nightDeskGroupWords, windows, progress: placeNow(run, gc),
 		holds: (until) => watch?.standing().map(heard).find((signal) => signal && matchesSignal(until, signal)) ?? null,
 		openPage: canOpenPage() ? (number) => openRulebook({ page: number }) : null,
 		offers: { getUp: () => getUp(actorsOf("agent")[0]), clearUp: () => clearTutorial(), talk: () => true },
-		onProgress: (progress) => stages(() => store(session, progress)).catch(report),
+		onProgress: keep,
 		// It's only put away: it goes on hearing, and keeps the reader's place (follow).
-		onClose: (progress) => { if (live.run === session && !gc && !progress.finished) ui.notifications.info(t("spycraft.tutorial.group.paused")); },
+		onClose: (progress) => {
+			if (live.run !== session) return;
+			session.shut = session.chapter;
+			keep(progress);
+			if (!gc && !progress.finished) ui.notifications.info(t("spycraft.tutorial.group.paused"));
+		},
 		table: gc ? tableOf() : null,
 		waitingFor: () => {
 			const now = currentRun();
@@ -400,12 +432,25 @@ async function begin(run) {
 			if (mine) coach.signal(mine).catch(report);
 		}
 	});
-	if (gc && canvas.scene?.id !== run.scene) await scene()?.view();
-	selectOwn();
-	await coach.open();
+	if (shown) {
+		if (gc && canvas.scene?.id !== run.scene) await scene()?.view();
+		// It may have been cleared up while its map was drawn.
+		if (live.run !== session) return coach;
+		selectOwn();
+		await coach.open();
+	}
 	// The others see where a reader is from their first card on.
-	stages(() => store(session, coach.progress)).catch(report);
+	keep(coach.progress);
 	return coach;
+}
+
+/** Bring this reader's coach up, from wherever it was put away. */
+async function bringUp() {
+	const session = live.run;
+	const { shut } = session;
+	session.shut = null;
+	await session.coach.open();
+	if (shut) stages(() => store(session, session.coach.progress)).catch(report);
 }
 
 /** Keep this browser's coach with the run: start it, move it on with the group, or put it away with the run. */
@@ -419,14 +464,17 @@ async function follow() {
 		if (!run && flagsOf(game.user)?.[PLACE_FLAG]) await game.user.update(deletionUpdate(PLACE_PATH));
 		return;
 	}
-	if (!live.run) return begin(run);
+	if (!live.run) {
+		const gc = runsIt(run);
+		return begin(run, { shown: comesBack(placeNow(run, gc), { shut: keptHere(run, gc).shut, group: run.group }) });
+	}
 	if (live.run !== session) return;
 	const opened = session.chapter !== run.group.chapter;
 	session.chapter = run.group.chapter;
 	await session.coach.take(placeNow(run, session.gc, session.coach.progress));
 	if (opened) {
 		selectOwn();
-		await session.coach.open();
+		await bringUp();
 	}
 	await session.coach.refresh();
 }
@@ -448,7 +496,9 @@ function selectOwn() {
  */
 export async function openGroup(run) {
 	const coach = await begin(await takeOver(run));
-	await coach.open();
+	// One put away was listening from wherever the GC was.
+	if (canvas.scene?.id !== run.scene) await game.scenes.get(run.scene)?.view();
+	if (live.run?.coach === coach) await bringUp();
 	return coach;
 }
 
@@ -456,7 +506,7 @@ export async function openGroup(run) {
 function answerHelp(_data, { user } = {}) {
 	const session = live.run;
 	if (!user?.isGM || !session?.group) return false;
-	session.coach.open().then(() => session.coach.showMe()).catch(report);
+	bringUp().then(() => session.coach.showMe()).catch(report);
 	return true;
 }
 

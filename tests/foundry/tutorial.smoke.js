@@ -158,6 +158,10 @@ describe("tutorial", () => {
 			expect(shown).toContain("damage");
 			expect(shown).toContain("end-fight");
 			expect(shown.at(-1)).toBe("onward");
+			// The rounds' cards name nobody, so they're told by their fight, whichever GC's browser posts them.
+			const rounds = game.messages.filter((message) => flagOf(message, "ofCombat"));
+			expect(rounds.length, "the fight's own cards").toBeGreaterThan(0);
+			for (const message of rounds) expect(flagOf(message, "tutorial")?.run).toBe(setting(SETTINGS.tutorialRun).id);
 			expect(unringed, "steps that ringed nothing").toEqual([]);
 			expect(setting(SETTINGS.gcActionDice), "the GC's dice during the run").toBeLessThan(5);
 			await clearTutorial();
@@ -213,6 +217,28 @@ describe("tutorial", () => {
 			} finally {
 				await closeGameControl(control);
 			}
+		});
+	}, PLAYED);
+
+	it("stops where it is when it's cleared up while it's being set up, and leaves the world as it was", async () => {
+		await withTutorial(async () => {
+			const before = worldNow();
+			const opening = openTutorial();
+			await waitFor(() => setting(SETTINGS.tutorialRun)?.id, { message: "the run's record" });
+			await clearTutorial();
+			expect(await opening).toBe(null);
+			expect(worldNow()).toEqual(before);
+		});
+	}, PLAYED);
+
+	it("leaves a copy the GC made of its agent, as the campaign's own", async () => {
+		await withTutorial(async () => {
+			await openTutorial();
+			const copy = await part("agent").clone({ name: "Smoke Kept" }, { save: true, addSource: true });
+			expect(flagOf(copy, "tutorial")?.run, "the run's mark").toBeFalsy();
+			await clearTutorial();
+			expect(game.actors.has(copy.id)).toBe(true);
+			await copy.delete();
 		});
 	}, PLAYED);
 

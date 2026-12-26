@@ -23,7 +23,8 @@ import { gcSettles } from "./tutorial-signals.js";
  *   ended. A secret check's only says "done".
  * @property {string[]} players The user ids of those playing, the GC aside.
  *
- * @typedef {{run: string, progress: Progress}} StoredPlace A player's place, on their User, and the run it's in.
+ * @typedef {{run: string, progress: Progress, shut?: string|null}} StoredPlace A player's place, on their User, the run it's
+ *   in, and the chapter they put their coach away in, while it's put away.
  *
  * @typedef {object} Member
  * @property {string} id The user's id.
@@ -63,6 +64,15 @@ export function readerPlace(script, { run, user, gc = false, group, stored = nul
 	for (const [id, result] of Object.entries(group.settled[user] ?? {})) place = settleStep(place, script, id, result);
 	return place;
 }
+
+/**
+ * Whether a reader's coach comes up by itself as their browser loads: not at the tutorial's end, nor put away since the
+ * chapter that's open began. The next chapter brings it back.
+ * @param {Progress} place Their place (readerPlace).
+ * @param {{shut?: string|null, group: GroupRecord}} options
+ * @returns {boolean}
+ */
+export const comesBack = (place, { shut = null, group }) => !place.finished && shut !== group.chapter;
 
 /**
  * What the GC's browser writes down for a player when it sees what their step waits for in a card their own may not be

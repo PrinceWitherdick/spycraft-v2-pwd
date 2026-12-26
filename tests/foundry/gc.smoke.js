@@ -348,7 +348,9 @@ describe("gc", () => {
 	it("the Action dice page deals no session's dice to the tutorial's copy of an agent, nor calls its player away", async () => {
 		const user = await makePlayer();
 		const own = await playerAgent(user, { name: "Smoke Own" });
-		const copy = await playerAgent(user, { name: "Smoke Practice", flags: { [SYSTEM_ID]: { tutorial: { run: "smoke", part: "agent" } } } });
+		const copy = await playerAgent(user, { name: "Smoke Practice" });
+		// Marked once it's made: a copy brought in with the mark loses it.
+		await copy.update({ [`flags.${SYSTEM_ID}.tutorial`]: { run: "smoke", part: "agent" } });
 		const app = await openGameControl("dice");
 		const row = (actor) => app.element.querySelector(`tr[data-agent-id="${actor.id}"]`);
 		await waitFor(() => row(own) && row(copy), { message: "both agents' rows" });

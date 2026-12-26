@@ -6,6 +6,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { copiedFromIds } from "../module/rules/gear.js";
+import { isTutorialMade } from "../module/rules/tutorial-run.js";
 import { SETTINGS } from "../module/settings.js";
 import { SYSTEM_ID, packId } from "../module/system-id.js";
 import { TEAM } from "../module/tutorial/scene.js";
@@ -41,7 +42,7 @@ vi.mock("../module/actions/token-moves.js", () => ({ FORCED_MOVE: "forced" }));
 vi.mock("../module/actions/wrap-up.js", () => ({ NO_WRAP_UP: "noWrapUp" }));
 
 const { makeGroupRun, openGroup, registerTutorialGroup } = await import("../module/actions/tutorial-group.js");
-const { clearTutorial, live, stages } = await import("../module/actions/tutorial-world.js");
+const { clearTutorial, live, registerTutorialWorld, stages } = await import("../module/actions/tutorial-world.js");
 
 let ids;
 let answers;
@@ -63,15 +64,16 @@ function merge(target, changes) {
 }
 
 /** A collection of one kind of document, with the class that makes them. */
-function documents(prepare = () => {}) {
+function documents(name = "", prepare = () => {}) {
 	const all = new Map();
 	class Doc {
 		constructor(data) { Object.assign(this, structuredClone(data)); this.id = this._id = `made${ids++}`; prepare(this, data); }
-		static async create(data) { const made = new Doc(data); all.set(made.id, made); return made; }
-		static async createDocuments(list) { return Promise.all(list.map((data) => Doc.create(data))); }
+		static async create(data, options = {}) { const made = new Doc(data); if (name) Hooks.callAll(`preCreate${name}`, made, data, options); await table.creating?.(name); all.set(made.id, made); return made; }
+		static async createDocuments(list, options) { return Promise.all(list.map((data) => Doc.create(data, options))); }
 		static async updateDocuments(list) { for (const { _id, ...changes } of list) await all.get(_id).update(changes); }
 		static async deleteDocuments(gone) { for (const id of gone) all.delete(id); }
 		async update(changes) { merge(this, changes); }
+		updateSource(changes) { merge(this, changes); }
 		toObject() { return structuredClone(Object.fromEntries(Object.entries(this).filter(([, value]) => typeof value !== "function"))); }
 	}
 	return Object.assign(all, {
@@ -85,10 +87,11 @@ beforeEach(async () => {
 	answers = {};
 	live.run = null;
 	table.picked = null;
+	table.creating = null;
 	settings.clear();
 	settings.set(SETTINGS.gcActionDice, 7);
 	vi.stubGlobal("Hooks", hooksStub());
-	const actors = documents((actor, data) => {
+	const actors = documents("Actor", (actor, data) => {
 		actor.uuid = `Actor.${actor.id}`;
 		actor.statuses = new Set();
 		if (actor.type === "agent") actor.system.careerLevel = data.level ?? 1;
@@ -96,7 +99,7 @@ beforeEach(async () => {
 		actor.getTokenDocument = async (more) => ({ toObject: () => ({ actorId: actor.id, name: actor.name, actorLink: data.prototypeToken?.actorLink, ...structuredClone(more) }) });
 	});
 	actors.fromCompendium = (source) => { const { _id, ...data } = structuredClone(source); return data; };
-	const scenes = documents((scene) => {
+	const scenes = documents("Scene", (scene) => {
 		const tokens = [];
 		scene.tokens = Object.assign(tokens, { contents: tokens });
 		scene.active = false;
@@ -112,8 +115,8 @@ beforeEach(async () => {
 	});
 	scenes.find = (is) => [...scenes.values()].find(is);
 	Object.defineProperty(scenes, "active", { get: () => [...scenes.values()].find((scene) => scene.active) ?? null });
-	const journal = documents((entry) => { entry.pages = { contents: [{ uuid: `JournalEntry.${entry.id}.page` }] }; });
-	const [folders, combats, messages] = [documents(), documents(), documents()];
+	const journal = documents("JournalEntry", (entry) => { entry.pages = { contents: [{ uuid: `JournalEntry.${entry.id}.page` }] }; });
+	const [folders, combats, messages] = [documents("Folder"), documents(), documents()];
 
 	const person = (id, isGM = false) => ({
 		id, name: id, isGM, active: true, flags: {}, _source: { character: null },
@@ -154,6 +157,7 @@ beforeEach(async () => {
 	const scene = await scenes.documentClass.create({ name: "The campaign's" });
 	scene.active = true;
 	canvas.scene = scene;
+	registerTutorialWorld();
 	registerTutorialGroup();
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -227,13 +231,79 @@ describe("setting up a group's tutorial", () => {
 	});
 });
 
+/** What a run changes. */
+const world = () => ({
+	...Object.fromEntries(["actors", "scenes", "journal", "folders", "combats", "messages"].map((name) => [name, [...game[name].keys()]])),
+	active: game.scenes.active.id, looking: canvas.scene.id,
+	characters: [...game.users.values()].map((user) => user._source.character), dice: settings.get(SETTINGS.gcActionDice)
+});
+
+describe("clearing it up while it's being set up", () => {
+	it.each(["Folder", "Actor", "Scene", "JournalEntry"])("stops it there and leaves nothing, from the first %s on", async (kind) => {
+		const before = world();
+		let done = false;
+		const late = [];
+		let clearing = null;
+		// The press comes while the server is still at it, so what it makes arrives after.
+		table.creating = async (name) => {
+			if (name === kind) clearing ??= clearTutorial().finally(() => { done = true; });
+			await new Promise((resolve) => setTimeout(resolve, 10));
+			if (done) late.push(name);
+		};
+		expect(await makeGroupRun()).toBeNull();
+		expect(await clearing).toBe(true);
+		expect(late, "made after it said it was done").toEqual([]);
+		await settle();
+		expect(world()).toEqual(before);
+		expect(settings.get(SETTINGS.tutorialRun)).toEqual({});
+	});
+
+	it("is only for the GC whose browser is at it, while they're here", async () => {
+		await makeGroupRun();
+		const run = { ...settings.get(SETTINGS.tutorialRun), user: "bob", scene: "" };
+		settings.set(SETTINGS.tutorialRun, run);
+		expect(await clearTutorial()).toBe(false);
+		expect(settings.get(SETTINGS.tutorialRun)).toBe(run);
+		game.users.get("bob").active = false;
+		expect(await clearTutorial()).toBe(true);
+	});
+});
+
+describe("another GC's run", () => {
+	const theirs = () => ({ id: "theirs", user: "gc2", scene: "", before: {} });
+	it("begun while the players choose stands, and nothing's made", async () => {
+		const run = theirs();
+		const before = world();
+		const { query } = game.users.get("ann");
+		game.users.get("ann").query = function (...args) { settings.set(SETTINGS.tutorialRun, run); return query.apply(this, args); };
+		expect(await makeGroupRun()).toBeNull();
+		expect(settings.get(SETTINGS.tutorialRun)).toBe(run);
+		expect(world()).toEqual(before);
+	});
+
+	it("begun in the same moment stands, and what this one had made goes", async () => {
+		const run = theirs();
+		const before = world();
+		table.creating = async (name) => { if (name === "Actor") settings.set(SETTINGS.tutorialRun, run); };
+		expect(await makeGroupRun()).toBeNull();
+		expect(settings.get(SETTINGS.tutorialRun)).toBe(run);
+		expect(world()).toEqual(before);
+	});
+});
+
 describe("clearing it up", () => {
+	it("leaves a copy the GC made of one of its characters, which is the campaign's", async () => {
+		await makeGroupRun();
+		const [agent] = made("agent");
+		const copy = await game.actors.documentClass.create({ ...agent.toObject(), name: "To keep" });
+		expect(isTutorialMade(copy.flags[SYSTEM_ID])).toBe(false);
+		expect(isTutorialMade(agent.flags[SYSTEM_ID])).toBe(true);
+		await clearTutorial();
+		expect(game.actors.has(copy.id)).toBe(true);
+		expect(game.actors.has(agent.id)).toBe(false);
+	});
+
 	it("takes away all it made, and gives everyone back what they had", async () => {
-		const names = ["actors", "scenes", "journal", "folders", "combats", "messages"];
-		const world = () => ({
-			...Object.fromEntries(names.map((name) => [name, [...game[name].keys()]])), active: game.scenes.active.id, looking: canvas.scene.id,
-			characters: [...game.users.values()].map((user) => user._source.character), dice: settings.get(SETTINGS.gcActionDice)
-		});
 		const before = world();
 		const run = await makeGroupRun();
 		await openGroup(run);

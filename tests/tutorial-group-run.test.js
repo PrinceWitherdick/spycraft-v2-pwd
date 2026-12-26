@@ -21,6 +21,7 @@ vi.mock("../module/apps/CoachPanel.js", () => ({
 		to(progress) { if (progress !== this.progress) { this.progress = progress; this.options.onProgress(progress); } }
 		async signal(signal) { this.to(advance(this.progress, NIGHT_DESK_GROUP, signal)); }
 		async open() { if (!this.shown) { this.shown = true; this.opened++; } return this; }
+		get element() { return this.shown ? {} : null; }
 		async refresh() {}
 		async showMe() { this.helped++; }
 		close() { if (this.shown) { this.shown = false; this.options.onClose?.(this.progress); } }
@@ -56,12 +57,12 @@ vi.mock("../module/actions/tutorial-world.js", async () => {
 			return table.run;
 		},
 		placeTokens: async (_scene, updates) => { table.placed.push(updates); }, makeFight: async () => { table.fights++; }, runFight: () => null,
-		clearTutorial: async () => {}, getUp: async () => {}, agentData: () => {}, dealDice: () => {}, makeBriefing: () => {}, makeFolders: () => {},
-		makeScene: () => {}, npcData: () => {}, readyAgent: () => {}, runFlags: () => {}, takeOver: async (run) => run, tokenData: () => {}, beginRecord: () => {}
+		clearTutorial: async () => {}, getUp: async () => {}, agentData: () => {}, dealDice: () => {}, dealGcDice: () => {}, BY_RUN: {}, makeBriefing: () => {}, makeFolders: () => {},
+		makeScene: () => {}, npcData: () => {}, readyAgent: () => {}, runFlags: () => {}, takeOver: async (run) => run, tokenData: () => {}, setUp: () => {}
 	};
 });
 
-const { registerTutorialGroup } = await import("../module/actions/tutorial-group.js");
+const { openGroup, registerTutorialGroup } = await import("../module/actions/tutorial-group.js");
 const { live, stages } = await import("../module/actions/tutorial-world.js");
 
 const RUN = "run1";
@@ -82,9 +83,16 @@ async function login(id) {
 	return live.run;
 }
 
+/** Load this browser's page afresh. */
+function reload(id) {
+	live.run = null;
+	vi.stubGlobal("Hooks", hooksStub());
+	return login(id);
+}
+
 /** A player's place is written on their User, and everyone's browser hears of it. */
-function write(id, progress) {
-	users.get(id).flags = { [SYSTEM_ID]: { tutorialPlace: { run: RUN, progress } } };
+function write(id, progress, more = {}) {
+	users.get(id).flags = { [SYSTEM_ID]: { tutorialPlace: { ...more, run: RUN, progress } } };
 	Hooks.callAll("updateUser", users.get(id), { flags: { [SYSTEM_ID]: { tutorialPlace: {} } } });
 }
 async function store(id, progress) {
@@ -108,7 +116,7 @@ beforeEach(() => {
 		async update(changes) {
 			table.stored.push(changes);
 			const [[, value]] = Object.entries(changes);
-			if (value?.run) write(id, value.progress);
+			if (value?.run) write(id, value.progress, value);
 			else this.flags = {};
 		}
 	});
@@ -177,6 +185,28 @@ describe("on the GC's browser", () => {
 		await settle();
 		expect(table.run.group.chapter).toBe("desk");
 		expect(table.fights).toBe(1);
+	});
+
+	it("leaves the GC where they are over a reload once they've finished or put it away, until they press Resume", async () => {
+		const scene = game.scenes.get("scene");
+		scene.view = vi.fn(async () => { canvas.scene = scene; });
+		await login("gc");
+		canvas.scene = { id: "campaign" };
+		for (const leave of [(coach) => coach.close(), (coach) => coach.to({ ...coach.progress, finished: true })]) {
+			leave(live.run.coach);
+			await settle();
+			const { coach } = await reload("gc");
+			expect(coach.shown).toBe(false);
+			expect(scene.view).not.toHaveBeenCalled();
+			expect(canvas.scene.id).toBe("campaign");
+			await openGroup(table.run);
+			await settle();
+			expect(coach.shown).toBe(true);
+			expect(canvas.scene).toBe(scene);
+			expect(table.run.shut).toBeNull();
+			canvas.scene = { id: "campaign" };
+			scene.view.mockClear();
+		}
 	});
 
 	it("writes down a player's secret roll without how it went, even when it's seen before their place is", async () => {
@@ -251,6 +281,24 @@ describe("on a player's browser", () => {
 		expect(help({}, { user: users.get("gc") })).toBe(true);
 		await settle();
 		expect(coach).toMatchObject({ shown: true, helped: 1 });
+	});
+
+	it("stays put away over a reload, until the next chapter or Help", async () => {
+		const { coach } = await login("ann");
+		coach.close();
+		await settle();
+		expect(users.get("ann").flags[SYSTEM_ID].tutorialPlace).toMatchObject({ shut: "briefing" });
+		const { coach: again } = await reload("ann");
+		expect(again).not.toBe(coach);
+		expect(again.shown).toBe(false);
+		expect(CONFIG.queries[`${SYSTEM_ID}.tutorialHelp`]({}, { user: users.get("gc") })).toBe(true);
+		await settle();
+		expect(again.shown).toBe(true);
+		expect(users.get("ann").flags[SYSTEM_ID].tutorialPlace.shut).toBeNull();
+		again.close();
+		await settle();
+		table.run = { ...table.run, group: { ...table.run.group, chapter: "wall" } };
+		expect((await reload("ann")).coach, "a chapter that opened while they were away").toMatchObject({ shown: true, progress: { chapter: "wall" } });
 	});
 
 	it("lets go when the run's being cleared up, and leaves nothing on their user", async () => {

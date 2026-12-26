@@ -222,8 +222,14 @@ system's `tutorial` flag with the run's id.
   character.
 - **Clear up** deletes the run's combat, messages, scene, actors, briefing and folders, in the smoke harness's order
   (`deleteCreated`: combats, messages, scenes, actors, journal, folders), and puts the snapshot back. If the GC's dice were
-  changed by something outside the run, it asks before overwriting them.
-- **Chat:** every message whose speaker or flag belongs to the run is deleted. Messages the table typed are left.
+  changed by something outside the run, it asks before overwriting them. Only what they come to while the coach is up
+  and not at its end is the run's own doing.
+- **One run at a time.** A run isn't begun over another GC's, even one begun while the players were choosing. Clear up
+  pressed during the set-up stops it and waits for what's on its way; only the GC whose browser is at it can do that.
+- **A copy is the GC's.** Duplicate and Import take the run's mark off, so Clear up leaves the copy and it counts in the
+  campaign.
+- **Chat:** every message whose speaker or flag belongs to the run is deleted. A card about a whole fight names nobody,
+  so it carries the combat's id (`ofCombat`): it may be posted by a GC's browser that has no coach. Messages the table typed are left.
 - If a session or mission is under way, starting the tutorial asks first, and says what it will and won't touch.
 - A test compares the world before and after (§7). The session, mission and scene counts, the ledger and Intel files must
   be the same.
@@ -258,7 +264,8 @@ The same script, chapters and words. What changes is who sees what, and when the
 | A player's step that a **blind** roll ends | the GC, whose browser is the one sure to see the roll | `tutorialRun.settled[userId]` |
 
 A player's browser works out where it is from the first two and the third, so a reload or a late arrival needs no query. A player who
-leaves is dropped from the gate, and one who joins starts at the current chapter.
+leaves is dropped from the gate, and one who joins starts at the current chapter. A coach that's finished, or was put
+away in the chapter that's open (`shut`, stored with the place), stays away over a reload and leaves the GC's scene alone.
 
 - The group's briefing is really transmitted (that's the thing to learn), so its record is taken out of the Intel files
   at the end.

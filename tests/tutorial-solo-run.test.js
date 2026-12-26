@@ -17,6 +17,7 @@ vi.mock("../module/apps/CoachPanel.js", () => ({
 		constructor(options) { Object.assign(this, { options, progress: options.progress, shown: false }); }
 		to(progress) { this.progress = progress; this.options.onProgress(progress); }
 		async open() { this.shown = true; return this; }
+		get element() { return this.shown ? {} : null; }
 		close() { if (this.shown) { this.shown = false; this.options.onClose?.(this.progress); } }
 	}
 }));
@@ -24,10 +25,10 @@ vi.mock("../module/tutorial/watch.js", () => ({ watchTutorial: () => ({ standing
 vi.mock("../module/apps/RollRequestApp.js", () => ({ RollRequestApp: {} }));
 vi.mock("../module/apps/combat-window.js", () => ({ openCombatWindow: () => {} }));
 vi.mock("../module/chat/check-card.js", () => ({ CHECK_FLAG: "check", cardState: () => null }));
-vi.mock("../module/chat/cards.js", () => ({ flagState: () => null, flaggedMessages: () => [] }));
+vi.mock("../module/chat/cards.js", () => ({ OF_COMBAT_FLAG: "ofCombat", flagState: (message, flag) => message?.flags?.[SYSTEM_ID]?.[flag] ?? null, flaggedMessages: () => [] }));
 vi.mock("../module/rulebook/BookReader.js", () => ({ openRulebook: () => {} }));
 vi.mock("../module/rulebook/store.js", () => ({ canOpenPage: () => false }));
-vi.mock("../module/dialogs.js", () => ({ spycraftDialog: { confirm: async () => true } }));
+vi.mock("../module/dialogs.js", () => ({ spycraftDialog: { confirm: async () => { table.asked?.(); return true; } } }));
 vi.mock("../module/actions/action-dice.js", () => ({ gcDice: () => 5, startingDice: () => 3, playerAgents: () => [] }));
 vi.mock("../module/actions/briefing.js", () => ({ BRIEFING_TYPE: "briefing", currentIntelFiles: () => ({ files: {} }), openBriefing: () => {}, openBriefingPage: () => {}, previewBriefing: () => {} }));
 vi.mock("../module/actions/check.js", () => ({ confirm: async () => true, chooseMany: async () => null, chooseOption: async () => null }));
@@ -62,7 +63,7 @@ async function write(run) {
 }
 
 beforeEach(() => {
-	Object.assign(table, { breaks: false, panned: [], placed: [] });
+	Object.assign(table, { asked: null, breaks: false, panned: [], placed: [] });
 	live.run = null;
 	settings.clear();
 	vi.stubGlobal("Hooks", hooksStub());
@@ -75,6 +76,7 @@ beforeEach(() => {
 	const map = { ...scene("map"), tokens: actors.map((each) => ({ id: `token-${each.id}`, actor: each })), updateEmbeddedDocuments: async (_type, updates) => { table.placed.push(updates); } };
 	const scenes = Object.assign(new Map([["map", map], ["other", scene("other")]]), none(), { filter: () => [] });
 	const combats = none();
+	combats.get = (id) => combats.find((combat) => combat.id === id);
 	combats.documentClass.create = async (data) => { const made = { ...data, combatants: [] }; combats.push(made); return made; };
 	vi.stubGlobal("CONFIG", { queries: {}, Combat: combats });
 	vi.stubGlobal("canvas", { ready: true, scene: scenes.get("map") });
@@ -121,6 +123,48 @@ describe("whose run it is", () => {
 			await write(run);
 		}
 	});
+});
+
+describe("the GC's dice", () => {
+	const spend = async (count) => { await game.settings.set("", SETTINGS.gcActionDice, count); await settle(); };
+	it("are the run's own doing while it's played, and the campaign's once the coach is put away or at its end", async () => {
+		const coach = await openTutorial();
+		await spend(3);
+		expect(stored().gcDice).toBe(3);
+		coach.progress = { ...coach.progress, finished: true };
+		await spend(8);
+		expect(stored().gcDice, "at its end").toBe(3);
+		coach.progress = { ...coach.progress, finished: false };
+		// A group's coach goes on listening with its panel away.
+		coach.shown = false;
+		await spend(9);
+		expect(live.run).not.toBeNull();
+		expect(stored().gcDice, "put away").toBe(3);
+	});
+});
+
+describe("the chat's cards", () => {
+	const said = (flags) => {
+		const message = { flags: { [SYSTEM_ID]: flags }, updateSource: vi.fn() };
+		Hooks.callAll("preCreateChatMessage", message);
+		return message.updateSource.mock.calls.map(([change]) => Object.values(change)[0]);
+	};
+	it("about the run's fight are the run's from whichever GC's browser posts them, and nobody else's are", () => {
+		game.combats.push({ id: "ours", flags: { [SYSTEM_ID]: { tutorial: { run: "run1" } } } }, { id: "theirs", flags: {} });
+		expect(live.run, "a browser with no coach").toBeNull();
+		expect(said({ card: true, ofCombat: "ours" })).toEqual([{ run: "run1" }]);
+		expect([{ card: true, ofCombat: "theirs" }, { card: true, ofCombat: "gone" }, { card: true }].map(said)).toEqual([[], [], []]);
+	});
+});
+
+it("makes nothing over another GC's run begun while this one was being asked about", async () => {
+	settings.set(SETTINGS.tutorialRun, {});
+	const theirs = { id: "run2", user: "gc2", scene: "", before: {} };
+	table.asked = () => settings.set(SETTINGS.tutorialRun, theirs);
+	expect(await openTutorial()).toBeNull();
+	expect(stored()).toBe(theirs);
+	expect(ui.notifications.warn).toHaveBeenCalledTimes(1);
+	expect(ui.notifications.error).not.toHaveBeenCalled();
 });
 
 it("clears up a group's run cut short as it was made, rather than play it alone", async () => {

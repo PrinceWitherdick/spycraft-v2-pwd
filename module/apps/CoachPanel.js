@@ -27,6 +27,13 @@ const OPENING_MS = 4000;
 /** One animation frame. */
 const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
+/** Carry the folds a reader has open over to a part's fresh contents, told by their headings, so drawing it again doesn't shut them. */
+function keepFolds(part, fresh) {
+	const heading = (fold) => fold.querySelector("summary")?.textContent;
+	const open = new Set([...part.querySelectorAll("details[open]")].map(heading));
+	for (const fold of fresh.querySelectorAll("details")) if (open.has(heading(fold))) fold.open = true;
+}
+
 /** Scroll the boxes between an element and its window so it's in the middle of them. The page itself never scrolls. */
 function scrollTo(element, root) {
 	for (let at = element.parentElement; at && root.contains(at); at = at.parentElement) {
@@ -286,6 +293,7 @@ export class CoachPanel {
 		else {
 			for (const part of panel.querySelectorAll(":scope > [data-part]")) {
 				const fresh = template.content.querySelector(`[data-part="${part.dataset.part}"]`);
+				keepFolds(part, fresh);
 				if (part.innerHTML !== fresh.innerHTML) part.replaceChildren(...fresh.childNodes);
 				part.hidden = fresh.hidden;
 			}

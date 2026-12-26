@@ -3,7 +3,8 @@ import { spycraftDialog } from "../dialogs.js";
 import { deletionUpdate } from "../foundry-compat.js";
 import { t } from "../i18n.js";
 import { serialQueue } from "../queries.js";
-import { TUTORIAL_FLAG, gcDiceMoved, isRunMessage, madeBy, partIn } from "../rules/tutorial-run.js";
+import { gcSessionDice } from "../rules/action-dice.js";
+import { TUTORIAL_FLAG, gcDiceMoved, isHalfMade, isRunMessage, isTutorialMade, madeBy, partIn } from "../rules/tutorial-run.js";
 import { SETTINGS, patchSetting, safeSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID, SYSTEM_PATH } from "../system-id.js";
 import { CAST, GUARD_WEAPON, PLAN, SQUARE, planWalls } from "../tutorial/scene.js";
@@ -40,6 +41,7 @@ const TAKEN_AWAY = Object.freeze(["scenes", "actors", "journal", "folders"]);
  * @property {boolean} [group] A group's, which has the rest (module/actions/tutorial-group.js).
  * @property {boolean} [gc] Whether this is the browser of the GC who runs it.
  * @property {string} [chapter] The chapter this browser last saw open.
+ * @property {string|null} [shut] The chapter its coach was put away in, while it's put away.
  * @property {{user: string, signal: import("../rules/tutorial.js").Signal}[]} [seen] What the GC's browser has seen for a
  *   player and not yet been able to write down, as their place hasn't reached it.
  */
@@ -80,20 +82,71 @@ export const patchRun = (id, changes) => patchSetting(SETTINGS.tutorialRun, (sto
  */
 export const takeOver = async (run) => (run.user === game.user.id ? run : await patchRun(run.id, () => ({ user: game.user.id })) ?? run);
 
+/** Given with whatever a run makes in the world. The mark on anything else is a copy's, and is taken off it (disownCopy). */
+export const BY_RUN = Object.freeze({ tutorialMakes: true });
+
 /** The flags of something a run makes. */
 export const runFlags = (run, more = {}) => ({ [SYSTEM_ID]: { [TUTORIAL_FLAG]: { run, ...more } } });
 
+/** A copy a GC makes of something of the tutorial's, or brings in from elsewhere, is theirs to keep: it isn't cleared up with the run, and it counts in the campaign. */
+function disownCopy(document, _data, options) {
+	if (isTutorialMade(flagsOf(document)) && !options?.tutorialMakes) document.updateSource({ [`flags.${SYSTEM_ID}.${TUTORIAL_FLAG}.run`]: "" });
+}
+
+/** Called during init. */
+export function registerTutorialWorld() {
+	for (const type of ["Actor", "Scene", "JournalEntry", "Folder"]) Hooks.on(`preCreate${type}`, disownCopy);
+}
+
+/** The set-up under way on this browser, settled once it's done or has stopped: clearing up waits for it. */
+let making = Promise.resolve();
+
 /**
- * Begin a run's record, with what the run may change that isn't its own as it is now. It's written before anything is
- * made, so a run that fails part way can still be cleared up.
- * @param {object} [more] More of the record's `before`.
- * @returns {Promise<string>} The run's id.
+ * Set a run up. Its record comes first, with what the run may change that isn't its own as it is now, so one that fails
+ * part way can still be cleared up. There's one run at a time: another GC may have begun theirs while this one was asked
+ * about it, and theirs stands.
+ * @param {object} more More of the record's `before`.
+ * @param {(id: string, keepOn: () => void) => Promise<unknown>} make Makes the run's world, given its id. It calls `keepOn`
+ *   between its steps, which stops it there once the run has been cleared up.
+ * @returns {Promise<import("../rules/tutorial-run.js").TutorialRun|null>} Null when it was stopped, or never begun.
  */
-export async function beginRecord(more = {}) {
+export async function setUp(more, make) {
+	const other = currentRun();
+	if (other) {
+		ui.notifications.warn(t("spycraft.tutorial.taken", { name: game.users.get(other.user)?.name ?? "" }));
+		return null;
+	}
 	const id = foundry.utils.randomID();
+	const going = () => currentRun()?.id === id && !currentRun().clearing;
+	const keepOn = () => { if (!going()) throw new Error("The tutorial was cleared up while it was being set up."); };
 	const before = { scene: canvas.scene?.id ?? null, gcDice: gcDice(), ...more };
-	await setSetting(SETTINGS.tutorialRun, { id, user: game.user.id, scene: "", page: "", before, gcDice: before.gcDice, staged: [], progress: null });
-	return id;
+	const work = (async () => {
+		await setSetting(SETTINGS.tutorialRun, { id, user: game.user.id, scene: "", page: "", before, gcDice: before.gcDice, staged: [], progress: null });
+		await make(id, keepOn);
+		keepOn();
+	})();
+	making = work.catch(() => {});
+	try {
+		await work;
+		return currentRun();
+	} catch (error) {
+		if (going()) throw error;
+		// Its record went to another GC's run, begun in the same moment. Clearing up this one's sees to the rest itself.
+		if (currentRun()?.id !== id) await takeAway(id);
+		return null;
+	}
+}
+
+/**
+ * Set the GC's dice for the players there are (p399). The count is written in the run's record first, so clearing up
+ * knows it for the run's own.
+ * @param {string} id The run's id.
+ * @param {number} characters
+ */
+export async function dealGcDice(id, characters) {
+	const dice = gcSessionDice({ characters, caliber: CALIBER });
+	await patchRun(id, () => ({ gcDice: dice }));
+	await setSetting(SETTINGS.gcActionDice, dice);
 }
 
 /* -------------------------------------------- */
@@ -103,7 +156,7 @@ export async function beginRecord(more = {}) {
 /** A folder for each kind of the run's documents. @returns {Promise<{actors: string, scenes: string, journal: string}>} */
 export async function makeFolders(flags) {
 	const [actors, scenes, journal] = await Promise.all(["Actor", "Scene", "JournalEntry"]
-		.map((type) => CONFIG.Folder.documentClass.create({ name: t("spycraft.tutorial.folder"), type, flags })));
+		.map((type) => CONFIG.Folder.documentClass.create({ name: t("spycraft.tutorial.folder"), type, flags }, BY_RUN)));
 	return { actors: actors.id, scenes: scenes.id, journal: journal.id };
 }
 
@@ -148,7 +201,7 @@ export async function makeScene(tokens, { folder, flags }) {
 	const scene = await CONFIG.Scene.documentClass.create({
 		name: t("spycraft.tutorial.nightDesk.name"), folder, flags, width: PLAN.width, height: PLAN.height, padding: 0,
 		grid: { size: SQUARE }, tokenVision: false, navigation: false
-	});
+	}, BY_RUN);
 	const { NORMAL } = CONST.WALL_SENSE_TYPES;
 	await Promise.all([
 		scene.createEmbeddedDocuments("Tile", [{ x: 0, y: 0, width: PLAN.width, height: PLAN.height, locked: true, texture: { src: `${SYSTEM_PATH}/${PLAN.picture}` } }]),
@@ -171,7 +224,7 @@ export async function makeBriefing({ folder, flags }) {
 			name, type: BRIEFING_TYPE, system: { from: said("from"), to: said("to"), subject: said("subject") },
 			text: { content: ["job", "way", "word"].map((key) => `<p>${said(key)}</p>`).join("") }
 		}]
-	});
+	}, BY_RUN);
 	return entry.pages.contents[0];
 }
 
@@ -235,18 +288,37 @@ async function forgetPlaces() {
 	if (updates.length) await CONFIG.User.documentClass.updateDocuments(updates);
 }
 
+/** Delete a collection's documents that pass a test. */
+async function remove(collection, is, options) {
+	const ids = collection.filter(is).map((document) => document.id);
+	if (ids.length) await collection.documentClass.deleteDocuments(ids, options);
+}
+
+/** Take away the documents that carry a run's flag. The Intel files and the Intel Phase's board forget the briefing as its journal entry goes (module/actions/briefing.js). */
+async function takeAway(id) {
+	for (const name of TAKEN_AWAY) await remove(game[name], (document) => madeBy(flagsOf(document), id));
+}
+
 /**
  * Take the tutorial away: the coach, everything the run made and everything it said in chat, and put the GC's dice and
  * view back, with a group's characters and active scene. What's found by its flag goes, so a run only half made is
- * cleared up as well.
+ * cleared up as well: one still being set up stops first, and only the GC whose browser is at it can stop it.
  * @returns {Promise<boolean>} Whether there was one.
  */
 export async function clearTutorial() {
-	const run = currentRun();
-	if (!game.user.isGM || !run) return false;
-	// Told first, everyone else with a coach over it puts theirs away before what it points at goes.
-	await patchRun(run.id, () => ({ clearing: true }));
+	if (!game.user.isGM || !currentRun()) return false;
+	const host = game.users.get(currentRun().user);
+	if (isHalfMade(currentRun()) && !currentRun().clearing && host?.active && host.id !== game.user.id) {
+		ui.notifications.warn(t("spycraft.tutorial.taken", { name: host.name }));
+		return false;
+	}
+	// Told first, everyone else with a coach over it puts theirs away before what it points at goes, and a set-up stops.
+	await patchRun(currentRun().id, () => ({ clearing: true }));
 	live.run?.stop();
+	await making;
+	// Read once a set-up has stopped: it may have written what it was about to change.
+	const run = currentRun();
+	if (!run) return false;
 	// A stage being set would put back what's being taken away.
 	await stages(() => {});
 	const ours = (document) => madeBy(flagsOf(document), run.id);
@@ -255,14 +327,9 @@ export async function clearTutorial() {
 	const active = game.scenes.get(run.before.active ?? "");
 	if (active && !active.active && game.scenes.get(run.scene)?.active) await active.activate();
 	await game.scenes.get(run.before.scene ?? "")?.view();
-	const remove = async (collection, is, options) => {
-		const ids = collection.filter(is).map((document) => document.id);
-		if (ids.length) await collection.documentClass.deleteDocuments(ids, options);
-	};
 	await remove(game.combats, (combat) => ours(combat) || (run.scene && combat.scene?.id === run.scene), { [NO_WRAP_UP]: true });
 	await remove(game.messages, (message) => isRunMessage({ flags: flagsOf(message), speaker: message.speaker }, { run: run.id, actors }));
-	// The Intel files and the Intel Phase's board forget the briefing as its journal entry goes (module/actions/briefing.js).
-	for (const name of TAKEN_AWAY) await remove(game[name], ours);
+	await takeAway(run.id);
 	// Read afresh: the dice's last change may have been noted since.
 	await restoreDice(currentRun() ?? run);
 	// While the run's still being cleared: once it's gone, each player's browser would take its own place off as well.
