@@ -17,7 +17,7 @@ import { registerSaveConsequence } from "./damage.js";
 import { intelStore } from "./intel.js";
 import { membersOf } from "./membership.js";
 import { rollSave } from "./save.js";
-import { sceneCharacters } from "./scene.js";
+import { enlist, sceneCharacters } from "./scene.js";
 import { deletionUpdate } from "../foundry-compat.js";
 
 /**
@@ -184,7 +184,7 @@ export async function startFightCombat(kind, fighters) {
 		return null;
 	}
 	const combat = await CONFIG.Combat.documentClass.create({ scene: canvas.scene.id, active: true });
-	await combat.createEmbeddedDocuments("Combatant", tokens.map((token) => ({ tokenId: token.id, sceneId: canvas.scene.id, actorId: token.actorId, hidden: token.hidden })));
+	await enlist(combat, tokens);
 	// Both sides of a Confront carry only their Possessions (p387; M123): an agent's other weapons and armor are set
 	// aside while its combat lasts.
 	if (kind === "confront") {

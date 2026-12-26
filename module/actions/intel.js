@@ -19,6 +19,7 @@ import {
 import { INTEL_HOOK, SETTINGS, getSetting, setSetting } from "../settings.js";
 import { npcStatBlock } from "../sheets/NpcSheet.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { playerAgents } from "./action-dice.js";
 import { chooseMany, chooseOption } from "./check.js";
 import { serialQueue } from "../queries.js";
 import { membersOf, organizationOf } from "./membership.js";
@@ -453,11 +454,12 @@ async function chooseKnowers(title) {
 		warn("spycraft.intel.noKnowers");
 		return null;
 	}
+	const team = playerAgents();
 	const picked = await chooseMany({
 		title,
 		icon: "fa-solid fa-users",
 		hint: t("spycraft.intel.knowersHint"),
-		entries: candidates.map((actor) => ({ id: actor.id, label: `${actor.name} (${t(`TYPES.Actor.${actor.type}`)})`, checked: actor.type === "agent" && actor.hasPlayerOwner })),
+		entries: candidates.map((actor) => ({ id: actor.id, label: `${actor.name} (${t(`TYPES.Actor.${actor.type}`)})`, checked: team.includes(actor) })),
 		ok: t("spycraft.intel.next")
 	});
 	if (!picked?.size) return null;

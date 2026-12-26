@@ -10,6 +10,7 @@
 	{ "image": "attack-card", "page": "Players-Guide-Combat-on-the-map", "after": "Attacking", "alt": "An attack's card in the chat log for Anton Varek's Glock 17, with the roll and buttons to boost it or set the Defense" },
 	{ "image": "conflict-board", "page": "Players-Guide-Dramatic-Conflicts", "after": "The board", "alt": "The Dramatic Conflicts window showing a chase, with the agents on one side and their pursuers on the other" },
 	{ "image": "welcome-card", "page": "GCs-Guide-Setting-up-a-world", "after": "What a new world gets", "alt": "The welcome card in the chat log, naming the recommended modules and whether each is on" },
+	{ "image": "tutorial-coach", "page": "GCs-Guide-Setting-up-a-world", "after": "Learning to play", "alt": "The tutorial's coach over its agent's file, with a ring round Athletics" },
 	{ "image": "token-tools", "page": "GCs-Guide-Setting-up-a-world", "after": "The Token tools", "alt": "The Token controls on the left of the map, with the system's tools added" },
 	{ "image": "gc-toolkit-agents", "page": "GCs-Guide-Game-Control", "after": "The Agents page", "alt": "Game Control's Agents page, with a card for each of three agents" },
 	{ "image": "action-dice", "page": "GCs-Guide-Action-dice-and-mission-tools", "alt": "Game Control's Action dice page, with the GC's 6 dice and each agent's pool" },

@@ -11,6 +11,7 @@ import {
 	defaultHolders,
 	intelSteps,
 	missedTransmission,
+	pruneTransmissions,
 	missionPickFit,
 	missionPicksHeld,
 	normalizeBoard,
@@ -254,6 +255,12 @@ describe("the Intel Phase board", () => {
 	it("keeps a briefing sent quietly as quiet, and any other as not", () => {
 		const board = normalizeBoard({ mission: 1, transmissions: [record("quiet", { quiet: true }), record("loud"), record("odd", { quiet: "yes" })] }, 1);
 		expect(board.transmissions.map((entry) => entry.quiet)).toEqual([true, false, false]);
+	});
+
+	it("forgets briefings whose pages are gone, however often they were sent", () => {
+		const board = normalizeBoard({ mission: 1, transmissions: [record("a"), record("b"), record("a2", { page: record("a").page })] }, 1);
+		expect(pruneTransmissions(board, [record("b").page]).transmissions.map(({ id }) => id)).toEqual(["b"]);
+		expect(pruneTransmissions(board, [record("a").page, record("b").page])).toBe(board);
 	});
 
 	it("keeps only the newest briefings", () => {

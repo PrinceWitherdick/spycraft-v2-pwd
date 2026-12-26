@@ -31,7 +31,7 @@ import { chooseMany, registerCheckSituation, rollQuickCheck } from "./check.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { lingeringBarred } from "./check-tags.js";
 import { sceneTiers } from "./check-fields.js";
-import { actorRef, postResult, refuse, registerResult } from "./check-results.js";
+import { actorRef, postResult, refuse, registerResult, tierOf } from "./check-results.js";
 import { addStatus, hideFrom, removeStatuses, statusFocus } from "./conditions.js";
 import { actorToken, distanceBetween, sceneCharacters } from "./scene.js";
 import { shotClock } from "./initiative.js";
@@ -274,6 +274,31 @@ function oblivious(observer) {
 }
 
 /**
+ * Who a covert check escaped and who noticed it, from the observers' checks rolled so far (p120–122, p161–165). One who
+ * made no check, being oblivious, misses it.
+ * @param {ChatMessage} message
+ * @param {object} state
+ * @param {string} [tier]
+ * @returns {{escaped: object[], spotted: object[], waiting: boolean}} `waiting`: whether an observer has yet to roll.
+ */
+export function detectionSides(message, state, tier = tierOf(state)) {
+	const apply = state.apply;
+	const cards = linkedCheckCards(message.id, "detection");
+	// An error with Conceal Action or Stash Item fails at a result of 0 (p161–164; M116).
+	const ours = covertResult(apply.covert, cardOutcome(state).result, tier);
+	const sides = { escaped: [], spotted: [], waiting: false };
+	for (const observer of apply.observers) {
+		const card = cards.get(observer.uuid);
+		if (!card && !apply.auto && !oblivious(observer)) sides.waiting = true;
+		const theirs = card ? cardOutcome(cardState(card)).result : null;
+		// A critical failure tells everyone in sight or hearing where the character is (p122, p163).
+		const missed = tier !== "criticalFailure" && escapesNotice(ours + (observer.shift ?? 0), theirs, apply.auto ?? (card ? null : "escape"));
+		(missed ? sides.escaped : sides.spotted).push(observer);
+	}
+	return sides;
+}
+
+/**
  * A covert check's Apply (p120–122, p161–165): compare it with each observer's result. A hidden character stays
  * hidden from those it escaped and loses it against those who noticed; an action or item is reported. GM only.
  * @param {ChatMessage} message
@@ -285,19 +310,8 @@ async function applyDetection(message, state, tier) {
 	const roller = fromUuidSync(state.actor);
 	if (!roller) return warn("spycraft.check.gone");
 	if (!apply.auto) await rollObservers(message);
-	const cards = linkedCheckCards(message.id, "detection");
-	// An error with Conceal Action or Stash Item fails at a result of 0 (p161–164; M116).
-	const ours = covertResult(apply.covert, cardOutcome(state).result, tier);
-	// A critical failure tells everyone in sight or hearing where the character is (p122, p163).
 	const exposed = tier === "criticalFailure";
-	const escaped = [];
-	const spotted = [];
-	for (const observer of apply.observers) {
-		const card = cards.get(observer.uuid);
-		const theirs = card ? cardOutcome(cardState(card)).result : null;
-		const missed = !exposed && escapesNotice(ours + (observer.shift ?? 0), theirs, apply.auto ?? (card ? null : "escape"));
-		(missed ? escaped : spotted).push(observer);
-	}
+	const { escaped, spotted } = detectionSides(message, state, tier);
 	const covert = COVERT_CHECKS[apply.covert];
 	const lines = [];
 	if (covert.character) {

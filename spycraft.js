@@ -174,6 +174,7 @@ import { registerWaiting } from "./module/chat/waiting.js";
 import { registerRetarget } from "./module/actions/retarget.js";
 import { registerGroupCard } from "./module/chat/group-card.js";
 import { registerTaskCard, startComplexTask } from "./module/chat/task-card.js";
+import { clearTutorial, openTutorial, openTutorialGroup, registerTutorial } from "./module/actions/tutorial.js";
 import { postWelcome, registerWelcomeCard } from "./module/chat/welcome-card.js";
 import { registerSessionCard } from "./module/chat/session-card.js";
 import { registerFeatRules, syncRules } from "./module/actions/feat-rules.js";
@@ -448,6 +449,7 @@ Hooks.once("init", () => {
 	registerTableEffects();
 	// The GCs are told once which free modules the system makes use of.
 	registerWelcomeCard();
+	registerTutorial();
 	// As the GC opens the world, a card with Start session on it, never two in a row.
 	registerSessionCard();
 	registerAmmo();
@@ -750,6 +752,10 @@ Hooks.once("init", () => {
 		callContact,
 		openBuilder: (actor) => (actor ? AgentBuilder.open(actor) : AgentBuilder.openNew()),
 		openGmToolkit,
+		// The tutorial (M214, M215): play it alone or with the players here, or go on with it, and take away everything it made.
+		openTutorial,
+		openTutorialGroup,
+		clearTutorial,
 		openRulebook,
 		openRulebookSetup: () => RulebookSetup.open(),
 		// The welcome card again, naming the recommended modules and which are on.

@@ -1599,6 +1599,81 @@ describe("layout", () => {
 		expect(findings, listed(findings)).toEqual([]);
 	}, BUILDING);
 
+	// The tutorial's coach (M213): each kind of card, with its tag, page, Why? and note open.
+	it("the tutorial's coach", async () => {
+		const { practiceCoach, pressCoach } = await import("./practice-script.js");
+		const coach = practiceCoach({}, { openPage: () => {} });
+		const findings = [];
+		const measured = {};
+		const audit = async (where) => {
+			await frames();
+			measured[where] = measure(findings, `coach, ${where}`, coach.element).length;
+		};
+		try {
+			await coach.open();
+			await audit("a card to read");
+			await pressCoach(coach, "next", "[data-action=skip]");
+			await pressCoach(coach, "why", ".spycraft-coach__why");
+			await pressCoach(coach, "showMe", ".spycraft-coach__missing");
+			await audit("a step");
+			await coach.signal({ signal: "check", threat: true });
+			await audit("a moment");
+			await pressCoach(coach, "dismiss", "[data-action=skip]");
+			await audit("the GC's step");
+		} finally {
+			coach.close();
+		}
+		expect(findings, listed(findings)).toEqual([]);
+		for (const [where, count] of Object.entries(measured)) expect(count, `${where}: pieces measured`).toBeGreaterThan(2);
+	});
+
+	// The mission's own cards that the practice script has none of (M214): one that lists the moments missed, with one open,
+	// and those with something the coach can do beside Next.
+	it("the tutorial's last cards", async () => {
+		const { CoachPanel } = await import("../../module/apps/CoachPanel.js");
+		const { NIGHT_DESK, nightDeskWords } = await import("../../module/tutorial/night-desk.js");
+		const { startProgress } = await import("../../module/rules/tutorial.js");
+		const findings = [];
+		for (const [chapter, step, shows] of [["out", "not-seen", ".spycraft-coach__missed"], ["out", "onward", "[data-action=offer]"], ["desk", "dropped", "[data-action=offer]"]]) {
+			const progress = { ...startProgress(NIGHT_DESK), chapter, step };
+			const coach = new CoachPanel({ script: NIGHT_DESK, words: nightDeskWords, progress, openPage: () => {}, offers: { getUp: () => false, clearUp: () => false } });
+			try {
+				await coach.open();
+				const piece = await waitFor(() => coach.element.querySelector(shows), { message: `${step}'s ${shows}` });
+				if (piece.localName === "details") piece.open = true;
+				await frames();
+				expect(measure(findings, `coach, ${step}`, coach.element).length, `${step}: pieces measured`).toBeGreaterThan(2);
+			} finally {
+				coach.close();
+			}
+		}
+		expect(findings, listed(findings)).toEqual([]);
+	});
+
+	// A group's GC has a list of the players under each card (M215), and a player's last card in a chapter says who it waits for.
+	it("the tutorial's list of players", async () => {
+		const { CoachPanel } = await import("../../module/apps/CoachPanel.js");
+		const { NIGHT_DESK_GROUP, nightDeskGroupWords } = await import("../../module/tutorial/night-desk-group.js");
+		const { startProgress } = await import("../../module/rules/tutorial.js");
+		const { groupRows } = await import("./practice-script.js");
+		const findings = [];
+		const fresh = startProgress(NIGHT_DESK_GROUP, { seats: ["gc"], gated: true });
+		for (const [where, progress] of [["a card", fresh], ["the chapter's end", { ...fresh, step: null }]]) {
+			const coach = new CoachPanel({ script: NIGHT_DESK_GROUP, words: nightDeskGroupWords, progress, table: groupRows(), waitingFor: () => ["Layout Player", "Layout Friend"] });
+			try {
+				await coach.open();
+				await waitFor(() => coach.element.querySelectorAll("[data-part=table] li").length === 6, { message: "the players' rows" });
+				await frames();
+				expect(measure(findings, `coach with players, ${where}`, coach.element).length, `${where}: pieces measured`).toBeGreaterThan(8);
+				const body = coach.element.querySelector("[data-part=body]");
+				expect(body.clientHeight, `${where}: room for the words`).toBeGreaterThan(60);
+			} finally {
+				coach.close();
+			}
+		}
+		expect(findings, listed(findings)).toEqual([]);
+	});
+
 	// What M120 adds to the gear sheet and the Wealth panel: a tractor-trailer's sleeper cab tick and trailer selects, an
 	// armor's trauma plates tick, a Reputation-only vehicle's tick, the play buttons of a Detention pick holding someone,
 	// a lodging and the security drone; and a Lifestyle 10 agent's three homes to pick, in edit mode on both layouts.

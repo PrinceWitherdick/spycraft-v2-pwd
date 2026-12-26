@@ -1,4 +1,5 @@
 import { EXTRA_SURPRISE_FLAG, claimAmbush } from "../actions/ambush.js";
+import { playedByPlayer } from "../actions/action-dice.js";
 import { addStatus, addStatuses, removeStatuses } from "../actions/conditions.js";
 import { noteCompulsions } from "../actions/condition-play.js";
 import { applyDamage } from "../actions/damage.js";
@@ -12,7 +13,7 @@ import { idleStanceMarks } from "../actions/opponent-facts.js";
 import { countInSight } from "../actions/senses.js";
 import { grantStartDice, noteRoundInitiative, roundInitiativeBonuses } from "../actions/team-rules.js";
 import { grantTemporaryVitality } from "../actions/teamwork.js";
-import { cardData, notesData, postNote, renderCard } from "../chat/cards.js";
+import { cardData, notesData, ofCombat, postNote, renderCard } from "../chat/cards.js";
 import { dial, tick } from "../actions/dials.js";
 import { isDown, newlyDown, ownRoundLine, roundHeadline } from "../rules/bookends.js";
 import { flatFootedPlan } from "../rules/dials.js";
@@ -231,7 +232,7 @@ export class SpycraftCombat extends foundry.documents.Combat {
 	async rollByKind(combatants, { updateTurn = true } = {}) {
 		const owned = combatants.filter((combatant) => combatant?.isOwner);
 		const { own, groups } = initiativeRolls(owned.map((combatant) => ({
-			id: combatant.id, playerOwned: combatant.hasPlayerOwner || !game.user.isGM, kind: combatant.actorId ?? combatant.id
+			id: combatant.id, playerOwned: combatant.playedByPlayer || !game.user.isGM, kind: combatant.actorId ?? combatant.id
 		})));
 		if (own.length) await this.rollInitiative(own, { updateTurn });
 		if (groups.length) await this.rollGroupInitiative(groups.map((ids) => ids.map((id) => this.combatants.get(id))), { updateTurn });
@@ -247,11 +248,11 @@ export class SpycraftCombat extends foundry.documents.Combat {
 	}
 
 	/**
-	 * Core's Roll NPCs rolls them by kind (M154).
+	 * Core's Roll NPCs rolls them by kind (M154). The tutorial's agent isn't one, though no player owns it (M214).
 	 * @override
 	 */
 	async rollNPC(options = {}) {
-		await this.rollByKind(this.combatants.filter((combatant) => combatant.isOwner && combatant.isNPC && !Number.isFinite(combatant.initiative)), options);
+		await this.rollByKind(this.combatants.filter((combatant) => combatant.isOwner && combatant.isNPC && !combatant.playedByPlayer && !Number.isFinite(combatant.initiative)), options);
 		return this;
 	}
 
@@ -262,9 +263,9 @@ export class SpycraftCombat extends foundry.documents.Combat {
 	 * @returns {Combatant[]}
 	 */
 	kindOf(combatant) {
-		if (!combatant || combatant.hasPlayerOwner) return [];
+		if (!combatant || combatant.playedByPlayer) return [];
 		const kind = combatant.actorId ?? combatant.id;
-		return this.combatants.filter((other) => !other.hasPlayerOwner && (other.actorId ?? other.id) === kind);
+		return this.combatants.filter((other) => !other.playedByPlayer && (other.actorId ?? other.id) === kind);
 	}
 
 	/**
@@ -308,7 +309,7 @@ export class SpycraftCombat extends foundry.documents.Combat {
 			const footing = flatFootedPlan(dial("flatFooted"));
 			if (footing.apply) await Promise.all([...actors].map((actor) => addStatus(actor, "flatFooted")));
 			if (footing.tell && actors.size) {
-				await postNote(null, t("spycraft.bookends.flatFootedSkipped", { names: [...actors].map((actor) => actor.name).join(", ") }), { mode: "gm" });
+				await postNote(null, t("spycraft.bookends.flatFootedSkipped", { names: [...actors].map((actor) => actor.name).join(", ") }), { mode: "gm", flags: ofCombat(this) });
 			}
 			// Who's down as it starts, so the round's public line names only those who fall in the fight (M156). It's
 			// written below, with the surprise round's flags, in one combat update.
@@ -516,13 +517,13 @@ export class SpycraftCombat extends foundry.documents.Combat {
 		})));
 		if (lines.length) {
 			const content = await renderCard("round-summary", { title: t("spycraft.combat.roundEnds", { round }), lines });
-			messages.unshift(cardData(null, content, { mode: "gm" }));
+			messages.unshift(cardData(null, content, { mode: "gm", flags: ofCombat(this) }));
 		}
 		// The round's public line, when the world has it on: names only, never counts.
 		const parts = tick("roundHeadline") ? roundHeadline({ reeling: headline.reeling, fell }) : [];
 		if (parts.length) {
 			const text = [t("spycraft.bookends.headline.round", { round }), ...parts.map((part) => t(`spycraft.bookends.headline.${part.key}`, { names: part.names }))].join(" ");
-			messages.push(...(await notesData([{ actor: null, text, options: { mode: "public" } }])));
+			messages.push(...(await notesData([{ actor: null, text, options: { mode: "public", flags: ofCombat(this) } }])));
 		}
 		if (messages.length) await ChatMessage.implementation.createDocuments(messages);
 	}
@@ -834,6 +835,11 @@ export class SpycraftCombatant extends foundry.documents.Combatant {
 	/** The actor's Initiative bonus, for ties and Delay. */
 	get initiativeBonus() {
 		return initiativeBonus(this.actor).total;
+	}
+
+	/** Whether it's played as a player's character (module/actions/action-dice.js playedByPlayer). */
+	get playedByPlayer() {
+		return this.hasPlayerOwner || playedByPlayer(this.actor);
 	}
 
 	/**

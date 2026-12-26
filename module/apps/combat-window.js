@@ -84,7 +84,7 @@ function queueSync() {
  * Pop the tracker out on a combat, or bring the window forward when it's out already.
  * @param {Combat|null} [combat]  The combat to show, when the tab shows another.
  */
-function openCombatWindow(combat = null) {
+export function openCombatWindow(combat = null) {
 	const tab = ui.combat;
 	// A module that swaps in its own tracker may have no pop-out.
 	if (typeof tab?.renderPopout !== "function") return null;

@@ -3,6 +3,7 @@ import { adjustThreatLevel } from "../actions/threat-adjust.js";
 import { setBannedFeats, setCampaignBan } from "../actions/campaign-bans.js";
 import { setCampaignName } from "../actions/campaign-setup.js";
 import { setSeasonYear } from "../actions/campaign.js";
+import { currentRun } from "../actions/tutorial.js";
 import { CampaignQualitiesApp } from "../apps/CampaignQualitiesApp.js";
 import { ConflictTracker } from "../apps/ConflictTracker.js";
 import { IntelApp } from "../apps/IntelApp.js";
@@ -16,7 +17,7 @@ import { parseDc, t } from "../i18n.js";
 import { openRulebookOrSetup } from "../rulebook/RulebookSetup.js";
 import { hasRulebook } from "../rulebook/store.js";
 import { FILE_FILTERS } from "../rules/intel-files.js";
-import { BOOK_TEXT_HOOK, CAMPAIGN_HOOK, CONFLICT_HOOK, INTEL_FILES_HOOK, MISSION_HOOK, RULEBOOK_HOOK } from "../settings.js";
+import { BOOK_TEXT_HOOK, CAMPAIGN_HOOK, CONFLICT_HOOK, INTEL_FILES_HOOK, MISSION_HOOK, RULEBOOK_HOOK, TUTORIAL_RUN_HOOK } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { RailSheetMixin, watchWidth } from "./actor-sheets.js";
 import { SETTINGS_TAB_ENTRY, SETTINGS_TAB_PART, SettingsTabMixin, saveOrWarn } from "./settings-tab.js";
@@ -374,6 +375,13 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(DropPanelsMi
 		on(CONFLICT_HOOK, () => this.#redraw("header", "conflicts", "dice"));
 		// The Intel files page shows the briefing pages, and what's kept about each.
 		on(INTEL_FILES_HOOK, () => this.#redraw("intel"));
+		// The Mission page's tutorial buttons are others while there's a run. Its record is written at every step besides.
+		let running = Boolean(currentRun());
+		on(TUTORIAL_RUN_HOOK, () => {
+			if (running === Boolean(currentRun())) return;
+			running = !running;
+			this.#redraw("mission");
+		});
 		this.#journalOff = onJournalChange(() => this.#redraw("intel"));
 		// On the window, which lasts across renders. A page held back while the GC typed on it catches up once they move
 		// off its text fields.

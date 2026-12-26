@@ -7295,5 +7295,60 @@ where the book disagrees with itself the ruling is written beside the rule. Noth
   Concentration cards, to the layout batch; `medicine`, `body`, `m141-checks`, `m116-lingering`, `m95-sick-bay`,
   `feat-tree`, `campaign-setup`, `environment`, `feats`, `builder` and `repair` are the batches most likely to show something.
 
+## M213–M215: The Night Desk, a tutorial mission with a coach (built 2026-12-25, not yet run in Foundry)
+
+Alex asked for a tutorial that runs a new GC or player through the rules in a very short adventure, with pop-ups
+explaining them, and chose to have the solo and the group version planned. The brief is
+`docs/plans/m213-m215-tutorial.md`. M213 is the coach (a panel and a ring round what it's talking about, each step ending
+when the reader has done the thing), M214 the mission for one person at the GC's browser, M215 the same mission for a GC
+and their players. Its step 0 needs the Foundry machine.
+
+Built: M213's step 1, the coach's logic in `module/rules/tutorial.js` (`tests/rules/tutorial.test.js`). It keeps a reader's
+place, takes signals, shows each moment once, holds a group at a chapter's end, picks a stored run up again and checks a
+script for mistakes.
+
+Step 2, the panel and the ring, was built ahead of step 0's answers: `module/apps/CoachPanel.js` and `coach-ring.js`, with
+`templates/apps/coach.hbs`, `styles/tutorial.css` and the placing in `module/rules/coach-place.js`
+(`tests/rules/coach-place.test.js`). It was driven in Chromium with stand-ins for Foundry's API and core's styles, in both
+themes and at 1.25× and 1.5×, with the layout and accessibility audits clean. Its smoke batch (`coach`) and its test in the
+`layout` batch are written but not yet run in Foundry.
+
+Steps 3 and 4 finish M213: the signals, read from the real cards, fight and windows (`module/rules/tutorial-signals.js`,
+`module/tutorial/watch.js`, batch `tutorial-signals`), and the coach in the `a11y` and `hints` batches.
+
+M214 is steps 5 to 8. The mission's script is `module/tutorial/night-desk.js`, its map and cast `module/tutorial/scene.js`,
+and `module/actions/tutorial.js` starts, resumes and clears a run (`tests/tutorial.test.js`, `tests/rules/tutorial-run.test.js`).
+It's opened from the welcome card, Game Control's Mission page or `game.system.api.openTutorial()`, and both guides say so.
+The `tutorial` batch plays it through twice, once well and once badly, and compares the world before and after.
+
+M215 is steps 10 to 12, built ahead of step 9 as Alex asked. The script is `module/tutorial/night-desk-group.js`, a track
+for the players and one for the GC. `module/rules/tutorial-group.js` holds the rules for places, gates and what the GC's
+browser sees for a player, `module/actions/tutorial-group.js` runs it on each browser, and `module/actions/tutorial-world.js`
+makes and clears what both versions share (`tests/tutorial-group-run.test.js`, `tests/tutorial-group-setup.test.js`). It's opened from Game Control's Mission page
+or `game.system.api.openTutorialGroup()`. The `tutorial-group` batch plays parts of it with a GC and one player.
+
+- **To run on the Foundry machine,** on 14 and then 13: the macro `tests/spikes/m213-coach-checks.js` (plan, step 0), then
+  `npm run smoke -- --batch coach,tutorial-signals,tutorial,tutorial-group`, then `--batch layout,a11y,hints,welcome,gm-toolkit,combat`, and
+  `npm run wiki:shots -- --only tutorial-coach`.
+- **Shared code changed with it (2026-12-26),** for batches `m128-briefings,m154-crowd,m143-conflicts,m144-events,m63-time,m147-doppelganger,gc,intel`:
+  a deleted briefing leaves the Intel Phase's board as it leaves the Intel files; `playedInCampaign` and `playerAgents`
+  (`module/actions/action-dice.js`) say whose agent counts, never the tutorial's, in the intel
+  picker and on the Action dice page as well; Roll NPCs leaves out the solo tutorial's
+  agent; and every chat card carries the system's `card` flag, which clearing the tutorial's chat goes by. A
+  Doppelganger copy still takes its teammates' scene rules and can still be charged with exposure, since the Faceman plays
+  on its sheet (p37), but isn't counted as a second member of the team.
+- **Fixed after a code review (2026-12-26),** unit-tested (`tests/tutorial-solo-run.test.js` among them), for the same
+  batches: a boost that falls short leaves its card up for another; a climb skipped isn't one that fell short, and the
+  request has to have its DC of 20; "I'll talk" can be taken after going Back; Show me goes back to the run's map from
+  another scene; a solo run is told of its clearing up and of the GC who takes it on, as a group's was; a run cut short
+  while it was made is cleared up, and a stage cut short is set again; and gear fitted to a player's own agent fits the copy.
+- **Fixed after a second review (2026-12-26),** unit-tested, for the same batches: the GC's dice are the campaign's again
+  once the coach is put away or at its end, so clearing up asks about them; Clear up pressed during the set-up stops it; a
+  finished or closed group coach stays away over a reload; a run isn't begun over another GC's; a fold open in "What you
+  didn't see" stays open as the players move; a copy the GC makes of a tutorial character is kept; and a fight's cards
+  that name nobody carry its id (`ofCombat`), so the tutorial's go whichever GC's browser posted them.
+- **Then step 9:** Alex, or someone who has never played, plays it, alone and then with a group. Two or more
+  players at once can only be checked by hand.
+
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

@@ -18,6 +18,17 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
 - Concentration applies outside fights (M212): a long check, and Therapy's patient, is held concentrating for its time
   on the game clock, and each interrupted round adds a round. The feat tree marks a martial arts style's four feats in
   order. A feat or class the GC has left out can't be added to an agent by a player.
+- A tutorial (M213, M214): *The Night Desk*, a short mission for one person, with a coach that says what to do next and
+  why, and rings what it's talking about. You climb a wall, hide, lie, fight a guard and heal, on the real sheets, cards
+  and dice. Start it from the welcome card, Game Control's Mission page or `game.system.api.openTutorial()`. It keeps
+  your place, and clearing up takes away everything it made and puts the GC's action dice back.
+- The tutorial for a group (M215): the same mission for a GC and up to 6 players, from Game Control's Mission page or
+  `game.system.api.openTutorialGroup()`. Each player picks a ready-made agent or a copy of their own and has a coach on
+  their own screen. The GC's says what to read aloud and do, and lists where each player is, with Help, Add and Move on.
+- Fixes to what the tutorial shares with the campaign: a deleted briefing leaves the Intel Phase window's list; the
+  tutorial's agents don't count for teamwork, exposure, Slander and Endorsement or an Agency's growth, and a Doppelganger
+  copy isn't offered in the last two; neither is ticked by default as knowing intel, or shown a session's dice on Game
+  Control's Action dice page; Roll NPCs leaves the solo tutorial's agent to roll their own.
 
 ### Books
 - The four Bag Full of Guns supplements (Crafty Games, 2006–2008) join the compendiums (M210): 144 weapons, 36 rounds

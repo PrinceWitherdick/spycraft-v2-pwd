@@ -1,6 +1,8 @@
 import { flagState, onCardClick, postCard, postNote, renderCard } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
 import { isDown, wrapUpSummary } from "../rules/bookends.js";
+import { isTutorialMade } from "../rules/tutorial-run.js";
+import { SYSTEM_ID } from "../system-id.js";
 import { releaseTargets } from "./scene.js";
 
 /**
@@ -12,6 +14,9 @@ import { releaseTargets } from "./scene.js";
 
 /** Message flag: the fight's former combatants, by actor UUID. */
 const WRAP_UP_FLAG = "wrapUp";
+
+/** Passed as a fight is deleted that should leave no card: the tutorial's, as it's cleared up. */
+export const NO_WRAP_UP = "spycraftNoWrapUp";
 
 /**
  * Each of a fight's actors once, with the combatant that stood for it.
@@ -46,7 +51,9 @@ export async function postWrapUp(combat) {
 	const content = await renderCard("wrap-up", {
 		rounds: summary.rounds,
 		fell: summary.fell.join(", "),
-		burning: summary.burning.join(", ")
+		burning: summary.burning.join(", "),
+		// The tutorial's fight is no part of the campaign's scene, so its card can't end that (M214).
+		endsScene: !fighters.some(({ actor }) => isTutorialMade(actor.flags?.[SYSTEM_ID]))
 	});
 	return postCard(null, content, { mode: "gm", flags: { [WRAP_UP_FLAG]: { actors: fighters.map(({ actor }) => actor.uuid) } } });
 }
@@ -112,7 +119,9 @@ function activateWrapUp(message, html) {
 
 /** Called during init. */
 export function registerWrapUp() {
-	Hooks.on("deleteCombat", (combat) => postWrapUp(combat).catch((error) => console.error(error)));
+	Hooks.on("deleteCombat", (combat, options) => {
+		if (!options?.[NO_WRAP_UP]) postWrapUp(combat).catch((error) => console.error(error));
+	});
 	// On every client: a fight that was fought leaves no one targeted.
 	Hooks.on("deleteCombat", (combat) => {
 		if (combat.round > 0) releaseTargets();

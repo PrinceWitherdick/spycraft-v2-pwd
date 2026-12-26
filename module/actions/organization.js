@@ -26,7 +26,7 @@ import {
 } from "../rules/organizations.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { packDocumentByName } from "../apps/pack-entries.js";
-import { adjustAgentDice, adjustGcDice, rollRollerDice } from "./action-dice.js";
+import { adjustAgentDice, adjustGcDice, playerAgents, rollRollerDice } from "./action-dice.js";
 import { chooseOption, formDialog, registerCheckDialogPart, registerCheckSituation, rollSkillCheck } from "./check.js";
 import { addStatus } from "./conditions.js";
 import { heldGoalDice, membersOf, organizationById, organizationOf, organizationOptions, spendGoalDice } from "./membership.js";
@@ -471,8 +471,7 @@ const GROWTH_QUERY = `${SYSTEM_ID}.organizationGrown`;
  * The ids of the organizations a player's agent belongs to, the Agency the book means (p397).
  * @returns {Set<string>}
  */
-const playerOrganizationIds = () => new Set(game.actors
-	.filter((actor) => actor.type === "agent" && actor.hasPlayerOwner)
+const playerOrganizationIds = () => new Set(playerAgents()
 	.map((actor) => actor.system?.organization?.id)
 	.filter(Boolean));
 

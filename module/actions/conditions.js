@@ -356,6 +356,19 @@ export async function removeStatuses(actor, ids) {
 	});
 }
 
+/** The changes that take away all a character's damage and stress. */
+export const UNHURT = Object.freeze({ "system.vitality.damage": 0, "system.wounds.damage": 0, "system.stress": 0, "system.subdual": 0 });
+
+/**
+ * Put a fallen character back on their feet, whole: no damage, and neither dead nor dying.
+ * @param {Actor} actor
+ * @param {object} [changes] Anything else to change on them with it.
+ */
+export async function backOnFeet(actor, changes = {}) {
+	await actor.update({ ...changes, ...UNHURT });
+	await removeStatuses(actor, ["dead", "dying", "unconscious", "bleeding"]);
+}
+
 /**
  * Update options for stabilize's wounds, so healing's own end to dying (module/actions/recovery.js) leaves it be. A new
  * object each time: core writes into the options it's given (their `parent`), so a frozen or shared one throws.

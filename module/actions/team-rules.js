@@ -1,4 +1,4 @@
-import { postNote } from "../chat/cards.js";
+import { ofCombat, postNote } from "../chat/cards.js";
 import { t } from "../i18n.js";
 import { dispositionSide, opposedSides } from "../rules/combat.js";
 import { ruleEffects } from "../rules/feat-rules.js";
@@ -259,7 +259,7 @@ export function sideMembers(combat, key, options) {
 export async function noteByHolder(combat, gains, key) {
 	for (const [from, entries] of Map.groupBy([...gains], ([, gain]) => gain.from)) {
 		const names = entries.map(([id]) => combat.combatants.get(id)?.name).filter(Boolean).join(", ");
-		await postNote(null, t(key, { names, value: entries[0][1].value, source: combat.combatants.get(from)?.name ?? "" }));
+		await postNote(null, t(key, { names, value: entries[0][1].value, source: combat.combatants.get(from)?.name ?? "" }), { flags: ofCombat(combat) });
 	}
 }
 
@@ -275,7 +275,7 @@ export async function noteRoundInitiative(combat, bonuses, sights = new Map()) {
 	for (const [id, sight] of sights) {
 		const name = combat.combatants.get(id)?.name;
 		if (!name || !sight.sources?.length) continue;
-		await postNote(null, t("spycraft.senses.riseHalvedTo", { name, names: sight.sources.join(", "), count: sight.count }));
+		await postNote(null, t("spycraft.senses.riseHalvedTo", { name, names: sight.sources.join(", "), count: sight.count }), { flags: ofCombat(combat) });
 	}
 }
 
@@ -306,7 +306,7 @@ export async function grantStartDice(combat) {
 		const { actor, count, source } = group[0];
 		return group.length === 1
 			? postNote(actor, t("spycraft.featRules.combatStartDice", { name: actor.name, count, source }))
-			: postNote(null, t("spycraft.featRules.combatStartDiceMany", { names: group.map((grant) => grant.actor.name).join(", "), count, source }));
+			: postNote(null, t("spycraft.featRules.combatStartDiceMany", { names: group.map((grant) => grant.actor.name).join(", "), count, source }), { flags: ofCombat(combat) });
 	}));
 	// Hot-Blooded may pass one of them to a teammate (p73). The fight goes on while the player chooses.
 	offerStartDicePass(combat, grants).catch((error) => console.error(error));

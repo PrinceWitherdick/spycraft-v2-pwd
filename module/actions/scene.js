@@ -183,6 +183,15 @@ function centreOf(place) {
 }
 
 /**
+ * Put tokens in a combat.
+ * @param {Combat} combat
+ * @param {TokenDocument[]} tokens
+ * @returns {Promise<Combatant[]>}
+ */
+export const enlist = (combat, tokens) => combat.createEmbeddedDocuments("Combatant", tokens
+	.map((token) => ({ tokenId: token.id, sceneId: token.parent.id, actorId: token.actorId, hidden: token.hidden })));
+
+/**
  * The distance in feet, by the grid, between two tokens' centers, or a token
  * and a point (an area attack's aim).
  * @param {Token|TokenDocument|{x: number, y: number}|null|undefined} from

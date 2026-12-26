@@ -47,6 +47,9 @@ M209 (fixes from the Level 20 live test, `PLAN-level-20-fixes.md` in git history
 smoke-tested, phase 6 included. M211 (Foundry 13 as well as 14, `docs/plans/m211-foundry-13.md`) is built, and
 smoke-tested on 14 (full run, 2026-12-16); on 13 only a few batches have run, and the full run is still to do.
 M212 (the December 2026 gap audit's fixes) is built and unit-tested; its smoke run is still to do.
+M213 (the tutorial's coach), M214 (*The Night Desk*, its mission for one person, `docs/plans/m213-m215-tutorial.md`) and
+M215 (the same mission for a GC and up to 6 players) are built and unit-tested; their smoke batches aren't run yet, and
+nobody has played it.
 Nothing has been released yet. M54's release tooling is in place, but the rename the Spycraft name needs waits on the
 IP owners, and Alex handles that.
 
@@ -198,6 +201,6 @@ against the next entry in a row. The rules are in `docs/design/classic-style.md`
 - `docs/design/classic-style.md`: the Classic sheets' style guide (tokens and shared pieces in `styles/classic.css`).
 - `docs/design/ops-style.md`: the ops look's style guide, for the Intel Phase window, the mission globe and the
   Toolkit's Intel files (tokens and shared pieces in `styles/ops.css`).
-- `docs/ROADMAP.md`: milestones M0–M212.
+- `docs/ROADMAP.md`: milestones M0–M215.
 - `CHANGELOG.md`: what each release holds.
 - `docs/LEGAL.md`: the OGL and Product Identity rules.

@@ -6,6 +6,7 @@ import {
 	gcDice,
 	grantExemplaryDie,
 	missionThreatLevel,
+	playerAgents,
 	rollActionDice,
 	spendGcDice,
 	startingDice,
@@ -56,11 +57,12 @@ const heldText = (entry) => (entry.item ? t("spycraft.gmToolkit.dice.forItem", {
  * One agent's dice, store by store.
  * @param {Actor} actor An agent.
  * @param {Actor[]} partners The animal partners that spend this agent's dice (p203).
- * @param {{active: Actor[], threatLevel: number, teamLevels: number[]}} team Who's in play, the mission's Threat Level
- *   and the Career Levels the session's dice count.
+ * @param {{all: Actor[], active: Actor[], threatLevel: number, teamLevels: number[]}} team The players' agents, those in
+ *   play, the mission's Threat Level and the Career Levels the session's dice count.
  */
 function agentDiceRow(actor, partners, team) {
 	const dice = actor.system.actionDice;
+	const onTeam = team.all.includes(actor);
 	const held = extraDice(actor);
 	const goal = heldGoalDice(actor).filter((entry) => entry.count > 0);
 	const fleeting = (dice.fleeting ?? []).filter((entry) => entry.count > 0)
@@ -82,10 +84,11 @@ function agentDiceRow(actor, partners, team) {
 		total: dice.value + diceIn(held) + diceIn(goal),
 		spent: dice.spent,
 		awarded: dice.awarded,
-		// What a session's start deals them, for a player's agent: the session refills only those (p63, p425).
-		start: actor.hasPlayerOwner ? `${startingDice(dice, team.threatLevel, team.teamLevels)}d${dice.die}` : "",
+		// What a session's start deals them, for a player's agent: the session refills only those (p63, p425), and no copy
+		// of one, the tutorial's or a Doppelganger's (playerAgents).
+		start: onTeam ? `${startingDice(dice, team.threatLevel, team.teamLevels)}d${dice.die}` : "",
 		// A player's agent whose player is away: still awarded and corrected, but left out of the session's refill.
-		offline: actor.hasPlayerOwner && !team.active.includes(actor),
+		offline: onTeam && !team.active.includes(actor),
 		// A pool with a ceiling earns no awards (p206).
 		canAward: !Number.isFinite(dice.max),
 		notes
@@ -138,6 +141,7 @@ export function toolkitDiceContext(chosenDie) {
 	// As startSession counts them: a personal lieutenant isn't one of the team's player characters (p206; M96).
 	const active = activeAgents();
 	const team = {
+		all: playerAgents(),
 		active,
 		threatLevel: missionThreatLevel(active).value,
 		teamLevels: teamLevels(active)

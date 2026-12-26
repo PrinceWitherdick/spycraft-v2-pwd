@@ -6,7 +6,7 @@ import { SIZE_ORDER, parseSizeHands } from "../rules/gear-codes.js";
 import { attackInfraction, drawInfraction, exposureInPlay, exposurePenalty, standingKey } from "../rules/mission.js";
 import { safeSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { playerAgents } from "./action-dice.js";
+import { playedInCampaign, playerAgents } from "./action-dice.js";
 import { activeCampaign, currentMission } from "./campaign.js";
 import { onHitLanded } from "./damage.js";
 import { chargeExposure } from "./mission.js";
@@ -37,9 +37,6 @@ const flagCardState = (message) => flagState(message, FLAG);
 /** @returns {boolean} Whether infractions are flagged in this world. */
 const flagging = () => safeSetting(EXPOSURE_FLAGS_SETTING, false);
 
-/** @param {Actor|null} actor @returns {boolean} One of the players' agents, whose exposure counts. */
-const isAgent = (actor) => actor?.type === "agent" && actor.hasPlayerOwner;
-
 /**
  * Flag an infraction for the GC, if the mission has the objective it breaks
  * (Table 7.7). A player's client hands it to the active GC.
@@ -50,7 +47,7 @@ const isAgent = (actor) => actor?.type === "agent" && actor.hasPlayerOwner;
  * @returns {Promise<ChatMessage|null>}
  */
 export async function flagInfraction(actor, group, key, why = "") {
-	if (!flagging() || !isAgent(actor)) return null;
+	if (!flagging() || !playedInCampaign(actor)) return null;
 	if (!exposureInPlay(currentMission(), group)) return null;
 	const penalty = exposurePenalty(group, key);
 	if (!penalty || (!penalty.reputation && !penalty.netWorth)) return null;
@@ -129,7 +126,7 @@ function activateFlag(message, html) {
 async function onItemUpdate(item, change) {
 	if (game.user !== game.users.activeGM || item.type !== "weapon" || change?.system?.ready !== "drawn") return;
 	const actor = item.parent;
-	if (!isAgent(actor)) return;
+	if (!playedInCampaign(actor)) return;
 	const size = parseSizeHands(item.system.sizeHands).size || "M";
 	await flagInfraction(actor, "noise", drawInfraction(size, SIZE_ORDER), t("spycraft.exposureFlags.drew", { name: actor.name, weapon: item.name }));
 }
@@ -145,7 +142,7 @@ async function onAttackCard(message) {
 	const attack = state?.attack;
 	if (!attack || (attack.purpose ?? "attack") !== "attack") return;
 	const actor = fromUuidSync(state.actor ?? "");
-	if (!isAgent(actor)) return;
+	if (!playedInCampaign(actor)) return;
 	// The weapon may be gone, a last grenade used up as it was thrown: the card keeps what's needed of it.
 	const weapon = attack.weapon?.id ? actor.items.get(attack.weapon.id) : null;
 	const system = weapon?.system ?? (attack.weapon?.id ? attack.weapon : null);
@@ -155,7 +152,7 @@ async function onAttackCard(message) {
 	const targets = [attack.target?.uuid, ...(attack.targets ?? []).map((entry) => entry.uuid ?? entry.actor)].filter(Boolean);
 	for (const uuid of new Set(targets)) {
 		const target = fromUuidSync(uuid);
-		if (isAgent(target) && target !== actor) {
+		if (playedInCampaign(target) && target !== actor) {
 			await flagInfraction(actor, "cooperation", "attackTeammate", t("spycraft.exposureFlags.teammate", { name: actor.name, target: target.name }));
 		}
 	}
@@ -188,10 +185,10 @@ export const isBystander = (actor) => actorToken(actor)?.disposition === CONST.T
  * @param {object} hit
  */
 async function onHit(actor, hit) {
-	if (!flagging() || isAgent(actor) || actor.type === "vehicle" || !isBystander(actor)) return;
+	if (!flagging() || playedInCampaign(actor) || actor.type === "vehicle" || !isBystander(actor)) return;
 	const token = actorToken(actor);
 	const attacker = attackerOf(hit.source);
-	if (!isAgent(attacker) || !playerAgents().includes(attacker)) return;
+	if (!playerAgents().includes(attacker)) return;
 	const killed = actor.statuses?.has("dead");
 	await flagInfraction(attacker, "honorCode", killed ? "kill" : "harm", t(killed ? "spycraft.exposureFlags.killed" : "spycraft.exposureFlags.hurt", {
 		name: attacker.name, target: token.name

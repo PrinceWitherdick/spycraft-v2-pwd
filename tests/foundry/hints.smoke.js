@@ -125,4 +125,28 @@ describe("hints", () => {
 			await dialog.close();
 		}
 	});
+
+	it("still shows a hint on what the tutorial's coach rings, and gives the coach none", async () => {
+		const { practiceCoach } = await import("./practice-script.js");
+		const sheet = await renderSheet(await makeActor("npc"));
+		const button = Object.assign(document.createElement("button"), { type: "button", textContent: "Roll" });
+		Object.assign(button.dataset, { practice: "roll", tooltip: "The roll's hint" });
+		button.style.cssText = "width: 200px; border: 1px solid currentColor;";
+		sheet.element.querySelector(".window-content").prepend(button);
+		const coach = practiceCoach({ sheet: { element: () => sheet.element } });
+		await clearOver(sheet);
+		try {
+			await coach.open();
+			coach.element.querySelector("[data-action=next]").click();
+			await waitFor(() => coach.ring && !coach.ring.classList.contains("spycraft-coach-ring--off"), { message: "the ring round the button" });
+			const box = button.getBoundingClientRect();
+			await mouse((box.left + box.right) / 2, (box.top + box.bottom) / 2);
+			await waitFor(() => game.tooltip.element === button, { message: "the hint through the ring" });
+			expect(coach.element.querySelectorAll("[data-tooltip]").length, "hints on the coach, which its words make needless").toBe(0);
+		} finally {
+			game.tooltip.deactivate();
+			coach.close();
+			await mouse(2, 2);
+		}
+	});
 });

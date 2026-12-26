@@ -13,7 +13,7 @@ import { refuse } from "./check-results.js";
 import { takeAction } from "./combat-actions.js";
 import { activeMarks, perRun, registerActionPart } from "./feat-rules.js";
 import { ruleBaseName } from "../rules/feat-rules.js";
-import { playerAgents } from "./action-dice.js";
+import { playedInCampaign, playerAgents } from "./action-dice.js";
 import { combatantOf } from "./initiative.js";
 import { roundActed } from "./fight-timing.js";
 import { actorToken } from "./scene.js";
@@ -144,7 +144,7 @@ const sceneTeamHolders = () => perRun("sceneTeam", () => playerAgents()
  * @returns {object[]}
  */
 function sceneTeamRules(actor) {
-	if (actor.type !== "agent" || !actor.hasPlayerOwner) return [];
+	if (!playedInCampaign(actor)) return [];
 	const holders = sceneTeamHolders().filter(([holder]) => holder !== actor);
 	if (!holders.length) return [];
 	const own = new Set((actor.system?.rules ?? []).map((rule) => ruleBaseName(rule).toLowerCase()));
