@@ -1,5 +1,5 @@
 import { schemeOf } from "../dialogs.js";
-import { t } from "../i18n.js";
+import { formatList, t } from "../i18n.js";
 import { clearSpot, homeOf, homeSpot, onScreen } from "../rules/coach-place.js";
 import { advance, dismissMoment, goBack, goOn, missedMoments, panelState, passHeld, skipStep, startProgress, takeOffer } from "../rules/tutorial.js";
 import { SETTINGS, safeSetting, setSetting } from "../settings.js";
@@ -185,14 +185,14 @@ export class CoachPanel {
 		if (JSON.stringify(progress) !== JSON.stringify(this.#progress)) await this.#goTo(progress);
 	}
 
-	/** Draw it again, when something it shows of the others has changed. @returns {Promise<void>} */
-	refresh() {
-		return this.#draw();
+	/** Draw it again, when others have moved, if it shows anything of them: their rows, or who it waits for. @returns {Promise<void>} */
+	async refresh() {
+		if (this.#table || panelState(this.#progress, this.#script).waiting) await this.#draw();
 	}
 
 	/** The card on the panel: a moment over the step, or the step. */
-	#card(progress = this.#progress) {
-		const { moment, step } = panelState(progress, this.#script);
+	#card() {
+		const { moment, step } = panelState(this.#progress, this.#script);
 		return moment ?? step;
 	}
 
@@ -235,6 +235,8 @@ export class CoachPanel {
 		const table = this.#table?.read();
 		// The tag says whose seat a step is for only to someone who has both.
 		const gcTurn = !moment && step?.seat === "gc" && this.#progress.seats.includes("agent");
+		// The button that puts this card behind the reader, where there's one. A step still to be done has Skip.
+		const forward = moment ? ["dismiss", "gotIt"] : state.next ? ["next", "next"] : state.finished ? ["close", "done"] : null;
 		return {
 			progress: t("spycraft.tutorial.panel.progress", {
 				chapter: state.chapter, chapters: state.chapters, title: this.#words("chapter", this.#progress.chapter).title
@@ -246,12 +248,10 @@ export class CoachPanel {
 			page: card?.page,
 			pageOpens: Boolean(this.#openPage),
 			showMe: Boolean(card?.point || card?.open),
-			moment: Boolean(moment),
-			step: Boolean(step) && !moment,
 			// The cards the run never brought up, for the step that goes through them.
 			missed: !moment && step?.lists === "missed" ? missedMoments(this.#progress, this.#script).map(({ id, page }) => ({ ...this.#words("moment", id), page })) : [],
 			offer: card?.offer ? t(`spycraft.tutorial.offers.${card.offer}`) : "",
-			waitingFor: waitingFor.length ? t("spycraft.tutorial.panel.waitingFor", { names: game.i18n.getListFormatter().format(waitingFor) }) : "",
+			waitingFor: waitingFor.length ? t("spycraft.tutorial.panel.waitingFor", { names: formatList(waitingFor) }) : "",
 			table: table?.rows.length ? {
 				moveOn: table.moveOn,
 				rows: table.rows.map((row) => ({
@@ -260,8 +260,8 @@ export class CoachPanel {
 				}))
 			} : null,
 			back: state.back,
-			next: state.next,
-			finished: state.finished && !moment
+			forward: forward && { action: forward[0], label: t(`spycraft.tutorial.panel.${forward[1]}`) },
+			skip: Boolean(step) && !forward
 		};
 	}
 
@@ -340,8 +340,9 @@ export class CoachPanel {
 		if (!this.#panel?.childElementCount) return;
 		this.#host();
 		const box = seenBox(this.#target());
-		this.#ring.around(box);
+		// Read before the ring is moved, or the browser would have to lay the page out twice.
 		const size = { width: this.#panel.offsetWidth, height: this.#panel.offsetHeight };
+		this.#ring.around(box);
 		const screen = screenSize();
 		if (this.#screen !== `${screen.width}x${screen.height}`) {
 			this.#screen = `${screen.width}x${screen.height}`;

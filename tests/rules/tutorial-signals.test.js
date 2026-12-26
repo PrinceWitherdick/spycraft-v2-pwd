@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { changeCard } from "../../module/rules/check-card.js";
 import { SIGNALS } from "../../module/rules/tutorial.js";
 import {
-	checkMark, checkSignals, damageSignals, fightSignals, healthSignals, requestSignals
+	checkMark, checkSignals, damageSignals, fightSignals, forPlayer, gcSettles, healthSignals, requestSignals
 } from "../../module/rules/tutorial-signals.js";
 
 const PARTS = { "Actor.a": "agent", "Actor.g": "guard", "Actor.p": "porter" };
@@ -129,6 +129,26 @@ describe("a character's health", () => {
 
 	it("says nothing the first time it's read", () => {
 		expect(healthSignals("agent", null, at(0, 0, true))).toEqual([]);
+	});
+});
+
+describe("what a player may hear", () => {
+	const [open] = checkSignals(card(), { whoIs });
+	const [secret] = checkSignals(card({ mode: "secret" }), { whoIs });
+
+	it("is all of an open roll", () => {
+		expect(forPlayer(open)).toBe(open);
+		expect(gcSettles(open)).toBe(false);
+	});
+
+	it("is only whose a secret roll was and what for", () => {
+		expect(forPlayer(secret)).toEqual({ signal: "check", who: "agent", actor: "Actor.a", kind: "check", secret: true, skill: "athletics", check: "climb" });
+		expect(gcSettles(secret)).toBe(true);
+	});
+
+	it("is nothing of a result that's the GC's to say", () => {
+		expect(forPlayer({ ...open, signal: "settled" })).toBeNull();
+		expect(gcSettles({ ...open, signal: "settled" })).toBe(true);
 	});
 });
 

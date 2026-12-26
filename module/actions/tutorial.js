@@ -4,18 +4,20 @@ import { t, warn } from "../i18n.js";
 import { openRulebook } from "../rulebook/BookReader.js";
 import { canOpenPage } from "../rulebook/store.js";
 import { gcSessionDice } from "../rules/action-dice.js";
-import { matchesSignal, resumeProgress, startProgress } from "../rules/tutorial.js";
-import { TUTORIAL_FLAG, isSystemCard, partIn, stagesDue } from "../rules/tutorial-run.js";
-import { SETTINGS, TUTORIAL_RUN_HOOK, getSetting, setSetting } from "../settings.js";
+import { appsWaitedFor, matchesSignal, resumeProgress, startProgress } from "../rules/tutorial.js";
+import { TUTORIAL_FLAG, isSystemCard, stagesDue } from "../rules/tutorial-run.js";
+import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { NIGHT_DESK, nightDeskWords } from "../tutorial/night-desk.js";
 import { CAST, stageFor, stagePlaces } from "../tutorial/scene.js";
 import { watchTutorial } from "../tutorial/watch.js";
 import { tutorialWindows } from "../tutorial/windows.js";
+import { confirm } from "./check.js";
+import { placedToken } from "./scene.js";
 import { makeGroupRun, openGroup, registerTutorialGroup } from "./tutorial-group.js";
 import {
-	CALIBER, clearTutorial, currentRun, dealDice, flagsOf, getUp, live, makeBriefing, makeFight, makeFolders, makeScene, npcData, patchRun, placeTokens,
-	readyAgent, runFlags, stages, tokenData, worldBefore
+	CALIBER, agentsOf, beginRecord, clearTutorial, currentRun, dealDice, flagsOf, getUp, live, makeBriefing, makeFight, makeFolders, makeScene, npcData,
+	patchRun, placeTokens, playersHere, playsIn, readyAgent, runFlags, stages, tokenData
 } from "./tutorial-world.js";
 
 /**
@@ -30,22 +32,19 @@ import {
 export { clearTutorial, currentRun };
 
 /** A part's character in a run. */
-const actorIn = (run, part) => game.actors.find((actor) => partIn(flagsOf(actor), run) === part) ?? null;
+const actorIn = (run, part) => game.actors.find((actor) => playsIn(actor, run) === part) ?? null;
 
 /* -------------------------------------------- */
 /*  Setting it up                                */
 /* -------------------------------------------- */
 
 /**
- * Make a run's world and record it. The record is written first, so a run that fails part way can still be cleared up.
+ * Make a run's world and record it.
  * @returns {Promise<import("../rules/tutorial-run.js").TutorialRun>}
  */
 async function makeRun() {
-	const id = foundry.utils.randomID();
+	const id = await beginRecord();
 	const flags = runFlags(id);
-	const before = worldBefore();
-	await setSetting(SETTINGS.tutorialRun, { id, user: game.user.id, scene: "", page: "", before, gcDice: before.gcDice, staged: [], progress: null });
-
 	const folders = await makeFolders(flags);
 	const parts = ["agent", "guard", "porter"];
 	const data = await Promise.all([
@@ -54,7 +53,7 @@ async function makeRun() {
 	]);
 	const made = await CONFIG.Actor.documentClass.createDocuments(data);
 	// They needn't come back in the order they were asked for.
-	const actors = Object.fromEntries(parts.map((part) => [part, made.find((actor) => partIn(flagsOf(actor), id) === part)]));
+	const actors = Object.fromEntries(parts.map((part) => [part, made.find((actor) => playsIn(actor, id) === part)]));
 	await dealDice([actors.agent]);
 	const tokens = await Promise.all(stagePlaces("yard").map(({ part, ...place }) => tokenData(actors[part], { ...place, actorLink: true })));
 	const [scene, page] = await Promise.all([makeScene(tokens, { folder: folders.scenes, flags }), makeBriefing({ folder: folders.journal, flags })]);
@@ -74,29 +73,25 @@ async function setStage(run, step) {
 	if (!scene) return;
 	const key = stageFor(step.stage, currentRun()?.progress?.results);
 	const updates = stagePlaces(key).flatMap(({ part, ...place }) => {
-		const token = scene.tokens.find((other) => partIn(flagsOf(other.actor), run.id) === part);
+		const token = scene.tokens.find((other) => playsIn(other.actor, run.id) === part);
 		return token ? [{ _id: token.id, ...place }] : [];
 	});
 	await placeTokens(scene, updates);
-	if (step.stage === "desk") await makeFight(run, scene);
+	if (step.fight) await makeFight(run, scene);
 	selectAgent(run);
 }
 
 /** Select the agent's token, which rolls from the map and the weapons beside a target go by. */
 function selectAgent(run) {
-	if (canvas.scene?.id !== run.scene) return;
-	const agent = canvas.tokens.placeables.find((token) => partIn(flagsOf(token.actor), run.id) === "agent");
-	agent?.control({ releaseOthers: true });
+	if (canvas.scene?.id === run.scene) placedToken(actorIn(run.id, "agent"))?.control({ releaseOthers: true });
 }
 
 /** Store the reader's place, and set the stage for each step they've come to. */
 async function onProgress(run, progress) {
-	const stored = await patchRun(run.id, () => ({ progress }));
-	if (!stored) return;
-	for (const step of stagesDue(progress, NIGHT_DESK, stored.staged)) {
-		await patchRun(run.id, ({ staged }) => ({ staged: [...staged, step.id] }));
-		await setStage(run, step);
-	}
+	// Only this writes `staged`, and one at a time (stages), so what's due can be told before the write.
+	const due = stagesDue(progress, NIGHT_DESK, currentRun()?.staged ?? []);
+	const stored = await patchRun(run.id, ({ staged }) => ({ progress, staged: [...staged, ...due.map(({ id }) => id)] }));
+	if (stored) for (const step of due) await setStage(run, step);
 }
 
 /* -------------------------------------------- */
@@ -106,11 +101,6 @@ async function onProgress(run, progress) {
 /** Put the coach on screen over a run, where the reader left it. */
 async function play(run) {
 	const scene = game.scenes.get(run.scene);
-	if (!scene || !actorIn(run.id, "agent")) {
-		// Some of it was deleted by hand. What's left can only be cleared up.
-		warn("spycraft.tutorial.broken");
-		return clearTutorial();
-	}
 	if (canvas.scene?.id !== scene.id) await scene.view();
 	const { windows, remove } = tutorialWindows({ actorsOf: (part) => [actorIn(run.id, part)].filter(Boolean), scene: () => scene, page: () => fromUuidSync(run.page) });
 	let watch = null;
@@ -125,24 +115,21 @@ async function play(run) {
 			watch?.stop();
 			remove();
 			if (live.run?.coach === coach) live.run = null;
-			Hooks.callAll(TUTORIAL_RUN_HOOK);
 		}
 	});
 	watch = watchTutorial({
-		partOf: (actor) => partIn(flagsOf(actor), run.id),
-		actors: () => game.actors.filter((actor) => partIn(flagsOf(actor), run.id)),
-		windows,
+		partOf: (actor) => playsIn(actor, run.id),
+		actors: () => game.actors.filter((actor) => playsIn(actor, run.id)),
+		windows, apps: appsWaitedFor(NIGHT_DESK),
 		onSignal: (signal) => coach.signal(signal).catch((error) => console.error(error))
 	});
 	live.run = { id: run.id, scene: scene.id, coach, stop: () => coach.close() };
 	selectAgent(run);
-	await coach.open();
-	Hooks.callAll(TUTORIAL_RUN_HOOK);
-	return coach;
+	return coach.open();
 }
 
 /** Whether a campaign looks to be in the middle of something: players here, or a fight going. */
-const tableBusy = () => game.users.some((user) => user.active && !user.isGM) || game.combats.some((combat) => combat.started);
+const tableBusy = () => playersHere().length > 0 || game.combats.some((combat) => combat.started);
 
 /** Ask before anything's made, and say what will be. */
 function confirmStart() {
@@ -162,15 +149,17 @@ let opening = null;
 async function openRun() {
 	if (!game.user.isGM) return warn("spycraft.tutorial.gcOnly");
 	const run = currentRun();
-	if (run?.group) return openGroup(run);
-	if (live.run) return live.run.coach;
-	if (run) {
-		// Another GC is at it, on a screen of their own.
-		const player = game.users.get(run.user);
-		if (player?.active && !player.isSelf) return ui.notifications.warn(t("spycraft.tutorial.taken", { name: player.name }));
-		return play(run);
+	if (live.run && !run?.group) return live.run.coach;
+	if (!run) return await confirmStart() ? start(async () => play(await makeRun())) : null;
+	// Another GC is at it, on a screen of their own.
+	const host = game.users.get(run.user);
+	if (host?.active && !host.isSelf) return ui.notifications.warn(t("spycraft.tutorial.taken", { name: host.name }));
+	if (!game.scenes.has(run.scene) || !agentsOf(run).length) {
+		// Some of it was deleted by hand. What's left can only be cleared up.
+		warn("spycraft.tutorial.broken");
+		return clearTutorial();
 	}
-	return await confirmStart() ? start(async () => play(await makeRun())) : null;
+	return run.group ? openGroup(run) : play(run);
 }
 
 /** Set a run up and play it. One that fails is cleared up. */
@@ -214,12 +203,7 @@ export function openTutorialGroup() {
 /** Clear the tutorial up, asking first: the button that isn't at the mission's own end. */
 export async function askClearTutorial() {
 	if (!currentRun()) return false;
-	const sure = await spycraftDialog.confirm({
-		window: { title: t("spycraft.tutorial.buttons.clear") },
-		content: `<p>${t("spycraft.tutorial.clearConfirm")}</p>`,
-		rejectClose: false
-	});
-	return sure ? clearTutorial() : false;
+	return await confirm(t("spycraft.tutorial.buttons.clear"), t("spycraft.tutorial.clearConfirm")) ? clearTutorial() : false;
 }
 
 /** Mark what the game says on the run's own map as the run's: a round's summary, say, which names nobody. */

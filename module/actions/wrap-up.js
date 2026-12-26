@@ -1,7 +1,8 @@
 import { flagState, onCardClick, postCard, postNote, renderCard } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
 import { isDown, wrapUpSummary } from "../rules/bookends.js";
-import { TUTORIAL_FLAG } from "../rules/tutorial-run.js";
+import { isTutorialMade } from "../rules/tutorial-run.js";
+import { SYSTEM_ID } from "../system-id.js";
 
 /**
  * The fight's wrap-up card (M156): as a fight ends, the active GC gets a card of who fell, the rounds fought and any
@@ -49,7 +50,9 @@ export async function postWrapUp(combat) {
 	const content = await renderCard("wrap-up", {
 		rounds: summary.rounds,
 		fell: summary.fell.join(", "),
-		burning: summary.burning.join(", ")
+		burning: summary.burning.join(", "),
+		// The tutorial's fight is no part of the campaign's scene, so its card can't end that (M214).
+		endsScene: !fighters.some(({ actor }) => isTutorialMade(actor.flags?.[SYSTEM_ID]))
 	});
 	return postCard(null, content, { mode: "gm", flags: { [WRAP_UP_FLAG]: { actors: fighters.map(({ actor }) => actor.uuid) } } });
 }
@@ -101,8 +104,6 @@ function activateWrapUp(message, html) {
 		return;
 	}
 	if (!controls) return;
-	// The tutorial's fight is no part of the campaign's scene, so its card can't end that (M214).
-	if (flagState(message, TUTORIAL_FLAG)) controls.querySelector("[data-wrap-up-action=endScene]")?.remove();
 	onCardClick(controls, "[data-wrap-up-action]", async (button) => {
 		const action = button.dataset.wrapUpAction;
 		if (action === "endScene") {

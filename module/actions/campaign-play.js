@@ -21,7 +21,7 @@ import { SETTINGS, safeSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { adjustGcDice, playerAgents, refundRollerDice, spendGcDice, spendRollerDice } from "./action-dice.js";
 import { activeCampaign } from "./campaign.js";
-import { addStatus, removeStatuses } from "./conditions.js";
+import { addStatus, backOnFeet, removeStatuses } from "./conditions.js";
 import { formDialog } from "./check.js";
 import { changeDisposition, setDisposition } from "./disposition.js";
 import { diedInDramaticScene } from "./dramatic.js";
@@ -328,14 +328,7 @@ export async function reviveAgent(actor, campaign = activeCampaign()) {
 		content: `<p>${t("spycraft.campaign.reviveConfirm", { name: foundry.utils.escapeHTML(actor.name), price })}</p>`
 	});
 	if (!confirmed) return false;
-	await actor.update({
-		[`system.${key}`]: actor.system[key] - cost,
-		"system.vitality.damage": 0,
-		"system.wounds.damage": 0,
-		"system.stress": 0,
-		"system.subdual": 0
-	});
-	await removeStatuses(actor, ["dead", "dying", "unconscious", "bleeding"]);
+	await backOnFeet(actor, { [`system.${key}`]: actor.system[key] - cost });
 	await postNote(actor, t("spycraft.campaign.revived", { name: actor.name, price }));
 	return true;
 }

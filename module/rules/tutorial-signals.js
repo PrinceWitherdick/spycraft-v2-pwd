@@ -38,6 +38,27 @@ export function checkMark(state, noticed = null) {
 	};
 }
 
+/** What a player may hear of a secret roll: whose it was and what for, and nothing of how it went or that hints at it. */
+const TOLD_OF_SECRETS = Object.freeze(["signal", "who", "actor", "kind", "secret", "target", "skill", "check"]);
+
+/**
+ * Whether only the GC's browser can say what a signal means for a player: a secret roll, whose card may never reach
+ * theirs, and a result that rests on rolls only the GC may see.
+ * @param {Signal} signal
+ * @returns {boolean}
+ */
+export const gcSettles = (signal) => Boolean(signal.secret) || signal.signal === "settled";
+
+/**
+ * A signal as a player may hear it.
+ * @param {Signal} signal
+ * @returns {Signal|null} Null for a result that's the GC's browser's to say.
+ */
+export function forPlayer(signal) {
+	if (signal.signal === "settled") return null;
+	return signal.secret ? Object.fromEntries(Object.entries(signal).filter(([key]) => TOLD_OF_SECRETS.includes(key))) : signal;
+}
+
 /**
  * What a check card says, new or changed.
  * @param {object} state

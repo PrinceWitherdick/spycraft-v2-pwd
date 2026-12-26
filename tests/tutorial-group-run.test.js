@@ -10,6 +10,7 @@ import { startGroup } from "../module/rules/tutorial-group.js";
 import { TUTORIAL_RUN_HOOK } from "../module/settings.js";
 import { SYSTEM_ID } from "../module/system-id.js";
 import { NIGHT_DESK_GROUP } from "../module/tutorial/night-desk-group.js";
+import { hooksStub, settled } from "./tutorial-stubs.js";
 
 const table = vi.hoisted(() => ({ run: null, placed: [], fights: 0, listeners: [], coaches: [], stored: [] }));
 
@@ -34,13 +35,19 @@ vi.mock("../module/rulebook/store.js", () => ({ canOpenPage: () => false }));
 vi.mock("../module/actions/action-dice.js", () => ({ gcDice: () => 5, playerAgents: () => [] }));
 vi.mock("../module/actions/briefing.js", () => ({ currentIntelFiles: () => ({ files: {} }), openBriefing: () => {}, previewBriefing: () => {} }));
 vi.mock("../module/actions/check.js", () => ({ chooseMany: async () => null, chooseOption: async () => null }));
+vi.mock("../module/actions/conditions.js", () => ({ UNHURT: {} }));
+vi.mock("../module/actions/scene.js", () => ({ enlist: () => {}, placedToken: () => null }));
 vi.mock("../module/actions/intel-phase.js", () => ({ currentBoard: () => ({ transmissions: [] }) }));
 vi.mock("../module/actions/tutorial-world.js", async () => {
 	const { serialQueue } = await import("../module/queries.js");
 	const { SYSTEM_ID: id } = await import("../module/system-id.js");
 	const { TUTORIAL_RUN_HOOK: hook } = await import("../module/settings.js");
+	const { partIn } = await import("../module/rules/tutorial-run.js");
+	const flagsOf = (document) => document?.flags?.[id];
+	const playsIn = (actor, run) => partIn(flagsOf(actor), run);
 	return {
-		CALIBER: 1, PLACE_FLAG: "tutorialPlace", live: { run: null }, stages: serialQueue(), flagsOf: (document) => document?.flags?.[id],
+		CALIBER: 1, PLACE_FLAG: "tutorialPlace", live: { run: null }, stages: serialQueue(), flagsOf, playsIn, tagOf: (document) => flagsOf(document)?.tutorial ?? {},
+		agentsOf: (run) => game.actors.filter((actor) => playsIn(actor, run.id) === "agent"), playersHere: () => game.users.filter((user) => user.active && !user.isGM),
 		currentRun: () => (table.run?.id ? table.run : null),
 		patchRun: async (run, changes) => {
 			if (table.run?.id !== run) return null;
@@ -49,8 +56,8 @@ vi.mock("../module/actions/tutorial-world.js", async () => {
 			return table.run;
 		},
 		placeTokens: async (_scene, updates) => { table.placed.push(updates); }, makeFight: async () => { table.fights++; }, runFight: () => null,
-		clearTutorial: async () => {}, getUp: async () => {}, agentData: () => {}, dealDice: () => {}, enlist: () => {}, makeBriefing: () => {}, makeFolders: () => {},
-		makeScene: () => {}, npcData: () => {}, readyAgent: () => {}, runFlags: () => {}, tokenData: () => {}, worldBefore: () => {}
+		clearTutorial: async () => {}, getUp: async () => {}, agentData: () => {}, dealDice: () => {}, makeBriefing: () => {}, makeFolders: () => {},
+		makeScene: () => {}, npcData: () => {}, readyAgent: () => {}, runFlags: () => {}, tokenData: () => {}, beginRecord: () => {}
 	};
 });
 
@@ -59,11 +66,9 @@ const { live, stages } = await import("../module/actions/tutorial-world.js");
 
 const RUN = "run1";
 const PLACE = `flags.${SYSTEM_ID}.tutorialPlace`;
-let hooks;
 let users;
 let actors;
-/** Let everything queued settle. */
-const settle = async () => { for (let turn = 0; turn < 12; turn++) { await new Promise((resolve) => setTimeout(resolve)); await stages(() => {}); } };
+const settle = () => settled(stages);
 const actor = (uuid, tutorial, statuses = []) => ({ uuid, id: uuid, statuses: new Set(statuses), flags: { [SYSTEM_ID]: { tutorial: { run: RUN, ...tutorial } } } });
 const cardOf = (coach) => coach.progress.step;
 const said = (user, more) => ({ who: "agent", actor: user, ...more });
@@ -72,7 +77,7 @@ const said = (user, more) => ({ who: "agent", actor: user, ...more });
 async function login(id) {
 	game.user = users.get(id);
 	registerTutorialGroup();
-	for (const [name, listeners] of hooks) if (name === "ready") listeners.forEach((listener) => listener());
+	Hooks.callAll("ready");
 	await settle();
 	return live.run;
 }
@@ -95,13 +100,9 @@ function through(progress, step = null) {
 }
 
 beforeEach(() => {
-	hooks = new Map();
 	Object.assign(table, { placed: [], fights: 0, listeners: [], coaches: [], stored: [] });
 	live.run = null;
-	vi.stubGlobal("Hooks", {
-		on: (name, listener) => hooks.set(name, [...(hooks.get(name) ?? []), listener]), once: (name, listener) => hooks.set(name, [...(hooks.get(name) ?? []), listener]),
-		callAll: (name, ...args) => (hooks.get(name) ?? []).forEach((listener) => listener(...args))
-	});
+	vi.stubGlobal("Hooks", hooksStub());
 	const person = (id, isGM = false) => ({
 		id, name: id, isGM, active: true, flags: {},
 		async update(changes) {

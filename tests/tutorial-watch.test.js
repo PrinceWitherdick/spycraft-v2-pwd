@@ -146,6 +146,15 @@ describe("listening for the coach", () => {
 		expect(names()).toEqual(["target", "open", "close"]);
 	});
 
+	it("asks nothing of the windows it isn't told to watch", () => {
+		const other = vi.fn(() => null);
+		const windows = { sheet: { element: () => ({ checkVisibility: () => true }) }, card: { element: other } };
+		watch = watchTutorial({ partOf: () => null, actors: () => [], windows, apps: ["sheet"], onSignal: (signal) => heard.push(signal) });
+		fire("renderApplicationV2");
+		expect(watch.standing()).toEqual([{ signal: "open", app: "sheet" }]);
+		expect(other).not.toHaveBeenCalled();
+	});
+
 	it("stops", () => {
 		start();
 		watch.stop();

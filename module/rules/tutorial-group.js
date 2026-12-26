@@ -7,7 +7,10 @@
  * went, and what the GC's browser saw for a player. A player's place is their own, kept on their User. Everyone can read
  * both, so nothing here writes down how a secret check went until the GC's step that shows it.
  */
-import { advance, chapterGate, currentStep, learnResults, openChapter, resumeProgress, settleStep, startProgress } from "./tutorial.js";
+import {
+	DONE, advance, chapterGate, chapterIndex, currentStep, isThrough, learnResults, openChapter, resumeProgress, settleStep, startProgress
+} from "./tutorial.js";
+import { gcSettles } from "./tutorial-signals.js";
 
 /**
  * @typedef {import("./tutorial.js").Script} Script
@@ -40,9 +43,6 @@ const seatsOf = (gc) => (gc ? ["gc"] : ["agent"]);
  */
 export const startGroup = (script, players = []) => ({ chapter: script.chapters[0].id, known: {}, settled: {}, players: [...players] });
 
-/** The end of a secret check's step, which is all anyone's told of it. */
-const DONE = "done";
-
 /**
  * A reader's place, from what's stored: worked out afresh each time, so a reload or a late arrival needs nobody's help.
  * Someone new starts at the chapter that's open.
@@ -67,7 +67,7 @@ export function readerPlace(script, { run, user, gc = false, group, stored = nul
 /**
  * What the GC's browser writes down for a player when it sees what their step waits for in a card their own may not be
  * able to read: a secret roll, which may never reach it, and a result that rests on the GC's own rolls. For a secret
- * roll that's only that it was made, and not how it went.
+ * roll that's only that it was made ("done"), and not how it went.
  * @param {GroupRecord} group
  * @param {Script} script
  * @param {object} options
@@ -77,7 +77,7 @@ export function readerPlace(script, { run, user, gc = false, group, stored = nul
  * @returns {GroupRecord} The same object when there's nothing to write.
  */
 export function settleFor(group, script, { user, progress, signal }) {
-	const step = progress && (signal.secret || signal.signal === "settled") ? currentStep(progress, script) : null;
+	const step = progress && gcSettles(signal) ? currentStep(progress, script) : null;
 	const seen = group.settled[user] ?? {};
 	if (!step?.until || step.id in seen) return group;
 	const after = advance(progress, script, signal);
@@ -100,6 +100,14 @@ export function shareResults(group, script, progress) {
 }
 
 /**
+ * The chapter after the one that's open.
+ * @param {GroupRecord} group
+ * @param {Script} script
+ * @returns {string|null} Null after the last.
+ */
+export const nextChapter = (group, script) => script.chapters[chapterIndex(script, group.chapter) + 1]?.id ?? null;
+
+/**
  * Where the group stands at the end of the open chapter.
  * @param {GroupRecord} group
  * @param {Script} script
@@ -107,10 +115,7 @@ export function shareResults(group, script, progress) {
  * @returns {{open: boolean, waiting: string[], next: string|null}} Whether everyone's done with it, who isn't, and the
  *   chapter after it, null after the last.
  */
-export function groupGate(group, script, members) {
-	const at = script.chapters.findIndex(({ id }) => id === group.chapter);
-	return { ...chapterGate(script, group.chapter, members), next: script.chapters[at + 1]?.id ?? null };
-}
+export const groupGate = (group, script, members) => ({ ...chapterGate(script, group.chapter, members), next: nextChapter(group, script) });
 
 /**
  * Open the next chapter, once everyone's done or when the GC says so.
@@ -119,7 +124,7 @@ export function groupGate(group, script, members) {
  * @returns {GroupRecord} The same object at the last chapter.
  */
 export function openNext(group, script) {
-	const { next } = groupGate(group, script, []);
+	const next = nextChapter(group, script);
 	return next ? { ...group, chapter: next } : group;
 }
 
@@ -132,24 +137,5 @@ export function openNext(group, script) {
  *   before they've started and once they're done with the chapter.
  */
 export function playerSteps(group, script, members) {
-	return members.filter(({ gc }) => !gc).map((member) => {
-		const { waiting } = chapterGate(script, group.chapter, [{ ...member, here: true }]);
-		return { id: member.id, here: member.here, step: member.progress?.step ?? null, done: !waiting.length };
-	});
+	return members.filter(({ gc }) => !gc).map(({ id, here, progress }) => ({ id, here, step: progress?.step ?? null, done: isThrough(script, group.chapter, progress) }));
 }
-
-/**
- * Whether an agent went round by the yard door: the climb failed, and no boost turned it.
- * @param {Record<string, string>} [results] How the player's steps went.
- * @returns {boolean}
- */
-export const wentRound = (results = {}) => "short" in results || (results.climb === "failure" && results.boost !== "success");
-
-/**
- * Whether the guards have reason to come in ready, as when anyone was seen in the hall or the porter wasn't fooled. A
- * step skipped or never come to counts against them, as it does for one person (module/tutorial/scene.js stageFor).
- * @param {GroupRecord} group
- * @param {(Record<string, string>|undefined)[]} results Each player's.
- * @returns {boolean}
- */
-export const isAlarmed = (group, results) => group.known["porter-answer"] !== "success" || results.some((theirs) => theirs?.["hide-result"] !== "success");

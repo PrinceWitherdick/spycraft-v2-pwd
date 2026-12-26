@@ -7,22 +7,25 @@ import { canOpenPage } from "../rulebook/store.js";
 import { gcSessionDice } from "../rules/action-dice.js";
 import { isDown } from "../rules/bookends.js";
 import { transmissionsFor } from "../rules/intel-phase.js";
-import { matchesSignal } from "../rules/tutorial.js";
-import { groupGate, isAlarmed, openNext, playerSteps, readerPlace, settleFor, shareResults, startGroup, wentRound } from "../rules/tutorial-group.js";
-import { TUTORIAL_FLAG, partIn } from "../rules/tutorial-run.js";
+import { appsWaitedFor, chapterIndex, matchesSignal } from "../rules/tutorial.js";
+import { groupGate, nextChapter, openNext, playerSteps, readerPlace, settleFor, shareResults, startGroup } from "../rules/tutorial-group.js";
+import { madeBy } from "../rules/tutorial-run.js";
+import { forPlayer, gcSettles } from "../rules/tutorial-signals.js";
 import { SETTINGS, TUTORIAL_RUN_HOOK, setSetting } from "../settings.js";
 import { SYSTEM_ID, packId } from "../system-id.js";
 import { NIGHT_DESK_GROUP, nightDeskGroupWords } from "../tutorial/night-desk-group.js";
-import { CAST, MAX_PLAYERS, TEAM, groupPlaces } from "../tutorial/scene.js";
+import { CAST, MAX_PLAYERS, TEAM, groupPlaces, isAlarmed, wentRound } from "../tutorial/scene.js";
 import { watchTutorial } from "../tutorial/watch.js";
 import { tutorialWindows } from "../tutorial/windows.js";
 import { gcDice, playerAgents } from "./action-dice.js";
 import { currentIntelFiles, openBriefing, previewBriefing } from "./briefing.js";
 import { chooseMany, chooseOption } from "./check.js";
+import { UNHURT } from "./conditions.js";
 import { currentBoard } from "./intel-phase.js";
+import { enlist, placedToken } from "./scene.js";
 import {
-	CALIBER, PLACE_FLAG, agentData, clearTutorial, currentRun, dealDice, enlist, flagsOf, getUp, live, makeBriefing, makeFight, makeFolders, makeScene,
-	npcData, patchRun, placeTokens, readyAgent, runFight, runFlags, stages, tokenData, worldBefore
+	CALIBER, PLACE_FLAG, agentData, agentsOf, beginRecord, clearTutorial, currentRun, dealDice, flagsOf, getUp, live, makeBriefing, makeFight, makeFolders,
+	makeScene, npcData, patchRun, placeTokens, playersHere, playsIn, readyAgent, runFight, runFlags, stages, tagOf, tokenData
 } from "./tutorial-world.js";
 
 /**
@@ -45,9 +48,6 @@ const HELP_QUERY = `${SYSTEM_ID}.tutorialHelp`;
 const CHOOSING_MS = 120_000;
 
 const PLACE_PATH = `flags.${SYSTEM_ID}.${PLACE_FLAG}`;
-
-/** The players who could join: logged in, and not a GC. */
-const playersHere = () => game.users.filter((user) => user.active && !user.isGM);
 
 /** A player's place in a run as they last stored it. */
 const storedPlace = (run, id) => {
@@ -114,16 +114,16 @@ function ownAgent(id, options) {
 	const data = game.actors.get(id).toObject();
 	delete data._id;
 	data.effects = data.effects.filter((effect) => !effect.statuses?.length);
-	foundry.utils.mergeObject(data.system, { "vitality.damage": 0, "vitality.temp": 0, "wounds.damage": 0, stress: 0, subdual: 0 }, { inplace: true });
+	foundry.utils.mergeObject(data, { ...UNHURT, "system.vitality.temp": 0 }, { inplace: true });
 	return agentData(data, options);
 }
 
-/** Make a player's agent, theirs to play. */
-async function makeAgent(user, choice, { run, folder }) {
+/** The data of a player's agent, theirs to play. */
+async function playerAgentData(user, choice, { run, folder }) {
 	const options = { folder, flags: runFlags(run, { part: "agent", user: user.id }) };
 	const data = choice.own && game.actors.has(choice.own) ? ownAgent(choice.own, options) : await readyAgent(choice.ready ?? TEAM[0], options);
 	data.ownership = { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE, [user.id]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER };
-	return CONFIG.Actor.documentClass.create(data);
+	return data;
 }
 
 /** The character a player has now, to be given back. */
@@ -152,29 +152,26 @@ export async function makeGroupRun() {
 	ui.notifications.info(t("spycraft.tutorial.group.choosing"));
 	const choices = await Promise.all(players.map(askForAgent));
 
-	const id = foundry.utils.randomID();
+	const id = await beginRecord({ active: game.scenes.active?.id ?? null, characters: Object.fromEntries(players.map((user) => [user.id, ownCharacter(user)])) });
 	const flags = runFlags(id);
-	const before = {
-		...worldBefore(), active: game.scenes.active?.id ?? null,
-		characters: Object.fromEntries(players.map((user) => [user.id, ownCharacter(user)]))
-	};
-	// Written first, so one that fails part way can still be cleared up.
-	await setSetting(SETTINGS.tutorialRun, { id, user: game.user.id, scene: "", page: "", before, gcDice: before.gcDice, staged: [], progress: null });
-
 	const folders = await makeFolders(flags);
-	const agents = [];
-	for (const [index, user] of players.entries()) agents.push(await makeAgent(user, choices[index], { run: id, folder: folders.actors }));
+	const { documentClass } = CONFIG.Actor;
+	// Neither these nor the two below need come back in the order they were asked for.
+	const made = await documentClass.createDocuments(await Promise.all(players.map((user, index) => playerAgentData(user, choices[index], { run: id, folder: folders.actors }))));
+	const agents = players.map((user) => made.find((actor) => tagOf(actor).user === user.id));
 	await dealDice(agents);
 	const threatLevel = Math.max(1, Math.round(agents.reduce((sum, agent) => sum + agent.system.careerLevel, 0) / agents.length));
-	const guard = await CONFIG.Actor.documentClass.create(await npcData("guard", { folder: folders.actors, run: id, threatLevel, linked: false }));
-	const porter = await CONFIG.Actor.documentClass.create(await npcData("porter", { folder: folders.actors, run: id }));
+	const others = await documentClass.createDocuments(await Promise.all([
+		npcData("guard", { folder: folders.actors, run: id, threatLevel, linked: false }), npcData("porter", { folder: folders.actors, run: id })
+	]));
+	const [guard, porter] = ["guard", "porter"].map((part) => others.find((actor) => playsIn(actor, id) === part));
 
 	const places = groupPlaces(SCRIPT.chapters[0].id, { agents: players.map(() => ({ round: false })) });
 	const scene = await makeScene(await tokensFor(places, { run: id, agents, guard, porter }), { folder: folders.scenes, flags });
 	const page = await makeBriefing({ folder: folders.journal, flags });
 	const dice = gcSessionDice({ characters: players.length, caliber: CALIBER });
 	await setSetting(SETTINGS.gcActionDice, dice);
-	for (const [index, user] of players.entries()) await user.update({ character: agents[index].id });
+	await CONFIG.User.documentClass.updateDocuments(players.map((user, index) => ({ _id: user.id, character: agents[index].id })));
 	await patchRun(id, () => ({ scene: scene.id }));
 	await scene.activate();
 	return patchRun(id, () => ({ page: page.uuid, gcDice: dice, group: startGroup(SCRIPT, players.map((user) => user.id)) }));
@@ -196,18 +193,18 @@ async function addPlayer(id) {
 		const { players, chapter } = run.group;
 		if (players.length >= MAX_PLAYERS) return warn("spycraft.tutorial.group.full");
 		await patchRun(run.id, ({ before }) => ({ before: { ...before, characters: { ...before.characters, [id]: ownCharacter(user) } } }));
-		const agent = await makeAgent(user, choice, { run: run.id, folder: folderOf(run) });
-		await dealDice([agent], [...agentsOf(run), agent]);
+		const agent = await CONFIG.Actor.documentClass.create(await playerAgentData(user, choice, { run: run.id, folder: folderOf(run) }));
+		await dealDice([agent]);
 
 		const index = players.length;
-		const at = SCRIPT.chapters.findIndex((entry) => entry.id === chapter);
+		const at = chapterIndex(SCRIPT, chapter);
 		const agents = [...players, id].map(() => ({ round: false }));
 		// A chapter that moves nobody leaves everyone where the one before it put them.
 		const places = SCRIPT.chapters.slice(0, at + 1).map((entry) => groupPlaces(entry.id, { agents })).findLast((each) => each.length);
 		const fight = runFight(run.id);
-		const guarded = fight ? !fight.started : at < SCRIPT.chapters.findIndex((entry) => entry.id === "desk");
+		const guarded = fight ? !fight.started : at < SCRIPT.chapters.findIndex((entry) => entry.fight);
 		const scene = game.scenes.get(run.scene);
-		const guard = game.actors.find((actor) => partIn(flagsOf(actor), run.id) === "guard");
+		const guard = game.actors.find((actor) => playsIn(actor, run.id) === "guard");
 		const mine = places.filter((place) => place.index === index && (place.part === "agent" || (place.part === "guard" && guard && guarded)));
 		const tokens = await scene.createEmbeddedDocuments("Token", await tokensFor(mine, { run: run.id, agents: { [index]: agent }, guard }));
 		if (fight) await enlist(fight, tokens);
@@ -219,10 +216,7 @@ async function addPlayer(id) {
 }
 
 /** The run's folder of characters, if it's still there. */
-const folderOf = (run) => game.folders.find((folder) => folder.type === "Actor" && flagsOf(folder)?.[TUTORIAL_FLAG]?.run === run.id)?.id ?? null;
-
-/** The run's agents, in no order. */
-const agentsOf = (run) => game.actors.filter((actor) => partIn(flagsOf(actor), run.id) === "agent");
+const folderOf = (run) => game.folders.find((folder) => folder.type === "Actor" && madeBy(flagsOf(folder), run.id))?.id ?? null;
 
 /* -------------------------------------------- */
 /*  The map, a chapter at a time                 */
@@ -230,9 +224,9 @@ const agentsOf = (run) => game.actors.filter((actor) => partIn(flagsOf(actor), r
 
 /** The token of a player's agent, or of a guard by its number, or the porter's. */
 const tokenAt = (scene, run, part, index) => scene.tokens.find((token) => {
-	if (partIn(flagsOf(token.actor), run.id) !== part) return false;
-	if (part === "agent") return flagsOf(token.actor)[TUTORIAL_FLAG].user === run.group.players[index];
-	return part !== "guard" || flagsOf(token)?.[TUTORIAL_FLAG]?.index === index;
+	if (playsIn(token.actor, run.id) !== part) return false;
+	if (part === "agent") return tagOf(token.actor).user === run.group.players[index];
+	return part !== "guard" || tagOf(token).index === index;
 }) ?? null;
 
 /** Set the map for a chapter, and for the fight, make it. */
@@ -245,13 +239,13 @@ async function setChapter(run, chapter) {
 		const token = tokenAt(scene, run, part, index);
 		return token ? [{ _id: token.id, ...place }] : [];
 	}));
-	if (chapter === "desk") await makeFight(run, scene);
+	if (SCRIPT.chapters[chapterIndex(SCRIPT, chapter)].fight) await makeFight(run, scene);
 }
 
 /** Open the chapter after `from`, if that's still the one that's open. */
 async function moveOnFrom(from) {
 	const run = currentRun();
-	const next = run?.group && !run.clearing && run.group.chapter === from ? groupGate(run.group, SCRIPT, []).next : null;
+	const next = run?.group && !run.clearing && run.group.chapter === from ? nextChapter(run.group, SCRIPT) : null;
 	if (!next) return;
 	await setChapter(run, next);
 	await patchRun(run.id, ({ group }) => ({ group: openNext(group, SCRIPT) }));
@@ -317,7 +311,7 @@ function tableOf() {
 			const others = playing.length < MAX_PLAYERS ? playersHere().filter((user) => !run.group.players.includes(user.id)) : [];
 			return {
 				rows: [...playing, ...others.map((user) => ({ id: user.id, name: user.name, where: t("spycraft.tutorial.panel.notPlaying"), help: false, add: true }))],
-				moveOn: Boolean(groupGate(run.group, SCRIPT, []).next)
+				moveOn: Boolean(nextChapter(run.group, SCRIPT))
 			};
 		},
 		moveOn: () => {
@@ -344,8 +338,8 @@ async function begin(run) {
 	const page = () => (run.page ? fromUuidSync(run.page) : null);
 	// A player's own agent is the one their cards are about, and the rest are friends. All of them are, to the GC.
 	const partOf = (actor) => {
-		const part = partIn(flagsOf(actor), run.id);
-		return part === "agent" && !gc && flagsOf(actor)[TUTORIAL_FLAG].user !== game.user.id ? "ally" : part;
+		const part = playsIn(actor, run.id);
+		return part === "agent" && !gc && tagOf(actor).user !== game.user.id ? "ally" : part;
 	};
 	const cast = () => (scene()?.tokens.contents ?? []).map((token) => token.actor).filter((actor) => actor && partOf(actor));
 	/** A part's characters, whoever's turn it is first and the fallen last. */
@@ -358,13 +352,7 @@ async function begin(run) {
 	const heard = (signal) => {
 		// The guards are beaten once the last is down.
 		if (signal.signal === "down" && signal.who === "guard") return actorsOf("guard").every((actor) => isDown(actor.statuses)) ? signal : null;
-		if (gc) return signal;
-		// It rests on rolls only the GC may see, so it's for the GC's browser to say.
-		if (signal.signal === "settled") return null;
-		if (!signal.secret) return signal;
-		// Not how a secret roll went, nor anything that hints at it.
-		const { outcome: _outcome, natural: _natural, threat: _threat, error: _error, critical: _critical, capped: _capped, ...rest } = signal;
-		return rest;
+		return gc ? signal : forPlayer(signal);
 	};
 	const { windows, remove } = tutorialWindows({
 		actorsOf, scene, page,
@@ -398,10 +386,10 @@ async function begin(run) {
 	};
 	live.run = session;
 	watch = watchTutorial({
-		partOf, actors: cast, windows,
+		partOf, actors: cast, windows, apps: appsWaitedFor(SCRIPT),
 		briefed: () => Boolean(currentIntelFiles().files[run.page]?.sent.length),
 		onSignal: (signal) => {
-			const user = gc && (signal.secret || signal.signal === "settled") ? flagsOf(fromUuidSync(signal.actor ?? ""))?.[TUTORIAL_FLAG]?.user : null;
+			const user = gc && gcSettles(signal) ? tagOf(fromUuidSync(signal.actor ?? "")).user : null;
 			if (user) {
 				session.seen.push({ user, signal });
 				tendSoon();
@@ -447,24 +435,17 @@ const followSoon = () => { follow().catch(report); };
 function selectOwn() {
 	const session = live.run;
 	if (!session?.group || session.gc || !canvas.ready || canvas.scene?.id !== session.scene) return;
-	canvas.tokens.placeables.find((token) => token.actor && flagsOf(token.actor)?.[TUTORIAL_FLAG]?.user === game.user.id)?.control({ releaseOthers: true });
+	placedToken(agentsOf(session).find((actor) => tagOf(actor).user === game.user.id))?.control({ releaseOthers: true });
 }
 
 /**
  * Bring the GC's coach up over a group's run, from a run just made or one put away. Another GC may take it on when the
  * one who began it has left.
  * @param {import("../rules/tutorial-run.js").TutorialRun} run
- * @returns {Promise<CoachPanel|boolean|undefined>}
+ * @returns {Promise<CoachPanel>}
  */
 export async function openGroup(run) {
-	const host = game.users.get(run.user);
-	if (host?.active && !host.isSelf) return ui.notifications.warn(t("spycraft.tutorial.taken", { name: host.name }));
-	if (!game.scenes.has(run.scene) || !agentsOf(run).length) {
-		// Some of it was deleted by hand. What's left can only be cleared up.
-		warn("spycraft.tutorial.broken");
-		return clearTutorial();
-	}
-	const mine = host?.isSelf ? run : await patchRun(run.id, () => ({ user: game.user.id })) ?? run;
+	const mine = run.user === game.user.id ? run : await patchRun(run.id, () => ({ user: game.user.id })) ?? run;
 	const coach = await begin(mine);
 	await coach.open();
 	return coach;

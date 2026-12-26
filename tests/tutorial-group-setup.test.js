@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SETTINGS } from "../module/settings.js";
 import { SYSTEM_ID, packId } from "../module/system-id.js";
 import { TEAM } from "../module/tutorial/scene.js";
+import { hooksStub, settled } from "./tutorial-stubs.js";
 
 const table = vi.hoisted(() => ({ picked: null, forgotten: [] }));
 
@@ -30,7 +31,10 @@ vi.mock("../module/actions/action-dice.js", () => ({
 }));
 vi.mock("../module/actions/briefing.js", () => ({ BRIEFING_TYPE: "briefing", currentIntelFiles: () => ({ files: {} }), openBriefing: () => {}, previewBriefing: () => {} }));
 vi.mock("../module/actions/check.js", () => ({ chooseMany: async ({ entries }) => table.picked?.(entries) ?? new Set(entries.map(({ id }) => id)), chooseOption: async () => null }));
-vi.mock("../module/actions/conditions.js", () => ({ removeStatuses: async () => {} }));
+vi.mock("../module/actions/conditions.js", () => ({
+	backOnFeet: async () => {}, UNHURT: { "system.vitality.damage": 0, "system.wounds.damage": 0, "system.stress": 0, "system.subdual": 0 }
+}));
+vi.mock("../module/actions/scene.js", () => ({ enlist: async () => {}, placedToken: () => null }));
 vi.mock("../module/actions/intel-phase.js", () => ({ currentBoard: () => ({ transmissions: [] }), forgetTransmissions: async (page) => { table.forgotten.push(page); } }));
 vi.mock("../module/actions/token-moves.js", () => ({ FORCED_MOVE: "forced" }));
 vi.mock("../module/actions/wrap-up.js", () => ({ NO_WRAP_UP: "noWrapUp" }));
@@ -41,7 +45,7 @@ const { clearTutorial, live, stages } = await import("../module/actions/tutorial
 let ids;
 let answers;
 const settings = new Map();
-const settle = async () => { for (let turn = 0; turn < 12; turn++) { await new Promise((resolve) => setTimeout(resolve)); await stages(() => {}); } };
+const settle = () => settled(stages);
 const flagOf = (document) => document.flags?.[SYSTEM_ID]?.tutorial;
 
 /** Foundry's mergeObject, as far as these need it: dotted keys opened out, and plain objects merged in place. */
@@ -64,6 +68,7 @@ function documents(prepare = () => {}) {
 		constructor(data) { Object.assign(this, structuredClone(data)); this.id = this._id = `made${ids++}`; prepare(this, data); }
 		static async create(data) { const made = new Doc(data); all.set(made.id, made); return made; }
 		static async createDocuments(list) { return Promise.all(list.map((data) => Doc.create(data))); }
+		static async updateDocuments(list) { for (const { _id, ...changes } of list) await all.get(_id).update(changes); }
 		static async deleteDocuments(gone) { for (const id of gone) all.delete(id); }
 		async update(changes) { merge(this, changes); }
 		toObject() { return structuredClone(Object.fromEntries(Object.entries(this).filter(([, value]) => typeof value !== "function"))); }
@@ -81,8 +86,7 @@ beforeEach(async () => {
 	Object.assign(table, { picked: null, forgotten: [] });
 	settings.clear();
 	settings.set(SETTINGS.gcActionDice, 7);
-	const hooks = new Map();
-	vi.stubGlobal("Hooks", { on: (name, listener) => hooks.set(name, [...(hooks.get(name) ?? []), listener]), once: () => {}, callAll: (name, ...args) => (hooks.get(name) ?? []).forEach((each) => each(...args)) });
+	vi.stubGlobal("Hooks", hooksStub());
 	const actors = documents((actor, data) => {
 		actor.uuid = `Actor.${actor.id}`;
 		actor.statuses = new Set();
@@ -119,6 +123,7 @@ beforeEach(async () => {
 	});
 	const users = new Map(["gc", "ann", "bob"].map((id) => [id, person(id, id === "gc")]));
 	users.filter = (is) => [...users.values()].filter(is);
+	users.documentClass = { updateDocuments: async (list) => { for (const { _id, ...changes } of list) await users.get(_id).update(changes); } };
 
 	const pack = (dir) => {
 		const all = readdirSync(new URL(`../packs/src/${dir}`, import.meta.url)).filter((file) => file.endsWith(".json"))
@@ -133,7 +138,7 @@ beforeEach(async () => {
 		i18n: { has: () => false, localize: (key) => key, format: (key, data) => `${key} ${JSON.stringify(data)}`, lang: "en" }
 	});
 	vi.stubGlobal("ui", { notifications: { info: vi.fn(), warn: vi.fn() } });
-	vi.stubGlobal("CONFIG", { queries: {}, Actor: actors, Scene: scenes, JournalEntry: journal, Folder: folders, Combat: combats });
+	vi.stubGlobal("CONFIG", { queries: {}, Actor: actors, User: users, Scene: scenes, JournalEntry: journal, Folder: folders, Combat: combats });
 	vi.stubGlobal("CONST", { DOCUMENT_OWNERSHIP_LEVELS: { NONE: 0, OWNER: 3 }, TOKEN_DISPOSITIONS: { HOSTILE: -1, NEUTRAL: 0 }, WALL_SENSE_TYPES: { NORMAL: 20 }, WALL_MOVEMENT_TYPES: { NORMAL: 20 } });
 	vi.stubGlobal("foundry", { utils: { mergeObject: merge, randomID: () => `run${ids++}` } });
 	vi.stubGlobal("fromUuidSync", () => null);

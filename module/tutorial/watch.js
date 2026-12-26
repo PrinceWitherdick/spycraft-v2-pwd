@@ -31,11 +31,12 @@ const WINDOW_HOOKS = Object.freeze(["renderApplicationV2", "closeApplicationV2",
  * @param {(actor: Actor|null|undefined) => string|null} options.partOf A character's part in the run, or null.
  * @param {() => Actor[]} options.actors The run's characters.
  * @param {Record<string, import("../apps/CoachPanel.js").CoachWindow>} options.windows What the script points at.
+ * @param {string[]} [options.apps] The windows to tell the opening and shutting of; all of them by default.
  * @param {(signal: import("../rules/tutorial.js").Signal) => unknown} options.onSignal
  * @param {() => boolean} [options.briefed] Whether the run's briefing has been sent to its players.
  * @returns {Watch}
  */
-export function watchTutorial({ partOf, actors, windows, onSignal, briefed = () => false }) {
+export function watchTutorial({ partOf, actors, windows, apps = Object.keys(windows), onSignal, briefed = () => false }) {
 	const whoIs = (uuid) => (uuid ? partOf(fromUuidSync(uuid)) : null);
 	const say = (signals) => { for (const signal of signals) onSignal(signal); };
 
@@ -107,8 +108,8 @@ export function watchTutorial({ partOf, actors, windows, onSignal, briefed = () 
 
 	const open = new Set();
 	const readWindows = ({ quiet = false } = {}) => {
-		for (const [app, window] of Object.entries(windows)) {
-			const now = Boolean(window.element()?.checkVisibility());
+		for (const app of apps) {
+			const now = Boolean(windows[app].element()?.checkVisibility());
 			if (now === open.has(app)) continue;
 			if (now) open.add(app);
 			else open.delete(app);

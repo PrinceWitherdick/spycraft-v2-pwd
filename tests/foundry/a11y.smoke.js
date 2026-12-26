@@ -489,13 +489,9 @@ describe("a11y", () => {
 	// The tutorial's coach (M213): every kind of card, in each scheme. It's a popover rather than a window, so it's measured
 	// where it stands, with no narrower width to look for.
 	it("the tutorial's coach", async () => {
-		const { groupRows, practiceCoach } = await import("./practice-script.js");
+		const { groupRows, practiceCoach, pressCoach } = await import("./practice-script.js");
 		const views = [];
 		let before = null;
-		const press = async (coach, action, shows) => {
-			coach.element.querySelector(`[data-action=${action}]`).click();
-			await waitFor(() => coach.element.querySelector(shows), { message: `the coach's ${shows}` });
-		};
 		try {
 			for (const theme of SCHEMES) {
 				const was = await scheme(theme);
@@ -518,13 +514,13 @@ describe("a11y", () => {
 				try {
 					await coach.open();
 					await look("read");
-					await press(coach, "next", "[data-action=skip]");
-					await press(coach, "why", ".spycraft-coach__why");
-					await press(coach, "showMe", ".spycraft-coach__missing");
+					await pressCoach(coach, "next", "[data-action=skip]");
+					await pressCoach(coach, "why", ".spycraft-coach__why");
+					await pressCoach(coach, "showMe", ".spycraft-coach__missing");
 					await look("step");
 					await coach.signal({ signal: "check", threat: true });
 					await look("moment");
-					await press(coach, "dismiss", "[data-action=skip]");
+					await pressCoach(coach, "dismiss", "[data-action=skip]");
 					await look("gc");
 				} finally {
 					coach.close();

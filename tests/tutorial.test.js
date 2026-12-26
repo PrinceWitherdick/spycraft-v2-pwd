@@ -4,11 +4,11 @@
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { advance, chapterGate, dismissMoment, goOn, missedMoments, scriptProblems, skipStep, startProgress, takeOffer } from "../module/rules/tutorial.js";
-import { groupGate, isAlarmed, openNext, readerPlace, settleFor, shareResults, startGroup, wentRound } from "../module/rules/tutorial-group.js";
+import { advance, appsWaitedFor, dismissMoment, goOn, missedMoments, scriptProblems, skipStep, startProgress, takeOffer } from "../module/rules/tutorial.js";
+import { groupGate, openNext, readerPlace, settleFor, shareResults, startGroup } from "../module/rules/tutorial-group.js";
 import { NIGHT_DESK } from "../module/tutorial/night-desk.js";
 import { NIGHT_DESK_GROUP } from "../module/tutorial/night-desk-group.js";
-import { CAST, GUARD_WEAPON, MAX_PLAYERS, PLAN, SQUARE, STAGES, TEAM, groupPlaces, planWalls, stageFor, stagePlaces } from "../module/tutorial/scene.js";
+import { CAST, GUARD_WEAPON, MAX_PLAYERS, PLAN, SQUARE, STAGES, TEAM, groupPlaces, isAlarmed, planWalls, stageFor, stagePlaces, wentRound } from "../module/tutorial/scene.js";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const WORDS = JSON.parse(read("languages/en.json")).spycraft.tutorial;
@@ -60,6 +60,11 @@ describe("the Night Desk's script", () => {
 		for (const app of apps) expect(known, app).toMatch(new RegExp(`\\b${app}: `));
 	});
 
+	it("waits for the opening or shutting of only a few of them", () => {
+		expect(appsWaitedFor(NIGHT_DESK)).toEqual(["briefing", "sheet"]);
+		expect(appsWaitedFor(NIGHT_DESK_GROUP)).toEqual(["briefing", "sheet"]);
+	});
+
 	it("goes by what a button does, never by its look", () => {
 		for (const [, { id, point }] of cards) for (const { at = "" } of [point ?? []].flat()) expect(at.replace(/\[[^\]]*\]/g, ""), id).not.toMatch(/[.#]/);
 	});
@@ -69,8 +74,13 @@ describe("the Night Desk's script", () => {
 		expect([...new Set(cards.map(([, { offer }]) => offer).filter(Boolean))].sort()).toEqual(Object.keys(WORDS.offers).sort());
 		const does = read("module/actions/tutorial-group.js").match(/offers: \{(.*)\}/)[1];
 		for (const offer of Object.keys(WORDS.offers)) expect(does, offer).toContain(`${offer}: `);
-		// A group's map is set as each chapter opens, not by its steps.
-		expect(stepsOf(NIGHT_DESK_GROUP).filter(({ stage }) => stage)).toEqual([]);
+		// A group's map is set and its fight made as each chapter opens, not by its steps.
+		expect(stepsOf(NIGHT_DESK_GROUP).filter(({ stage, fight }) => stage || fight)).toEqual([]);
+	});
+
+	it("makes the fight once, as the desk comes up", () => {
+		expect(steps.filter(({ fight }) => fight).map(({ stage }) => stage)).toEqual(["desk"]);
+		expect(NIGHT_DESK_GROUP.chapters.filter(({ fight }) => fight).map(({ id }) => id)).toEqual(["desk"]);
 	});
 
 	it("names buttons the sheets have", () => {
@@ -88,6 +98,9 @@ describe("the Night Desk's script", () => {
 
 /* -------------------------------------------- */
 
+/** The signal a step waits for, the first of each where it takes several. */
+const signalFor = ({ until }) => Object.fromEntries(Object.entries(until).map(([key, value]) => [key, [value].flat()[0]]));
+
 /** Play the script with a reader who does each thing asked, with the outcomes given for the steps that have one. */
 function play(outcomes = {}, before = () => null) {
 	let progress = startProgress(NIGHT_DESK);
@@ -97,10 +110,8 @@ function play(outcomes = {}, before = () => null) {
 		shown.push(step.id);
 		const early = before(step);
 		if (early) progress = advance(progress, NIGHT_DESK, early);
-		else if (step.until) {
-			const signal = Object.fromEntries(Object.entries(step.until).map(([key, value]) => [key, [value].flat()[0]]));
-			progress = advance(progress, NIGHT_DESK, { ...signal, outcome: outcomes[step.id] ?? "success" });
-		} else progress = goOn(progress, NIGHT_DESK);
+		else if (step.until) progress = advance(progress, NIGHT_DESK, { ...signalFor(step), outcome: outcomes[step.id] ?? "success" });
+		else progress = goOn(progress, NIGHT_DESK);
 	}
 	return { progress, shown };
 }
@@ -139,13 +150,6 @@ describe("a run of the Night Desk", () => {
 		expect(progress.finished).toBe(true);
 		expect(missedMoments(progress, NIGHT_DESK)).toHaveLength(NIGHT_DESK.moments.length);
 	});
-
-	it("gives a player and the GC of a group a way through each chapter alone", () => {
-		for (const seats of [["agent"], ["gc"]]) {
-			for (const chapter of NIGHT_DESK.chapters) expect(chapter.steps.some(({ seat }) => seat === "both" || seats.includes(seat)), chapter.id).toBe(true);
-		}
-		expect(chapterGate).toBeTypeOf("function");
-	});
 });
 
 /* -------------------------------------------- */
@@ -175,10 +179,8 @@ function playGroup(outcome = () => "success", { talker = "ann" } = {}) {
 				const signal = { signal: "settled", who: "agent", skill: "sneak", check: "hide", outcome: outcome(user, step) };
 				group = settleFor(group, script, { user, progress, signal });
 				progress = placeOf(user);
-			} else if (step?.until) {
-				const signal = Object.fromEntries(Object.entries(step.until).map(([key, value]) => [key, [value].flat()[0]]));
-				progress = advance(progress, script, { ...signal, outcome: outcome(user, step) });
-			} else if (step) progress = step.offer === "talk" && user === talker ? takeOffer(progress, script) : goOn(progress, script);
+			} else if (step?.until) progress = advance(progress, script, { ...signalFor(step), outcome: outcome(user, step) });
+			else if (step) progress = step.offer === "talk" && user === talker ? takeOffer(progress, script) : goOn(progress, script);
 			stored[user] = { run, progress };
 			if (user === "gc") group = shareResults(group, script, progress);
 			const { open, next } = groupGate(group, script, members());

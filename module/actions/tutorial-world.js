@@ -3,14 +3,15 @@ import { spycraftDialog } from "../dialogs.js";
 import { deletionUpdate } from "../foundry-compat.js";
 import { t } from "../i18n.js";
 import { serialQueue } from "../queries.js";
-import { TUTORIAL_FLAG, gcDiceMoved, isRunMessage, partIn } from "../rules/tutorial-run.js";
+import { TUTORIAL_FLAG, gcDiceMoved, isRunMessage, madeBy, partIn } from "../rules/tutorial-run.js";
 import { SETTINGS, patchSetting, safeSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID, SYSTEM_PATH } from "../system-id.js";
 import { CAST, GUARD_WEAPON, PLAN, SQUARE, planWalls } from "../tutorial/scene.js";
 import { gcDice, startingDice } from "./action-dice.js";
 import { BRIEFING_TYPE } from "./briefing.js";
-import { removeStatuses } from "./conditions.js";
+import { backOnFeet } from "./conditions.js";
 import { forgetTransmissions } from "./intel-phase.js";
+import { enlist } from "./scene.js";
 import { FORCED_MOVE } from "./token-moves.js";
 import { NO_WRAP_UP } from "./wrap-up.js";
 
@@ -22,14 +23,11 @@ import { NO_WRAP_UP } from "./wrap-up.js";
  */
 
 /** The mission is at the first level (p425) and Caliber, which the GC's dice go by (p399). */
-export const LEVEL = 1;
+const LEVEL = 1;
 export const CALIBER = 1;
 
 /** A player's place in a group's run, on their own User: they can't write the run's record. */
 export const PLACE_FLAG = "tutorialPlace";
-
-/** Everything a fallen agent is let up from. */
-const FALLEN = Object.freeze(["dead", "dying", "unconscious", "bleeding"]);
 
 /** World collections a run leaves things in, in the order they're taken away: nothing points at what's already gone. */
 const TAKEN_AWAY = Object.freeze(["scenes", "actors", "journal", "folders"]);
@@ -55,6 +53,18 @@ export const stages = serialQueue();
 
 export const flagsOf = (document) => document?.flags?.[SYSTEM_ID];
 
+/** What a run wrote on something it made. @returns {Partial<import("../rules/tutorial-run.js").TutorialFlag>} Empty on anything else. */
+export const tagOf = (document) => flagsOf(document)?.[TUTORIAL_FLAG] ?? {};
+
+/** A character's part in a run, or null. */
+export const playsIn = (actor, run) => partIn(flagsOf(actor), run);
+
+/** A run's agents, in no order. @returns {Actor[]} */
+export const agentsOf = (run) => game.actors.filter((actor) => playsIn(actor, run.id) === "agent");
+
+/** The players who could join: logged in, and not a GC. @returns {User[]} */
+export const playersHere = () => game.users.filter((user) => user.active && !user.isGM);
+
 /** @returns {import("../rules/tutorial-run.js").TutorialRun|null} The run under way in this world, on screen or paused. */
 export function currentRun() {
 	const run = safeSetting(SETTINGS.tutorialRun, null);
@@ -67,8 +77,18 @@ export const patchRun = (id, changes) => patchSetting(SETTINGS.tutorialRun, (sto
 /** The flags of something a run makes. */
 export const runFlags = (run, more = {}) => ({ [SYSTEM_ID]: { [TUTORIAL_FLAG]: { run, ...more } } });
 
-/** What a run may change that isn't its own, as it is now. */
-export const worldBefore = () => ({ scene: canvas.scene?.id ?? null, gcDice: gcDice() });
+/**
+ * Begin a run's record, with what the run may change that isn't its own as it is now. It's written before anything is
+ * made, so a run that fails part way can still be cleared up.
+ * @param {object} [more] More of the record's `before`.
+ * @returns {Promise<string>} The run's id.
+ */
+export async function beginRecord(more = {}) {
+	const id = foundry.utils.randomID();
+	const before = { scene: canvas.scene?.id ?? null, gcDice: gcDice(), ...more };
+	await setSetting(SETTINGS.tutorialRun, { id, user: game.user.id, scene: "", page: "", before, gcDice: before.gcDice, staged: [], progress: null });
+	return id;
+}
 
 /* -------------------------------------------- */
 /*  Making it                                    */
@@ -113,14 +133,9 @@ export async function npcData(part, { folder, run, threatLevel = LEVEL, linked =
 	return data;
 }
 
-/** Give agents a session's dice for their levels (p63), as no session is started for them. */
-export async function dealDice(agents, team = agents) {
-	const levels = team.map((agent) => agent.system.careerLevel);
-	const threatLevel = Math.max(LEVEL, Math.round(levels.reduce((sum, level) => sum + level, 0) / levels.length));
-	for (const agent of agents) {
-		await agent.update({ "system.actionDice.value": startingDice(agent.system.actionDice, threatLevel, levels), "system.actionDice.spent": 0 });
-	}
-}
+/** Give agents a session's dice for their levels (p63), as no session is started for them. The opposition is of their own level, so it adds none. */
+export const dealDice = (agents) => CONFIG.Actor.documentClass.updateDocuments(agents
+	.map((agent) => ({ _id: agent.id, "system.actionDice.value": startingDice(agent.system.actionDice, LEVEL, []), "system.actionDice.spent": 0 })));
 
 /** The scene, its floor plan and walls, and the tokens on it. */
 export async function makeScene(tokens, { folder, flags }) {
@@ -129,9 +144,11 @@ export async function makeScene(tokens, { folder, flags }) {
 		grid: { size: SQUARE }, tokenVision: false, navigation: false
 	});
 	const { NORMAL } = CONST.WALL_SENSE_TYPES;
-	await scene.createEmbeddedDocuments("Tile", [{ x: 0, y: 0, width: PLAN.width, height: PLAN.height, locked: true, texture: { src: `${SYSTEM_PATH}/${PLAN.picture}` } }]);
-	await scene.createEmbeddedDocuments("Wall", planWalls().map((c) => ({ c, move: CONST.WALL_MOVEMENT_TYPES.NORMAL, sight: NORMAL, light: NORMAL, sound: NORMAL })));
-	await scene.createEmbeddedDocuments("Token", tokens);
+	await Promise.all([
+		scene.createEmbeddedDocuments("Tile", [{ x: 0, y: 0, width: PLAN.width, height: PLAN.height, locked: true, texture: { src: `${SYSTEM_PATH}/${PLAN.picture}` } }]),
+		scene.createEmbeddedDocuments("Wall", planWalls().map((c) => ({ c, move: CONST.WALL_MOVEMENT_TYPES.NORMAL, sight: NORMAL, light: NORMAL, sound: NORMAL }))),
+		scene.createEmbeddedDocuments("Token", tokens)
+	]);
 	return scene;
 }
 
@@ -153,17 +170,13 @@ export async function makeBriefing({ folder, flags }) {
 }
 
 /** The run's fight, if it's been made. */
-export const runFight = (run) => game.combats.find((combat) => flagsOf(combat)?.[TUTORIAL_FLAG]?.run === run) ?? null;
-
-/** Put tokens in the run's fight. */
-export const enlist = (combat, tokens) => combat.createEmbeddedDocuments("Combatant", tokens
-	.map((token) => ({ tokenId: token.id, sceneId: token.parent.id, actorId: token.actorId, hidden: token.hidden })));
+export const runFight = (run) => game.combats.find((combat) => madeBy(flagsOf(combat), run)) ?? null;
 
 /** The fight, made with everyone who fights in it. The readers roll Initiative and the GC begins it. */
 export async function makeFight(run, scene) {
 	if (runFight(run.id)) return;
 	const combat = await CONFIG.Combat.documentClass.create({ scene: scene.id, active: true, flags: runFlags(run.id) });
-	await enlist(combat, scene.tokens.filter((token) => ["agent", "guard"].includes(partIn(flagsOf(token.actor), run.id))));
+	await enlist(combat, scene.tokens.filter((token) => ["agent", "guard"].includes(playsIn(token.actor, run.id))));
 }
 
 /** Put tokens where a part of the mission wants them, through walls and at once. */
@@ -173,9 +186,7 @@ export async function placeTokens(scene, updates) {
 
 /** Let a fallen agent up, so the reader can go on: the mission is a lesson, and the agent's a copy. */
 export async function getUp(agent) {
-	if (!agent) return;
-	await agent.update({ "system.vitality.damage": 0, "system.wounds.damage": 0, "system.stress": 0, "system.subdual": 0 });
-	await removeStatuses(agent, FALLEN.filter((status) => agent.statuses.has(status)));
+	if (agent) await backOnFeet(agent);
 }
 
 /* -------------------------------------------- */
@@ -201,16 +212,18 @@ async function restoreDice(run) {
 
 /** Give each of a group's players the character they had, unless they've been given another since. */
 async function restoreCharacters(run, ours) {
-	for (const [id, character] of Object.entries(run.before.characters ?? {})) {
+	const updates = Object.entries(run.before.characters ?? {}).flatMap(([id, character]) => {
 		const user = game.users.get(id);
 		const theirs = game.actors.get(user?._source.character ?? "");
-		if (user && (!theirs || ours(theirs))) await user.update({ character: game.actors.has(character) ? character : null });
-	}
+		return user && (!theirs || ours(theirs)) ? [{ _id: id, character: game.actors.has(character) ? character : null }] : [];
+	});
+	if (updates.length) await CONFIG.User.documentClass.updateDocuments(updates);
 }
 
 /** Take the players' places off their Users. */
 async function forgetPlaces() {
-	for (const user of game.users.filter((other) => flagsOf(other)?.[PLACE_FLAG])) await user.update(deletionUpdate(`flags.${SYSTEM_ID}.${PLACE_FLAG}`));
+	const updates = game.users.filter((user) => flagsOf(user)?.[PLACE_FLAG]).map((user) => ({ _id: user.id, ...deletionUpdate(`flags.${SYSTEM_ID}.${PLACE_FLAG}`) }));
+	if (updates.length) await CONFIG.User.documentClass.updateDocuments(updates);
 }
 
 /**
@@ -227,7 +240,7 @@ export async function clearTutorial() {
 	live.run?.stop();
 	// A stage being set would put back what's being taken away.
 	await stages(() => {});
-	const ours = (document) => flagsOf(document)?.[TUTORIAL_FLAG]?.run === run.id;
+	const ours = (document) => madeBy(flagsOf(document), run.id);
 	const actors = game.actors.filter(ours).map((actor) => actor.id);
 	await restoreCharacters(run, ours);
 	const active = game.scenes.get(run.before.active ?? "");
@@ -244,7 +257,8 @@ export async function clearTutorial() {
 	for (const name of TAKEN_AWAY) await remove(game[name], ours);
 	// Read afresh: the dice's last change may have been noted since.
 	await restoreDice(currentRun() ?? run);
-	await setSetting(SETTINGS.tutorialRun, {});
+	// While the run's still being cleared: once it's gone, each player's browser would take its own place off as well.
 	await forgetPlaces();
+	await setSetting(SETTINGS.tutorialRun, {});
 	return true;
 }

@@ -4,6 +4,7 @@
  * Foundry. Nothing in the system loads it. Its page numbers are only there to be drawn; it teaches nothing.
  */
 import { CoachPanel } from "../../module/apps/CoachPanel.js";
+import { waitFor } from "./dom.js";
 
 /** @type {import("../../module/rules/tutorial.js").Script} */
 export const PRACTICE_SCRIPT = Object.freeze({
@@ -43,6 +44,12 @@ export const practiceWords = (kind, id) => WORDS[kind][id];
  * @returns {CoachPanel}
  */
 export const practiceCoach = (windows, options = {}) => new CoachPanel({ script: PRACTICE_SCRIPT, words: practiceWords, windows, ...options });
+
+/** Press one of a coach's buttons, and wait for a piece of the card it leads to. */
+export async function pressCoach(coach, action, shows) {
+	coach.element.querySelector(`[data-action=${action}]`).click();
+	await waitFor(() => coach.element.querySelector(shows), { message: `the coach's ${shows}` });
+}
 
 /** A group's GC's list with one of each kind of row (M215), a long name among them. @returns {import("../../module/apps/CoachPanel.js").CoachTable} */
 export const groupRows = () => ({

@@ -2,6 +2,7 @@ import { createBriefing, onBriefingPage, onJournalChange, openBriefingPage, open
 import { adjustThreatLevel } from "../actions/threat-adjust.js";
 import { setCampaignName } from "../actions/campaign-setup.js";
 import { setSeasonYear } from "../actions/campaign.js";
+import { currentRun } from "../actions/tutorial.js";
 import { CampaignQualitiesApp } from "../apps/CampaignQualitiesApp.js";
 import { ConflictTracker } from "../apps/ConflictTracker.js";
 import { IntelApp } from "../apps/IntelApp.js";
@@ -373,8 +374,13 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(DropPanelsMi
 		on(CONFLICT_HOOK, () => this.#redraw("header", "conflicts", "dice"));
 		// The Intel files page shows the briefing pages, and what's kept about each.
 		on(INTEL_FILES_HOOK, () => this.#redraw("intel"));
-		// The Mission page's tutorial button says Resume while there's a run.
-		on(TUTORIAL_RUN_HOOK, () => this.#redraw("mission"));
+		// The Mission page's tutorial buttons are others while there's a run. Its record is written at every step besides.
+		let running = Boolean(currentRun());
+		on(TUTORIAL_RUN_HOOK, () => {
+			if (running === Boolean(currentRun())) return;
+			running = !running;
+			this.#redraw("mission");
+		});
 		this.#journalOff = onJournalChange(() => this.#redraw("intel"));
 		// On the window, which lasts across renders. A page held back while the GC typed on it catches up once they move
 		// off its text fields.

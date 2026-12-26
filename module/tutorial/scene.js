@@ -121,6 +121,22 @@ export function stageFor(stage, results = {}) {
 }
 
 /**
+ * Whether an agent went round by the yard door: the climb failed, and no boost turned it.
+ * @param {Record<string, string>} [results] How the player's steps went.
+ * @returns {boolean}
+ */
+export const wentRound = (results = {}) => "short" in results || (results.climb === "failure" && results.boost !== "success");
+
+/**
+ * Whether the guards have reason to come in ready, as when anyone was seen in the hall or the porter wasn't fooled. A
+ * step skipped or never come to counts against them, as it does for one person (stageFor).
+ * @param {import("../rules/tutorial-group.js").GroupRecord} group
+ * @param {(Record<string, string>|undefined)[]} results Each player's.
+ * @returns {boolean}
+ */
+export const isAlarmed = (group, results) => group.known["porter-answer"] !== "success" || results.some((theirs) => theirs?.["hide-result"] !== "success");
+
+/**
  * Where a stage puts its tokens, in canvas pixels.
  * @param {string} key A key of STAGES.
  * @returns {{part: string, x: number, y: number, hidden?: boolean}[]}

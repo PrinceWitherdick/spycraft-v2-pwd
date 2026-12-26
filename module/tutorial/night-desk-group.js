@@ -1,5 +1,4 @@
-import { t } from "../i18n.js";
-import { NIGHT_DESK, OK, card, nightDeskWords } from "./night-desk.js";
+import { NIGHT_DESK, OK, card, cardWords, nightDeskWords } from "./night-desk.js";
 
 /**
  * *The Night Desk* for a GC and their players (M215, docs/plans/m213-m215-tutorial.md §6). It's the same mission, and most
@@ -13,9 +12,9 @@ import { NIGHT_DESK, OK, card, nightDeskWords } from "./night-desk.js";
 
 const SOLO = new Map(NIGHT_DESK.chapters.flatMap(({ steps }) => steps.map((step) => [step.id, step])));
 
-/** One of the solo script's steps, without its place on the map: a group's is set as each chapter opens (scene.js groupPlaces). */
+/** One of the solo script's steps, without its place on the map or its fight: a group's are set as each chapter opens (scene.js groupPlaces). */
 function solo(id, changes = {}) {
-	const { stage: _stage, ...step } = SOLO.get(id);
+	const { stage: _stage, fight: _fight, ...step } = SOLO.get(id);
 	return { ...step, ...changes };
 }
 
@@ -78,6 +77,7 @@ export const NIGHT_DESK_GROUP = Object.freeze({
 
 		{
 			id: "desk",
+			fight: true,
 			jumps: [
 				{ on: { signal: "down", who: "guard" }, to: "end-fight" },
 				{ on: { signal: "fightEnd" }, to: "over-now" }
@@ -124,9 +124,6 @@ export const NIGHT_DESK_GROUP = Object.freeze({
 	]
 });
 
-/** Where each kind of card's words are. */
-const WORDS = Object.freeze({ chapter: "chapters", step: "steps", moment: "moments" });
-
 /**
  * A card's words for a group: its own, or the solo script's where they do for both.
  * @param {"chapter"|"step"|"moment"} kind
@@ -134,7 +131,6 @@ const WORDS = Object.freeze({ chapter: "chapters", step: "steps", moment: "momen
  * @returns {import("../apps/CoachPanel.js").CoachWords}
  */
 export function nightDeskGroupWords(kind, id) {
-	const at = `spycraft.tutorial.nightDesk.group.${WORDS[kind]}.${id}`;
-	if (!game.i18n.has(`${at}.title`)) return nightDeskWords(kind, id);
-	return Object.fromEntries(["title", "text", "why"].filter((part) => game.i18n.has(`${at}.${part}`)).map((part) => [part, t(`${at}.${part}`)]));
+	const own = cardWords("group.", kind, id);
+	return own.title ? own : nightDeskWords(kind, id);
 }

@@ -11,7 +11,7 @@
 import { wholeNumber } from "./modifiers.js";
 
 /** Who does a step: the agent's player, the GC, or whichever the reader is. */
-export const STEP_SEATS = Object.freeze(["agent", "gc", "both"]);
+const STEP_SEATS = Object.freeze(["agent", "gc", "both"]);
 
 /** What a step may wait for (docs/plans/m213-m215-tutorial.md, "Signals"). */
 export const SIGNALS = Object.freeze([
@@ -20,19 +20,19 @@ export const SIGNALS = Object.freeze([
 ]);
 
 /** What `next` may name as well as a step: the chapter's end. */
-export const CHAPTER_END = "end";
+const CHAPTER_END = "end";
 
 /** The ways out of a step that `next` may tell apart. */
 const NEXT_KEYS = Object.freeze(["success", "failure", "otherwise"]);
 
 /** A step's result once it was done, when its signal had no outcome of its own. */
-const DONE = "done";
+export const DONE = "done";
 
 /** A step's result when the reader skipped it. */
 const SKIPPED = "skipped";
 
 /** A step's result when the reader took what it offered, for a later step's `when` to tell from Next. */
-export const OFFERED = "offered";
+const OFFERED = "offered";
 
 /**
  * @typedef {{signal: string|string[]} & Record<string, *>} Pattern A signal to wait for. Each other key must equal the signal's
@@ -48,6 +48,7 @@ export const OFFERED = "offered";
  * @property {string|{success?: string, failure?: string, otherwise?: string}} [next] A later step of its chapter, or
  *   CHAPTER_END; the step after it by default, and for an outcome that isn't named.
  * @property {string} [stage] What the run sets out on the map as the step comes up (module/tutorial/scene.js), once.
+ * @property {boolean} [fight] Whether the fight is made as the step comes up.
  * @property {string} [offer] Something the coach will do for the reader at a press, on a step with no `until`. Taking it
  *   ends the step "offered".
  * @property {"missed"} [lists] The moments that never came up, each to open.
@@ -59,6 +60,7 @@ export const OFFERED = "offered";
  * @property {Step[]} steps
  * @property {{on: Pattern, to: string}[]} [jumps] Where a signal goes from any earlier step of the chapter: the guard
  *   may fall before the steps on his turn are reached, and the agent may drop at any point.
+ * @property {boolean} [fight] Whether the fight is made as the chapter opens, for a group.
  *
  * @typedef {object} Moment A card for the first time something happens, over whatever step is open.
  * @property {string} id Unique among the moments.
@@ -98,7 +100,18 @@ export function matchesSignal(pattern, signal) {
 	return Object.entries(pattern).every(([key, wanted]) => (Array.isArray(wanted) ? wanted.includes(signal[key]) : wanted === signal[key]));
 }
 
-const chapterIndex = (script, id) => script.chapters.findIndex((chapter) => chapter.id === id);
+/** Where a chapter comes in a script. @type {(script: Script, id: string) => number} -1 for one it hasn't got. */
+export const chapterIndex = (script, id) => script.chapters.findIndex((chapter) => chapter.id === id);
+
+/**
+ * The windows a script waits for the opening or shutting of, so the others needn't be watched.
+ * @param {Script} script
+ * @returns {string[]} Their short names.
+ */
+export function appsWaitedFor(script) {
+	const patterns = [...script.chapters.flatMap(({ steps, jumps = [] }) => [...steps.map(({ until }) => until), ...jumps.map(({ on }) => on)]), ...(script.moments ?? []).map(({ on }) => on)];
+	return [...new Set(patterns.filter((pattern) => [pattern?.signal].flat().some((signal) => signal === "open" || signal === "close")).flatMap(({ app }) => app ?? []))];
+}
 
 const chapterOf = (script, progress) => script.chapters[chapterIndex(script, progress.chapter)] ?? null;
 
@@ -385,6 +398,19 @@ export function openChapter(progress, script, chapterId) {
 }
 
 /**
+ * Whether a reader is done with a chapter.
+ * @param {Script} script
+ * @param {string} chapterId
+ * @param {Progress|null} progress Null for one who hasn't started.
+ * @returns {boolean}
+ */
+export function isThrough(script, chapterId, progress) {
+	if (!progress) return false;
+	const [at, theirs] = [chapterIndex(script, chapterId), chapterIndex(script, progress.chapter)];
+	return progress.finished || theirs > at || (theirs === at && progress.step === null);
+}
+
+/**
  * Whether a group is done with a chapter, and who it's waiting for. Someone who has left holds nobody up, and with
  * nobody there it stays shut.
  * @param {Script} script
@@ -393,14 +419,8 @@ export function openChapter(progress, script, chapterId) {
  * @returns {{open: boolean, waiting: string[]}} The ids of those still in it.
  */
 export function chapterGate(script, chapterId, members) {
-	const at = chapterIndex(script, chapterId);
-	const through = ({ progress }) => {
-		if (!progress) return false;
-		const theirs = chapterIndex(script, progress.chapter);
-		return progress.finished || theirs > at || (theirs === at && progress.step === null);
-	};
 	const here = members.filter((member) => member.here);
-	const waiting = here.filter((member) => !through(member)).map((member) => member.id);
+	const waiting = here.filter((member) => !isThrough(script, chapterId, member.progress)).map((member) => member.id);
 	return { open: here.length > 0 && !waiting.length, waiting };
 }
 

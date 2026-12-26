@@ -25,12 +25,20 @@ export const isTutorialMade = (flags) => Boolean(flags?.[TUTORIAL_FLAG]?.run);
 export const playsTutorialAgent = (flags) => isTutorialMade(flags) && flags[TUTORIAL_FLAG].part === "agent";
 
 /**
+ * Whether a document was made by one run.
+ * @param {object|null|undefined} flags The system's flags on it.
+ * @param {string} run The run's id.
+ * @returns {boolean}
+ */
+export const madeBy = (flags, run) => Boolean(run) && flags?.[TUTORIAL_FLAG]?.run === run;
+
+/**
  * A character's part in one run.
  * @param {object|null|undefined} flags
  * @param {string} run The run's id.
  * @returns {string|null} Null for anyone else, another run's among them.
  */
-export const partIn = (flags, run) => (run && flags?.[TUTORIAL_FLAG]?.run === run ? flags[TUTORIAL_FLAG].part ?? null : null);
+export const partIn = (flags, run) => (madeBy(flags, run) ? flags[TUTORIAL_FLAG].part ?? null : null);
 
 /**
  * A run as the world setting `tutorialRun` keeps it. An empty object is no run.
@@ -64,7 +72,7 @@ export const isSystemCard = ({ content = "", flags }) => Object.keys(flags ?? {}
  * @returns {boolean}
  */
 export function isRunMessage(message, { run, actors }) {
-	if (message.flags?.[TUTORIAL_FLAG]?.run === run) return true;
+	if (madeBy(message.flags, run)) return true;
 	if (!isSystemCard(message)) return false;
 	const said = JSON.stringify(message.flags ?? {});
 	return actors.some((id) => message.speaker?.actor === id || said.includes(id));

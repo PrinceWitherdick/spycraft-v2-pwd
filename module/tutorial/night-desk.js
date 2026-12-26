@@ -77,7 +77,7 @@ export const NIGHT_DESK = Object.freeze({
 				{ on: { signal: "fightEnd" }, to: "over-now" }
 			],
 			steps: [
-				{ id: "guard-comes", seat: "both", page: 325, stage: "desk", point: { app: "guardToken" } },
+				{ id: "guard-comes", seat: "both", page: 325, stage: "desk", fight: true, point: { app: "guardToken" } },
 				{ id: "initiative", seat: "agent", page: 325, point: [sheet("[data-action=rollInitiative]"), OK], open: "sheet", until: { signal: "initiative", who: "agent" } },
 				{ id: "guard-initiative", seat: "gc", page: 325, point: { app: "tracker", at: "[data-action=rollNPC]" }, open: "tracker", until: { signal: "initiative", who: "guard" } },
 				{ id: "begin", seat: "gc", page: 325, point: { app: "tracker", at: "[data-action=startCombat]" }, open: "tracker", until: { signal: "fightStart" } },
@@ -122,16 +122,20 @@ export const NIGHT_DESK = Object.freeze({
 	]
 });
 
-/** Where each kind of card's words are, under `spycraft.tutorial.nightDesk`. */
+/** Where each kind of card's words are, under `spycraft.tutorial.nightDesk`, and under `group` there for a group's own. */
 const WORDS = Object.freeze({ chapter: "chapters", step: "steps", moment: "moments" });
 
 /**
- * A card's words. Only some have more to say behind Why?.
+ * A card's words from one set of them. Only some have more to say behind Why?.
+ * @param {""|"group."} set The solo script's, or a group's own.
  * @param {"chapter"|"step"|"moment"} kind
  * @param {string} id
- * @returns {import("../apps/CoachPanel.js").CoachWords}
+ * @returns {Partial<import("../apps/CoachPanel.js").CoachWords>} Empty for a card the set hasn't got.
  */
-export function nightDeskWords(kind, id) {
-	const at = `spycraft.tutorial.nightDesk.${WORDS[kind]}.${id}`;
+export function cardWords(set, kind, id) {
+	const at = `spycraft.tutorial.nightDesk.${set}${WORDS[kind]}.${id}`;
 	return Object.fromEntries(["title", "text", "why"].filter((part) => game.i18n.has(`${at}.${part}`)).map((part) => [part, t(`${at}.${part}`)]));
 }
+
+/** A card's words. @type {(kind: "chapter"|"step"|"moment", id: string) => import("../apps/CoachPanel.js").CoachWords} */
+export const nightDeskWords = (kind, id) => cardWords("", kind, id);

@@ -337,6 +337,19 @@ export async function removeStatuses(actor, ids) {
 	});
 }
 
+/** The changes that take away all a character's damage and stress. */
+export const UNHURT = Object.freeze({ "system.vitality.damage": 0, "system.wounds.damage": 0, "system.stress": 0, "system.subdual": 0 });
+
+/**
+ * Put a fallen character back on their feet, whole: no damage, and neither dead nor dying.
+ * @param {Actor} actor
+ * @param {object} [changes] Anything else to change on them with it.
+ */
+export async function backOnFeet(actor, changes = {}) {
+	await actor.update({ ...changes, ...UNHURT });
+	await removeStatuses(actor, ["dead", "dying", "unconscious", "bleeding"]);
+}
+
 /**
  * Stabilize a dying character at some wounds (p343): no longer dying, and unconscious unless the stabilizing keeps
  * them awake or Must Complete the Mission does (p69). Every way of stabilizing goes through here.

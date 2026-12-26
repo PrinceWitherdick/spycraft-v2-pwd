@@ -1,8 +1,10 @@
 import { drawn } from "../apps/coach-ring.js";
 import { RollRequestApp } from "../apps/RollRequestApp.js";
+import { openCombatWindow } from "../apps/combat-window.js";
 import { openBriefingPage, previewBriefing } from "../actions/briefing.js";
-import { cardState } from "../chat/check-card.js";
-import { flagState } from "../chat/cards.js";
+import { panToPoint, placedToken } from "../actions/scene.js";
+import { CHECK_FLAG, cardState } from "../chat/check-card.js";
+import { flagState, flaggedMessages } from "../chat/cards.js";
 import { SYSTEM_ID } from "../system-id.js";
 
 /**
@@ -13,7 +15,8 @@ import { SYSTEM_ID } from "../system-id.js";
 
 /** @typedef {import("../apps/CoachPanel.js").CoachWindow} CoachWindow */
 
-const appById = (id) => foundry.applications.instances.get(`${SYSTEM_ID}-${id}`) ?? null;
+/** The briefing's viewer, by its id: its class is only loaded once there's a briefing to show. */
+const briefingViewer = () => foundry.applications.instances.get(`${SYSTEM_ID}-briefing`) ?? null;
 
 /** Bring an application to the front, up from its minimized bar. */
 async function toFront(app) {
@@ -50,12 +53,14 @@ function messageElement(id) {
 
 /**
  * The newest chat card of a kind.
- * @param {(message: ChatMessage) => boolean} is
+ * @param {string} flag The flag its kind has.
+ * @param {() => (message: ChatMessage) => boolean} finder Makes the test for the one wanted. It's asked for afresh each
+ *   time, so that whose cards count is worked out once and not for every card in the log.
  * @returns {CoachWindow}
  */
-const cardWindow = (is) => {
+const cardWindow = (flag, finder) => {
 	const element = () => {
-		const message = game.messages.contents.findLast(is);
+		const message = flaggedMessages(flag).findLast(finder());
 		return message ? messageElement(message.id) : null;
 	};
 	return {
@@ -98,7 +103,7 @@ function tokenWindow(token, marks) {
 		},
 		open: async () => {
 			const at = canvas.ready ? token() : null;
-			if (at) await canvas.animatePan({ x: at.center.x, y: at.center.y, duration: 250 });
+			if (at) await panToPoint(at.document.parent.id, { x: at.center.x, y: at.center.y });
 		}
 	};
 }
@@ -115,31 +120,39 @@ function tokenWindow(token, marks) {
  */
 export function tutorialWindows({ actorsOf, scene, page, readBriefing = previewBriefing }) {
 	const actorOf = (part) => actorsOf(part)[0] ?? null;
-	const plays = (part, uuid) => Boolean(uuid) && actorsOf(part).some((actor) => actor.uuid === uuid);
+	const uuidsOf = (part) => new Set(actorsOf(part).map((actor) => actor.uuid));
 	const marks = [];
-	const tokenOf = (part) => (canvas.scene?.id === scene()?.id
-		? canvas.tokens.placeables.find((token) => token.actor && token.actor.uuid === actorOf(part)?.uuid) ?? null : null);
-	const rolledBy = (part, more = () => true) => (message) => {
-		const state = cardState(message);
-		return Boolean(state) && plays(part, state.actor) && !state.initiative && more(state);
-	};
-	const hits = (part) => (message) => plays(part, flagState(message, "damage")?.target);
+	const tokenOf = (part) => (canvas.scene?.id === scene()?.id ? placedToken(actorOf(part)) : null);
+	const rolledBy = (part) => cardWindow(CHECK_FLAG, () => {
+		const theirs = uuidsOf(part);
+		return (message) => {
+			const { actor, initiative } = cardState(message);
+			return theirs.has(actor) && !initiative;
+		};
+	});
+	const hits = (part) => cardWindow("damage", () => {
+		const theirs = uuidsOf(part);
+		return (message) => theirs.has(flagState(message, "damage").target);
+	});
 	const tracker = () => (ui.combat?.popout?.rendered ? ui.combat.popout : ui.combat);
 	const windows = {
-		briefing: appWindow(() => appById("briefing"), () => (page() ? readBriefing(page()) : null)),
+		briefing: appWindow(briefingViewer, () => (page() ? readBriefing(page()) : null)),
 		// Its page in the journal, where the GC sends it from.
 		briefingPage: appWindow(() => page()?.parent?.sheet, () => (page() ? openBriefingPage(page()) : null)),
 		sheet: sheetWindow(() => actorOf("agent"), "main"),
 		guardSheet: sheetWindow(() => actorOf("guard"), "combat"),
-		rollRequest: appWindow(() => appById("roll-request"), () => RollRequestApp.open({ agents: actorsOf("agent") })),
+		rollRequest: appWindow(() => RollRequestApp.instance, () => RollRequestApp.open({ agents: actorsOf("agent") })),
 		// A roll's dialog, whichever it is: the last opened.
 		dialog: { element: () => [...document.querySelectorAll(".spycraft-dialog")].filter(drawn).at(-1) ?? null },
-		request: cardWindow((message) => Boolean(flagState(message, "rollRequest")?.participants?.some((entry) => plays("agent", entry.actor)))),
-		agentCard: cardWindow(rolledBy("agent")),
-		guardCard: cardWindow(rolledBy("guard")),
-		guardDamage: cardWindow(hits("guard")),
-		agentDamage: cardWindow(hits("agent")),
-		tracker: { ...appWindow(tracker, () => ui.combat.renderPopout()), front: () => (ui.combat.popout?.rendered ? toFront(ui.combat.popout) : ui.combat.activate?.()) },
+		request: cardWindow("rollRequest", () => {
+			const agents = uuidsOf("agent");
+			return (message) => Boolean(flagState(message, "rollRequest").participants?.some((entry) => agents.has(entry.actor)));
+		}),
+		agentCard: rolledBy("agent"),
+		guardCard: rolledBy("guard"),
+		guardDamage: hits("guard"),
+		agentDamage: hits("agent"),
+		tracker: { ...appWindow(tracker, () => openCombatWindow()), front: () => (ui.combat.popout?.rendered ? toFront(ui.combat.popout) : ui.combat.activate?.()) },
 		// The weapons listed beside a target (module/actions/targeting.js).
 		readout: { element: () => [...document.querySelectorAll(".spycraft-target-readout")].find(drawn) ?? null },
 		agentToken: tokenWindow(() => tokenOf("agent"), marks),

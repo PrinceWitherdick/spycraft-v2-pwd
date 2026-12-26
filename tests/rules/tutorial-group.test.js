@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { groupGate, isAlarmed, openNext, playerSteps, readerPlace, settleFor, shareResults, startGroup, wentRound } from "../../module/rules/tutorial-group.js";
+import { groupGate, openNext, playerSteps, readerPlace, settleFor, shareResults, startGroup } from "../../module/rules/tutorial-group.js";
 import { advance, goOn, skipStep } from "../../module/rules/tutorial.js";
 import { NIGHT_DESK } from "../../module/tutorial/night-desk.js";
+import { isAlarmed, wentRound } from "../../module/tutorial/scene.js";
 
 const SCRIPT = { id: "s", chapters: [
 	{ id: "hall", steps: [
