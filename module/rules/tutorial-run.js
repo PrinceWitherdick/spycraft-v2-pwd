@@ -58,22 +58,23 @@ export const partIn = (flags, run) => (madeBy(flags, run) ? flags[TUTORIAL_FLAG]
  */
 
 /**
- * Whether a message is a card or note the system made, rather than something the table typed.
- * @param {{content?: string, flags?: object}} message The message, with the system's flags.
+ * Whether a message is a card or note the system made, rather than something the table typed: they all carry a flag of the
+ * system's (module/chat/cards.js cardData).
+ * @param {object|null|undefined} flags The system's flags on it.
  * @returns {boolean}
  */
-export const isSystemCard = ({ content = "", flags }) => Object.keys(flags ?? {}).length > 0 || /class="[^"]*\bspycraft\b/.test(content);
+export const isSystemCard = (flags) => Object.keys(flags ?? {}).length > 0;
 
 /**
  * Whether a chat message belongs to a run, to be taken away with it: one marked as the run's, or a card that names one
  * of its characters. What the table typed is theirs, whoever they spoke as.
- * @param {{content?: string, flags?: object, speaker?: {actor?: string|null}}} message The message, with the system's flags.
+ * @param {{flags?: object, speaker?: {actor?: string|null}}} message The message, with the system's flags.
  * @param {{run: string, actors: string[]}} of The run's id and its characters' ids.
  * @returns {boolean}
  */
 export function isRunMessage(message, { run, actors }) {
 	if (madeBy(message.flags, run)) return true;
-	if (!isSystemCard(message)) return false;
+	if (!isSystemCard(message.flags)) return false;
 	const said = JSON.stringify(message.flags ?? {});
 	return actors.some((id) => message.speaker?.actor === id || said.includes(id));
 }

@@ -396,6 +396,18 @@ export function addTransmission(board, record) {
 }
 
 /**
+ * The board without the briefings whose pages no longer exist.
+ * @param {Board} board
+ * @param {Iterable<string>} liveUuids The uuids of the briefing pages there are.
+ * @returns {Board} The same object when nothing went.
+ */
+export function pruneTransmissions(board, liveUuids) {
+	const live = new Set(liveUuids);
+	const kept = board.transmissions.filter(({ page }) => live.has(page));
+	return kept.length === board.transmissions.length ? board : { ...board, transmissions: kept };
+}
+
+/**
  * Whether a briefing was sent to a user: everyone's, or theirs by name. The GC sees every one, to read along.
  * @param {Transmission} record
  * @param {string} userId

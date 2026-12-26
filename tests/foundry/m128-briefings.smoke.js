@@ -413,6 +413,16 @@ describe("m128-briefings", () => {
 		expect(fileOf(page), "the other kept").toBeTruthy();
 	});
 
+	it("takes a deleted briefing off the Intel Phase's board, and leaves the others", async () => {
+		const [gone, kept] = [await makeBriefing(), await makeBriefing()];
+		for (const page of [gone, kept]) await transmitBriefing(page, { to: [game.user.id] });
+		const onBoard = (page) => currentBoard().transmissions.some((record) => record.page === page.uuid);
+		expect([gone, kept].map(onBoard)).toEqual([true, true]);
+		await gone.parent.delete();
+		await waitFor(() => !onBoard(gone), { message: "the deleted briefing off the board" });
+		expect(onBoard(kept), "the other kept").toBe(true);
+	});
+
 	it("Game Control's Intel files keep each briefing as a folder: opened, ticked shown, and filtered", async () => {
 		const folder = await CONFIG.Folder.documentClass.create({ name: "Smoke drawer", type: "JournalEntry" });
 		const filed = await makeBriefing({ subject: "The pier", classification: "topSecret" });

@@ -17,6 +17,10 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   `game.system.api.openTutorialGroup()`. Each player picks a ready-made agent or a copy of their own and has a coach on
   their own screen. The GC's says what to read aloud and do, and lists where each player is, with Help, Add and Move on.
 
+- Fixes to what the tutorial shares with the campaign: a deleted briefing leaves the Intel Phase window's list; the
+  tutorial's agents don't count for teamwork, exposure, Slander and Endorsement or an Agency's growth, and a Doppelganger
+  copy isn't offered in the last two; Roll NPCs leaves the solo tutorial's agent to roll their own.
+
 ### Books
 - The four Bag Full of Guns supplements (Crafty Games, 2006–2008) join the compendiums (M210): 144 weapons, 36 rounds
   and upgrades, 8 pieces of armor and 7 gadgets from *This Is My Rifle*, *Red Heat*, *This Is My Gun* and *Dragon's

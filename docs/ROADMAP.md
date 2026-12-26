@@ -7256,6 +7256,12 @@ or `game.system.api.openTutorialGroup()`. The `tutorial-group` batch plays parts
 - **To run on the Foundry machine,** on 14 and then 13: the macro `tests/spikes/m213-coach-checks.js` (plan, step 0), then
   `npm run smoke -- --batch coach,tutorial-signals,tutorial,tutorial-group`, then `--batch layout,a11y,hints,welcome,gm-toolkit,combat`, and
   `npm run wiki:shots -- --only tutorial-coach`.
+- **Shared code changed with it (2026-12-26),** for batches `m128-briefings,m154-crowd,m143-conflicts,m144-events,m63-time,m147-doppelganger`:
+  a deleted briefing leaves the Intel Phase's board as it leaves the Intel files; `playedInCampaign` and `playerAgents`
+  (`module/actions/action-dice.js`) say whose agent counts, never the tutorial's; Roll NPCs leaves out the solo tutorial's
+  agent; and every chat card carries the system's `card` flag, which clearing the tutorial's chat goes by. A
+  Doppelganger copy still takes its teammates' scene rules and can still be charged with exposure, since the Faceman plays
+  on its sheet (p37), but isn't counted as a second member of the team.
 - **Then step 9:** Alex, or someone who has never played, plays it, alone and then with a group. Two or more
   players at once can only be checked by hand.
 

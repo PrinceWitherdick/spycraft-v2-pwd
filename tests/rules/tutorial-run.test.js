@@ -17,19 +17,17 @@ describe("a tutorial run's documents", () => {
 
 describe("which chat goes with a run", () => {
 	const of = { run: RUN, actors: ["agent1", "guard1"] };
-	const card = '<div class="spycraft spycraft-card">A roll</div>';
-
 	it("is what's marked as its own, and the system's cards about its characters", () => {
-		expect(isRunMessage({ content: "", flags: made() }, of)).toBe(true);
-		expect(isRunMessage({ content: card, flags: { check: { actor: "Actor.agent1" } }, speaker: {} }, of)).toBe(true);
-		expect(isRunMessage({ content: card, flags: {}, speaker: { actor: "guard1" } }, of)).toBe(true);
+		expect(isRunMessage({ flags: made() }, of)).toBe(true);
+		expect(isRunMessage({ flags: { card: true, check: { actor: "Actor.agent1" } }, speaker: {} }, of)).toBe(true);
+		expect(isRunMessage({ flags: { card: true }, speaker: { actor: "guard1" } }, of)).toBe(true);
 	});
 
 	it("isn't the campaign's cards, or anything typed", () => {
-		expect(isRunMessage({ content: card, flags: { check: { actor: "Actor.other" } }, speaker: { actor: "other" } }, of)).toBe(false);
-		expect(isRunMessage({ content: "I climb the wall. That's spycraft!", flags: undefined, speaker: { actor: "agent1" } }, of)).toBe(false);
-		expect(isRunMessage({ content: card, flags: { tutorial: { run: "run2" } }, speaker: {} }, of)).toBe(false);
-		expect(isSystemCard({ content: "I say spycraft" })).toBe(false);
+		expect(isRunMessage({ flags: { card: true, check: { actor: "Actor.other" } }, speaker: { actor: "other" } }, of)).toBe(false);
+		expect(isRunMessage({ flags: undefined, speaker: { actor: "agent1" } }, of)).toBe(false);
+		expect(isRunMessage({ flags: { card: true, tutorial: { run: "run2" } }, speaker: {} }, of)).toBe(false);
+		expect([undefined, null, {}, { card: true }].map(isSystemCard)).toEqual([false, false, false, true]);
 	});
 });
 

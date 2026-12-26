@@ -208,7 +208,7 @@ export async function askClearTutorial() {
 
 /** Mark what the game says on the run's own map as the run's: a round's summary, say, which names nobody. */
 function markMessage(message) {
-	if (!live.run || canvas.scene?.id !== live.run.scene || !isSystemCard({ content: message.content, flags: flagsOf(message) })) return;
+	if (!live.run || canvas.scene?.id !== live.run.scene || !isSystemCard(flagsOf(message))) return;
 	message.updateSource({ [`flags.${SYSTEM_ID}.${TUTORIAL_FLAG}`]: { run: live.run.id } });
 }
 

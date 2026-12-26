@@ -84,6 +84,7 @@ async function withGroup(body) {
 	await clearTutorial();
 	await setSetting(SETTINGS.gcActionDice, 5);
 	const before = worldNow();
+	let page = null;
 	try {
 		stage("starting");
 		// The harness presses Play with the player ticked, and the player's page takes the first agent offered.
@@ -91,6 +92,7 @@ async function withGroup(body) {
 		expect(coach?.element, "the GC's coach").toBeTruthy();
 		await theirsIs((now) => now.open, "the player's coach");
 		await waitFor(() => canvas.ready && canvas.scene.id === run().scene, { message: "the map", timeout: 40_000 });
+		page = run().page;
 		await body(coach);
 	} finally {
 		releaseTargets();
@@ -98,6 +100,7 @@ async function withGroup(body) {
 	}
 	await waitFor(async () => !(await theirs()), { message: "the player's coach put away" });
 	await waitFor(() => JSON.stringify(worldNow().users) === JSON.stringify(before.users), { message: "the players as they were" });
+	await waitFor(() => !currentBoard().transmissions.some((record) => record.page === page), { message: "the briefing off the Intel Phase's board" });
 	expect(worldNow()).toEqual(before);
 }
 

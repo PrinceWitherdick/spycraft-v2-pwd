@@ -7,7 +7,7 @@ import { missedTransmission, sentTo, transmissionsFor } from "../rules/intel-pha
 import { INTEL_PHASE_HOOK, SETTINGS, getSetting, safeSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { isStoreEntry } from "../world-store.js";
-import { currentBoard, recordTransmission } from "./intel-phase.js";
+import { currentBoard, pruneBoard, recordTransmission } from "./intel-phase.js";
 import { spycraftDialog } from "../dialogs.js";
 import { wallClock } from "../wall-clock.js";
 
@@ -278,10 +278,14 @@ function sendHeldReceipts() {
 	}).catch((error) => console.error(error));
 }
 
-/** Forget the files of briefings that have been deleted. The active GC's browser does it, so it's done once. */
-function pruneIntelFiles() {
-	if (game.user !== game.users.activeGM) return Promise.resolve();
-	return changeIntelFiles((state) => pruneFiles(state, briefingPages().map((page) => page.uuid)));
+/**
+ * Forget briefings that have been deleted: their files, and their sendings on the Intel Phase's board. The active GC's
+ * browser does it, so it's done once.
+ */
+async function forgetDeletedBriefings() {
+	if (game.user !== game.users.activeGM) return;
+	const live = () => briefingPages().map((page) => page.uuid);
+	await Promise.all([changeIntelFiles((state) => pruneFiles(state, live())), pruneBoard(live)]);
 }
 
 /* -------------------------------------------- */
@@ -528,7 +532,7 @@ export function registerBriefings() {
 		allBriefings = null;
 	});
 	for (const event of ["deleteJournalEntry", "deleteJournalEntryPage"]) {
-		Hooks.on(event, () => pruneIntelFiles().catch((error) => console.error(error)));
+		Hooks.on(event, () => forgetDeletedBriefings().catch((error) => console.error(error)));
 	}
 	// A GC logging in can take the receipts held for them.
 	Hooks.on("userConnected", (user, connected) => {

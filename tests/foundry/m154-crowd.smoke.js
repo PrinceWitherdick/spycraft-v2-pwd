@@ -56,6 +56,16 @@ describe("m154-crowd", () => {
 		}
 	}, SLOW);
 
+	it("Roll NPCs leaves the solo tutorial's agent to its reader, though no player owns it (M214)", async () => {
+		const { agent, tokens } = await crowd(2);
+		await agent.update({ [`flags.${SYSTEM_ID}.tutorial`]: { run: "smoke", part: "agent" } });
+		const combat = await fight(tokens);
+		const rowOf = (is) => combat.combatants.filter((combatant) => is(combatant.actor));
+		await combat.rollNPC();
+		await waitFor(() => rowOf((actor) => actor.type === "npc").every((combatant) => Number.isFinite(combatant.initiative)), { message: "the Thugs' counts" });
+		expect(rowOf((actor) => actor.id === agent.id).map((combatant) => Number.isFinite(combatant.initiative))).toEqual([false]);
+	}, SLOW);
+
 	it("the start's question rolls the crowd by kind", async () => {
 		const { tokens } = await crowd(2);
 		const combat = await fight(tokens);

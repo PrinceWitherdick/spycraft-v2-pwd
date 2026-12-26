@@ -11,7 +11,7 @@ import { chooseMany, chooseOption } from "./check.js";
 import { refuse } from "./check-results.js";
 import { takeAction } from "./combat-actions.js";
 import { activeMarks, perRun, registerActionPart } from "./feat-rules.js";
-import { playerAgents } from "./action-dice.js";
+import { playedInCampaign, playerAgents } from "./action-dice.js";
 import { combatantOf } from "./initiative.js";
 import { actorToken } from "./scene.js";
 import { noteByHolder, sideMembers, sideOf, teammatesInSight } from "./team-rules.js";
@@ -141,7 +141,7 @@ const sceneTeamHolders = () => perRun("sceneTeam", () => playerAgents()
  * @returns {object[]}
  */
 function sceneTeamRules(actor) {
-	if (actor.type !== "agent" || !actor.hasPlayerOwner) return [];
+	if (!playedInCampaign(actor)) return [];
 	const holders = sceneTeamHolders().filter(([holder]) => holder !== actor);
 	if (!holders.length) return [];
 	const own = new Set((actor.system?.rules ?? []).map((rule) => String(rule.name ?? "").toLowerCase()));

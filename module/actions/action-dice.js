@@ -435,6 +435,15 @@ export function startingDice(own, threatLevel, teamLevels) {
 }
 
 /**
+ * Whether an actor is an agent a player plays in the campaign, as the tutorial's never is (M214). A Doppelganger copy is
+ * one: the Faceman replaces their own sheet with it while the portrayal lasts (p37), and is on the team still. For
+ * counting the team, where that would be the Faceman twice, there's playerAgents.
+ * @param {Actor|null|undefined} actor
+ * @returns {boolean}
+ */
+export const playedInCampaign = (actor) => actor?.type === "agent" && actor.hasPlayerOwner && !isTutorialMade(actor.flags?.[SYSTEM_ID]);
+
+/**
  * Whether an actor is an agent of the team, which a Doppelganger copy is not: it's the Faceman's portrayal (p37; M147).
  * Nor is the tutorial's, which never moves a campaign's Threat Level or takes a share of its dice (M214).
  * @param {Actor} actor

@@ -229,7 +229,7 @@ export class SpycraftCombat extends foundry.documents.Combat {
 	async rollByKind(combatants, { updateTurn = true } = {}) {
 		const owned = combatants.filter((combatant) => combatant?.isOwner);
 		const { own, groups } = initiativeRolls(owned.map((combatant) => ({
-			id: combatant.id, playerOwned: combatant.hasPlayerOwner || playedByPlayer(combatant.actor) || !game.user.isGM, kind: combatant.actorId ?? combatant.id
+			id: combatant.id, playerOwned: combatant.playedByPlayer || !game.user.isGM, kind: combatant.actorId ?? combatant.id
 		})));
 		if (own.length) await this.rollInitiative(own, { updateTurn });
 		if (groups.length) await this.rollGroupInitiative(groups.map((ids) => ids.map((id) => this.combatants.get(id))), { updateTurn });
@@ -245,11 +245,11 @@ export class SpycraftCombat extends foundry.documents.Combat {
 	}
 
 	/**
-	 * Core's Roll NPCs rolls them by kind (M154).
+	 * Core's Roll NPCs rolls them by kind (M154). The tutorial's agent isn't one, though no player owns it (M214).
 	 * @override
 	 */
 	async rollNPC(options = {}) {
-		await this.rollByKind(this.combatants.filter((combatant) => combatant.isOwner && combatant.isNPC && !Number.isFinite(combatant.initiative)), options);
+		await this.rollByKind(this.combatants.filter((combatant) => combatant.isOwner && combatant.isNPC && !combatant.playedByPlayer && !Number.isFinite(combatant.initiative)), options);
 		return this;
 	}
 
@@ -260,9 +260,9 @@ export class SpycraftCombat extends foundry.documents.Combat {
 	 * @returns {Combatant[]}
 	 */
 	kindOf(combatant) {
-		if (!combatant || combatant.hasPlayerOwner || playedByPlayer(combatant.actor)) return [];
+		if (!combatant || combatant.playedByPlayer) return [];
 		const kind = combatant.actorId ?? combatant.id;
-		return this.combatants.filter((other) => !other.hasPlayerOwner && (other.actorId ?? other.id) === kind);
+		return this.combatants.filter((other) => !other.playedByPlayer && (other.actorId ?? other.id) === kind);
 	}
 
 	/**
@@ -803,6 +803,11 @@ export class SpycraftCombatant extends foundry.documents.Combatant {
 	/** The actor's Initiative bonus, for ties and Delay. */
 	get initiativeBonus() {
 		return initiativeBonus(this.actor).total;
+	}
+
+	/** Whether it's played as a player's character (module/actions/action-dice.js playedByPlayer). */
+	get playedByPlayer() {
+		return this.hasPlayerOwner || playedByPlayer(this.actor);
 	}
 
 	/**

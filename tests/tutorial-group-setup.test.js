@@ -10,7 +10,7 @@ import { SYSTEM_ID, packId } from "../module/system-id.js";
 import { TEAM } from "../module/tutorial/scene.js";
 import { hooksStub, settled } from "./tutorial-stubs.js";
 
-const table = vi.hoisted(() => ({ picked: null, forgotten: [] }));
+const table = vi.hoisted(() => ({ picked: null }));
 
 vi.mock("../module/apps/CoachPanel.js", () => ({
 	CoachPanel: class {
@@ -35,7 +35,7 @@ vi.mock("../module/actions/conditions.js", () => ({
 	backOnFeet: async () => {}, UNHURT: { "system.vitality.damage": 0, "system.wounds.damage": 0, "system.stress": 0, "system.subdual": 0 }
 }));
 vi.mock("../module/actions/scene.js", () => ({ enlist: async () => {}, placedToken: () => null }));
-vi.mock("../module/actions/intel-phase.js", () => ({ currentBoard: () => ({ transmissions: [] }), forgetTransmissions: async (page) => { table.forgotten.push(page); } }));
+vi.mock("../module/actions/intel-phase.js", () => ({ currentBoard: () => ({ transmissions: [] }) }));
 vi.mock("../module/actions/token-moves.js", () => ({ FORCED_MOVE: "forced" }));
 vi.mock("../module/actions/wrap-up.js", () => ({ NO_WRAP_UP: "noWrapUp" }));
 
@@ -83,7 +83,7 @@ beforeEach(async () => {
 	ids = 1;
 	answers = {};
 	live.run = null;
-	Object.assign(table, { picked: null, forgotten: [] });
+	table.picked = null;
 	settings.clear();
 	settings.set(SETTINGS.gcActionDice, 7);
 	vi.stubGlobal("Hooks", hooksStub());
@@ -240,7 +240,6 @@ describe("clearing it up", () => {
 		await settle();
 		expect(world()).toEqual(before);
 		expect(settings.get(SETTINGS.tutorialRun)).toEqual({});
-		expect(table.forgotten).toEqual([run.page]);
 		expect(live.run).toBeNull();
 	});
 

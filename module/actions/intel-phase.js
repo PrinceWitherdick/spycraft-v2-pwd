@@ -12,6 +12,7 @@ import {
 	defaultHolders,
 	normalizeBoard,
 	normalizeEntry,
+	pruneTransmissions,
 	startTimer,
 	unanimousAnswer
 } from "../rules/intel-phase.js";
@@ -472,10 +473,17 @@ export async function setObjectiveBriefed(id, on) {
 export const recordTransmission = (record) => changeBoard((board) => addTransmission(board, record));
 
 /**
- * Take a briefing's sendings back off the board, for the tutorial, which leaves nothing behind (M215). GM only.
- * @param {string} page The briefing page's uuid.
+ * Take briefings that have been deleted off the board. Nothing's saved when none had been sent. GM only.
+ * @param {() => string[]} liveUuids The uuids of the briefing pages there are, read when the board's turn comes.
  */
-export const forgetTransmissions = (page) => changeBoard((board) => ({ ...board, transmissions: board.transmissions.filter((record) => record.page !== page) }));
+export function pruneBoard(liveUuids) {
+	if (!game.user.isGM) return Promise.resolve();
+	return boardWrites(async () => {
+		const board = currentBoard();
+		const next = pruneTransmissions(board, liveUuids());
+		if (next !== board) await setSetting(SETTINGS.intelPhaseBoard, next);
+	});
+}
 
 /* -------------------------------------------- */
 /*  The players' query                            */

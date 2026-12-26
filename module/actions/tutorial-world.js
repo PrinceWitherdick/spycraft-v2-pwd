@@ -10,7 +10,6 @@ import { CAST, GUARD_WEAPON, PLAN, SQUARE, planWalls } from "../tutorial/scene.j
 import { gcDice, startingDice } from "./action-dice.js";
 import { BRIEFING_TYPE } from "./briefing.js";
 import { backOnFeet } from "./conditions.js";
-import { forgetTransmissions } from "./intel-phase.js";
 import { enlist } from "./scene.js";
 import { FORCED_MOVE } from "./token-moves.js";
 import { NO_WRAP_UP } from "./wrap-up.js";
@@ -251,9 +250,8 @@ export async function clearTutorial() {
 		if (ids.length) await collection.documentClass.deleteDocuments(ids, options);
 	};
 	await remove(game.combats, (combat) => ours(combat) || (run.scene && combat.scene?.id === run.scene), { [NO_WRAP_UP]: true });
-	await remove(game.messages, (message) => isRunMessage({ content: message.content, flags: flagsOf(message), speaker: message.speaker }, { run: run.id, actors }));
-	// The Intel files forget a briefing as its journal entry goes (module/actions/briefing.js); the board doesn't.
-	if (run.page) await forgetTransmissions(run.page);
+	await remove(game.messages, (message) => isRunMessage({ flags: flagsOf(message), speaker: message.speaker }, { run: run.id, actors }));
+	// The Intel files and the Intel Phase's board forget the briefing as its journal entry goes (module/actions/briefing.js).
 	for (const name of TAKEN_AWAY) await remove(game[name], ours);
 	// Read afresh: the dice's last change may have been noted since.
 	await restoreDice(currentRun() ?? run);
