@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gcDiceMoved, isRunMessage, isSystemCard, isTutorialMade, partIn, playsTutorialAgent, stagesDue } from "../../module/rules/tutorial-run.js";
+import { gcDiceMoved, isHalfMade, isRunMessage, isSystemCard, isTutorialMade, partIn, playsTutorialAgent, stagesDue } from "../../module/rules/tutorial-run.js";
 
 const RUN = "run1";
 const made = (part) => ({ tutorial: { run: RUN, ...(part ? { part } : {}) } });
@@ -45,6 +45,13 @@ describe("the stages still to be set", () => {
 		expect(stagesDue(at("e", [], "two"), script, []).map(({ id }) => id)).toEqual(["e"]);
 		expect(stagesDue(at(null, []), script, [])).toEqual([]);
 	});
+});
+
+it("a run is only half made until its scene is, and a group's until its players are written down, or once it's being cleared up", () => {
+	const solo = { scene: "s", before: { scene: null, gcDice: 5 } };
+	const group = { scene: "s", before: { ...solo.before, characters: { ann: null } } };
+	expect([solo, { ...group, group: { chapter: "briefing" } }].map(isHalfMade)).toEqual([false, false]);
+	expect([{ ...solo, scene: "" }, group, { ...solo, clearing: true }].map(isHalfMade)).toEqual([true, true, true]);
 });
 
 it("the GC's dice are someone else's doing only when they're neither the run's count nor the old one", () => {

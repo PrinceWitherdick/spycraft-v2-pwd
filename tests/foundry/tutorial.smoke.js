@@ -54,7 +54,14 @@ const deeds = (natural) => {
 		},
 		climb: () => withDice([[natural, 20]], () => clickCard(newest((message) => flagOf(message, "rollRequest")), "[data-request-action=roll]")
 			.then(() => waitFor(() => flagOf(checkBy(part("agent")), "check"), { message: "the climb" }))),
-		boost: () => withDice([[1, 4]], () => clickCard(checkBy(part("agent")), "[data-check-action=boost]")),
+		// The least a die can add, so it still falls short. The card stays, to boost again, until it's skipped.
+		boost: async (coach) => {
+			await withDice([[1, 4]], () => clickCard(checkBy(part("agent")), "[data-check-action=boost]")
+				.then(() => waitFor(() => flagOf(checkBy(part("agent")), "check").boosts?.length, { message: "the boost" })));
+			await frames();
+			expect(coach.progress.step, "still to boost").toBe("boost");
+			await click(coach.element, "[data-action=skip]");
+		},
 		"target-guard": target("guard"),
 		hide: covert("sneak", "hide"),
 		"hide-heard": covert("sneak", "hide"),

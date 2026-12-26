@@ -75,11 +75,12 @@ const cardWindow = (flag, finder) => {
 /**
  * A token, which the page knows nothing of: the canvas draws it. An empty element is kept over it, taking no presses,
  * for the ring to go round.
- * @param {() => Token|null} token
+ * @param {() => Token|null} token Null while another scene is viewed.
+ * @param {() => Scene|null} scene The scene it's on.
  * @param {HTMLElement[]} marks Every mark made, for the caller to take away.
  * @returns {CoachWindow}
  */
-function tokenWindow(token, marks) {
+function tokenWindow(token, scene, marks) {
 	const mark = document.createElement("div");
 	mark.className = "spycraft-coach-mark";
 	marks.push(mark);
@@ -102,6 +103,9 @@ function tokenWindow(token, marks) {
 			return mark;
 		},
 		open: async () => {
+			// The run's scene isn't in the navigation bar, so a reader who has looked away has no other way back.
+			const map = scene();
+			if (map && canvas.scene?.id !== map.id) await map.view();
 			const at = canvas.ready ? token() : null;
 			if (at) await panToPoint(at.document.parent.id, { x: at.center.x, y: at.center.y });
 		}
@@ -155,9 +159,9 @@ export function tutorialWindows({ actorsOf, scene, page, readBriefing = previewB
 		tracker: { ...appWindow(tracker, () => openCombatWindow()), front: () => (ui.combat.popout?.rendered ? toFront(ui.combat.popout) : ui.combat.activate?.()) },
 		// The weapons listed beside a target (module/actions/targeting.js).
 		readout: { element: () => [...document.querySelectorAll(".spycraft-target-readout")].find(drawn) ?? null },
-		agentToken: tokenWindow(() => tokenOf("agent"), marks),
-		guardToken: tokenWindow(() => tokenOf("guard"), marks),
-		porterToken: tokenWindow(() => tokenOf("porter"), marks)
+		agentToken: tokenWindow(() => tokenOf("agent"), scene, marks),
+		guardToken: tokenWindow(() => tokenOf("guard"), scene, marks),
+		porterToken: tokenWindow(() => tokenOf("porter"), scene, marks)
 	};
 	return { windows, remove: () => { for (const mark of marks) mark.remove(); } };
 }

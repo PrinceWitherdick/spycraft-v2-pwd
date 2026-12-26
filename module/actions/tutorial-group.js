@@ -25,7 +25,7 @@ import { currentBoard } from "./intel-phase.js";
 import { enlist, placedToken } from "./scene.js";
 import {
 	CALIBER, PLACE_FLAG, agentData, agentsOf, beginRecord, clearTutorial, currentRun, dealDice, flagsOf, getUp, live, makeBriefing, makeFight, makeFolders,
-	makeScene, npcData, patchRun, placeTokens, playersHere, playsIn, readyAgent, runFight, runFlags, stages, tagOf, tokenData
+	makeScene, npcData, patchRun, placeTokens, playersHere, playsIn, readyAgent, runFight, runFlags, stages, tagOf, takeOver, tokenData
 } from "./tutorial-world.js";
 
 /**
@@ -113,6 +113,8 @@ const answerAgent = ({ options }, { user } = {}) => (user?.isGM && Array.isArray
 function ownAgent(id, options) {
 	const data = game.actors.get(id).toObject();
 	delete data._id;
+	// As core marks a duplicate, so gear fitted to the original is fitted to the copy (module/data-models/agent.js _onCreate).
+	data._stats = { ...data._stats, duplicateSource: `Actor.${id}` };
 	data.effects = data.effects.filter((effect) => !effect.statuses?.length);
 	foundry.utils.mergeObject(data, { ...UNHURT, "system.vitality.temp": 0 }, { inplace: true });
 	return agentData(data, options);
@@ -445,8 +447,7 @@ function selectOwn() {
  * @returns {Promise<CoachPanel>}
  */
 export async function openGroup(run) {
-	const mine = run.user === game.user.id ? run : await patchRun(run.id, () => ({ user: game.user.id })) ?? run;
-	const coach = await begin(mine);
+	const coach = await begin(await takeOver(run));
 	await coach.open();
 	return coach;
 }

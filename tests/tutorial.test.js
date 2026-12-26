@@ -4,7 +4,7 @@
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { advance, appsWaitedFor, dismissMoment, goOn, missedMoments, scriptProblems, skipStep, startProgress, takeOffer } from "../module/rules/tutorial.js";
+import { advance, appsWaitedFor, dismissMoment, goBack, goOn, missedMoments, scriptProblems, skipStep, startProgress, takeOffer } from "../module/rules/tutorial.js";
 import { groupGate, openNext, readerPlace, settleFor, shareResults, startGroup } from "../module/rules/tutorial-group.js";
 import { NIGHT_DESK } from "../module/tutorial/night-desk.js";
 import { NIGHT_DESK_GROUP } from "../module/tutorial/night-desk-group.js";
@@ -101,6 +101,12 @@ describe("the Night Desk's script", () => {
 /** The signal a step waits for, the first of each where it takes several. */
 const signalFor = ({ until }) => Object.fromEntries(Object.entries(until).map(([key, value]) => [key, [value].flat()[0]]));
 
+/** Do what a step asks, and skip it when that isn't enough to end it, as a boost that falls short isn't. */
+const tried = (progress, script, signal) => {
+	const after = advance(progress, script, signal);
+	return after.step === progress.step && after.chapter === progress.chapter ? skipStep(after, script) : after;
+};
+
 /** Play the script with a reader who does each thing asked, with the outcomes given for the steps that have one. */
 function play(outcomes = {}, before = () => null) {
 	let progress = startProgress(NIGHT_DESK);
@@ -110,7 +116,7 @@ function play(outcomes = {}, before = () => null) {
 		shown.push(step.id);
 		const early = before(step);
 		if (early) progress = advance(progress, NIGHT_DESK, early);
-		else if (step.until) progress = advance(progress, NIGHT_DESK, { ...signalFor(step), outcome: outcomes[step.id] ?? "success" });
+		else if (step.until) progress = tried(progress, NIGHT_DESK, { ...signalFor(step), outcome: outcomes[step.id] ?? "success" });
 		else progress = goOn(progress, NIGHT_DESK);
 	}
 	return { progress, shown };
@@ -134,6 +140,26 @@ describe("a run of the Night Desk", () => {
 		const { shown } = play({ climb: "failure" });
 		expect(shown).toEqual(expect.arrayContaining(["boost", "over", "hide"]));
 		expect(shown).not.toContain("made-it");
+	});
+
+	it("lets a boost that falls short be followed by another", () => {
+		for (const script of [NIGHT_DESK, NIGHT_DESK_GROUP]) {
+			const boosting = { ...startProgress(script, { seats: ["agent"], gated: true }), chapter: "wall", step: "boost", results: { climb: "failure" } };
+			const boost = (outcome) => ({ signal: "boost", who: "agent", skill: "athletics", check: "climb", outcome });
+			const short = advance(boosting, script, boost("failure"));
+			expect(short.step).toBe("boost");
+			expect(advance(short, script, boost("success"))).toMatchObject({ step: "over", results: { boost: "success" } });
+			expect(skipStep(short, script).step).toBe("short");
+		}
+	});
+
+	it("tells nobody they fell short who skipped the climb, or rolled it with no DC", () => {
+		const climbing = { ...startProgress(NIGHT_DESK), chapter: "wall", step: "climb" };
+		expect(skipStep(climbing, NIGHT_DESK).step).toBe("over");
+		expect(advance(climbing, NIGHT_DESK, { signal: "check", who: "agent", skill: "athletics", check: "climb", outcome: undefined }).step).toBe("climb");
+		const asking = { ...climbing, step: "ask" };
+		const request = (dc) => advance(asking, NIGHT_DESK, { signal: "request", target: "agent", skill: "athletics", check: "climb", dc }).step;
+		expect([null, 15, 20].map(request)).toEqual(["ask", "ask", "climb"]);
 	});
 
 	it("goes to the fight's end if the guard falls to the first shot, and lets a fallen agent up", () => {
@@ -179,7 +205,7 @@ function playGroup(outcome = () => "success", { talker = "ann" } = {}) {
 				const signal = { signal: "settled", who: "agent", skill: "sneak", check: "hide", outcome: outcome(user, step) };
 				group = settleFor(group, script, { user, progress, signal });
 				progress = placeOf(user);
-			} else if (step?.until) progress = advance(progress, script, { ...signalFor(step), outcome: outcome(user, step) });
+			} else if (step?.until) progress = tried(progress, script, { ...signalFor(step), outcome: outcome(user, step) });
 			else if (step) progress = step.offer === "talk" && user === talker ? takeOffer(progress, script) : goOn(progress, script);
 			stored[user] = { run, progress };
 			if (user === "gc") group = shareResults(group, script, progress);
@@ -214,6 +240,15 @@ describe("a group's run of the Night Desk", () => {
 		expect([shown.ann, shown.bob].flat()).not.toContain("believed");
 		expect(["ann", "bob"].map((id) => wentRound(stored[id].progress.results))).toEqual([false, true]);
 		expect(isAlarmed(group, ["ann", "bob"].map((id) => stored[id].progress.results))).toBe(true);
+	});
+
+	it("lets a player change their mind about doing the talking", () => {
+		const asked = { ...startProgress(NIGHT_DESK_GROUP, { seats: ["agent"], gated: true }), chapter: "porter", step: "who-talks" };
+		const listening = goOn(asked, NIGHT_DESK_GROUP);
+		expect(listening.step).toBe("listen");
+		const talking = takeOffer(goBack(listening), NIGHT_DESK_GROUP);
+		expect(talking).toMatchObject({ step: "target-porter", results: { "who-talks": "offered" } });
+		expect(goOn(goBack(talking), NIGHT_DESK_GROUP).step).toBe("listen");
 	});
 
 	it("goes on when nobody does the talking", () => {

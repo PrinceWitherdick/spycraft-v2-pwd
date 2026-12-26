@@ -73,6 +73,13 @@ export function currentRun() {
 /** Change the run's record, unless it's another's or gone by now. */
 export const patchRun = (id, changes) => patchSetting(SETTINGS.tutorialRun, (stored) => (stored?.id === id ? { ...stored, ...changes(stored) } : null));
 
+/**
+ * Make a run this GC's, when another who has left began it, so that who's playing it is told by the right name.
+ * @param {import("../rules/tutorial-run.js").TutorialRun} run
+ * @returns {Promise<import("../rules/tutorial-run.js").TutorialRun>}
+ */
+export const takeOver = async (run) => (run.user === game.user.id ? run : await patchRun(run.id, () => ({ user: game.user.id })) ?? run);
+
 /** The flags of something a run makes. */
 export const runFlags = (run, more = {}) => ({ [SYSTEM_ID]: { [TUTORIAL_FLAG]: { run, ...more } } });
 
@@ -171,11 +178,14 @@ export async function makeBriefing({ folder, flags }) {
 /** The run's fight, if it's been made. */
 export const runFight = (run) => game.combats.find((combat) => madeBy(flagsOf(combat), run)) ?? null;
 
-/** The fight, made with everyone who fights in it. The readers roll Initiative and the GC begins it. */
+/**
+ * The fight, made with everyone who fights in it. The readers roll Initiative and the GC begins it. Made again, it only
+ * brings in whoever a first try that was cut short left out.
+ */
 export async function makeFight(run, scene) {
-	if (runFight(run.id)) return;
-	const combat = await CONFIG.Combat.documentClass.create({ scene: scene.id, active: true, flags: runFlags(run.id) });
-	await enlist(combat, scene.tokens.filter((token) => ["agent", "guard"].includes(playsIn(token.actor, run.id))));
+	const combat = runFight(run.id) ?? await CONFIG.Combat.documentClass.create({ scene: scene.id, active: true, flags: runFlags(run.id) });
+	const missing = scene.tokens.filter((token) => ["agent", "guard"].includes(playsIn(token.actor, run.id)) && !combat.combatants.some(({ tokenId }) => tokenId === token.id));
+	if (missing.length) await enlist(combat, missing);
 }
 
 /** Put tokens where a part of the mission wants them, through walls and at once. */
@@ -234,8 +244,8 @@ async function forgetPlaces() {
 export async function clearTutorial() {
 	const run = currentRun();
 	if (!game.user.isGM || !run) return false;
-	// Told first, a group's players put their coaches away before what they point at goes.
-	if (run.group) await patchRun(run.id, () => ({ clearing: true }));
+	// Told first, everyone else with a coach over it puts theirs away before what it points at goes.
+	await patchRun(run.id, () => ({ clearing: true }));
 	live.run?.stop();
 	// A stage being set would put back what's being taken away.
 	await stages(() => {});

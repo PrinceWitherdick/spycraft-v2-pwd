@@ -51,11 +51,20 @@ export const partIn = (flags, run) => (madeBy(flags, run) ? flags[TUTORIAL_FLAG]
  *   What to put back: the scene the GC was looking at, the GC's action dice, and for a group the active scene and each
  *   player's own character by user id.
  * @property {number} gcDice The GC's dice as the run last left them. Any other count now is someone else's doing.
- * @property {string[]} staged The steps whose stage has been set, so going Back doesn't set it again.
+ * @property {string[]} staged The steps whose stage has been set, so going Back doesn't set it again. One is added once it's set, so a stage cut short is set again.
  * @property {import("./tutorial.js").Progress|null} progress The GC's place, or the reader's when they're alone.
  * @property {import("./tutorial-group.js").GroupRecord} [group] A group's run, once it's all made.
- * @property {boolean} [clearing] A group's run that's being taken away.
+ * @property {boolean} [clearing] Whether it's being taken away.
  */
+
+/**
+ * Whether a run was never all made, or is part taken away, so it can only be cleared up: one with no scene yet, a group's
+ * whose record was never finished (its players' characters are written first and its group last), or one whose clearing up
+ * was cut short.
+ * @param {TutorialRun} run
+ * @returns {boolean}
+ */
+export const isHalfMade = (run) => !run.scene || Boolean(run.clearing) || Boolean(run.before?.characters && !run.group);
 
 /**
  * Whether a message is a card or note the system made, rather than something the table typed: they all carry a flag of the

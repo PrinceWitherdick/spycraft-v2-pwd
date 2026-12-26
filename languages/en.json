@@ -17578,7 +17578,7 @@
       },
       "gcOnly": "Only the GC can start the tutorial, since it makes a scene and characters. Ask your GC, or open a world of your own.",
       "taken": "{name} is playing the tutorial now.",
-      "broken": "Part of the tutorial was deleted, so it can't go on. What's left has been cleared up.",
+      "broken": "Part of the tutorial is missing, so it can't go on. What's left has been cleared up.",
       "failed": "The tutorial couldn't be set up, so what it had made was cleared up. The browser's console says why.",
       "start": {
         "title": "Play the tutorial",

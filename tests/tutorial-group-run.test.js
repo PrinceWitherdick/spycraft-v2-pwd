@@ -57,7 +57,7 @@ vi.mock("../module/actions/tutorial-world.js", async () => {
 		},
 		placeTokens: async (_scene, updates) => { table.placed.push(updates); }, makeFight: async () => { table.fights++; }, runFight: () => null,
 		clearTutorial: async () => {}, getUp: async () => {}, agentData: () => {}, dealDice: () => {}, makeBriefing: () => {}, makeFolders: () => {},
-		makeScene: () => {}, npcData: () => {}, readyAgent: () => {}, runFlags: () => {}, tokenData: () => {}, beginRecord: () => {}
+		makeScene: () => {}, npcData: () => {}, readyAgent: () => {}, runFlags: () => {}, takeOver: async (run) => run, tokenData: () => {}, beginRecord: () => {}
 	};
 });
 

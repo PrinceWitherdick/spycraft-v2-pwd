@@ -37,12 +37,18 @@ export const NIGHT_DESK = Object.freeze({
 
 		{ id: "wall", steps: [
 			{ id: "ledge", seat: "agent", page: 115, point: { app: "agentToken" } },
-			{ id: "ask", seat: "gc", page: 90, point: { app: "rollRequest", at: "button[type=submit]" }, open: "rollRequest", until: { signal: "request", target: "agent", ...climb } },
+			{ id: "ask", seat: "gc", page: 90, point: { app: "rollRequest", at: "button[type=submit]" }, open: "rollRequest", until: { signal: "request", target: "agent", ...climb, dc: 20 } },
 			{
-				id: "climb", seat: "agent", page: 115, point: [{ app: "request", at: "[data-request-action=roll]" }, OK], until: { signal: "check", who: "agent", ...climb },
-				next: { success: "made-it", failure: "boost" }
+				id: "climb", seat: "agent", page: 115, point: [{ app: "request", at: "[data-request-action=roll]" }, OK],
+				// Without a DC a roll neither makes it nor falls short, so it isn't the one waited for.
+				until: { signal: "check", who: "agent", ...climb, outcome: ["success", "failure"] },
+				next: { success: "made-it", failure: "boost", otherwise: "over" }
 			},
-			{ id: "boost", seat: "agent", page: 63, point: [card("agentCard", "boost"), OK], until: { signal: "boost", who: "agent", ...climb }, next: { success: "over", failure: "short", otherwise: "short" } },
+			{
+				// A boost that still falls short leaves the card up, to boost again. Skip is the way out.
+				id: "boost", seat: "agent", page: 63, point: [card("agentCard", "boost"), OK],
+				until: { signal: "boost", who: "agent", ...climb, outcome: "success" }, next: { success: "over", otherwise: "short" }
+			},
 			{ id: "made-it", seat: "agent", page: 63, point: card("agentCard", "boost"), next: "over" },
 			{ id: "over", seat: "both", stage: "over", next: "end" },
 			{ id: "short", seat: "both", page: 115, stage: "round", next: "end" }

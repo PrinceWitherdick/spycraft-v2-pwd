@@ -7263,6 +7263,11 @@ or `game.system.api.openTutorialGroup()`. The `tutorial-group` batch plays parts
   agent; and every chat card carries the system's `card` flag, which clearing the tutorial's chat goes by. A
   Doppelganger copy still takes its teammates' scene rules and can still be charged with exposure, since the Faceman plays
   on its sheet (p37), but isn't counted as a second member of the team.
+- **Fixed after a code review (2026-12-26),** unit-tested (`tests/tutorial-solo-run.test.js` among them), for the same
+  batches: a boost that falls short leaves its card up for another; a climb skipped isn't one that fell short, and the
+  request has to have its DC of 20; "I'll talk" can be taken after going Back; Show me goes back to the run's map from
+  another scene; a solo run is told of its clearing up and of the GC who takes it on, as a group's was; a run cut short
+  while it was made is cleared up, and a stage cut short is set again; and gear fitted to a player's own agent fits the copy.
 - **Then step 9:** Alex, or someone who has never played, plays it, alone and then with a group. Two or more
   players at once can only be checked by hand.
 

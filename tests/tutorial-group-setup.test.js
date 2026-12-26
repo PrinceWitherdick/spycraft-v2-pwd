@@ -5,6 +5,7 @@
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { copiedFromIds } from "../module/rules/gear.js";
 import { SETTINGS } from "../module/settings.js";
 import { SYSTEM_ID, packId } from "../module/system-id.js";
 import { TEAM } from "../module/tutorial/scene.js";
@@ -145,7 +146,7 @@ beforeEach(async () => {
 
 	// A campaign under way: Ann's agent, hurt and stunned, and a scene everyone's on.
 	const own = await actors.documentClass.create({
-		name: "Ann's own", type: "agent", level: 3, ownership: { ann: 3 }, flags: {}, prototypeToken: {}, items: [],
+		name: "Ann's own", type: "agent", level: 3, ownership: { ann: 3 }, flags: {}, prototypeToken: {}, items: [], _stats: { compendiumSource: "Compendium.x.agents.Actor.packed" },
 		effects: [{ name: "Stunned", statuses: ["stunned"] }, { name: "A feat's", statuses: [] }],
 		system: { vitality: { damage: 9, temp: 2 }, wounds: { damage: 4 }, stress: 3, subdual: 1, actionDice: {} }
 	});
@@ -172,6 +173,8 @@ describe("setting up a group's tutorial", () => {
 			system: { vitality: { damage: 0, temp: 0 }, wounds: { damage: 0 }, stress: 0, subdual: 0, actionDice: { value: 3, spent: 0 } }
 		});
 		expect(game.actors.find((actor) => actor.level === 3 && !flagOf(actor)).system.vitality.damage, "the original is left alone").toBe(9);
+		const original = game.actors.find((actor) => actor.level === 3 && !flagOf(actor));
+		expect(copiedFromIds(ann._stats), "gear fitted to the original is fitted to the copy").toEqual([original.id, "packed"]);
 		expect(bob.ownership).toEqual({ default: 0, bob: 3 });
 		expect(bob.items.length).toBeGreaterThan(0);
 		for (const [id, agent] of [["ann", ann], ["bob", bob]]) {

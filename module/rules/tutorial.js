@@ -200,11 +200,15 @@ function leaveFor(progress, script, index) {
 	return land({ ...progress, trail: [...progress.trail, progress.step] }, script, chapterOf(script, progress), index);
 }
 
-/** Leave the current step the way its result leads, recording the result unless one already stands. */
+/**
+ * Leave the current step the way its result leads, recording the result unless one already stands. What a reader made of
+ * an offer is a choice, not something that happened, so gone back to it can be made again.
+ */
 function leave(progress, script, result) {
 	const chapter = chapterOf(script, progress);
 	const step = currentStep(progress, script);
-	const results = isDone(progress, step) ? progress.results : { ...progress.results, [step.id]: result };
+	const stands = isDone(progress, step) && !step.offer;
+	const results = stands ? progress.results : { ...progress.results, [step.id]: result };
 	return leaveFor({ ...progress, results }, script, nextIndex(chapter, stepIndex(chapter, step.id), results[step.id]));
 }
 

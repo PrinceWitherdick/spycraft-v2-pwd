@@ -5,8 +5,8 @@ import { openRulebook } from "../rulebook/BookReader.js";
 import { canOpenPage } from "../rulebook/store.js";
 import { gcSessionDice } from "../rules/action-dice.js";
 import { appsWaitedFor, matchesSignal, resumeProgress, startProgress } from "../rules/tutorial.js";
-import { TUTORIAL_FLAG, isSystemCard, stagesDue } from "../rules/tutorial-run.js";
-import { SETTINGS, getSetting, setSetting } from "../settings.js";
+import { TUTORIAL_FLAG, isHalfMade, isSystemCard, stagesDue } from "../rules/tutorial-run.js";
+import { SETTINGS, TUTORIAL_RUN_HOOK, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { NIGHT_DESK, nightDeskWords } from "../tutorial/night-desk.js";
 import { CAST, stageFor, stagePlaces } from "../tutorial/scene.js";
@@ -17,7 +17,7 @@ import { placedToken } from "./scene.js";
 import { makeGroupRun, openGroup, registerTutorialGroup } from "./tutorial-group.js";
 import {
 	CALIBER, agentsOf, beginRecord, clearTutorial, currentRun, dealDice, flagsOf, getUp, live, makeBriefing, makeFight, makeFolders, makeScene, npcData,
-	patchRun, placeTokens, playersHere, playsIn, readyAgent, runFlags, stages, tokenData
+	patchRun, placeTokens, playersHere, playsIn, readyAgent, runFlags, stages, takeOver, tokenData
 } from "./tutorial-world.js";
 
 /**
@@ -88,10 +88,13 @@ function selectAgent(run) {
 
 /** Store the reader's place, and set the stage for each step they've come to. */
 async function onProgress(run, progress) {
-	// Only this writes `staged`, and one at a time (stages), so what's due can be told before the write.
-	const due = stagesDue(progress, NIGHT_DESK, currentRun()?.staged ?? []);
-	const stored = await patchRun(run.id, ({ staged }) => ({ progress, staged: [...staged, ...due.map(({ id }) => id)] }));
-	if (stored) for (const step of due) await setStage(run, step);
+	const stored = await patchRun(run.id, () => ({ progress }));
+	if (!stored || stored.clearing) return;
+	// Only this writes `staged`, and one at a time (stages). A stage is noted once it's set, so one cut short is set again.
+	for (const step of stagesDue(progress, NIGHT_DESK, stored.staged)) {
+		await setStage(run, step);
+		await patchRun(run.id, ({ staged }) => ({ staged: [...staged, step.id] }));
+	}
 }
 
 /* -------------------------------------------- */
@@ -104,13 +107,14 @@ async function play(run) {
 	if (canvas.scene?.id !== scene.id) await scene.view();
 	const { windows, remove } = tutorialWindows({ actorsOf: (part) => [actorIn(run.id, part)].filter(Boolean), scene: () => scene, page: () => fromUuidSync(run.page) });
 	let watch = null;
+	const keep = (progress) => stages(() => onProgress(run, progress)).catch((error) => console.error(error));
 	const coach = new CoachPanel({
 		script: NIGHT_DESK, words: nightDeskWords, windows,
 		progress: resumeProgress(run.progress, NIGHT_DESK) ?? startProgress(NIGHT_DESK),
 		holds: (until) => watch?.standing().find((signal) => matchesSignal(until, signal)) ?? null,
 		openPage: canOpenPage() ? (page) => openRulebook({ page }) : null,
 		offers: { getUp: () => getUp(actorIn(run.id, "agent")), clearUp: () => clearTutorial() },
-		onProgress: (progress) => stages(() => onProgress(run, progress)).catch((error) => console.error(error)),
+		onProgress: keep,
 		onClose: () => {
 			watch?.stop();
 			remove();
@@ -125,7 +129,16 @@ async function play(run) {
 	});
 	live.run = { id: run.id, scene: scene.id, coach, stop: () => coach.close() };
 	selectAgent(run);
+	// The stage of the step they're on may have been cut short as they left.
+	keep(coach.progress);
 	return coach.open();
+}
+
+/** Put a lone reader's coach away once the run isn't theirs: another GC has cleared it up, or taken it on. */
+function letGo() {
+	if (!live.run || live.run.group) return;
+	const run = currentRun();
+	if (run?.id !== live.run.id || run.clearing || run.user !== game.user.id) live.run.stop();
 }
 
 /** Whether a campaign looks to be in the middle of something: players here, or a fight going. */
@@ -154,12 +167,12 @@ async function openRun() {
 	// Another GC is at it, on a screen of their own.
 	const host = game.users.get(run.user);
 	if (host?.active && !host.isSelf) return ui.notifications.warn(t("spycraft.tutorial.taken", { name: host.name }));
-	if (!game.scenes.has(run.scene) || !agentsOf(run).length) {
-		// Some of it was deleted by hand. What's left can only be cleared up.
+	if (isHalfMade(run) || !game.scenes.has(run.scene) || !agentsOf(run).length) {
+		// Setting it up or clearing it up was cut short, or some of it was deleted by hand. What's left can only be cleared up.
 		warn("spycraft.tutorial.broken");
 		return clearTutorial();
 	}
-	return run.group ? openGroup(run) : play(run);
+	return run.group ? openGroup(run) : play(await takeOver(run));
 }
 
 /** Set a run up and play it. One that fails is cleared up. */
@@ -224,5 +237,6 @@ function noteDice() {
 export function registerTutorial() {
 	Hooks.on("preCreateChatMessage", markMessage);
 	Hooks.on(`${SYSTEM_ID}.gcActionDice`, noteDice);
+	Hooks.on(TUTORIAL_RUN_HOOK, letGo);
 	registerTutorialGroup();
 }
