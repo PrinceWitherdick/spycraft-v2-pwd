@@ -9,7 +9,7 @@ import {
 	INTEL_NOTES,
 	accessPointLeft,
 	barredBy,
-	conflictBar,
+	conflictBars,
 	controlSettled,
 	crackedEffect,
 	freeTimeDc,
@@ -27,6 +27,7 @@ import { CONDITIONING_FLAG } from "../../rules/medicine.js";
 import { SILVER_TONGUE, flooredLoss } from "../../rules/standing.js";
 import { SETTINGS, getSetting } from "../../settings.js";
 import { SYSTEM_ID } from "../../system-id.js";
+import { giveRollerDice } from "../action-dice.js";
 import { damageAttribute } from "../attribute-damage.js";
 import { chooseMany, chooseOption, previewCheck } from "../check.js";
 import { setDisposition, setDispositions, softenedShifts } from "../disposition.js";
@@ -210,7 +211,9 @@ function intelBase(conflict, key, count, learner) {
  */
 function intelChange(conflict, key, count, sourceSide) {
 	const organization = actorOf(conflict.sides[sourceSide].organization);
+	// Revelation's winner gains a die for each fact it gives away, once it's given (p372, p380): the roller's.
 	const base = intelBase(conflict, key, count, otherSide(sourceSide));
+	if (key === "revelation") base.diceTo = conflict.sides[sourceSide].roller ?? "";
 	const { pieces, title, who } = base;
 	if (organization?.type !== "organization") {
 		const about = conflict.sides[sourceSide].label;
@@ -484,8 +487,7 @@ export function endingEffects(conflict, winner, reason = "") {
 	// A brainwashed Prey loses all memory of it (p372), which a Medicine/Therapy task may bring back (p370).
 	const altered = conflict.type === "brainwashing" && winner === "predator" ? alteredEffect(conflict) : null;
 	if (altered) effects.push(altered);
-	const bar = conflictBar(conflict.type, winner, parties, reason, { scene: sceneNow() });
-	if (bar) {
+	for (const bar of conflictBars(conflict.type, winner, parties, reason, { scene: sceneNow() })) {
 		effects.push({
 			...bar, source: conflict.name,
 			labels: { by: prey.label, against: predator.label, target: bar.any ? t("spycraft.intel.anyPrey") : target, conflict: t(`spycraft.conflict.types.${conflict.type}`) }
@@ -580,6 +582,16 @@ function seducedChanges(conflict, winnerSide) {
 }
 
 /**
+ * Revelation's bonus dice (p372, p380): the book sets no limit on spending them, and the GC gains none for them. They
+ * go to the winner's agent's pool, or the GC's for an NPC or a side with no character.
+ * @param {string} uuid The winner's roller, "" for none.
+ * @param {number} count
+ */
+async function revelationDice(uuid, count) {
+	if (count > 0) await giveRollerDice(actorOf(uuid) ?? null, count);
+}
+
+/**
  * Apply one waiting change. GM only.
  * @param {object} entry
  * @returns {Promise<boolean>} Whether it was applied.
@@ -648,12 +660,19 @@ export async function applyChange(entry) {
 		case "intel": {
 			const organization = actorOf(entry.organization);
 			if (!organization) return false;
-			return revealIntel(organization, entry.knowers ?? [], {
+			const revealed = await revealIntel(organization, entry.knowers ?? [], {
 				kinds: entry.kinds ?? [], pieces: entry.pieces ?? 1, all: Boolean(entry.all), title: entry.title, source: entry.source, who: entry.who
 			});
+			// Revelation's dice, one a fact given away (p372, p380); none when nothing was.
+			if (revealed && entry.diceTo != null) await revelationDice(entry.diceTo, revealed);
+			return Boolean(revealed);
 		}
-		case "intelNote":
-			return writeIntelNote({ knowers: entry.knowers ?? [], title: entry.title, hint: entry.hint, source: entry.source, who: entry.who });
+		case "intelNote": {
+			const written = await writeIntelNote({ knowers: entry.knowers ?? [], title: entry.title, hint: entry.hint, source: entry.source, who: entry.who });
+			// With no organization on record, the GC's note is what was given away: a die for each piece.
+			if (written && entry.diceTo != null) await revelationDice(entry.diceTo, entry.pieces ?? 1);
+			return written;
+		}
 		case "relocate": {
 			const organization = actorOf(entry.organization);
 			if (!organization) return false;

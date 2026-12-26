@@ -244,16 +244,23 @@ export const regroupBarredByDrone = (actor, vehicle) => droneBarsRegroup({ drone
 
 /**
  * Crash the chase sides that chose Long Gone through Bail Out! this round, as the round ends (p193): when the GC moves
- * on to the next round, or as the chase ends.
+ * on to the next round, or as the chase ends. Whoever crashes is out of the chase (p367): the caller takes them out.
  * @param {object} conflict
+ * @returns {Promise<string[]>} The UUIDs the crashes take out of the chase.
  */
 export async function crashBailedOut(conflict) {
-	if (conflict?.type !== "chase") return;
+	if (conflict?.type !== "chase") return [];
 	const sides = bailingOutSides(conflict);
-	if (!sides.length) return;
-	const { crashSide } = await import("./conflict/chases.js");
+	if (!sides.length) return [];
+	const { crashSide, crashTargets, crashedOut } = await import("./conflict/chases.js");
 	const { sideName } = await import("./conflict/run.js");
-	for (const side of sides) await crashSide(conflict, side, { reason: t("spycraft.drivers.bailOutReason", { name: sideName(conflict, side) }) });
+	const out = [];
+	for (const side of sides) {
+		const targets = crashTargets(conflict, side);
+		out.push(...crashedOut(targets));
+		await crashSide(conflict, side, { targets, reason: t("spycraft.drivers.bailOutReason", { name: sideName(conflict, side) }) });
+	}
+	return out;
 }
 
 /** Called during init. */

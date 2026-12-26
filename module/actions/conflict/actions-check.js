@@ -4,7 +4,7 @@ import { edgeLapsed } from "../../rules/conflict-scenes.js";
 import { findStrategy } from "../../rules/conflict-strategies.js";
 import { parseCount } from "../../rules/modifiers.js";
 import {
-	CONFLICT_TYPES, PACES, ROLES, SIDES, clampLead, crisisPrompts, incentivesOf, moneyOffer, otherSide, roleOf, sideOf, smashAfter, strategyUse
+	CONFLICT_TYPES, FLAT_ACTIVATIONS, MANHUNT_SPENDING, PACES, ROLES, SIDES, clampLead, crisisPrompts, flatActivatable, incentivesOf, moneyOffer, oneSpendingBand, otherSide, roleOf, sideOf, smashAfter, strategyUse
 } from "../../rules/conflicts.js";
 import { sureRound } from "../../rules/sure-success.js";
 import { PHOTO_FINISH, calledPenalty, greatEscape, photoFinished } from "../../rules/vehicle-feats.js";
@@ -36,8 +36,9 @@ import { barredRefusal } from "./changes.js";
 import { leadEnding, markEnded, postEnding } from "./endings.js";
 import { buildPairs, conflictEffects, refreshSide, suggestedLead } from "./setup.js";
 import { recordCash } from "../cash.js";
+import { spendGcDice, spendRollerDice } from "../action-dice.js";
 import { HANDLERS } from "./handlers.js";
-import { altitudeWithSmash, chasePatch } from "./chases.js";
+import { altitudeWithSmash, chasePatch, mismatchedChase } from "./chases.js";
 import { conflictKind, registerConflictKind } from "./kinds.js";
 import { settleCards } from "./actions-cards.js";
 import { noteLeftover } from "./undo-notes.js";
@@ -67,8 +68,8 @@ function capitalScaleLoser(conflict) {
  * @param {{side: string, move: string, strategy: string, value: number|string, type: string, source: string}} data
  * @returns {Promise<{done: true}|{warning: string}>}
  */
-async function makeFeatMove(conflict, { side, move, strategy = "", value = 0, type = "", source = "" }) {
-	const problem = featMoveProblem(conflict, side, move, strategy, type);
+async function makeFeatMove(conflict, { side, move, strategy = "", value = 0, type = "", role = "", source = "" }) {
+	const problem = featMoveProblem(conflict, side, move, strategy, type, role);
 	if (problem) return { warning: problem };
 	const other = otherSide(side);
 	const words = { name: sideName(conflict, side), other: sideName(conflict, other), source: String(source || t("spycraft.vehicleFeats.changeSource")) };
@@ -222,6 +223,16 @@ registerConflictKind("hacking", {
 	patch(conflict, path) {
 		// A hack from one of the system's own terminals, or back from one (p374; M159).
 		if (/^setup\.(access|terminal)$/.test(path)) refreshSide(conflict, conflict.predator);
+		// Another computer brings the software it runs (p279).
+		const chosen = /^sides\.([ab])\.computer$/.exec(path)?.[1];
+		if (chosen) refreshSide(conflict, chosen);
+	}
+});
+registerConflictKind("manhunt", {
+	patch(conflict, path) {
+		// Table 6.14's money-spent rows are bands of one sum: ticking one clears the others (p386).
+		const key = /^setup\.modifiers\.(\w+)$/.exec(path)?.[1];
+		if (MANHUNT_SPENDING.includes(key)) conflict.setup.modifiers = oneSpendingBand(conflict.setup.modifiers, key);
 	}
 });
 registerConflictKind("interrogation", {
@@ -275,6 +286,8 @@ Object.assign(HANDLERS, {
 			// Whether the Lead follows the rules as the setup changes, until the first reveal (M161 item 2).
 			const following = leadFollows(conflict);
 			const leadBefore = conflict.lead;
+			// Whether the conflict stood decided before the edit: a Crisis may still be waiting on a Lead at its end.
+			const decidedBefore = Boolean(leadEnding(conflict));
 			foundry.utils.setProperty(conflict, path, value);
 			// The GC's Lead stands from now on.
 			if (path === "lead") conflict.leadFollows = false;
@@ -296,7 +309,10 @@ Object.assign(HANDLERS, {
 			if (following && path !== "lead" && path !== "name" && path !== "note") conflict.lead = suggestedLead(conflict).lead;
 			// A Lead the GC moves to 0 or 10 once the conflict is under way ends it there, as a round's would (p365); before
 			// the first reveal, the reveal ends it.
-			const ending = path === "lead" && conflict.startLead != null && conflict.status === "active" ? leadEnding(conflict) : null;
+			// Any other edit that newly decides it ends it too: a manhunt's publicity reaching its limit calls the hunt off at
+			// once (p384), the GC's edit as much as a round's.
+			const decides = path === "lead" || !decidedBefore;
+			const ending = decides && conflict.startLead != null && conflict.status === "active" ? leadEnding(conflict) : null;
 			if (ending) markEnded(conflict, ending.winner);
 			await save(conflict);
 			if (ending) await postEnding(conflict, ending);
@@ -357,7 +373,7 @@ Object.assign(HANDLERS, {
 			if (!rule) return { warning: "spycraft.vehicleFeats.noSuchMove" };
 			if (rule.uses && usesLeftFor(actor)(rule) <= 0) return { warning: "spycraft.vehicleFeats.noUsesLeft" };
 			const answer = await makeFeatMove(conflict, {
-				side, strategy, move: rule.conflictMove, value: rule.pace ?? rule.value ?? 0, type: rule.conflict ?? "", source: rule.name
+				side, strategy, move: rule.conflictMove, value: rule.pace ?? rule.value ?? 0, type: rule.conflict ?? "", role: rule.conflictRole ?? "", source: rule.name
 			});
 			if (answer?.done) await spendRuleUses(actor, [rule]);
 			return answer;
@@ -371,6 +387,8 @@ Object.assign(HANDLERS, {
 			const grouped = needsGroup(conflict, data);
 			if (grouped) return grouped;
 			if (conflict.step !== "choose" || !SIDES.every((side) => conflict.picked[side])) return { warning: "spycraft.conflict.notBothPicked" };
+			// A mismatched chase is settled with one opposed check, not played in rounds (p366).
+			if (mismatchedChase(conflict)) return { warning: "spycraft.conflict.mismatchedSingle" };
 			const picks = foundry.utils.deepClone(getSetting(SETTINGS.conflictPicks) ?? {});
 			const mine = picks[conflict.id] ?? {};
 			const lost = SIDES.filter((side) => mine[side]?.round !== conflict.round || mine[side]?.pick !== conflict.picked[side]
@@ -456,10 +474,32 @@ Object.assign(HANDLERS, {
 			const bonus = flatBonus(conflict, side) + sideModifiers(conflict, side).modifier;
 			const roll = await new Roll(`1d20 + ${bonus}`).evaluate();
 			const natural = roll.dice[0]?.total ?? roll.total - bonus;
-			// A flat side's natural 20 counts as a critical success and a natural 1 as a critical failure.
-			conflict.flat[side] = { result: roll.total, bonus, natural, critical: natural === 20, criticalFailure: natural === 1, success: null };
+			// A flat side's natural 20 is a threat the GC may activate with a GC die, and its natural 1 an error the other side
+			// may activate with one of theirs (p98, p365): neither is a critical until it's paid for (flatActivate).
+			conflict.flat[side] = { result: roll.total, bonus, natural, success: null };
 			await save(conflict);
 			await postNote(null, t("spycraft.conflict.flatRolled", { name: sideName(conflict, side), total: roll.total }), { rolls: [roll], mode: "public" });
+		}
+	},
+
+	/**
+	 * Activate a flat side's threat or error with an action die (p98, p365): its threat by the GC, from the GC's pool;
+	 * its error by the other side, from that side's roller's pool (the GC's for an NPC or a flat side). Before the round is
+	 * resolved, once each.
+	 */
+	flatActivate: {
+		async run(conflict, { side, kind }, user) {
+			const flat = conflict.flat?.[side];
+			if (conflict.step !== "roll" || !flatActivatable(flat, kind)) return { warning: "spycraft.conflict.notNow" };
+			const byGc = kind === "threat";
+			const payer = byGc ? side : otherSide(side);
+			if (byGc ? !user.isGM : !controlsSide(conflict, payer, user)) return { warning: "spycraft.conflict.notYourSide" };
+			const roller = byGc ? null : actorOf(conflict.sides[payer].roller);
+			const paid = roller ? await spendRollerDice(roller, 1) : await spendGcDice(1);
+			if (!paid) return null;
+			flat[FLAT_ACTIVATIONS[kind].sets] = true;
+			await save(conflict);
+			await postNote(null, t(`spycraft.conflict.flatActivated.${kind}`, { name: sideName(conflict, side), by: sideName(conflict, payer) }), { mode: "public" });
 		}
 	},
 

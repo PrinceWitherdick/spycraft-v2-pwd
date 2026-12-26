@@ -7354,5 +7354,29 @@ or `game.system.api.openTutorialGroup()`. The `tutorial-group` batch plays parts
 - **Then step 9:** Alex, or someone who has never played, plays it, alone and then with a group. Two or more
   players at once can only be checked by hand.
 
+## M216: The Dramatic Conflicts audit (built 2026-12-25; unit-tested, smoke not run)
+
+Alex asked for each Dramatic Conflict to be run through against the book for missing mechanics or rules. Seven
+readings, one per conflict and one of the shared engine, compared PDF p365–397 and the strategy cards (p478–493) with
+the code. All 137 Strategies, Tables 6.1–6.17 and the endings matched; nine rules were wrong and a dozen partial. The
+design is in `docs/design/architecture.md` "The Dramatic Conflicts audit (M216)"; the rules summary in
+`docs/rules/dramatic-conflicts.md`. Built in a cloud session: `npm test` and `npm run lint` are clean; **no smoke test
+has run**.
+
+It was numbered M212 on its own branch, and its commits say so; it took M216 when it was merged into `develop`
+(2026-12-26), which had given M212 to the gap audit. Insane Stunt's travel limit was already there (F-238), so
+`develop`'s version of it stands.
+
+| Piece | Done |
+|---|---|
+| Bugs | Wanted hunt's authority (`events.js`); Crisis before the Lead ends any conflict; no cap lift from a conflict round's threat; duress never lowered; the cracked-before discount once; Smash for powered aircraft only; Insane Stunt on foot or personal; Long Gone out of the chase; Breaking Points' and Hold Out's pace by role (`conflictRole`, rules version 4). |
+| Gaps | Hacking software from the computer (`softwareOn`, drawer's Security field); quick hack's tags; the Prey's vehicle trapped (`chaseTrapped`); mismatched chases refuse rounds; favors after a seduction; a publicity edit ends the hunt; a called-off hunt's scene escape (`conflictBars`); one money-spent band; string-along's 4 dice; Revelation's dice by facts given; `restoreMemories`' bar; flat sides' threats and errors (`flatActivate`); Therapy and R&R in a conflict (`takesPart`). |
+| Docs | A sixth card/table disagreement (the infiltration Crisis) and the readings kept: Stress on the losing side, an organization's Security bonus for every skill, a world quality's Lead shift once a round, Core Command can't restrict. |
+| Tests | `tests/rules/conflict-audit.test.js`; changed cases in `conflict-strategies`, `conflict-endings`, `conflict-view` and `m63-conflicts`; `tests/foundry/m216-conflict-audit.smoke.js` (not run) and `m123-endings`' string-along. |
+
+**To run on the Foundry machine:** `npm run smoke -- --batch m216-conflict-audit`, `--batch m123-endings`, `--batch
+m60-closing`, `--batch m76-drivers`, `--batch conflict` and `--batch layout` (the ended seduction's favor row and the
+flat side's activate buttons are new markup), then the full suite with `--changed`.
+
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

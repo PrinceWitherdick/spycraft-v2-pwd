@@ -21,6 +21,8 @@
 				{{#if rollOff}}<span class="spycraft-muted">{{localize "spycraft.conflict.rollOffResult" value=rollOff}}</span>{{/if}}
 			</p>
 			{{#if rerollHint}}<p class="spycraft-hint">{{localize "spycraft.conflict.deleteToReroll"}}</p>{{/if}}
+			{{#if flatThreat}}<div class="spycraft-conflict__buttons"><button type="button" data-action="flatActivate" data-side="{{key}}" data-kind="threat" data-tooltip="{{localize 'spycraft.conflict.flatActivate.threatHint'}}"><i class="fa-solid fa-star" inert></i> {{localize "spycraft.conflict.flatActivate.threat"}}</button></div>{{/if}}
+			{{#if flatError}}<div class="spycraft-conflict__buttons"><button type="button" data-action="flatActivate" data-side="{{key}}" data-kind="error" data-tooltip="{{localize 'spycraft.conflict.flatActivate.errorHint'}}"><i class="fa-solid fa-skull" inert></i> {{localize "spycraft.conflict.flatActivate.error"}}</button></div>{{/if}}
 			{{/if}}
 			{{#if canRoll}}
 			<div class="spycraft-conflict__buttons">

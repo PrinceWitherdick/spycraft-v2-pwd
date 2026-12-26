@@ -724,6 +724,19 @@ shares one middle. */
 	font-weight: bold;
 }
 
+/* Favors a finished seduction left owed, each with its button (p389). */
+.spycraft-conflicts .spycraft-conflict__owed {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	margin: 0;
+}
+
+.spycraft-conflicts .spycraft-conflict__owed button {
+	flex: none;
+	width: auto;
+}
+
 .spycraft-conflicts .spycraft-conflict__versus {
 	font-size: 1.2em;
 	font-weight: bold;

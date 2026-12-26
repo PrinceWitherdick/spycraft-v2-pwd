@@ -118,10 +118,20 @@ export async function postEnding(conflict, { winner, reason }) {
 		lines.push({ text: t("spycraft.conflict.won", { name: sideName(conflict, winner) }), tone: "good" });
 		lines.push({ text: t(endingLineKey(conflict, role)) });
 	}
+	// Favors still owed outlast the seduction: they may be called in after it (p389, p492).
+	for (const side of SIDES) {
+		const owed = (conflict.sides[side]?.favors ?? []).length;
+		if (owed) lines.push({ text: t("spycraft.conflict.favorsOwedAfter", { name: sideName(conflict, side), count: owed }) });
+	}
 	await postConflictCard(conflict, { title: t("spycraft.conflict.ended"), lines, sections: storySections(conflict, winner) });
 	// A chase that ends this round still ends it for a Prey who chose Long Gone through Bail Out! (p193).
 	await crashBailedOut(conflict);
 	const winnerRole = SIDES.includes(winner) ? roleOf(conflict, winner) : null;
+	// The Predator's win leaves the Prey's vehicles where they are, broken or hemmed in, for the scene (p369).
+	if (conflict.type === "chase" && winnerRole === "predator") {
+		const { trapPreyVehicles } = await import("./chases.js");
+		await trapPreyVehicles(conflict);
+	}
 	// A hack's back door and silhouettes outlast it, and those it wiped out are gone (p375). Its winner holds the
 	// system, and an Access Point it went through keeps the hours left (p376, p379).
 	if (conflict.type === "hacking") await settleEffects((effects) => hackEndingSettled(effects, conflict, winnerRole), [...hackEffects(conflict), ...endingEffects(conflict, winnerRole, reason)]);

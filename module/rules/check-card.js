@@ -261,7 +261,9 @@ function rolledOutcome(state) {
 	const kept = state.kept && !state.attack && !skipped ? keptOutcome(state.kept.result, state.dc) : null;
 	const longCon = Boolean((state.declared || skipped || kept) && !state.attack);
 	const declared = skipped ?? kept ?? (longCon ? declaredResult(state.dc) : null);
-	const rolled = declared ?? resolveCheck({ ...state, cap: boostedCap(state), bonus, boost });
+	// Threats do nothing in a Dramatic Conflict's opposed check, so they don't lift its cap either (p365, p90).
+	const threatLiftsCap = !(state.conflict && !state.conflict.prompt);
+	const rolled = declared ?? resolveCheck({ ...state, cap: boostedCap(state), bonus, boost, threatLiftsCap });
 	// An opponent's Resist error counts as a threat on this check (p151, p161; M116).
 	const resolved = state.grantedThreat && !longCon && rolled.success !== false ? { ...rolled, threat: true } : rolled;
 	// All or Nothing: a roll in the error range errs even when the result succeeds (p191), though not a set result.
@@ -291,7 +293,7 @@ function rolledOutcome(state) {
 		...(failedAnyway ? { success: false, threat: false, triumph: false } : {}),
 		bonus,
 		// The result before any helpers joined in, which sets their DC (p93).
-		baseResult: state.cooperative ? resolveCheck({ ...state, boost }).result : outcome.result,
+		baseResult: state.cooperative ? resolveCheck({ ...state, boost, threatLiftsCap }).result : outcome.result,
 		ruined: Boolean(state.cooperative?.ruined),
 		boost,
 		critical,

@@ -1,7 +1,7 @@
 import { postNote } from "../../chat/cards.js";
 import { signed, t } from "../../i18n.js";
 import {
-	COMPELLED_PENALTY, FORGOTTEN_HOURS, KEEP_TABS_LEAD, LEGAL_ACTION, SLOW_AMBUSH_DICE, STAY_INSIDE_LEAD, STRING_ALONG, stringAlongState
+	COMPELLED_PENALTY, FORGOTTEN_HOURS, KEEP_TABS_LEAD, LEGAL_ACTION, SLOW_AMBUSH_DICE, STAY_INSIDE_LEAD, stringAlongState
 } from "../../rules/conflict-endings.js";
 import { FIGHTS, fightOutcome, raidEnding, raidPending, romanceDue, startLasting } from "../../rules/conflict-scenes.js";
 import { ROLES, SIDES, holdLead, otherSide, sideOf } from "../../rules/conflicts.js";
@@ -286,7 +286,8 @@ Object.assign(HANDLERS, {
 
 	/**
 	 * The organization strings the infiltrator along (p381): the conflict goes on at Lead 8, the Predator's error range
-	 * with its checks 1 higher and the Prey 2 dice for its defence, each time it's chosen adding as much again.
+	 * with its checks 1 higher and the Prey 2 dice for its defence, each time it's chosen adding as much again: the
+	 * second time grants 4 dice, as the book's example has it, on top of any left.
 	 */
 	endStringAlong: {
 		gm: true,
@@ -296,8 +297,8 @@ Object.assign(HANDLERS, {
 			const prey = sideOf(next, "prey");
 			reopen(next, { lead: state.lead });
 			next.strungAlong = times;
-			next.sides[prey].reserve = (next.sides[prey].reserve ?? 0) + STRING_ALONG.dice;
-			return { lines: [{ text: t("spycraft.conflictEndings.stringAlong", { name: sideName(next, prey), lead: state.lead, error: state.error, dice: STRING_ALONG.dice }) }] };
+			next.sides[prey].reserve = (next.sides[prey].reserve ?? 0) + state.dice;
+			return { lines: [{ text: t("spycraft.conflictEndings.stringAlong", { name: sideName(next, prey), lead: state.lead, error: state.error, dice: state.dice }) }] };
 		})
 	},
 

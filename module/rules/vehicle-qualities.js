@@ -465,6 +465,17 @@ export const REMINDER_QUALITIES = Object.freeze(["DUC", "FMP", "GEV", "LSP", "LV
 
 // ---------- Gliding (p297, p195; M145) ----------
 
+/** The qualities of a vehicle with no engine: unpowered (gliders, parachutes) and wind powered (a balloon) (p297–298). */
+export const UNPOWERED_QUALITIES = Object.freeze(["UNP", "WND"]);
+
+/**
+ * Whether a vehicle has an engine: only a powered aircraft's pilot gains Smash in a chase, not a skydiver or a balloon
+ * pilot (p367).
+ * @param {{code: string}[]} [qualities]
+ * @returns {boolean}
+ */
+export const enginePowered = (qualities = []) => !UNPOWERED_QUALITIES.some((code) => hasQuality(qualities, code));
+
 /**
  * How far an unpowered air vehicle glides sideways for each foot it descends (p297): 8 times, 6 for a service aircraft
  * and 4 for a performance aircraft.

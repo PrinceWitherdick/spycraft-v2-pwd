@@ -5,7 +5,7 @@
 	"type": "feat",
 	"img": "icons/sundries/documents/document-bound-white.webp",
 	"system": {
-		"description": "<p>When you're the Prey in a brainwashing or interrogation, the starting Lead is 1 higher, and you may pick any Prey Strategy even if you don't meet its requirements. During such a Conflict, you may also accept a 1-point increase to the error range of your Conflict skill check; if you do, the current round lasts twice as long.</p>",
+		"description": "<p>When you're the Prey in a brainwashing or interrogation, the starting Lead is 1 higher, and you may pick any Prey Strategy even if you don't meet its requirements. As the Prey in such a Conflict, you may also accept a 1-point increase to the error range of your Conflict skill check; if you do, the current round lasts twice as long.</p>",
 		"source": "Spycraft 2.0 Rulebook p211",
 		"tree": "tradecraft",
 		"prerequisites": "",
@@ -44,10 +44,11 @@
 				"label": "Double the round",
 				"time": "free",
 				"conflictMove": "pace",
+				"conflictRole": "prey",
 				"pace": "double"
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "424d5708015aa35e",

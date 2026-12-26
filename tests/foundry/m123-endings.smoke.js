@@ -63,7 +63,8 @@ describe("m123-endings", () => {
 		await conflictAction("endStringAlong", { id: conflict.id });
 		const again = await until(conflict.id, (entry) => entry.status === "active" && entry.strungAlong === 2, "strung along again");
 		expect(situationModifiers(again, "predator").find((row) => row.label === "strungAlong")?.error).toBe(2);
-		expect(again.sides.b.reserve).toBe(4);
+		// The second time grants 4 dice, as the book's example has it, on top of the 2 not spent (p381).
+		expect(again.sides.b.reserve).toBe(6);
 	}, SLOW);
 
 	it("an infiltrator who stays inside waits until they seek a benefit at Lead 2, or slips away (p381)", async () => {

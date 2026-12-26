@@ -2,7 +2,7 @@ import { openBriefingPage } from "../actions/briefing.js";
 import { openCoreCommands } from "../actions/core-commands.js";
 import { ROUND_GRANTS } from "../rules/core-commands.js";
 import { askFields, chooseMany, confirm, previewCheck } from "../actions/check.js";
-import { chaseFeet } from "../actions/conflict/chases.js";
+import { chaseFeet, mismatchedChase } from "../actions/conflict/chases.js";
 import { HANDLERS } from "../actions/conflict/handlers.js";
 import { conflictKind } from "../actions/conflict/kinds.js";
 import "../actions/conflict/info.js";
@@ -69,6 +69,7 @@ import {
 	crisisCheck,
 	hackWipes,
 	otherSide,
+	flatActivatable,
 	roleOf,
 	roomChoices,
 	sideOf,
@@ -286,8 +287,10 @@ function sideFields(conflict, key) {
 		fields.push(
 			field(p("computer"), "select", side.computer ?? "", { name: "computerItem", options: [{ value: "", label: t("spycraft.conflict.noComputer") }, ...computers] }),
 			field(p("stats.computer"), "number", side.stats.computer, { nullable: true, ...typedMark(side, "computer") }),
-			field(p("software.trace"), "number", side.software?.trace ?? 0, { name: "trace" }),
-			field(p("software.probe"), "number", side.software?.probe ?? 0, { name: "probe" })
+			// Read from the programs its computer runs (p279), unless the GC types over them.
+			field(p("software.trace"), "number", side.software?.trace ?? 0, { name: "trace", ...typedMark(side, "software.trace") }),
+			field(p("software.probe"), "number", side.software?.probe ?? 0, { name: "probe", ...typedMark(side, "software.probe") }),
+			field(p("software.security"), "number", side.software?.security ?? 0, { name: "securitySoftware", ...typedMark(side, "software.security") })
 		);
 	}
 	if (COVER_TYPES.includes(conflict.type)) fields.push(field(p("covers"), "list", (side.covers ?? []).join(", ")));
@@ -561,6 +564,7 @@ export class ConflictTracker extends SingletonApp {
 			roll: ConflictTracker.#onRoll,
 			helperRoll: ConflictTracker.#onHelperRoll,
 			demandFavor: ConflictTracker.#onDemandFavor,
+			flatActivate: ConflictTracker.#onFlatActivate,
 			settleChange: ConflictTracker.#onSettleChange,
 			promptRoll: ConflictTracker.#onPromptRoll,
 			promptSkip: ConflictTracker.#onPromptSkip,
@@ -723,7 +727,7 @@ export class ConflictTracker extends SingletonApp {
 			// Settling it the quick way, before the first round is under way (p366, p373, p382, p384).
 			quick: quickOpen(conflict) && Boolean(QUICK_VERSIONS[conflict.type]),
 			cancelQuick: isGM && quickCancellable(conflict, { rolled: quickRolled(conflict) }),
-			mismatched: quickOpen(conflict) && conflict.type === "chase" && chaseFeet(conflict).mismatched,
+			mismatched: mismatchedChase(conflict),
 			// A finished chase's ending moves, and the leap an Impact between vehicles offers (p369).
 			endings: conflictEndingMoves(conflict),
 			leap: Boolean(conflict.leap) && (conflict.status !== "active" || conflict.leap.round === conflict.round)
@@ -945,6 +949,8 @@ export class ConflictTracker extends SingletonApp {
 				break;
 			default:
 				context.ended = winnerText(conflict);
+				// Favors still owed outlast the seduction (p389, p492).
+				context.owed = ordered.filter((side) => side.canDemand).map((side) => ({ key: side.key, label: side.label, favors: side.favors }));
 		}
 		// What Enter takes while the winner chooses (M162 item 6).
 		if (context.advantages?.picker) context.advantages.main = mainAction(stage, [{ action: "applyAdvantages" }]) === "applyAdvantages";
@@ -1098,6 +1104,9 @@ export class ConflictTracker extends SingletonApp {
 			rerollHint: rollStep && Boolean(roll) && controls && !conflict.flat?.[key] && Boolean(conflict.cards),
 			critical: roll?.critical && !roll.hidden,
 			criticalFailure: roll?.criticalFailure && !roll.hidden,
+			// A flat side's natural 20 or 1, which counts only once a die is spent on it (p98, p365).
+			flatThreat: rollStep && isGM && flatActivatable(conflict.flat?.[key], "threat"),
+			flatError: rollStep && flatActivatable(conflict.flat?.[key], "error") && controlsSide(conflict, otherSide(key)),
 			rollOff: conflict.rollOff[key],
 			canRoll: cta.canRoll,
 			twists: canTwist(conflict, key) && cta.canRoll && roller
@@ -1111,7 +1120,8 @@ export class ConflictTracker extends SingletonApp {
 			splintered: splintered(conflict, key),
 			reserve: side.reserve ? t("spycraft.conflict.reserveLeft", { count: side.reserve }) : "",
 			favors: (side.favors ?? []).length,
-			canDemand: active && controls && (side.favors ?? []).length > 0,
+			// Owed favors may still be called in once the seduction is over (p389, p492).
+			canDemand: (active || conflict.status === "ended") && controls && (side.favors ?? []).length > 0,
 			hand: []
 		};
 		// Only the side's own users (and the GC) see the Strategies it may pick.
@@ -1769,12 +1779,19 @@ export class ConflictTracker extends SingletonApp {
 		await conflictAction("leapAboard", { id: conflict.id, actors });
 	}
 
+	/** Spend a die on a flat side's threat or error (p98, p365). */
+	static async #onFlatActivate(_event, target) {
+		await conflictAction("flatActivate", { id: this.selected, side: target.dataset.side, kind: target.dataset.kind });
+	}
+
 	/** Call in a Favor (p389). One won with a Strategy Table 6.17 marks asks how long it takes, for the round (p390; M143). */
 	static async #onDemandFavor(_event, target) {
 		const side = target.dataset.side;
-		const favor = getConflict(this.selected)?.sides[side]?.favors?.[0];
+		const conflict = getConflict(this.selected);
+		const favor = conflict?.sides[side]?.favors?.[0];
 		let minutes = 0;
-		if (favor?.timed) {
+		// Once the seduction is over there's no round for its time to go in.
+		if (favor?.timed && conflict.status === "active") {
 			const form = await askFields({
 				title: t("spycraft.conflict.favorTitle"), icon: "fa-solid fa-clock", hint: t("spycraft.conflict.favorTimeHint"),
 				fields: [{ name: "minutes", label: t("spycraft.conflict.favorMinutes"), value: 10, min: 0 }],

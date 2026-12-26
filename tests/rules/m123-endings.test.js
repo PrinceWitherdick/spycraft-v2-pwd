@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { KEEP_TABS_LEAD, LEGAL_ACTION, SLOW_AMBUSH_DICE, STAY_INSIDE_LEAD, stringAlongState } from "../../module/rules/conflict-endings.js";
 import { standingValue } from "../../module/rules/mission.js";
 import { PERFORMANCE_CLOSE, chaseDistance, crisisRollers, largePreyCount, resolveCrisis } from "../../module/rules/conflicts.js";
-import { CALLED_OFF, barredBy, conflictBar, spurnedCap, spurnedEffect, turnedBy, wonOverBy, wonOverFor } from "../../module/rules/intel.js";
+import { CALLED_OFF, barredBy, conflictBars, spurnedCap, spurnedEffect, turnedBy, wonOverBy, wonOverFor } from "../../module/rules/intel.js";
 import { CONFRONT_TYPES, leftForConfront } from "../../module/rules/own-gear.js";
 
 describe("an infiltration's endings (p381)", () => {
@@ -34,7 +34,7 @@ describe("a manhunt's endings and bar (p384, p388)", () => {
 
 	it("bars a Predator whose manhunt was called off from hunting anyone this mission", () => {
 		const parties = { predator: ["Actor.hunter"], prey: ["Actor.fox"] };
-		const bar = conflictBar("manhunt", "prey", parties, CALLED_OFF);
+		const [bar] = conflictBars("manhunt", "prey", parties, CALLED_OFF);
 		expect(bar).toEqual({ kind: "barred", conflict: "manhunt", by: [], against: ["Actor.hunter"], any: true });
 		expect(barredBy([bar], "manhunt", { predator: ["Actor.hunter"], prey: ["Actor.someoneElse"] })).toBe(bar);
 		expect(barredBy([bar], "manhunt", { predator: ["Actor.other"], prey: ["Actor.fox"] })).toBeNull();
@@ -42,8 +42,8 @@ describe("a manhunt's endings and bar (p384, p388)", () => {
 
 	it("doesn't bar one the Prey won some other way, or the Predator won", () => {
 		const parties = { predator: ["Actor.hunter"], prey: ["Actor.fox"] };
-		expect(conflictBar("manhunt", "prey", parties, "spycraft.conflict.conceded")).toBeNull();
-		expect(conflictBar("manhunt", "predator", parties, CALLED_OFF)).toBeNull();
+		expect(conflictBars("manhunt", "prey", parties, "spycraft.conflict.conceded")).toEqual([]);
+		expect(conflictBars("manhunt", "predator", parties, CALLED_OFF)).toEqual([]);
 	});
 
 	it("counts each member of the Prey group above 3 (Table 6.14, p386)", () => {

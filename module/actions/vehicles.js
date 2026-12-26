@@ -29,13 +29,15 @@ import {
 	lossOfControl,
 	lossOfControlDc,
 	maneuverCheck,
-	movementOf
+	movementOf,
+	trappedIn
 } from "../rules/vehicles.js";
 import { GEAR_TYPES } from "../config.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { onceAtATime } from "../queries.js";
 import { PILOT_MULTITASK_FLAG } from "../rules/weapon-handling.js";
 import { askNumber, chooseOption, confirm, registerCheckFocus, registerCheckSituation, rollSkillCheck } from "./check.js";
+import { sceneEpoch } from "./check-results.js";
 import { cashOf, recordCash } from "./cash.js";
 import { fuelLoadsIn, partitionDrBetween, refuelCost } from "../rules/vehicle-upgrades.js";
 import { registerAttackStep } from "./attack-steps.js";
@@ -360,7 +362,8 @@ async function resolveBailOut(actor, consequence, { message, lines }) {
 export async function accelerateVehicle(vehicle) {
 	const system = vehicle.system;
 	if (!vehicle.isOwner) return;
-	if (system.immobilized) return warn("spycraft.vehicle.cantMove", { name: vehicle.name });
+	const stuck = moveRefusal(vehicle);
+	if (stuck) return warn(stuck, { name: vehicle.name });
 	const hazards = hazardsOf(vehicle);
 	if (hazards.impassable) warn("spycraft.vehicleHazards.impassable", { name: vehicle.name });
 	// Under sail, the wind's speed is as fast as it goes (p297; M121).
@@ -377,6 +380,37 @@ export async function accelerateVehicle(vehicle) {
 	const result = accelerate({ speed: system.moving ? system.currentMph : 0, top, rating: system.acceleration ?? 0, drawn: (system.draftAnimals ?? 0) > 0 });
 	await vehicle.update({ "system.moving": true, "system.speed": result.speed });
 	await postNote(vehicle, t("spycraft.vehicle.accelerated", { name: vehicle.name, gain: result.gain, speed: result.speed, top }));
+}
+
+/** The scene a chase the Predator won trapped the Prey's vehicle in (p369). */
+const TRAPPED_FLAG = "chaseTrapped";
+
+/**
+ * Whether a vehicle is trapped where a lost chase left it, this scene (p369).
+ * @param {Actor} vehicle
+ * @returns {boolean}
+ */
+const isTrapped = (vehicle) => trappedIn(vehicle?.getFlag?.(SYSTEM_ID, TRAPPED_FLAG), sceneEpoch());
+
+/**
+ * Why a vehicle can't move off now, as a localization key, or "": immobilized until it's repaired, or trapped where a
+ * lost chase left it this scene (p369).
+ * @param {Actor} vehicle
+ * @returns {string}
+ */
+export function moveRefusal(vehicle) {
+	if (vehicle.system.immobilized) return "spycraft.vehicle.cantMove";
+	return isTrapped(vehicle) ? "spycraft.vehicle.trapped" : "";
+}
+
+/**
+ * The Prey's vehicle when the Predator wins a chase (p369): it stops and can't move again this scene. The GC's client.
+ * @param {Actor} vehicle
+ */
+export async function trapVehicle(vehicle) {
+	if (vehicle?.type !== "vehicle" || !vehicle.isOwner) return;
+	// Stopped and flagged in one write, as stopVehicle stops it.
+	await vehicle.update({ "system.moving": false, "system.speed": null, [`flags.${SYSTEM_ID}.${TRAPPED_FLAG}`]: { scene: sceneEpoch() } });
 }
 
 /**

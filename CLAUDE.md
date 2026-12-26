@@ -50,6 +50,8 @@ M212 (the December 2026 gap audit's fixes) is built and unit-tested; its smoke r
 M213 (the tutorial's coach), M214 (*The Night Desk*, its mission for one person, `docs/plans/m213-m215-tutorial.md`) and
 M215 (the same mission for a GC and up to 6 players) are built and unit-tested; their smoke batches aren't run yet, and
 nobody has played it.
+M216 (the Dramatic Conflicts audit: each conflict read against the book again) is built and unit-tested; its smoke run is
+still to do.
 Nothing has been released yet. M54's release tooling is in place, but the rename the Spycraft name needs waits on the
 IP owners, and Alex handles that.
 
@@ -201,6 +203,6 @@ against the next entry in a row. The rules are in `docs/design/classic-style.md`
 - `docs/design/classic-style.md`: the Classic sheets' style guide (tokens and shared pieces in `styles/classic.css`).
 - `docs/design/ops-style.md`: the ops look's style guide, for the Intel Phase window, the mission globe and the
   Toolkit's Intel files (tokens and shared pieces in `styles/ops.css`).
-- `docs/ROADMAP.md`: milestones M0–M215.
+- `docs/ROADMAP.md`: milestones M0–M216.
 - `CHANGELOG.md`: what each release holds.
 - `docs/LEGAL.md`: the OGL and Product Identity rules.

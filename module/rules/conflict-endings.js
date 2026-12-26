@@ -159,12 +159,15 @@ export function holdStress(held, uuid, amount) {
 /** A streamlined manhunt's Investigation check carries the Bribe and Language tags (p384). */
 export const QUICK_MANHUNT_TAGS = Object.freeze(["BRB", "LNG"]);
 
+/** A quick hack's Computers checks keep hacking's Concentration, Hands-On and Vision tags (p373). */
+export const QUICK_HACK_TAGS = Object.freeze(["CNC", "HDO", "VIS"]);
+
 /**
  * The conflicts the GC may settle the quick way: how (a Complex Task or one check), and its skill, attribute and tags.
  * An interrogation's attribute follows the force used (quickInterrogation).
  */
 export const QUICK_VERSIONS = Object.freeze({
-	hacking: Object.freeze({ how: "task", skill: "computers", attribute: "int" }),
+	hacking: Object.freeze({ how: "task", skill: "computers", attribute: "int", tags: QUICK_HACK_TAGS }),
 	manhunt: Object.freeze({ how: "task", skill: "investigation", attribute: "wis", tags: QUICK_MANHUNT_TAGS }),
 	interrogation: Object.freeze({ how: "check", skill: "intimidate" })
 });
@@ -205,14 +208,15 @@ export function quickCancellable(conflict, { rolled = false } = {}) {
  * @param {number} input.rating The system's Power Rating: the defending computer's, or else its Security Rating.
  * @param {number|null} [input.sysOp=null] A known Sys-Op's Computers bonus.
  * @param {number} [input.threatLevel=1]
- * @returns {{challenges: number, dc: number, skill: string, attribute: string}}
+ * @returns {{challenges: number, dc: number, skill: string, attribute: string, tags: string[]}}
  */
 export function quickHack({ rating, sysOp = null, threatLevel = 1 }) {
 	return {
 		challenges: Math.max(1, Math.trunc(Number(rating) || 0)),
 		dc: Number.isFinite(sysOp) ? sysOp + 10 : Math.max(1, Math.trunc(threatLevel) || 1) + 15,
 		skill: QUICK_VERSIONS.hacking.skill,
-		attribute: QUICK_VERSIONS.hacking.attribute
+		attribute: QUICK_VERSIONS.hacking.attribute,
+		tags: [...QUICK_HACK_TAGS]
 	};
 }
 

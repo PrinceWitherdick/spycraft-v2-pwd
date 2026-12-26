@@ -208,9 +208,9 @@ export function stageActions(facts) {
 		case "reveal":
 			return [
 				...(facts.quick ? [button("quickVersion", "fa-solid fa-forward-fast", "quickVersion", { tooltip: "spycraft.conflict.quickVersionHint" })] : []),
-				// A chase between vehicles more than twice as far apart a Lead point is one opposed check (p366).
+				// A chase between vehicles more than twice as far apart a Lead point is one opposed check (p366), not rounds.
 				...(facts.mismatched ? [button("singleCheck", "fa-solid fa-scale-unbalanced", "singleCheck", { tooltip: "spycraft.conflict.singleCheckHint" })] : []),
-				...(own ? [button("reveal", "fa-solid fa-eye", "reveal", { disabled: facts.stage !== "reveal", tooltip: "spycraft.conflict.revealHint" })] : []),
+				...(own && !facts.mismatched ? [button("reveal", "fa-solid fa-eye", "reveal", { disabled: facts.stage !== "reveal", tooltip: "spycraft.conflict.revealHint" })] : []),
 				...tools
 			];
 		case "roll":

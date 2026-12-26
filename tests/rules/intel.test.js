@@ -4,7 +4,7 @@ import {
 	accessPointFor,
 	accessPointLeft,
 	barredBy,
-	conflictBar,
+	conflictBars,
 	controlSettled,
 	controlsOf,
 	hackControl,
@@ -278,17 +278,17 @@ describe("a Prey's win bars trying again this mission", () => {
 	const parties = { predator: ["Actor.hacker", "Actor.partner"], prey: ["Actor.sysop"], system: "Item.server", organization: "Actor.org" };
 
 	it("sets the bar a brainwashing, hack or infiltration sets, and none for a Predator's win (p372, p376, p381)", () => {
-		expect(conflictBar("brainwashing", "prey", parties)).toEqual({ kind: "barred", conflict: "brainwashing", by: ["Actor.sysop"], against: parties.predator });
-		expect(conflictBar("hacking", "prey", parties)).toMatchObject({ conflict: "hacking", system: "Item.server", against: parties.predator });
-		expect(conflictBar("infiltration", "prey", parties)).toMatchObject({ conflict: "infiltration", organization: "Actor.org" });
-		expect(conflictBar("hacking", "predator", parties)).toBeNull();
-		expect(conflictBar("manhunt", "prey", parties)).toBeNull();
-		expect(conflictBar("chase", "prey", parties)).toBeNull();
-		expect(conflictBar("infiltration", "prey", { ...parties, organization: "" })).toBeNull();
+		expect(conflictBars("brainwashing", "prey", parties)[0]).toEqual({ kind: "barred", conflict: "brainwashing", by: ["Actor.sysop"], against: parties.predator });
+		expect(conflictBars("hacking", "prey", parties)[0]).toMatchObject({ conflict: "hacking", system: "Item.server", against: parties.predator });
+		expect(conflictBars("infiltration", "prey", parties)[0]).toMatchObject({ conflict: "infiltration", organization: "Actor.org" });
+		expect(conflictBars("hacking", "predator", parties)).toEqual([]);
+		expect(conflictBars("manhunt", "prey", parties)).toEqual([]);
+		expect(conflictBars("chase", "prey", parties)).toEqual([]);
+		expect(conflictBars("infiltration", "prey", { ...parties, organization: "" })).toEqual([]);
 	});
 
 	it("bars the same Predator, or anyone of their group, from the same target", () => {
-		const effects = ["brainwashing", "hacking", "infiltration"].map((type) => conflictBar(type, "prey", parties));
+		const effects = ["brainwashing", "hacking", "infiltration"].map((type) => conflictBars(type, "prey", parties)[0]);
 		// A brainwasher's partner can't try the Prey either (p372).
 		expect(barredBy(effects, "brainwashing", { predator: ["Actor.partner"], prey: ["Actor.sysop"] })).toBe(effects[0]);
 		expect(barredBy(effects, "brainwashing", { predator: ["Actor.partner"], prey: ["Actor.other"] })).toBeNull();

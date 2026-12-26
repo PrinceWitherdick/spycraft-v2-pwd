@@ -137,7 +137,8 @@ async function prepareMove(actor, rule) {
 	const running = conflictSideOf(actor, moveConflict(rule.conflictMove, type));
 	if (!running) return refuse("spycraft.vehicleFeats.wrongConflict");
 	const found = { conflict: foundry.utils.deepClone(running.conflict), side: running.side };
-	const now = featMoveProblem(found.conflict, found.side, rule.conflictMove, "", type);
+	const role = rule.conflictRole ?? "";
+	const now = featMoveProblem(found.conflict, found.side, rule.conflictMove, "", type, role);
 	if (now) return refuse(now);
 	let strategy = "";
 	if (rule.conflictMove === "call") {
@@ -149,7 +150,7 @@ async function prepareMove(actor, rule) {
 		});
 		if (!strategy) return false;
 	}
-	const problem = featMoveProblem(found.conflict, found.side, rule.conflictMove, strategy, type);
+	const problem = featMoveProblem(found.conflict, found.side, rule.conflictMove, strategy, type, role);
 	if (problem) return refuse(problem);
 	return { id: found.conflict.id, side: found.side, strategy };
 }
