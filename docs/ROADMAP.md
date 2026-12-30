@@ -7378,5 +7378,29 @@ It was numbered M212 on its own branch, and its commits say so; it took M216 whe
 m60-closing`, `--batch m76-drivers`, `--batch conflict` and `--batch layout` (the ended seduction's favor row and the
 flat side's activate buttons are new markup), then the full suite with `--changed`.
 
+## M217: User-experience fixes (built 2026-12-30; unit-tested, smoke not run)
+
+Alex asked for the weak points in the system's user experience, then for all of them to be worked through. The list came
+from reading the code, not from play. The design is in `docs/design/architecture.md` "User-experience fixes (M217)".
+Built in a cloud session: `npm test`, `npm run lint` and `npm run build` are clean; **no smoke test has run**, and
+nobody has looked at the new markup in Foundry.
+
+| Piece | Done |
+|---|---|
+| Rolls | Shift-click rolls at once (`quick` on `rollSkillCheck`, `rollKnowledgeCheck`, `promptSave`); a requested roll's window rolls with one press, with a tick for the options; Request a Roll remembers its last roll and DC; searchable selects (`module/apps/search-select.js`). |
+| Hits | "Roll damage, no critical" on an unactivated threat; a deleted, unapplied damage card frees the roll; "Apply the hits" on a group card; the `gcAutoApply` setting, off by default; damage cards fold under their reports (`module/chat/hit-folds.js`). |
+| Guards | The round's end asked once; `onceAtATime` on ending a scene or mission, a new mission, the award, the builder's Finish and Start session; a question to another client closes before its asker gives up; confirms on the Intel window's ×, an NPC's Talent or Specialty replaced, the Politico's End the combat and the Level 5 test macro; an awarded die taken back. |
+| Typing | `KeepTypingMixin` on the sheets, the Mission Ledger and the turn panel. |
+| Getting started | The welcome card's first steps, and a player's own card; the ? in title bars (`module/apps/guide-pages.js`); a Guides pack folder; a glossary; the guides' settings pages brought up to date, with keys and quick rolls. |
+| Finding things | Browse gear, Find a feat, Group check and Hazards on the Mission page, clearer words on the edit switch, empty lists and Stop using the text. |
+
+**Left alone:** the "Combat tab" in NPC qualities' texts is right, since the NPC file has one; the ledger's Clear already
+asks; the Intel window's fact folds still close when it redraws; and the notes' enriched text isn't cached.
+
+**To run on the Foundry machine:** `npm run smoke -- --batch m217-ux`, then `--batch layout`, `--batch welcome`,
+`--batch hints`, `--batch queries`, `--batch intel`, `--batch m154-crowd` and `--batch gm-toolkit`, then the full suite
+with `--changed`. Look at the ? button in the ops windows' title bars, the Classic Inventory heading's glass, and the
+awards cell in the Action dice table.
+
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

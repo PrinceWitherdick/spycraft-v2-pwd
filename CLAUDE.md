@@ -52,6 +52,8 @@ M215 (the same mission for a GC and up to 6 players) are built and unit-tested; 
 nobody has played it.
 M216 (the Dramatic Conflicts audit: each conflict read against the book again) is built and unit-tested; its smoke run is
 still to do.
+M217 (user-experience fixes: quick rolls, typing kept over a redraw, applying hits, welcome cards and guide buttons) is
+built and unit-tested; its smoke run is still to do.
 Nothing has been released yet. M54's release tooling is in place, but the rename the Spycraft name needs waits on the
 IP owners, and Alex handles that.
 
@@ -203,6 +205,6 @@ against the next entry in a row. The rules are in `docs/design/classic-style.md`
 - `docs/design/classic-style.md`: the Classic sheets' style guide (tokens and shared pieces in `styles/classic.css`).
 - `docs/design/ops-style.md`: the ops look's style guide, for the Intel Phase window, the mission globe and the
   Toolkit's Intel files (tokens and shared pieces in `styles/ops.css`).
-- `docs/ROADMAP.md`: milestones M0–M216.
+- `docs/ROADMAP.md`: milestones M0–M217.
 - `CHANGELOG.md`: what each release holds.
 - `docs/LEGAL.md`: the OGL and Product Identity rules.

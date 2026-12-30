@@ -7944,6 +7944,27 @@ Each conflict read against its chapter again (p365–397, the cards p478–493),
 
 **Known simplifications:** the Prey's vehicle stays trapped if an ending move reopens the chase; it's free at the
 next scene. A string-along's dice add to any left unspent.
+## User-experience fixes (M217)
+
+- **Typing kept.** `KeepTypingMixin` (`module/apps/keep-typing.js`) notes the field in use and its unsaved words before a
+  redraw, and puts them, the caret and the focus back after it.
+- **Long lists.** `<select data-search-select>` is drawn as a combo field over the select, which stays in the form and
+  holds the value, so code that reads or listens to the select needs no change (`module/apps/search-select.js`, matching
+  in `module/rules/search-text.js`). `data-placeholder` names the field while it's empty.
+- **Quick rolls.** `quick: true` on `rollSkillCheck`, `rollKnowledgeCheck` and `promptSave` takes the dialog's defaults.
+- **Folded cards.** `module/chat/folded-cards.js` holds which cards this browser has opened out. A group's member cards
+  fold under the group card (M154), and a settled damage card under its hit report (`module/chat/hit-folds.js`).
+- **Plain hits.** `plainHit` (`module/rules/apply-hits.js`) says whether a hit has nothing left to choose. "Apply the hits"
+  and the `gcAutoApply` setting apply only those.
+- **Damage and the critical.** Rolling damage settles a hit without a critical, so `forgoesCritical` names the button for
+  it. `damageGone` takes the roll back when a GC deletes the damage card before it's applied.
+- **Questions to other clients.** `answerBy` gives the answering dialog a `closeAt` a little before the asker gives up, so
+  nobody answers a question that's already been dropped. `onceAtATime` holds a GC's action until its first run is done.
+- **Guides.** `GUIDE_TOPICS` (`module/apps/guide-pages.js`) maps a topic to a page for a GC and for a player.
+  `registerGuideButtons` adds the ? to a window's title bar by its id, class or actor type.
+- **Welcome.** The GCs' card is posted once a world (`welcomePosted`), a player's once a user (the `welcomed` flag), from
+  the player's own client.
+
 ## The record, undo and teaching (M162)
 
 `docs/plans/m157-m162.md` §3, M162 items 1–6. The pure parts are in `module/rules/conflict-record.js`; undo in

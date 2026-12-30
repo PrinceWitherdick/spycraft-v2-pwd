@@ -9,6 +9,20 @@ and drafts the release with that section as its notes.
 Nothing has been released yet. This is everything built so far, by roadmap milestone (docs/ROADMAP.md).
 
 - Runs on Foundry VTT v13 as well as v14 (M211).
+- Easier to play (M217):
+  - **Rolling:** Shift-click a skill, save, Knowledge check or weapon to roll at once. A requested roll takes one press.
+    Long lists of checks and qualities can be typed in.
+  - **Hits:** an attack that threatened says when rolling the damage gives up the critical, and a damage card deleted
+    before it's applied gives the roll back. A group's hits apply with one button. A new setting, off to begin with,
+    applies the GC's own hits as they're rolled. A damage card folds under its hit's report once it's applied.
+  - **Nothing lost:** what you're typing on a sheet or in the ledger stays when something else redraws it. The round's
+    end is asked about once, and ending a scene or mission, awarding one or finishing an agent can't happen twice. An
+    NPC's Talent or Specialty is replaced, the Intel window's entries removed and the Politico's fight ended only once
+    you say so. An action die awarded by mistake can be taken back.
+  - **Getting started:** the welcome card says what to do first, and each player gets a card of their own. A ? in a
+    window's title bar opens the guide's page about it. The guides have a compendium folder of their own and a glossary.
+  - **Finding things:** Browse gear on the agent's Gear tab, Find a feat in the feat tree window, and Group Check and
+    Hazards on Game Control's Mission page.
 - Fixes from a chapter-by-chapter audit against the book (M212): wounds and carrying capacity follow the Size table;
   underwater melee deals half damage; automatic grenade launchers fire bursts from a mount, 1 shot a volley; natural
   attacks follow their table (Kick actions, grapple-only squeeze and swallow, linked poison); "seek on command" survives
