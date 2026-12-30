@@ -88,10 +88,12 @@ export function answererFor(actor) {
  * @param {number} [options.timeout]  How long to wait for another user's answer, in ms.
  * @param {string} [options.waiting]  Shown while another user is asked; nothing when empty.
  * @param {string} [options.away]     Warned when no one can answer; nothing when empty.
+ * @param {number} [options.within=timeout] How long the question itself may stay open on another client, in ms, when
+ *   answering it goes on to something longer there, such as a save. The handler reads it with answerBy.
  * @param {unknown} [options.fallback=null] The answer when no one can answer, or the asking fails or times out.
  * @returns {Promise<unknown>}
  */
-export async function askAnswerer(actor, query, handler, data, { timeout, waiting = "", away = "", fallback = null } = {}) {
+export async function askAnswerer(actor, query, handler, data, { timeout, within = timeout, waiting = "", away = "", fallback = null } = {}) {
 	const user = answererFor(actor);
 	if (!user) {
 		if (away) ui.notifications.warn(away);
@@ -100,11 +102,25 @@ export async function askAnswerer(actor, query, handler, data, { timeout, waitin
 	try {
 		if (user === game.user) return await handler(data);
 		if (waiting) ui.notifications.info(waiting);
-		return await queryUser(user, query, data, { timeout });
+		return await queryUser(user, query, { ...data, answerWithin: within ?? null }, { timeout });
 	} catch (error) {
 		console.warn(error);
 		return fallback;
 	}
+}
+
+/** How long before the asker gives up a question closes, in ms: enough for the answer to reach them. */
+const ANSWER_MARGIN = 3000;
+
+/**
+ * When a question another client asked must be answered by, on this client's clock: for a dialog's `closeAt`
+ * (module/dialogs.js). Read as the handler starts. Null when it's asked here, where nothing stops waiting.
+ * @param {object} data The query's data, as askAnswerer sent it.
+ * @returns {number|null}
+ */
+export function answerBy(data) {
+	const within = Number(data?.answerWithin);
+	return within > 0 ? Date.now() + Math.max(within - ANSWER_MARGIN, within / 2) : null;
 }
 
 /**

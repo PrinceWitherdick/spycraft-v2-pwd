@@ -593,6 +593,7 @@ function qualityChoices(actor, row, { conflict = null } = {}) {
  * @param {string} [options.okIcon] The OK button's icon, a d20 by default.
  * @param {number} [options.width=460]
  * @param {string[]} [options.classes] The window's own classes, beside the dialog's.
+ * @param {boolean} [options.quick=false] Give its values as it opens, without showing it (quickForm).
  * @param {(event: Event, dialog: foundry.applications.api.DialogV2) => void} [options.render] Called each time the
  *   dialog renders, to wire up fields that depend on one another.
  * @returns {Promise<object|null>} The form's values, or null if closed.
@@ -698,10 +699,11 @@ const optionTags = (options, selected = null) => options.map((option) => `<optio
  * @param {string} input.content     The form's HTML.
  * @param {{label: string, icon?: string}} [input.ok]
  * @param {(event: Event, dialog: foundry.applications.api.DialogV2) => void} [input.render] Called as it renders.
+ * @param {number|null} [input.closeAt] When it closes unanswered (module/queries.js answerBy).
  * @returns {Promise<object|null>} The form's values.
  */
-const inputDialog = ({ title, icon, classes, content, ok, render }) => spycraftDialog.input({
-	window: { title, ...(icon ? { icon } : {}) }, ...(classes ? { classes } : {}), content, ...(ok ? { ok } : {}), ...(render ? { render } : {}), rejectClose: false
+const inputDialog = ({ title, icon, classes, content, ok, render, closeAt = null }) => spycraftDialog.input({
+	window: { title, ...(icon ? { icon } : {}) }, ...(classes ? { classes } : {}), content, ...(ok ? { ok } : {}), ...(render ? { render } : {}), closeAt, rejectClose: false
 });
 
 /**
@@ -762,11 +764,12 @@ export async function askText({ title, label = title, hint = "", icon, ok, class
  * @param {object} [options]
  * @param {ApplicationV2|null} [options.app] The window asking, which the dialog is drawn in front of.
  * @param {string} [options.icon] The dialog's icon class.
+ * @param {number|null} [options.closeAt] When it closes unanswered (module/queries.js answerBy).
  * @returns {Promise<boolean>} False if closed.
  */
-export async function confirm(title, text, { app = null, icon } = {}) {
+export async function confirm(title, text, { app = null, icon, closeAt = null } = {}) {
 	return Boolean(await spycraftDialog.confirm({
-		window: { title, ...(icon ? { icon } : {}) }, content: `<p>${foundry.utils.escapeHTML(String(text))}</p>`, rejectClose: false
+		window: { title, ...(icon ? { icon } : {}) }, content: `<p>${foundry.utils.escapeHTML(String(text))}</p>`, rejectClose: false, closeAt
 	}, app ?? undefined));
 }
 
@@ -894,15 +897,16 @@ export async function pickSides(actor, { theirs = false, withActor = true, ...in
  * @param {string} input.ok       The OK button's label.
  * @param {{label: string, ids: string[]}[]} [input.picks] Buttons that tick just these entries, such as the surprise
  *   picker's "every opponent" (M154).
+ * @param {number|null} [input.closeAt] When it closes unanswered (module/queries.js answerBy).
  * @returns {Promise<Set<string>|null>} The ids ticked, or null if closed.
  */
-export async function chooseMany({ title, icon, hint = "", entries, ok, picks = [] }) {
+export async function chooseMany({ title, icon, hint = "", entries, ok, picks = [], closeAt = null }) {
 	const rows = entries.map((entry) => `<label class="checkbox"><input type="checkbox" name="${escape(entry.id)}"${entry.checked ? " checked" : ""}> `
 		+ `${escape(entry.label)}</label>`).join("");
 	const buttons = picks.length ? `<div class="spycraft-button-row spycraft-choose-many__picks">${picks.map((pick, index) => `<button type="button" `
 		+ `data-pick="${index}">${escape(pick.label)}</button>`).join("")}</div>` : "";
 	const form = await inputDialog({
-		title, icon, ok: { label: ok, icon: "fa-solid fa-check" },
+		title, icon, closeAt, ok: { label: ok, icon: "fa-solid fa-check" },
 		content: `${hintLine(hint)}${buttons}<div class="spycraft-choose-many">${rows}</div>`,
 		render: picks.length ? (_event, dialog) => {
 			const root = dialog.element;
@@ -2060,7 +2064,7 @@ async function askCheck(state) {
 	const { request, target, dcShift, requested, checkOptions, checkChoice, presetDc, noTake, forceMode, config, focuses,
 		focusChoice, borrowedFocus, fortes, actor, skill, preselected, madeWithChoices, presetItemId, data, dice, shared, group, conflict,
 		featToggles, failed, aimedUuid, waitHint, bribeable, offered, earlyRules, building, partFields, dialogParts, gained,
-		aimedAt, roller, swappable, complexTask, presetTags } = state;
+		aimedAt, roller, swappable, complexTask, presetTags, quick } = state;
 	const form = await formDialog("check", {
 		request: requestNote(request),
 		target,
@@ -2117,6 +2121,7 @@ async function askCheck(state) {
 		})) : null,
 		dialogParts: partFields
 	}, t("spycraft.check.title", { skill: t(`spycraft.skills.${skill}`) }), {
+		quick,
 		render: wireCheckDialog(actor, skill, dialogParts, gained, {
 			aimedAt, conflict: conflict ?? null, forcedMode: forceMode, roller, request: request ?? null, shared: shared.length,
 			// The rules as the roll reads the dialog's choices (chosenRules), so the read-out counts the boxes ticked, the
@@ -2565,16 +2570,18 @@ async function postCheck(state) {
  * @param {Actor|null|false} [options.aimedAt] Whom the check is aimed at, in place of the character targeted: a Complex
  *   Task's subject (F-230). False aims it at no one, whoever is targeted: a conflict's check with no opponent targeted.
  * @param {boolean} [options.free=false] Made as a free action, which its card says (Nimble's Acrobatics check, p79; F-254).
+ * @param {boolean} [options.quick=false] Roll the dialog's defaults without showing it: a Shift-click, or a requested roll's
+ *   one press (M217).
  * @returns {Promise<ChatMessage|null>}
  */
 export async function rollSkillCheck(actor, skill, {
 	check: preselect, attribute: preselectAttribute, dc: presetDc = null, group, conflict, parts = [], commanded = false, request, complexTask,
 	cardExtra = null, insteadOf = null, standIn = null, fresh = false, item: presetItem = null, tags: presetTags = null, extraTags = null,
 	aimedAt: presetAimedAt = null,
-	free = false
+	free = false, quick = false
 } = {}) {
 	const state = { actor, skill, preselect, preselectAttribute, presetDc, group, conflict, parts, commanded, request,
-		complexTask, cardExtra, insteadOf, standIn, fresh, presetItem, presetTags, extraTags, presetAimedAt, free };
+		complexTask, cardExtra, insteadOf, standIn, fresh, presetItem, presetTags, extraTags, presetAimedAt, free, quick };
 	// Each step reads what the steps before it worked out, and may end the check with its result.
 	for (const step of [checkOffers, askCheck, checkChosen, checkAssembled, postCheck]) {
 		const found = await step(state);
@@ -2658,9 +2665,10 @@ export function registerKnowledgePart(part) {
  *   20 (p93), and the group sets the DC (`dc`) and what the check is for (`kind`).
  * @param {string} [options.kind] The one thing it's for (KNOWLEDGE_KINDS), where the caller has said.
  * @param {number|null} [options.dc] The group's DC for this roller, null for none.
+ * @param {boolean} [options.quick=false] Roll the dialog's defaults without showing it (M217).
  * @returns {Promise<ChatMessage|null>}
  */
-export async function rollKnowledgeCheck(actor, { request, fixed = null, group = null, kind: fixedKind = null, dc: groupDc = null } = {}) {
+export async function rollKnowledgeCheck(actor, { request, fixed = null, group = null, kind: fixedKind = null, dc: groupDc = null, quick = false } = {}) {
 	// A group check's role may rule out taking 10 or 20 (p93).
 	const role = group ? GROUP_ROLE_RULES[group.role] ?? null : null;
 	const groupNoTake = Boolean(role?.opposed || role?.cooperative);
@@ -2693,6 +2701,7 @@ export async function rollKnowledgeCheck(actor, { request, fixed = null, group =
 		guideRows: guideRows("knowledge"),
 		interests: interestDialog(actor, { knowledge: true })
 	}, t("spycraft.check.knowledge"), {
+		quick,
 		// The read-out (M185): the check as it would be rolled with the dialog's choices (knowledgeCheck).
 		render: (_event, dialog) => {
 			const root = dialog.element.querySelector(".spycraft-check-dialog--quick");
@@ -2703,6 +2712,8 @@ export async function rollKnowledgeCheck(actor, { request, fixed = null, group =
 				if (!kept.has(key)) kept.set(key, madeWith(values, { quiet: true }));
 				return kept.get(key);
 			};
+			// Off the page (quickForm) no read-out follows, but a box the check doesn't ask is unticked all the same.
+			if (!root.isConnected) showOfferedBoxes(root, featToggles, madeAt(formValues(root)).featRules.offered);
 			wireQuickDialog(root, dialog, {
 				readout: () => {
 					// Only the boxes the synergy chosen still asks: a skill feat's bonus for its own skills counts by itself once

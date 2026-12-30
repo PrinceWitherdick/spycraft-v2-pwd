@@ -7,14 +7,14 @@
 			<div class="form-group">
 				<label for="spycraft-roll-request-roll">{{localize "spycraft.rollRequest.roll"}}</label>
 				<div class="form-fields">
-					<select id="spycraft-roll-request-roll" name="roll">
+					<select id="spycraft-roll-request-roll" name="roll" data-search-select>
 						<optgroup label="{{localize 'spycraft.rollRequest.savesAndKnowledge'}}">
-							{{#each saveOptions}}<option value="{{value}}">{{label}}</option>{{/each}}
-							<option value="{{knowledge}}">{{localize "spycraft.check.knowledge"}}</option>
+							{{#each saveOptions}}<option value="{{value}}" {{#if (eq value ../last.roll)}}selected{{/if}}>{{label}}</option>{{/each}}
+							<option value="{{knowledge}}" {{#if (eq knowledge last.roll)}}selected{{/if}}>{{localize "spycraft.check.knowledge"}}</option>
 						</optgroup>
 						{{#each checkGroups}}
 						<optgroup label="{{label}}">
-							{{#each options}}<option value="{{value}}">{{label}}</option>{{/each}}
+							{{#each options}}<option value="{{value}}" {{#if (eq value ../../last.roll)}}selected{{/if}}>{{label}}</option>{{/each}}
 						</optgroup>
 						{{/each}}
 					</select>
@@ -24,8 +24,8 @@
 			<div class="form-group">
 				<label for="spycraft-roll-request-dc">{{localize "spycraft.check.dc"}}</label>
 				<div class="form-fields">
-					<input id="spycraft-roll-request-dc" type="number" name="dc" step="1" placeholder="{{localize 'spycraft.check.dcUnknown'}}">
-					<label class="spycraft-checkbox"><input type="checkbox" name="hideDc"> <span data-tooltip="{{localize 'spycraft.rollRequest.hideDcHint'}}">{{localize "spycraft.rollRequest.hideDc"}}</span></label>
+					<input id="spycraft-roll-request-dc" type="number" name="dc" step="1" value="{{last.dc}}" placeholder="{{localize 'spycraft.check.dcUnknown'}}">
+					<label class="spycraft-checkbox"><input type="checkbox" name="hideDc" {{checked last.hideDc}}> <span data-tooltip="{{localize 'spycraft.rollRequest.hideDcHint'}}">{{localize "spycraft.rollRequest.hideDc"}}</span></label>
 				</div>
 			</div>
 
@@ -77,15 +77,12 @@
 			<div class="form-group">
 				<label for="spycraft-roll-request-audience">{{localize "spycraft.rollRequest.audience"}}</label>
 				<div class="form-fields">
-					<select id="spycraft-roll-request-audience" name="audience">
-						<option value="everyone">{{localize "spycraft.rollRequest.audienceEveryone"}}</option>
-						<option value="players">{{localize "spycraft.rollRequest.audiencePlayers"}}</option>
-					</select>
+					<select id="spycraft-roll-request-audience" name="audience">{{selectOptions audienceOptions selected=last.audience localize=true}}</select>
 				</div>
 			</div>
 
 			<div class="form-group">
-				<label class="spycraft-checkbox"><input type="checkbox" name="popup" checked> <span data-tooltip="{{localize 'spycraft.rollRequest.popupHint'}}">{{localize "spycraft.rollRequest.popupLabel"}}</span></label>
+				<label class="spycraft-checkbox"><input type="checkbox" name="popup" {{checked last.popup}}> <span data-tooltip="{{localize 'spycraft.rollRequest.popupHint'}}">{{localize "spycraft.rollRequest.popupLabel"}}</span></label>
 			</div>
 		</div>
 	</div>

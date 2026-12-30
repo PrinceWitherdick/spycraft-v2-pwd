@@ -457,9 +457,9 @@ export const combatActions = {
 		if (weapon) await dropWeapon(this.actor, weapon);
 	},
 
-	/** Roll a save. */
-	async rollSave(_event, target) {
-		await promptSave(this.actor, target.dataset.save);
+	/** Roll a save, with no dialog on a Shift-click (M217). */
+	async rollSave(event, target) {
+		await promptSave(this.actor, target.dataset.save, { quick: Boolean(event?.shiftKey) });
 	},
 
 	/** Toggle a condition (p342–344); shaken numerals replace each other. */

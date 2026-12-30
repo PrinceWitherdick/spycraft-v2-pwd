@@ -586,7 +586,7 @@ export class ModernAgentSheet extends FileSheetMixin(AgentSheet, { fieldTab: "ma
 				ranked: row.ranks > 0,
 				search: searchIndex(row.label),
 				bonusTooltip: `${captions.mods} ${row.attributeMods} · ${captions.error} ${row.errorRange} · ${captions.threat} ${row.threatRange}`
-					+ (row.bonusHint ? `. ${row.bonusHint}` : ""),
+					+ (row.bonusHint ? `. ${row.bonusHint}` : "") + `. ${t("spycraft.check.shiftHint")}`,
 				focuses: known.map((focus) => ({ label: focus.label, forte: focus.forte })),
 				focusCount: known.length > 1 ? t("spycraft.agent.file.focusCount", { count: known.length })
 					: known.length ? t("spycraft.agent.file.focusCountOne") : ""

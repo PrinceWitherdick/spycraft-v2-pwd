@@ -1,5 +1,6 @@
 import { postNote } from "../chat/cards.js";
 import { t } from "../i18n.js";
+import { onceAtATime } from "../queries.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { removeStatuses } from "./conditions.js";
 import { endSceneDispositionUpdate } from "./disposition.js";
@@ -270,11 +271,17 @@ export function rederiveActors(actors) {
 	}
 }
 
+/** End Scene, one at a time. */
+const ending = onceAtATime();
+
 /**
  * End the scene: the story's, so every Foundry scene's actors, as the
  * mission's end reaches them.
  */
-export async function endScene() {
+export const endScene = () => ending("scene", runSceneEnd);
+
+/** endScene, once a second press while it's under way is turned away. */
+async function runSceneEnd() {
 	if (!game.user.isGM) return;
 	const ended = String(getSetting(SETTINGS.sceneCount) ?? 1);
 	// A new scene: what feats and abilities allow once a scene may happen again.

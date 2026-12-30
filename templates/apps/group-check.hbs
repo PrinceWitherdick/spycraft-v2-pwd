@@ -5,7 +5,7 @@
 		<img src="{{row.img}}" alt="" width="28" height="28">
 		<span class="spycraft-group-check__name">{{row.name}}{{#if row.note}} <span class="spycraft-group-check__note">{{row.note}}</span>{{/if}}</span>
 		<label class="spycraft-only" data-modes="cooperative directed innuendo"><input type="radio" name="lead" value="{{row.id}}"> {{localize "spycraft.group.lead"}}</label>
-		<select class="spycraft-only" data-modes="opposed" name="{{list}}.{{row.id}}.check" aria-label="{{row.name}}: {{localize 'spycraft.check.check'}}">
+		<select class="spycraft-only" data-modes="opposed" name="{{list}}.{{row.id}}.check" data-search-select aria-label="{{row.name}}: {{localize 'spycraft.check.check'}}">
 			<option value="">{{localize "spycraft.group.sameCheck"}}</option>
 			{{#each checkGroups}}
 			<optgroup label="{{label}}">
@@ -34,7 +34,7 @@
 			<div class="form-group spycraft-only" data-modes="team cooperative opposed directed">
 				<label for="spycraft-group-check">{{localize "spycraft.check.check"}}</label>
 				<div class="form-fields">
-					<select id="spycraft-group-check" name="check">
+					<select id="spycraft-group-check" name="check" data-search-select>
 						{{#each checkGroups}}
 						<optgroup label="{{label}}">
 							{{#each options}}<option value="{{value}}">{{label}}</option>{{/each}}

@@ -7,7 +7,7 @@ draws a stowed weapon, or picks up a dropped one, itself (attack-button.hbs). --
 	<span class="spycraft-weapon-card__title">
 		<button type="button" class="spycraft-weapon-card__name" data-action="viewItem"><span class="spycraft-list__name-text" data-tooltip="{{name}}">{{name}}</span></button>
 	</span>
-	<span class="spycraft-weapon-card__cell spycraft-weapon-card__cell--attack"><button type="button" class="spycraft-roll spycraft-file-roll{{#if untrained}} spycraft-file-roll--bad{{/if}}" data-action="rollAttack" {{#unless rollable}}disabled{{/unless}} data-tooltip="{{rollHint}}{{#if untrained}}. {{localize 'spycraft.check.untrained'}}{{/if}}" aria-label="{{rollHint}}: {{name}} {{attack}}">{{#if pillIcon}}<i class="fa-solid {{pillIcon}}" inert></i>{{/if}}{{attack}}</button></span>
+	<span class="spycraft-weapon-card__cell spycraft-weapon-card__cell--attack"><button type="button" class="spycraft-roll spycraft-file-roll{{#if untrained}} spycraft-file-roll--bad{{/if}}" data-action="rollAttack" {{#unless rollable}}disabled{{/unless}} data-tooltip="{{rollHint}}{{#if quickHint}}. {{quickHint}}{{/if}}{{#if untrained}}. {{localize 'spycraft.check.untrained'}}{{/if}}" aria-label="{{rollHint}}: {{name}} {{attack}}">{{#if pillIcon}}<i class="fa-solid {{pillIcon}}" inert></i>{{/if}}{{attack}}</button></span>
 	<span class="spycraft-weapon-card__cell">{{#if damage}}{{damage}}{{else}}—{{/if}}</span>
 	<span class="spycraft-weapon-card__cell">{{#if errorThreat}}{{errorThreat}}{{else}}—{{/if}}</span>
 	<span class="spycraft-weapon-card__cell">{{#if range}}{{range}}{{else}}—{{/if}}</span>

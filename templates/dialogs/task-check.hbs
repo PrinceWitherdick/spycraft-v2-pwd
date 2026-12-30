@@ -4,7 +4,7 @@
 <div class="form-group">
 	<label for="spycraft-task-check">{{localize "spycraft.check.check"}}</label>
 	<div class="form-fields">
-		<select id="spycraft-task-check" name="check" autofocus>
+		<select id="spycraft-task-check" name="check" data-search-select autofocus>
 			{{#each checkGroups}}
 			<optgroup label="{{label}}">
 				{{#each options}}<option value="{{value}}">{{label}}</option>{{/each}}

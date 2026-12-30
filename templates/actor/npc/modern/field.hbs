@@ -48,7 +48,7 @@ Knowledge first. Health, Defense, Initiative, Speed, the saves, the GC's dice, c
 					{{!-- Unarmed, the one attack with no weapon to pick. --}}
 					<li class="spycraft-weapon-card spycraft-weapon-card--unarmed">
 						<span class="spycraft-weapon-card__title"><span class="spycraft-weapon-card__name"><span class="spycraft-list__name-text" data-tooltip="{{localize 'spycraft.attack.unarmedHint'}}">{{localize "spycraft.attack.unarmed"}}</span></span></span>
-						<span class="spycraft-weapon-card__cell spycraft-weapon-card__cell--attack"><button type="button" class="spycraft-roll spycraft-file-roll" data-action="rollAttack" {{#unless combat.owner}}disabled{{/unless}} data-tooltip="{{localize 'spycraft.attack.roll'}}" aria-label="{{localize 'spycraft.attack.roll'}}: {{localize 'spycraft.attack.unarmed'}} {{field.unarmed}}">{{field.unarmed}}</button></span>
+						<span class="spycraft-weapon-card__cell spycraft-weapon-card__cell--attack"><button type="button" class="spycraft-roll spycraft-file-roll" data-action="rollAttack" {{#unless combat.owner}}disabled{{/unless}} data-tooltip="{{localize 'spycraft.attack.roll'}}. {{localize 'spycraft.check.shiftHint'}}" aria-label="{{localize 'spycraft.attack.roll'}}: {{localize 'spycraft.attack.unarmed'}} {{field.unarmed}}">{{field.unarmed}}</button></span>
 						<span class="spycraft-weapon-card__cell">—</span>
 						<span class="spycraft-weapon-card__cell">—</span>
 						<span class="spycraft-weapon-card__cell">—</span>
@@ -162,7 +162,7 @@ Knowledge first. Health, Defense, Initiative, Speed, the saves, the GC's dice, c
 					<button type="button" class="spycraft-list__name spycraft-skill-name" data-action="rollSkill" data-skill="{{key}}"><span class="spycraft-list__name-text" data-tooltip="{{hint}}">{{label}}</span></button>
 					{{#if focuses}}<span class="spycraft-file-note">{{focuses}}</span>{{/if}}
 					{{#if lone}}<span class="spycraft-list__cell spycraft-list__cell--dim spycraft-list__cell--attrs" data-tooltip="{{localize 'spycraft.agent.keyAttributes'}}">{{lone.abbr}}</span>{{/if}}
-					{{> spycraft-file-skill-pills}}
+					{{> spycraft-file-skill-pills tooltip=(localize 'spycraft.check.shiftHint')}}
 				</li>
 				{{/each}}
 			</ol>

@@ -15,7 +15,7 @@ import {
 } from "../rules/stand-off.js";
 import { standOffAsked } from "../rules/turn-panel.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { answererFor, askAnswerer } from "../queries.js";
+import { answerBy, answererFor, askAnswerer } from "../queries.js";
 import { rollerDice, spendRollerDice } from "./action-dice.js";
 import { registerAttackStep } from "./attack-steps.js";
 import { activeCampaign } from "./campaign.js";
@@ -42,8 +42,11 @@ import { spycraftDialog } from "../dialogs.js";
 /** Query asking a target's player whether to answer an attack with a stand off. */
 const OFFER_QUERY = `${SYSTEM_ID}.standOff`;
 
-/** How long the attacker waits for the answer. */
+/** How long the target's player has to answer, in ms. */
 const OFFER_TIMEOUT = 60_000;
+
+/** How long the attacker waits in all: the answer, then the save and any boosts to it, already paid for. */
+const SAVE_TIMEOUT = 3 * 60_000;
 
 /** Participants whose stress the stand off itself is dealing right now, on the GM's client. */
 const dealing = new Set();
@@ -79,7 +82,8 @@ export { answererFor };
  * @param {{attacker: string, target: string, weapon: string, dc: number}} data
  * @returns {Promise<{accepted: boolean, success: boolean}>}
  */
-async function answerOffer({ attacker: attackerUuid, target: targetUuid, weapon, dc, free = "" }) {
+async function answerOffer({ attacker: attackerUuid, target: targetUuid, weapon, dc, free = "", ...data }) {
+	const closeAt = answerBy(data);
 	const target = fromUuidSync(targetUuid);
 	const attacker = fromUuidSync(attackerUuid);
 	const no = { accepted: false, success: false };
@@ -94,6 +98,7 @@ async function answerOffer({ attacker: attackerUuid, target: targetUuid, weapon,
 		content: `<p>${t("spycraft.standOff.offer", { name: attacker.name, target: target.name, weapon, dc })}</p>${tick}`,
 		yes: answer(true),
 		no: answer(false),
+		closeAt,
 		rejectClose: false
 	});
 	if (reply?.quiet && combatant?.isOwner) await combatant.update({ "system.standOffAsk": false });
@@ -103,6 +108,7 @@ async function answerOffer({ attacker: attackerUuid, target: targetUuid, weapon,
 	const useFree = Boolean(freeRule) && (rollerDice(target).value < STAND_OFF.dice || await spycraftDialog.confirm({
 		window: { title: freeRule.name },
 		content: `<p>${t("spycraft.standOff.useShowdown", { name: freeRule.name })}</p>`,
+		closeAt,
 		rejectClose: false
 	}));
 	if (useFree) {
@@ -167,7 +173,7 @@ export async function offerStandOff(attacker, target, { weapon, distance }) {
 		attacker: attacker.uuid, target: target.actor.uuid, weapon, dc: standOffDc(attacker.system.combat?.baseAttack ?? 0), ...(free ? { free: free.ref } : {})
 	};
 	const answer = await askAnswerer(target.actor, OFFER_QUERY, answerOffer, data, {
-		timeout: OFFER_TIMEOUT, waiting: t("spycraft.standOff.waiting", { name: target.token.name })
+		timeout: SAVE_TIMEOUT, within: OFFER_TIMEOUT, waiting: t("spycraft.standOff.waiting", { name: target.token.name })
 	});
 	if (!answer?.success) return false;
 	await beginStandOff(attacker, target.actor, { name: target.token.name });

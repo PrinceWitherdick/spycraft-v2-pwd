@@ -2,7 +2,7 @@ import { appendControls, flagState, postNote, whisperTo } from "../chat/cards.js
 import { registerCardNotes } from "../chat/check-card.js";
 import { GEAR_TYPES, SKILLS } from "../config.js";
 import { compareText, signed, t, warn } from "../i18n.js";
-import { askAnswerer } from "../queries.js";
+import { answerBy, askAnswerer } from "../queries.js";
 import { MISSION_SOURCES } from "../rules/gear.js";
 import {
 	DEDUCTION_FLAG, HIDE_DIE_COST, MARK_SKILLS, SHOOTER_DETAILS, deductionThisSession, deductionTier, dossierGear, fingerprintsDc,
@@ -185,7 +185,8 @@ function prepareShooter(actor, rule) {
  * @param {{target: string, sizer: string}} data
  * @returns {Promise<string[]>} The details kept hidden.
  */
-async function answerHide({ target: uuid, sizer }) {
+async function answerHide({ target: uuid, sizer, ...data }) {
+	const closeAt = answerBy(data);
 	const target = fromUuidSync(uuid);
 	if (!target) return [];
 	const dice = rollerDice(target).value;
@@ -194,7 +195,8 @@ async function answerHide({ target: uuid, sizer }) {
 		title: t("spycraft.sizingUp.shooter.hideTitle", { name: shownName(target) }), icon: "fa-solid fa-eye-slash",
 		hint: t("spycraft.sizingUp.shooter.hideHint", { name: shownName(target), sizer, dice }),
 		entries: SHOOTER_DETAILS.map((key) => ({ id: key, label: t(`spycraft.sizingUp.shooter.details.${key}`) })),
-		ok: t("spycraft.sizingUp.shooter.hideOk")
+		ok: t("spycraft.sizingUp.shooter.hideOk"),
+		closeAt
 	});
 	const hidden = hideable([...(picked ?? [])], dice);
 	if (!hidden.length) return [];

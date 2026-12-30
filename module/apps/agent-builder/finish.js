@@ -13,7 +13,7 @@ import { spycraftDialog } from "../../dialogs.js";
 import { AGENT_IMAGE } from "../../documents/actor.js";
 import { withoutVersion } from "../../rulebook/store.js";
 import { firstClassArt } from "./class-art.js";
-import { queryUser } from "../../queries.js";
+import { onceAtATime, queryUser } from "../../queries.js";
 
 /**
  * Finishing a build or level in the character builder
@@ -102,8 +102,14 @@ function stale(app) {
 	return app.mode === "level" && app.actor.system._source.advancement.length !== app.draft.level - 1;
 }
 
+/** Builds being finished, by window: Finish pressed twice would make the agent, or gain the level, twice (M217). */
+const finishing = onceAtATime();
+
 /** Finish the build or level. */
-async function finish(app) {
+const finish = (app) => finishing(app.id, () => runFinish(app));
+
+/** Finish, once a press while it's under way is turned away. */
+async function runFinish(app) {
 	const levelMode = app.mode === "level";
 	if (stale(app)) return warn("spycraft.builder.levelStale");
 	const status = app.status();

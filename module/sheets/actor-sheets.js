@@ -185,14 +185,18 @@ export const actorSheetActions = {
 		await this.actor.items.get(target.closest("[data-item-id]")?.dataset.itemId)?.deleteDialog({ classes: dialogClasses(this) });
 	},
 
-	/** Roll a skill check; a button that names an attribute (the agent file's pills) starts the dialog on it. */
-	async rollSkill(_event, target) {
+	/**
+	 * Roll a skill check; a button that names an attribute (the agent file's pills) starts the dialog on it. Shift-click
+	 * rolls the dialog's defaults without showing it, as for an attack (M217).
+	 */
+	async rollSkill(event, target) {
 		const { skill, attribute } = target.dataset;
-		await rollSkillCheck(this.actor, skill, attribute ? { attribute } : {});
+		await rollSkillCheck(this.actor, skill, { ...(attribute ? { attribute } : {}), quick: Boolean(event?.shiftKey) });
 	},
 
-	async rollKnowledge() {
-		await rollKnowledgeCheck(this.actor);
+	/** Roll a Knowledge check, with no dialog on a Shift-click. */
+	async rollKnowledge(event) {
+		await rollKnowledgeCheck(this.actor, { quick: Boolean(event?.shiftKey) });
 	},
 
 	/** Enter a feat's stance, or leave it if the character is in it (p178). */

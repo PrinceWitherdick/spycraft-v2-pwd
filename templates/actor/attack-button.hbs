@@ -4,5 +4,5 @@ picks up a dropped one, itself (readyForAttack, module/actions/readiness.js), an
 {{#if attackHint}}
 <button type="button" class="spycraft-roll" data-action="rollAttack" {{#unless rollable}}disabled{{/unless}} data-tooltip="{{localize attackHint}}" aria-label="{{localize attackHint}}: {{name}}"><i class="fa-solid {{attackIcon}}" inert></i></button>
 {{else}}
-<button type="button" class="spycraft-roll" data-action="rollAttack" {{#unless rollable}}disabled{{/unless}} data-tooltip="{{localize 'spycraft.attack.roll'}}" aria-label="{{localize 'spycraft.attack.roll'}}: {{name}}"><i class="fa-solid fa-crosshairs" inert></i></button>
+<button type="button" class="spycraft-roll" data-action="rollAttack" {{#unless rollable}}disabled{{/unless}} data-tooltip="{{localize 'spycraft.attack.roll'}}. {{localize 'spycraft.check.shiftHint'}}" aria-label="{{localize 'spycraft.attack.roll'}}: {{name}}"><i class="fa-solid fa-crosshairs" inert></i></button>
 {{/if}}

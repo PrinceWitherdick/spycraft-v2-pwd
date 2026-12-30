@@ -193,8 +193,8 @@ export class ClassicNpcSheet extends NpcSheet {
 	}
 
 	/** Roll a skill the Record doesn't list, picked beside its roll button. */
-	static async #onRollOtherSkill() {
+	static async #onRollOtherSkill(event) {
 		const skill = this.element.querySelector("[data-other-skill]")?.value;
-		if (skill) await rollSkillCheck(this.actor, skill);
+		if (skill) await rollSkillCheck(this.actor, skill, { quick: Boolean(event?.shiftKey) });
 	}
 }

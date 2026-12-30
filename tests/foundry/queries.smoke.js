@@ -1083,8 +1083,8 @@ describe("queries", () => {
 	playerTest("the GC's roll request pops up on the player's page, and they roll from it against the GC's DC", async () => {
 		const agent = await playerAgent();
 		await playerDice(15);
-		// The pop-up's Roll, then the check dialog's.
-		await playerAnswers({ action: "roll0" }, {});
+		// The pop-up's Roll, which rolls at once (M217).
+		await playerAnswers({ action: "roll0" });
 		const before = game.messages.size;
 		const request = await postRequestCard({
 			kind: "skill", skill: "athletics", check: null, attribute: "str", dc: 10, hideDc: false, threat: 1, error: 0, modifier: 0,
@@ -1103,8 +1103,8 @@ describe("queries", () => {
 		const first = await playerAgent();
 		const second = await playerAgent();
 		await playerDice(15);
-		// The pop-up's first Roll, its check dialog, then the pop-up again for the second agent alone: closed.
-		await playerAnswers({ action: "roll0" }, {}, { action: "close" });
+		// The pop-up's first Roll, which rolls at once (M217), then the pop-up again for the second agent alone: closed.
+		await playerAnswers({ action: "roll0" }, { action: "close" });
 		const before = game.messages.size;
 		const request = await postRequestCard({
 			kind: "skill", skill: "athletics", check: null, attribute: "str", dc: 10, hideDc: false, threat: 0, error: 0, modifier: 0,
@@ -1112,7 +1112,7 @@ describe("queries", () => {
 		});
 		await newMessage(before, (message) => cardState(message)?.rollRequest?.message === request.id, "the first agent's roll");
 		// Logged as it opens, and answered a moment later.
-		await waitFor(async () => (await playerLog()).dialogs[2]?.answered, { message: "the pop-up asking again" });
+		await waitFor(async () => (await playerLog()).dialogs[1]?.answered, { message: "the pop-up asking again" });
 		const popups = (await playerLog()).dialogs.filter((entry) => entry.title === loc("spycraft.rollRequest.cardTitle"));
 		expect(popups.map((entry) => entry.answered), "one pop-up, then one for the agent left").toEqual(["roll0", "close"]);
 		expect(messagesSince(before).filter((message) => cardState(message)?.rollRequest).length, "one roll made").toBe(1);

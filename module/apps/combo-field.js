@@ -20,10 +20,14 @@
  *     <span class="spycraft-combo__option" role="option" data-value="…">…</span>…
  *   </span>
  *
+ * An entry with `data-search` is found by every word typed in that text, and typing marks the first one found for Enter
+ * (module/apps/search-select.js).
+ *
  * The list opens in the page's top layer, so no window's scroll box clips it (module/apps/anchored-popover.js). Listeners
  * sit on the document once, so a redrawn sheet needs nothing wired again.
  */
 
+import { matchesSearch, searchIndex } from "../rules/catalog.js";
 import { placeVertically, shutPopovers } from "./anchored-popover.js";
 
 const COMBO = ".spycraft-combo";
@@ -55,7 +59,8 @@ function open(combo, all) {
 	let shown = 0;
 	for (const [index, option] of options.entries()) {
 		option.id ||= `${list.id}-${index}`;
-		const hidden = !all && typed !== "" && !option.dataset.value.toLocaleLowerCase().includes(typed);
+		const found = option.dataset.search ? matchesSearch(searchIndex(option.dataset.search), typed) : option.dataset.value.toLocaleLowerCase().includes(typed);
+		const hidden = !all && typed !== "" && !found;
 		option.hidden = hidden;
 		option.setAttribute("aria-selected", String(option.dataset.value === field.value));
 		if (!hidden) shown++;
@@ -69,7 +74,8 @@ function open(combo, all) {
 	list.style.minWidth = `${rect.width}px`;
 	list.style.left = `${rect.left}px`;
 	placeVertically(list, rect, { gap: GAP });
-	setActive(combo, options.find((option) => !option.hidden && option.dataset.value === field.value) ?? null);
+	setActive(combo, options.find((option) => !option.hidden && option.dataset.value === field.value)
+		?? (all || !typed ? null : options.find((option) => !option.hidden && option.dataset.search)) ?? null);
 }
 
 /** @param {Element} combo */

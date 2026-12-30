@@ -2091,6 +2091,7 @@
       "title": "{skill} check",
       "roll": "Roll",
       "rollKnowledge": "Roll a Knowledge check",
+      "shiftHint": "Shift-click to roll at once, without the dialog",
       "check": "Check",
       "surpriseBonusHint": "Tick it, and your surprise bonus of +{bonus} counts too (p20–23, p325).",
       "professionPose": "Posing as a profession, or spotting a pose",
@@ -2303,6 +2304,7 @@
       "spend": "Spend",
       "needsGM": "A GC needs to be logged in for that. Try again once one has joined.",
       "gmNoAnswer": "The GC's client didn't answer in time. It may still act on it, so ask the GC before you try again.",
+      "askedTooLong": "That question waited too long, so it closed as a no. Nothing was spent.",
       "gmSlow": "Waiting for the GC…",
       "changeRefused": "The card no longer allows that. Any dice spent were given back.",
       "longDays": "Over 8 hours: done 8 hours a day, over {days} days. A second 8 hours in one day counts as a day without sleep, and a Concentration check needs its 8 hours unbroken (p104).",
@@ -2598,6 +2600,8 @@
       "exemplaryHint": "Black and white: give this agent a die for an exemplary act in keeping with their nature. It isn't an award, so it earns no XP and the GC gains nothing.",
       "exemplaryGranted": "{name} gains an action die for an exemplary act.",
       "startSession": "Start session",
+      "startSessionNoPlayers": "No player is logged in, so no agent's dice would be refilled. Set the GC's dice for the session anyway?",
+      "startSessionNoAgents": "None of the players here owns an agent, so no agent's dice would be refilled. To give a player their agent, right-click it in the Actors sidebar, choose Configure Ownership and make them its Owner. Set the GC's dice for the session anyway?",
       "startSessionConfirm": "Refill the action dice of {names} to their Career Level's count, and set the GC's dice to 1 per agent plus 2 per point of Caliber? Unspent dice are lost.",
       "sessionStarted": "Session started: {count} agents refilled; the GC has {gc} dice.",
       "sessionCard": "Ready to play? Start the session to refill the agents' action dice and the GC's.",
@@ -3612,7 +3616,7 @@
       "audienceEveryone": "Everyone",
       "audiencePlayers": "Only these agents' players and the GC",
       "popupLabel": "Pop up for players",
-      "popupHint": "Each agent's player also gets a window with a Roll button. The card's button still works if they choose Later.",
+      "popupHint": "Each agent's player also gets a window with a Roll button, which rolls at once. If they close it, the card's button still works.",
       "send": "Send Request",
       "askAgent": "Ask {name} for a roll",
       "threatPart": "Threat range {value}",
@@ -3629,6 +3633,7 @@
       "gcOnly": "Only the GC can ask for rolls.",
       "popup": "The GC asks {name} for {roll}.",
       "popupDc": "DC {dc}.",
+      "popupOptions": "Show the roll's options first (feats, synergy, gear)",
       "target": "Aimed at",
       "targetNone": "No one",
       "targetHint": "The character on this scene the check is aimed at, as if each agent had targeted them: an opposed check against a mastermind takes their narrower threat range, and one against an NPC reads their disposition. Your own target is chosen to begin with.",
@@ -8935,7 +8940,17 @@
         "count": "{open} of {total} open"
       }
     },
+    "searchSelect": {
+      "placeholder": "Type to search",
+      "show": "Show the list"
+    },
     "intel": {
+      "sure": {
+        "forget": "Forget this fact?",
+        "removeLog": "Remove this entry from the log?",
+        "removeEffect": "End this effect?",
+        "text": "“{text}” will be gone from the Intel window, for you and everyone who knew it. This can't be undone."
+      },
       "anyPrey": "anyone",
       "appTitle": "Intel",
       "openHint": "What each side has found out, what outlasts a conflict (back doors, silhouettes, access points), a won system's core commands and the log.",
@@ -18015,6 +18030,8 @@
         "restHint": "Open each special character's Rest dialog in turn. Standard characters recover when the scene ends.",
         "reload": "Reload everyone",
         "reloadHint": "Fill every weapon the fight's characters carry from what it has loaded, or else its first stockpile with shots left. No action is taken.",
+        "sceneOver": "That fight's scene has already ended.",
+        "sceneEnded": "The scene has ended.",
         "noneToRest": "None of the fight's characters can rest.",
         "nothingToReload": "Every weapon is already full, or has nothing left to load.",
         "reloaded": "{name} reloads the {weapon} to {count} ({ammo})."

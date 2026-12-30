@@ -192,9 +192,11 @@ export async function postRequestCard(state, { whisper = false, popup = true } =
  * choices fixed.
  * @param {ChatMessage} message
  * @param {string} actorUuid
+ * @param {object} [options]
+ * @param {boolean} [options.quick=false] Roll that dialog's defaults without showing it (M217).
  * @returns {Promise<ChatMessage|null>}
  */
-export async function rollRequested(message, actorUuid) {
+export async function rollRequested(message, actorUuid, { quick = false } = {}) {
 	const state = requestState(message);
 	const actor = fromUuidSync(actorUuid);
 	if (!state || !actor?.isOwner) return warn("spycraft.check.gone");
@@ -208,13 +210,16 @@ export async function rollRequested(message, actorUuid) {
 	const request = rollRequestFor(message, state, actor);
 	PENDING.add(key);
 	try {
-		if (state.kind === "save") return await promptSave(actor, state.save, { request });
-		if (state.kind === "knowledge") return await rollKnowledgeCheck(actor, { request });
-		return await rollSkillCheck(actor, state.skill, { check: state.check ?? "", attribute: state.attribute, request });
+		if (state.kind === "save") return await promptSave(actor, state.save, { request, quick });
+		if (state.kind === "knowledge") return await rollKnowledgeCheck(actor, { request, quick });
+		return await rollSkillCheck(actor, state.skill, { check: state.check ?? "", attribute: state.attribute, request, quick });
 	} finally {
 		PENDING.delete(key);
 	}
 }
+
+/** Whether this user last ticked the pop-up's box for the roll's options, which the next one starts with (M217). */
+let optionsFirst = false;
 
 /** The pop-up open on this client for each request card: its dialog and the agents it offers (F-072). */
 const OPEN_POPUPS = new Map();
@@ -234,7 +239,8 @@ function stillToRoll(message, state, uuids) {
 /**
  * The player's side of the pop-up: one window for all their agents in the request, with a Roll button for each still
  * to roll. It asks again for the others after each roll, and closes once every one has rolled, from it or the card
- * (F-072), or once it's closed or a roll is called off in its own dialog. It has no button to put it off: its ✕ does
+ * (F-072), or once it's closed or a roll is called off in its own dialog. A press rolls at once with the usual settings;
+ * the tick opens the roll's dialog first, to add a feat, a synergy or gear (M217). It has no button to put it off: its ✕ does
  * that, and the card keeps each one's Roll.
  * @param {{messageId: string, actors?: string[], actor?: string}} data `actor`: a pop-up sent before F-072, for one.
  * @returns {Promise<boolean>} Whether they rolled any.
@@ -254,10 +260,15 @@ async function answerPopup({ messageId, actors, actor }) {
 		const entry = { uuids: left, dialog: null, stale: false };
 		const chosen = await spycraftDialog.wait({
 			window: { title: t("spycraft.rollRequest.cardTitle"), icon: "fa-solid fa-bullhorn" },
-			content: `<p>${escape(t("spycraft.rollRequest.popup", { name: names.join(", "), roll: requestTitle(state) }) + dc)}</p>`,
+			content: `<p>${escape(t("spycraft.rollRequest.popup", { name: names.join(", "), roll: requestTitle(state) }) + dc)}</p>`
+				+ `<label class="checkbox"><input type="checkbox" name="options"${optionsFirst ? " checked" : ""}> ${escape(t("spycraft.rollRequest.popupOptions"))}</label>`,
 			buttons: [
 				...left.map((uuid, index) => ({
 					action: `roll${index}`, icon: "fa-solid fa-dice-d20", default: index === 0,
+					callback: (_event, button) => {
+						optionsFirst = Boolean(button.form?.elements.options?.checked);
+						return `roll${index}`;
+					},
 					label: left.length === 1 ? t("spycraft.check.roll") : t("spycraft.group.rollFor", { name: names[index] })
 				}))
 			],
@@ -273,7 +284,7 @@ async function answerPopup({ messageId, actors, actor }) {
 		const index = typeof chosen === "string" && chosen.startsWith("roll") ? Number(chosen.slice(4)) : -1;
 		if (!left[index]) return rolledAny;
 		// A roll called off in its own dialog puts the rest off too: the card still offers each one's roll.
-		if (!(await rollRequested(game.messages.get(messageId), left[index]))) return rolledAny;
+		if (!(await rollRequested(game.messages.get(messageId), left[index], { quick: !optionsFirst }))) return rolledAny;
 		rolledAny = true;
 	}
 }
@@ -349,7 +360,7 @@ function activateRequestCard(message, html) {
 		.filter((entry) => mayRollRequest(state.participants, rolled, entry.actor) && fromUuidSync(entry.actor)?.isOwner)
 		.map((entry) => ({ action: "roll", data: { actor: entry.actor }, icon: "fa-solid fa-dice-d20", label: t("spycraft.group.rollFor", { name: entry.name }) }));
 	if (!controls.length) return;
-	appendControls(html, controls, "requestAction", (button) => rollRequested(message, button.dataset.actor));
+	appendControls(html, controls, "requestAction", (button, event) => rollRequested(message, button.dataset.actor, { quick: Boolean(event?.shiftKey) }));
 }
 
 /** Called during init. */

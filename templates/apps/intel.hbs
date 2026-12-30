@@ -17,12 +17,12 @@
 				<li class="spycraft-intel__fact" data-fact="{{id}}">
 					{{#if block}}
 					<details>
-						<summary><strong>{{label}}</strong>{{#if who}} <span class="spycraft-muted">· {{who}}</span>{{/if}}{{#if public}} <span class="spycraft-tag" data-tooltip="{{localize 'spycraft.intel.publicRecordHint'}}">{{localize "spycraft.intel.publicRecord"}}</span>{{/if}}</summary>
+						<summary><strong data-intel-name>{{label}}</strong>{{#if who}} <span class="spycraft-muted">· {{who}}</span>{{/if}}{{#if public}} <span class="spycraft-tag" data-tooltip="{{localize 'spycraft.intel.publicRecordHint'}}">{{localize "spycraft.intel.publicRecord"}}</span>{{/if}}</summary>
 						<p class="spycraft-intel__block">{{detail}}</p>
 						{{#if sheet}}<p><button type="button" class="spycraft-button" data-action="openSheet" data-sheet="{{sheet}}"><i class="fa-solid fa-id-card" inert></i> {{localize "spycraft.intel.openSheet"}}</button></p>{{/if}}
 					</details>
 					{{else}}
-					<span><strong>{{label}}</strong>{{#if detail}}: {{detail}}{{/if}}{{#if who}} <span class="spycraft-muted">· {{who}}</span>{{/if}}{{#if public}} <span class="spycraft-tag" data-tooltip="{{localize 'spycraft.intel.publicRecordHint'}}">{{localize "spycraft.intel.publicRecord"}}</span>{{/if}}</span>
+					<span><strong data-intel-name>{{label}}</strong>{{#if detail}}: {{detail}}{{/if}}{{#if who}} <span class="spycraft-muted">· {{who}}</span>{{/if}}{{#if public}} <span class="spycraft-tag" data-tooltip="{{localize 'spycraft.intel.publicRecordHint'}}">{{localize "spycraft.intel.publicRecord"}}</span>{{/if}}</span>
 					{{/if}}
 					{{!-- Public record isn't anyone's to forget (p394; M143). --}}
 					{{#if @root.isGM}}{{#unless public}}<button type="button" class="spycraft-icon-button" data-action="forget" aria-label="{{localize 'spycraft.intel.forget'}}" data-tooltip="{{localize 'spycraft.intel.forget'}}"><i class="fa-solid fa-eraser" inert></i></button>{{/unless}}{{/if}}
@@ -41,7 +41,7 @@
 		<ul class="spycraft-intel__effects">
 			{{#each effects}}
 			<li data-id="{{id}}">
-				<span>{{text}}{{#if mission}} <span class="spycraft-tag">{{localize "spycraft.intel.thisMission"}}</span>{{/if}}{{#if secret}} <span class="spycraft-tag">{{localize "spycraft.intel.gcOnly"}}</span>{{/if}}{{#if source}} <span class="spycraft-muted">· {{source}}</span>{{/if}}</span>
+				<span><span data-intel-name>{{text}}</span>{{#if mission}} <span class="spycraft-tag">{{localize "spycraft.intel.thisMission"}}</span>{{/if}}{{#if secret}} <span class="spycraft-tag">{{localize "spycraft.intel.gcOnly"}}</span>{{/if}}{{#if source}} <span class="spycraft-muted">· {{source}}</span>{{/if}}</span>
 				{{#if late}}<button type="button" class="spycraft-icon-button" data-action="lateReturn" aria-label="{{localize 'spycraft.conflictScenes.lateReturn'}}" data-tooltip="{{localize 'spycraft.conflictScenes.lateReturn'}}"><i class="fa-solid fa-door-open" inert></i></button>{{/if}}
 				{{#if restore}}<button type="button" class="spycraft-icon-button" data-action="restoreMemories" aria-label="{{localize 'spycraft.conflictEndings.restore'}}" data-tooltip="{{localize 'spycraft.conflictEndings.restore'}}"><i class="fa-solid fa-brain" inert></i></button>{{/if}}
 				{{#if commands}}<button type="button" class="spycraft-icon-button" data-action="coreCommands" aria-label="{{localize 'spycraft.coreCommand.open'}}" data-tooltip="{{localize 'spycraft.coreCommand.open'}}"><i class="fa-solid fa-terminal" inert></i></button>{{/if}}
@@ -61,7 +61,7 @@
 			{{#each log}}
 			<li data-id="{{id}}">
 				<header class="spycraft-intel__entry-head">
-					<span><strong>{{title}}</strong>{{#if organization}} · {{organization}}{{/if}}{{#if who}} · {{who}}{{/if}}</span>
+					<span><strong data-intel-name>{{title}}</strong>{{#if organization}} · {{organization}}{{/if}}{{#if who}} · {{who}}{{/if}}</span>
 					<span class="spycraft-muted">{{#if source}}{{source}} · {{/if}}{{when}}</span>
 					{{#if @root.isGM}}<button type="button" class="spycraft-icon-button" data-action="removeLog" aria-label="{{localize 'spycraft.intel.removeLog'}}" data-tooltip="{{localize 'spycraft.intel.removeLog'}}"><i class="fa-solid fa-trash" inert></i></button>{{/if}}
 				</header>

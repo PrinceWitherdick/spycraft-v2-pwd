@@ -25,6 +25,12 @@ function targetChoices() {
 const KNOWLEDGE = "knowledge";
 
 /**
+ * What the GC last asked for, which the window opens on again this session (M217): the next roll is often the same check
+ * for someone else. The threat, error and modifier go back to 0, as they were for that roll alone.
+ */
+let last = { roll: "", dc: "", hideDc: false, audience: "everyone", popup: true };
+
+/**
  * What a roll choice asks for.
  * @param {string} value
  * @returns {{kind: "skill"|"save"|"knowledge", skill?: string, check?: string|null, attribute?: string, save?: string}|null}
@@ -92,6 +98,8 @@ export class RollRequestApp extends SingletonApp {
 		return Object.assign(context, {
 			saveOptions: Object.keys(SAVES).map((key) => ({ value: `save|${key}`, label: saveTitle(key) })),
 			knowledge: KNOWLEDGE,
+			last,
+			audienceOptions: { everyone: "spycraft.rollRequest.audienceEveryone", players: "spycraft.rollRequest.audiencePlayers" },
 			checkGroups: checkGroups(),
 			modeOptions: Object.fromEntries(REQUEST_MODES.map((mode) => [mode, mode ? `spycraft.check.modes.${mode}` : "spycraft.rollRequest.playersMode"])),
 			limits: REQUEST_LIMITS,
@@ -138,6 +146,8 @@ export class RollRequestApp extends SingletonApp {
 			participants: actors.map((actor) => ({ actor: actor.uuid, name: actor.name })),
 			target: aimed ? { actor: aimed.uuid, name: aimed.token?.name ?? aimed.name } : null
 		}, { whisper: data.audience === "players", popup: Boolean(data.popup) });
-		if (message) await this.close();
+		if (!message) return;
+		last = { roll: data.roll, dc: dc ?? "", hideDc: Boolean(data.hideDc), audience: data.audience, popup: Boolean(data.popup) };
+		await this.close();
 	}
 }

@@ -9,7 +9,7 @@ weapons on the Field tab and a vehicle's on the Gear tab. --}}
 		<button type="button" class="spycraft-weapon-card__name" data-action="viewItem"><span class="spycraft-list__name-text" data-tooltip="{{name}}">{{name}}</span></button>
 		{{#if mount}}<span class="spycraft-weapon-card__mount">{{mount}}</span>{{/if}}
 	</span>
-	<span class="spycraft-weapon-card__cell spycraft-weapon-card__cell--attack"><button type="button" class="spycraft-roll spycraft-file-roll{{#if untrained}} spycraft-file-roll--bad{{/if}}" data-action="rollAttack" {{#unless rollable}}disabled{{/unless}} data-tooltip="{{rollHint}}{{#if untrained}}. {{localize 'spycraft.check.untrained'}}{{/if}}{{#if baseHint}}. {{baseHint}}{{/if}}" aria-label="{{rollHint}}: {{name}} {{attack}}">{{#if pillIcon}}<i class="fa-solid {{pillIcon}}" inert></i>{{/if}}{{attack}}</button></span>
+	<span class="spycraft-weapon-card__cell spycraft-weapon-card__cell--attack"><button type="button" class="spycraft-roll spycraft-file-roll{{#if untrained}} spycraft-file-roll--bad{{/if}}" data-action="rollAttack" {{#unless rollable}}disabled{{/unless}} data-tooltip="{{rollHint}}{{#if quickHint}}. {{quickHint}}{{/if}}{{#if untrained}}. {{localize 'spycraft.check.untrained'}}{{/if}}{{#if baseHint}}. {{baseHint}}{{/if}}" aria-label="{{rollHint}}: {{name}} {{attack}}">{{#if pillIcon}}<i class="fa-solid {{pillIcon}}" inert></i>{{/if}}{{attack}}</button></span>
 	<span class="spycraft-weapon-card__cell">{{damage}}</span>
 	<span class="spycraft-weapon-card__cell">{{errorThreat}}</span>
 	<span class="spycraft-weapon-card__cell">{{#if range}}{{range}}{{else}}—{{/if}}</span>

@@ -14,7 +14,7 @@
 		<div class="form-group">
 			<label for="spycraft-complex-check">{{localize "spycraft.check.check"}}</label>
 			<div class="form-fields">
-				<select id="spycraft-complex-check" name="check">
+				<select id="spycraft-complex-check" name="check" data-search-select>
 					{{#each checkGroups}}
 					<optgroup label="{{label}}">
 						{{#each options}}<option value="{{value}}" {{#if (eq value ../../check)}}selected{{/if}}>{{label}}</option>{{/each}}

@@ -6,7 +6,7 @@ import { cargoNear, cargoRaise, cargoSized, cargoWithin, flatFootedThisRound, ta
 import { SYSTEM_ID } from "../system-id.js";
 import { GEAR_TYPES } from "../config.js";
 import { itemSize } from "../rules/gear-codes.js";
-import { askAnswerer, askOrRun } from "../queries.js";
+import { answerBy, askAnswerer, askOrRun } from "../queries.js";
 import { rollerDice } from "./action-dice.js";
 import { registerAttackStep } from "./attack-steps.js";
 import { hasCondition } from "./conditions.js";
@@ -486,12 +486,14 @@ export async function guardStandOff(attacker, cargo, { weapon }) {
  * @param {{attacker: string, guard: string, cargo: string, weapon: string}} data
  * @returns {Promise<boolean>}
  */
-async function answerThinkAgain({ attacker: attackerUuid, guard: guardUuid, cargo: cargoUuid, weapon }) {
+async function answerThinkAgain({ attacker: attackerUuid, guard: guardUuid, cargo: cargoUuid, weapon, ...data }) {
+	const closeAt = answerBy(data);
 	const [attacker, guard, cargo] = [fromUuidSync(attackerUuid), fromUuidSync(guardUuid), fromUuidSync(cargoUuid)];
 	if (!guard?.isOwner || !attacker || !cargo) return false;
 	const accepted = Boolean(await spycraftDialog.confirm({
 		window: { title: t("spycraft.guarding.thinkAgainTitle") },
 		content: `<p>${t("spycraft.guarding.thinkAgainOffer", { name: shownName(attacker), cargo: shownName(cargo), weapon })}</p>`,
+		closeAt,
 		rejectClose: false
 	}));
 	// The ability waives the action die and the save, not the Stand Off's other cost: 5 off the count (p85, p361; F-298).

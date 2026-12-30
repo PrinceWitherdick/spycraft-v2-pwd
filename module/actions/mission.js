@@ -27,7 +27,7 @@ import { ignoredObjectives } from "../rules/events.js";
 import { missionFeatures } from "../rules/gear-feats.js";
 import { FULL_SPECIAL_XP } from "../rules/npc.js";
 import { caliberNumeral } from "../rules/wealth.js";
-import { serialQueue } from "../queries.js";
+import { onceAtATime, serialQueue } from "../queries.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { activeAgents, missionThreatLevel, playedByPlayer, playerAgents, spendGcDice } from "./action-dice.js";
 import { activeCampaign, activeQualityKeys, currentMission, inIntelPhase, scriptedQualitiesXp, seasonCampaign } from "./campaign.js";
@@ -459,25 +459,34 @@ export function missionTotals(ledger = currentMission(), { projected = false } =
 	return { xp, distributed, threat, caliber, agents };
 }
 
+/** Awards, one at a time: a second press while the first is asking or saving would pay the team twice (M217). */
+const awarding = onceAtATime();
+
 /**
  * Pay the mission out (p442): each agent gains their XP and Reputation or Net
  * Worth, and their awarded dice start again from 0. A card sums it up, the
  * mission goes into the log, and the ledger starts afresh. GM only.
  * @returns {Promise<boolean>}
  */
-export async function awardMission() {
+export const awardMission = () => awarding("award", payMission, false);
+
+/** awardMission, asked once at a time. @returns {Promise<boolean>} */
+async function payMission() {
 	if (!game.user.isGM) return false;
-	const ledger = currentMission();
-	const totals = missionTotals(ledger);
-	if (!totals.agents.length) {
+	const asked = missionTotals(currentMission());
+	if (!asked.agents.length) {
 		warn("spycraft.mission.noAgents");
 		return false;
 	}
 	const confirmed = await spycraftDialog.confirm({
 		window: { title: t("spycraft.mission.award") },
-		content: `<p>${t("spycraft.mission.awardConfirm", { count: totals.agents.length })}</p>`
+		content: `<p>${t("spycraft.mission.awardConfirm", { count: asked.agents.length })}</p>`
 	});
 	if (!confirmed) return false;
+	// Read again: the ledger may have changed while the question was open.
+	const ledger = currentMission();
+	const totals = missionTotals(ledger);
+	if (!totals.agents.length) return false;
 
 	// An agent this burns or targets gets the GC's note from the update (standingAfterUpdate).
 	await Actor.implementation.updateDocuments(totals.agents.map(({ actor, xp, reward }) => {

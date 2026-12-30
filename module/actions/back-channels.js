@@ -1,7 +1,7 @@
 import { postCard, postNote, renderCard } from "../chat/cards.js";
 import { MAX_CALIBER } from "../config.js";
 import { signed, t, warn } from "../i18n.js";
-import { ANSWER_TIMEOUT, askOrRun, askAnswerer } from "../queries.js";
+import { ANSWER_TIMEOUT, answerBy, askOrRun, askAnswerer } from "../queries.js";
 import {
 	PLEDGE_FLAG, SOURCES_CATEGORIES, SOURCES_HOURS, TOTAL_CONTROL, afterDiscard, discardCount, sourcesBonus, sourcesKinds, totalControlRefusal
 } from "../rules/back-channels.js";
@@ -194,7 +194,8 @@ async function prepareRise(actor) {
  * @param {{mode: "pledge"|"undo", actor: string, requester: string, caliber: string}} data
  * @returns {Promise<boolean>}
  */
-async function answerPledge({ mode, actor: uuid, requester, caliber }) {
+async function answerPledge({ mode, actor: uuid, requester, caliber, ...data }) {
+	const closeAt = answerBy(data);
 	const actor = fromUuidSync(uuid);
 	if (!actor?.isOwner) return false;
 	if (mode === "undo") {
@@ -204,7 +205,7 @@ async function answerPledge({ mode, actor: uuid, requester, caliber }) {
 	}
 	const yes = await confirm(t("spycraft.backChannels.rise.title"), t("spycraft.backChannels.rise.ask", {
 		name: requester, member: actor.name, count: TOTAL_CONTROL.discard, caliber
-	}));
+	}), { closeAt });
 	const discard = discardCount(actor.system.actionDice.perGain);
 	if (!yes || agentDice(actor).value < discard) return false;
 	await adjustAgentDice(actor, -discard);

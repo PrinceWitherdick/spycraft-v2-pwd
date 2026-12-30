@@ -1,7 +1,7 @@
 import { postNote } from "../chat/cards.js";
 import { cardState, linkedCheckCards, registerCardControls } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
-import { askAnswerer, serialQueue } from "../queries.js";
+import { answerBy, askAnswerer, serialQueue } from "../queries.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { contestAttacker } from "../rules/close-combat.js";
 import { opposedSides } from "../rules/combat.js";
@@ -513,14 +513,15 @@ export async function shadowCabinet(actor, field, loss, infraction) {
  * @param {{shielder: string, target: string, field: string, cut: number, infraction: string}} data
  * @returns {Promise<boolean>}
  */
-async function answerCabinet({ shielder: shielderUuid, target: targetUuid, field, cut, infraction }) {
+async function answerCabinet({ shielder: shielderUuid, target: targetUuid, field, cut, infraction, ...data }) {
+	const closeAt = answerBy(data);
 	const shielder = fromUuidSync(shielderUuid ?? "");
 	const target = fromUuidSync(targetUuid ?? "");
 	const rule = shielder?.isOwner ? cabinetRule(shielder) : null;
 	if (!rule || !target) return false;
 	const yes = await confirm(t("spycraft.identities.cabinetTitle", { name: shielder.name }), t(`spycraft.identities.cabinetAsk.${field === "netWorth" ? "netWorth" : "reputation"}`, {
 		target: target.name, infraction: String(infraction ?? ""), cut: Number(cut).toLocaleString()
-	}));
+	}), { closeAt });
 	if (!yes) return false;
 	return (await spendRuleUses(shielder, [rule])).length > 0;
 }
@@ -593,12 +594,13 @@ function writeHarmless(combat, change) {
  * @param {{actor: string, combat: string, level: number, opponents: {uuid: string, name: string}[]}} data
  * @returns {Promise<boolean>}
  */
-async function answerHarmless({ actor: actorUuid, combat, level, opponents }) {
+async function answerHarmless({ actor: actorUuid, combat, level, opponents, ...data }) {
+	const closeAt = answerBy(data);
 	const actor = fromUuidSync(actorUuid ?? "");
 	if (!actor?.isOwner || !opponents?.length) return false;
 	const yes = await confirm(t("spycraft.identities.harmlessTitle", { name: actor.name }), t("spycraft.identities.harmlessAsk", {
 		count: opponents.length, rounds: level
-	}));
+	}), { closeAt });
 	if (!yes) return false;
 	const mod = (key) => actor.system.attributes?.[key]?.mod ?? 0;
 	const attribute = HARMLESS_CHECK.attributes.reduce((best, key) => (mod(key) > mod(best) ? key : best));

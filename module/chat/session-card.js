@@ -2,6 +2,7 @@ import { activeAgents, startSession } from "../actions/action-dice.js";
 import { confirm } from "../actions/check.js";
 import { t } from "../i18n.js";
 import { isSeedingGM } from "../macros.js";
+import { onceAtATime } from "../queries.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { appendControls, postSystemCard, renderCard } from "./cards.js";
 
@@ -20,9 +21,24 @@ const FLAG = "sessionCard";
  * @param {ApplicationV2} [app] The window it's asked from, if any.
  * @returns {Promise<boolean>} Whether the session started.
  */
-export async function confirmStartSession(app) {
+export const confirmStartSession = (app) => starting("session", () => askStartSession(app), false);
+
+/** Start session, one at a time. */
+const starting = onceAtATime();
+
+/** confirmStartSession, asked once at a time. */
+async function askStartSession(app) {
 	const agents = activeAgents();
-	const names = agents.map((actor) => actor.name).join(", ") || "—";
+	// With no one's dice to refill, say what's missing: nobody on, or players here who own no agent (M217).
+	if (!agents.length) {
+		const online = game.users.some((user) => user.active && !user.isGM);
+		return confirm(t("spycraft.dice.startSession"), t(online ? "spycraft.dice.startSessionNoAgents" : "spycraft.dice.startSessionNoPlayers"), { app })
+			.then(async (yes) => {
+				if (yes) await startSession([]);
+				return yes;
+			});
+	}
+	const names = agents.map((actor) => actor.name).join(", ");
 	const confirmed = await confirm(t("spycraft.dice.startSession"), t("spycraft.dice.startSessionConfirm", { names }), { app });
 	if (confirmed) await startSession(agents);
 	return confirmed;

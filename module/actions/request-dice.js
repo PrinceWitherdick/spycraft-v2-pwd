@@ -2,7 +2,7 @@ import { t, warn } from "../i18n.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { refundRollerDice, spendRollerDice } from "./action-dice.js";
 import { confirm } from "./check.js";
-import { ANSWER_TIMEOUT, askAnswerer } from "../queries.js";
+import { ANSWER_TIMEOUT, answerBy, askAnswerer } from "../queries.js";
 
 /**
  * Teammates paying a Request check's action dice (p221): each one's player is asked, and spends from their own
@@ -25,7 +25,8 @@ const QUERY = `${SYSTEM_ID}.requestDice`;
  * @param {{mode: "pay"|"refund", actor: string, count: number, requester: string, caliber: string, category: string}} data
  * @returns {Promise<{accepted: boolean, spent: number}>}
  */
-async function answer({ mode, actor: uuid, count, requester, caliber, category }) {
+async function answer({ mode, actor: uuid, count, requester, caliber, category, ...data }) {
+	const closeAt = answerBy(data);
 	const actor = fromUuidSync(uuid);
 	const no = { accepted: false, spent: 0 };
 	if (!actor?.isOwner) return no;
@@ -34,7 +35,7 @@ async function answer({ mode, actor: uuid, count, requester, caliber, category }
 		return no;
 	}
 	const accepted = await confirm(t("spycraft.request.teammateTitle"),
-		t("spycraft.request.teammateAsk", { name: requester, teammate: actor.name, count, caliber, category }));
+		t("spycraft.request.teammateAsk", { name: requester, teammate: actor.name, count, caliber, category }), { closeAt });
 	if (!accepted) return no;
 	// Dice spent on a Request pay any shaken surcharge too (p344).
 	const spent = await spendRollerDice(actor, count);

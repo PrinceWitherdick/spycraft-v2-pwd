@@ -189,9 +189,11 @@ export async function flatSave(actor, key, dc, bonus = 0, { against = "", conseq
  * @param {string} key
  * @param {object} [options]
  * @param {import("./check.js").RollRequest} [options.request]
+ * @param {boolean} [options.quick=false] Roll the dialog's defaults without showing it: a Shift-click, or a requested
+ *   roll's one press (M217).
  * @returns {Promise<ChatMessage|null>}
  */
-export async function promptSave(actor, key, { request } = {}) {
+export async function promptSave(actor, key, { request, quick = false } = {}) {
 	// A Reflex save's rules include those that make its cover better, asked with the others (M89).
 	const early = rollRules(actor, "save", saveContext(actor, key), { scope: saveScope(key, true) });
 	const featToggles = ruleToggles(actor, early.offered);
@@ -209,7 +211,7 @@ export async function promptSave(actor, key, { request } = {}) {
 		// One unnamed modifier; the guide says what else counts (M187).
 		guideRows: guideRows("save")
 	}, saveTitle(key), {
-		icon: "fa-solid fa-shield-heart", width: 400,
+		icon: "fa-solid fa-shield-heart", width: 400, quick,
 		// The read-out (M185): the save's bonus as rollSave counts it, with the cover, condition and modifiers chosen and the
 		// rules that certainly apply, worked out once for each set of choices.
 		render: (_event, dialog) => {
@@ -226,6 +228,8 @@ export async function promptSave(actor, key, { request } = {}) {
 			const read = () => bonusFor(num(value("cover")), value("resists") ?? "", {
 				discretionary: requestDiscretionary(request), unnamed: num(value("unnamed"))
 			}, tickedRules(formValues(root), featToggles));
+			// Off the page (quickForm) no read-out follows, but a box the save doesn't ask is unticked all the same.
+			if (root && !root.isConnected) showOfferedBoxes(root, featToggles, read().featRules.offered);
 			wireQuickDialog(root, dialog, {
 				readout: () => {
 					// Only the boxes the condition chosen still asks: a rule against a condition the save is now against applies

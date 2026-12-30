@@ -168,6 +168,8 @@ describe("intel", () => {
 		await waitFor(() => app.element.textContent.includes("the courier changes trains"), { message: "the note in the log" });
 		expect(setting("intel").log.at(-1).knowers).toContain(agent.uuid);
 		expectClean(app.element, "the Intel window with a note");
+		// Removing it asks first (M217).
+		answerDialog(() => "yes");
 		await click(app, "[data-action=removeLog]");
 		await waitFor(() => !setting("intel").log.length, { message: "the note to go" });
 	}, SLOW);

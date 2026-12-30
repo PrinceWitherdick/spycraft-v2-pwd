@@ -37,7 +37,7 @@
 						</td>
 						<th scope="row">
 							{{!-- The name rolls the check. --}}
-							<button type="button" class="spycraft-skill-name" data-action="rollSkill" data-skill="{{key}}" data-tooltip="{{hint}}">{{label}}</button>
+							<button type="button" class="spycraft-skill-name" data-action="rollSkill" data-skill="{{key}}" data-tooltip="{{hint}} {{localize 'spycraft.check.shiftHint'}}">{{label}}</button>
 							{{#if focus}}<span class="spycraft-focus-mark" data-tooltip="{{localize 'spycraft.agent.focusSkillHint'}}" aria-label="{{localize 'spycraft.agent.focusSkill'}}"></span>{{/if}}
 						</th>
 						<td class="spycraft-skill-attributes">{{attributes}}</td>

@@ -13,6 +13,7 @@ import { missionEpoch } from "../actions/check-results.js";
 import { restoreMemories } from "../actions/conflict-endings.js";
 import { rollLateReturn } from "../actions/conflict-scenes.js";
 import { openCoreCommands } from "../actions/core-commands.js";
+import { confirm } from "../actions/check.js";
 import { t } from "../i18n.js";
 import { hackStartingLead } from "../rules/conflicts.js";
 import { mayRestoreMemories } from "../rules/conflict-endings.js";
@@ -143,13 +144,27 @@ export class IntelApp extends SingletonApp {
 		await manualNote();
 	}
 
+	/**
+	 * Ask before a row's × takes away what the team learned: nothing brings it back (M217).
+	 * @param {HTMLElement|null} row
+	 * @param {"forget"|"removeLog"|"removeEffect"} what
+	 * @param {IntelApp} app
+	 * @returns {Promise<boolean>}
+	 */
+	static #sure(row, what, app) {
+		const text = row?.querySelector("[data-intel-name]")?.textContent.replace(/\s+/g, " ").trim() ?? "";
+		return confirm(t(`spycraft.intel.sure.${what}`), t("spycraft.intel.sure.text", { text }), { app });
+	}
+
 	static async #onForget(_event, target) {
 		const organization = await fromUuid(target.closest("[data-uuid]")?.dataset.uuid);
-		if (organization && game.user.isGM) await forgetIntel(organization, target.closest("[data-fact]")?.dataset.fact);
+		const row = target.closest("[data-fact]");
+		if (organization && game.user.isGM && await IntelApp.#sure(row, "forget", this)) await forgetIntel(organization, row?.dataset.fact);
 	}
 
 	static async #onRemoveLog(_event, target) {
-		if (game.user.isGM) await removeIntel("log", target.closest("[data-id]")?.dataset.id);
+		const row = target.closest("[data-id]");
+		if (game.user.isGM && await IntelApp.#sure(row, "removeLog", this)) await removeIntel("log", row?.dataset.id);
 	}
 
 	/** The GC starts the Medicine/Therapy Complex Task that brings back a brainwashed character's memories (p370). */
@@ -173,7 +188,8 @@ export class IntelApp extends SingletonApp {
 	}
 
 	static async #onRemoveEffect(_event, target) {
-		if (game.user.isGM) await removeIntel("effects", target.closest("[data-id]")?.dataset.id);
+		const row = target.closest("[data-id]");
+		if (game.user.isGM && await IntelApp.#sure(row, "removeEffect", this)) await removeIntel("effects", row?.dataset.id);
 	}
 
 	/** A known stat block's NPC, whose sheet its knowers may open. */

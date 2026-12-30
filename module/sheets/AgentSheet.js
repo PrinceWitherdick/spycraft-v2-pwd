@@ -580,11 +580,11 @@ export class AgentSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(Ke
 		 * captions are a word each ("Level", "Int"), so one line clears the check row above at the type floor; the
 		 * whole caption is their tooltip.
 		 */
-		const check = ({ area, label, short, attribute, total, action, tooltip }) => row(label, signed(total), [
+		const check = ({ area, label, short, attribute, total, action, tooltip, quick = false }) => row(label, signed(total), [
 			{ ...part("spycraft.agent.careerLevel", careerLevel), caption: t("spycraft.agent.record.level") },
 			{ ...modPart(attribute, mod(attribute)), caption: t(abbr(attribute)) },
 			part("spycraft.agent.misc", total - careerLevel - mod(attribute))
-		], { area, short: t(short), action, tooltip: t(tooltip), long: true });
+		], { area, short: t(short), action, tooltip: quick ? `${t(tooltip)}. ${t("spycraft.check.shiftHint")}` : t(tooltip), long: true });
 		// 10 + class + Dex + Size + misc − armor, as the record sheet sets it out (p501).
 		const defenseRow = row("spycraft.agent.defense", defense.total, [
 			part("spycraft.agent.class", defense.class),
@@ -639,7 +639,7 @@ export class AgentSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(Ke
 				check({
 					area: "knowledge", label: "spycraft.agent.record.knowledgeCheck", short: "spycraft.agent.knowledge", attribute: "int",
 					// As the roll puts it together, the feats' modifiers that certainly apply with it (Photographic Memory, p202; F-193).
-					total: knowledgeCheck(actor).assembled.bonus, action: "rollKnowledge", tooltip: "spycraft.check.rollKnowledge"
+					total: knowledgeCheck(actor).assembled.bonus, action: "rollKnowledge", tooltip: "spycraft.check.rollKnowledge", quick: true
 				}),
 				check({
 					area: "request", label: "spycraft.agent.record.requestCheck", short: "spycraft.agent.request", attribute: "cha",
@@ -661,7 +661,9 @@ export class AgentSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(Ke
 					action: "rollSave",
 					data: { save: key },
 					// Reflex carries the armor check penalty (p225).
-					tooltip: save.armor ? `${t("spycraft.save.roll")}. ${t("spycraft.agent.reflexArmorHint", { acp: signed(save.armor) })}` : t("spycraft.save.roll")
+					tooltip: [
+						t("spycraft.save.roll"), save.armor ? t("spycraft.agent.reflexArmorHint", { acp: signed(save.armor) }) : "", t("spycraft.check.shiftHint")
+					].filter(Boolean).join(". ")
 				});
 			}) },
 			attacks: { columns: columns("spycraft.agent.bab"), rows: [["unarmed", "str"], ["melee", "str"], ["ranged", "dex"]].map(([key, attribute]) => row(

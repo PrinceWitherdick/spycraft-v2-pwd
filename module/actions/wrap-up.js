@@ -2,6 +2,7 @@ import { flagState, onCardClick, postCard, postNote, renderCard } from "../chat/
 import { t, warn } from "../i18n.js";
 import { isDown, wrapUpSummary } from "../rules/bookends.js";
 import { isTutorialMade } from "../rules/tutorial-run.js";
+import { SETTINGS, getSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { releaseTargets } from "./scene.js";
 
@@ -55,7 +56,7 @@ export async function postWrapUp(combat) {
 		// The tutorial's fight is no part of the campaign's scene, so its card can't end that (M214).
 		endsScene: !fighters.some(({ actor }) => isTutorialMade(actor.flags?.[SYSTEM_ID]))
 	});
-	return postCard(null, content, { mode: "gm", flags: { [WRAP_UP_FLAG]: { actors: fighters.map(({ actor }) => actor.uuid) } } });
+	return postCard(null, content, { mode: "gm", flags: { [WRAP_UP_FLAG]: { actors: fighters.map(({ actor }) => actor.uuid), scene: getSetting(SETTINGS.sceneCount) ?? 1 } } });
 }
 
 /**
@@ -92,6 +93,18 @@ async function reloadAll(actors) {
 }
 
 /**
+ * End the scene the fight was in, unless it's over already: pressed twice, or on a card from an earlier scene, it would
+ * heal and charge everyone for a scene they're still in (M217).
+ * @param {object} state The card's flag.
+ */
+async function endFightScene(state) {
+	if (Number.isInteger(state.scene) && state.scene !== (getSetting(SETTINGS.sceneCount) ?? 1)) return warn("spycraft.bookends.wrapUp.sceneOver");
+	const { endScene } = await import("./scene.js");
+	await endScene();
+	return ui.notifications.info(t("spycraft.bookends.wrapUp.sceneEnded"));
+}
+
+/**
  * The wrap-up card's buttons, for the GC.
  * @param {ChatMessage} message
  * @param {HTMLElement} html
@@ -107,10 +120,7 @@ function activateWrapUp(message, html) {
 	if (!controls) return;
 	onCardClick(controls, "[data-wrap-up-action]", async (button) => {
 		const action = button.dataset.wrapUpAction;
-		if (action === "endScene") {
-			const { endScene } = await import("./scene.js");
-			return endScene();
-		}
+		if (action === "endScene") return endFightScene(state);
 		if (action === "rest") return restAll(actorsOf(state));
 		if (action === "reload") return reloadAll(actorsOf(state));
 		return null;

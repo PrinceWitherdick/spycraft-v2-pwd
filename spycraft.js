@@ -170,6 +170,7 @@ import { RollRequestApp } from "./module/apps/RollRequestApp.js";
 import { registerCheckCard } from "./module/chat/check-card.js";
 import { registerDamageCard } from "./module/chat/damage-card.js";
 import { registerHitUndo } from "./module/actions/hit-undo.js";
+import { registerSearchSelects } from "./module/apps/search-select.js";
 import { registerHitFolds } from "./module/chat/hit-folds.js";
 import { registerWaiting } from "./module/chat/waiting.js";
 import { registerRetarget } from "./module/actions/retarget.js";
@@ -439,6 +440,7 @@ Hooks.once("init", () => {
 	// Applying hits (M152): the GC's Undo on a damage report, and Change target on attack and damage cards.
 	registerHitUndo();
 	registerHitFolds();
+	registerSearchSelects();
 	registerWaiting();
 	registerRetarget();
 	registerAttacks();

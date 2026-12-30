@@ -1,6 +1,6 @@
 import { postNote } from "../chat/cards.js";
 import { t } from "../i18n.js";
-import { ANSWER_TIMEOUT, answererFor, askAnswerer } from "../queries.js";
+import { ANSWER_TIMEOUT, answerBy, answererFor, askAnswerer } from "../queries.js";
 import { ASIDE_FLAG, CLEAN_HOURS, favoredSessionDice, motherHenSplit, ownGearPickEntries, pickedPossession } from "../rules/own-gear.js";
 import { caliberNumeral } from "../rules/wealth.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -66,7 +66,8 @@ export function favoredItems(actor) {
  * @param {{actor: string, item: string, owe: number, caliber: number}} data
  * @returns {Promise<string|null>} The choice, or null if nothing was done.
  */
-async function answerFavored({ actor: uuid, item: itemUuid, owe, caliber }) {
+async function answerFavored({ actor: uuid, item: itemUuid, owe, caliber, ...data }) {
+	const closeAt = answerBy(data);
 	const actor = fromUuidSync(uuid);
 	const item = fromUuidSync(itemUuid);
 	if (!actor?.isOwner || !item) return null;
@@ -80,6 +81,7 @@ async function answerFavored({ actor: uuid, item: itemUuid, owe, caliber }) {
 			{ action: DISCARD, label: t("spycraft.ownGear.discard", { count: owe }), icon: "fa-solid fa-dice", default: true },
 			{ action: ASIDE, label: t("spycraft.ownGear.setAside"), icon: "fa-solid fa-box-archive" }
 		],
+		closeAt,
 		rejectClose: false
 	}) : ASIDE;
 	if (choice !== DISCARD && choice !== ASIDE) return null;
@@ -150,14 +152,15 @@ async function settleFavored(actor, caliber, { gained, over }) {
  * @param {{actor: string, item: string, damage: number, types: string[]}} data
  * @returns {Promise<{itemDamage: number}|null>} Null when the owner declines.
  */
-async function answerShield({ actor: uuid, item: itemUuid, damage, types }) {
+async function answerShield({ actor: uuid, item: itemUuid, damage, types, ...data }) {
+	const closeAt = answerBy(data);
 	const actor = fromUuidSync(uuid);
 	const item = fromUuidSync(itemUuid);
 	if (!actor?.isOwner || !item) return null;
 	const split = motherHenSplit(damage);
 	const yes = await confirm(t("spycraft.ownGear.shieldTitle", { item: item.name }), t("spycraft.ownGear.shieldAsk", {
 		name: actor.name, item: item.name, dc: damage, owner: split.owner
-	}));
+	}), { closeAt });
 	if (!yes) return null;
 	const { roll, success } = await flatSave(actor, "reflex", damage);
 	await postNote(actor, t(success ? "spycraft.ownGear.shielded" : "spycraft.ownGear.shieldFailed", {

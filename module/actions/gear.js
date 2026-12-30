@@ -25,6 +25,7 @@ import { siteCategories } from "../rules/site-requests.js";
 import { caliberNumeral, withBonus } from "../rules/wealth.js";
 import { freeRequestCalibers, freeRequestReaches, freeRequestSure, grantChoices } from "../rules/sure-success.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
+import { onceAtATime } from "../queries.js";
 import { categoryLabel } from "../sheets/gear-labels.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { agentDice, playerAgents, rollRollerDice, spendRollerDice } from "./action-dice.js";
@@ -916,6 +917,9 @@ function clearedGear() {
 	return Object.fromEntries(MISSION_GEAR_FIELDS.map((key) => [`system.gear.${key}`, gear.getField(key).getInitialValue({})]));
 }
 
+/** End Mission and New Mission, one at a time: each changes every agent, so a second press meanwhile is turned away (M217). */
+const turning = onceAtATime();
+
 /**
  * End the mission (p224): every agent loses their mission gear and this
  * mission's Common Items, Reserve, team pick and upgrade trades. Possessions
@@ -924,7 +928,10 @@ function clearedGear() {
  * exposure. The GM confirms first.
  * @returns {Promise<number|null>} Items removed, or null if cancelled.
  */
-export async function endMission() {
+export const endMission = () => turning("mission", runMissionEnd, null);
+
+/** endMission, asked once at a time. */
+async function runMissionEnd() {
 	const gear = game.actors.filter((actor) => actor.type === "agent").map((actor) => ({ actor, ...missionGearOf(actor) }));
 	const count = gear.reduce((sum, { ids }) => sum + ids.length, 0);
 	const confirmed = await spycraftDialog.confirm({
@@ -976,7 +983,10 @@ async function refillNpcs() {
  * Start a new mission at a Caliber the GM chooses (p429).
  * @returns {Promise<number|null>} The Caliber set, or null if cancelled.
  */
-export async function newMission() {
+export const newMission = () => turning("mission", runMissionStart, null);
+
+/** newMission, asked once at a time. */
+async function runMissionStart() {
 	const current = getSetting(SETTINGS.missionCaliber);
 	const label = t("spycraft.dice.newMission");
 	const form = await formDialog("new-mission", {

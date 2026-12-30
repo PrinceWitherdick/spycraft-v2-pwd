@@ -19,7 +19,7 @@ import { askFields, previewCheck, registerCheckSituation, rollQuickCheck } from 
 import { actorRef, postResult, registerResult, rollAmount, sceneEpoch } from "./check-results.js";
 import { addStatus, removeStatuses } from "./conditions.js";
 import { applyDamage } from "./damage.js";
-import { askAnswerer } from "../queries.js";
+import { answerBy, askAnswerer } from "../queries.js";
 import { appendControls, flagState, postCard, renderCard } from "../chat/cards.js";
 import { SENSE_INCREMENTS } from "../rules/map-reading.js";
 import { inFight } from "../rules/team.js";
@@ -313,7 +313,8 @@ async function buyOff(actor, effect) {
  * @param {{actor: string, effect: string}} data
  * @returns {Promise<boolean>}
  */
-async function answerBuyOff({ actor: uuid, effect: key }) {
+async function answerBuyOff({ actor: uuid, effect: key, ...data }) {
+	const closeAt = answerBy(data);
 	const actor = fromUuidSync(uuid);
 	const effect = MORALE_EFFECTS.find((entry) => entry.key === key);
 	if (!actor?.isOwner || !effect) return false;
@@ -322,6 +323,7 @@ async function answerBuyOff({ actor: uuid, effect: key }) {
 		content: `<p>${t("spycraft.morale.buyOff", {
 			name: foundry.utils.escapeHTML(actor.name), effect: t(`spycraft.conditions.${effect.key}`), dice: effect.dice, stress: effect.stress
 		})}</p>`,
+		closeAt,
 		rejectClose: false
 	});
 	return Boolean(yes) && (await spendRollerDice(actor, effect.dice)) !== false;

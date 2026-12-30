@@ -1112,6 +1112,15 @@ the field however short. */
 	padding-inline-end: calc(var(--spycraft-target, 24px) + 2px);
 }
 
+/* A long list to type in (module/apps/search-select.js): the select it stands over holds the value, unseen. */
+.spycraft-search-select {
+	flex: 1;
+}
+
+.spycraft-search-select > select {
+	display: none;
+}
+
 .spycraft .spycraft-combo > .spycraft-combo__toggle {
 	position: absolute;
 	top: 50%;

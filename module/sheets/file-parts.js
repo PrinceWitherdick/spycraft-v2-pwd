@@ -184,6 +184,8 @@ export function fileWeapon(weapon, system = {}) {
 		weaponType: typeKey ? t(typeKey) : "",
 		errorThreat: errorThreat ? String(errorThreat).replace(/\s*\/\s*/g, " / ") : "",
 		rollHint: t(weapon.attackHint),
+		// An explosive's setting is always asked, so only an attack rolls at once (M217).
+		quickHint: weapon.attackHint === "spycraft.attack.roll" ? t("spycraft.check.shiftHint") : "",
 		pillIcon: weapon.explosive ? weapon.attackIcon : ""
 	};
 }

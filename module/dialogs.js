@@ -63,22 +63,43 @@ export function styleCoreDialog(titleKey) {
 	CORE_TITLES.add(titleKey);
 }
 
+/**
+ * Close a question once its time is up, and say so. Closing it is a no.
+ * @param {ApplicationV2} dialog
+ * @param {number} closeAt When, by this client's clock.
+ */
+function closeWhenDue(dialog, closeAt) {
+	const timer = setTimeout(() => {
+		if (!dialog.rendered) return;
+		ui.notifications.info(game.i18n.localize("spycraft.check.askedTooLong"));
+		dialog.close();
+	}, Math.max(0, closeAt - Date.now()));
+	dialog.addEventListener("close", () => clearTimeout(timer), { once: true });
+}
+
 const api = () => foundry.applications.api.DialogV2;
 
 /**
  * A DialogV2 call's options, styled, and kept in front of the window it's opened from (module/apps/window-owner.js):
  * the one given, or else the window in front as it opens, found before the dialog takes the front itself. It's drawn
  * in that window's colour scheme, so Rest from a paper agent file opens light in a dark Foundry (M198).
+ * `closeAt` closes one that answers another client's question before the asker stops waiting (M217; answerBy in
+ * module/queries.js), so a late yes can't spend dice for something that has gone on without it.
  * @param {object} [options]
  * @param {ApplicationV2} [app]
  * @returns {object}
  */
-function owned(options = {}, app) {
+function owned({ closeAt = null, ...options } = {}, app) {
 	const owner = ownerNow(app);
 	const render = options.render;
+	let timed = false;
 	return {
 		...styled(options, owner ?? app),
 		render: (event, dialog) => {
+			if (closeAt != null && !timed) {
+				timed = true;
+				closeWhenDue(dialog, closeAt);
+			}
 			// Each redraw asks again; adopting twice is a no-op.
 			adopt(owner, dialog);
 			return render?.(event, dialog);
