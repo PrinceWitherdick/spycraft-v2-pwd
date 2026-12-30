@@ -74,7 +74,7 @@ function enhance(select) {
 	if (select.dataset.kinds) combo.dataset.kinds = select.dataset.kinds;
 	const list = span("spycraft-combo__list", { id: `spycraft-search-select-${++lists}`, role: "listbox", popover: "manual" });
 	const field = document.createElement("input");
-	Object.assign(field, { type: "text", autocomplete: "off", placeholder: t("spycraft.searchSelect.placeholder"), disabled: select.disabled, autofocus: select.autofocus });
+	Object.assign(field, { type: "text", autocomplete: "off", placeholder: select.dataset.placeholder || t("spycraft.searchSelect.placeholder"), disabled: select.disabled, autofocus: select.autofocus });
 	for (const [name, value] of Object.entries({ role: "combobox", "aria-autocomplete": "list", "aria-expanded": "false", "aria-controls": list.id })) field.setAttribute(name, value);
 	const label = select.getAttribute("aria-label");
 	if (label) field.setAttribute("aria-label", label);

@@ -170,6 +170,7 @@ import { RollRequestApp } from "./module/apps/RollRequestApp.js";
 import { registerCheckCard } from "./module/chat/check-card.js";
 import { registerDamageCard } from "./module/chat/damage-card.js";
 import { registerHitUndo } from "./module/actions/hit-undo.js";
+import { registerGuideButtons } from "./module/apps/guide-pages.js";
 import { registerSearchSelects } from "./module/apps/search-select.js";
 import { registerHitFolds } from "./module/chat/hit-folds.js";
 import { registerWaiting } from "./module/chat/waiting.js";
@@ -441,6 +442,7 @@ Hooks.once("init", () => {
 	registerHitUndo();
 	registerHitFolds();
 	registerSearchSelects();
+	registerGuideButtons();
 	registerWaiting();
 	registerRetarget();
 	registerAttacks();

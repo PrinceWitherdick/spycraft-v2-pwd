@@ -1689,7 +1689,7 @@ const BODY_HAZARDS = Object.freeze(["vacuum", "cold", "heat", "underwater"]);
  * gas, or a light, placed on the map; or vacuum, cold, heat or a dive on the
  * tokens selected.
  */
-async function openHazardTool() {
+export async function openHazardTool() {
 	if (!canvas.ready) return warn("spycraft.area.noScene");
 	const form = await formDialog("hazard-start", {
 		kindOptions: [...MAP_HAZARDS, ...BODY_HAZARDS].map((value) => ({ value, label: t(`spycraft.area.start.${value}`) }))

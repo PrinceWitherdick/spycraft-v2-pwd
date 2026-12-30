@@ -35,7 +35,7 @@
  *
  * Run with a `scope` of `{ classes: ["Soldier"] }` (Macro#execute's scope) it builds only those base classes' agents;
  * the smoke test's second run does, to check that a run replaces the last one's actors. `{ replaceMission: true }`
- * replaces the ledger's mission without asking.
+ * replaces the ledger's mission and the last run's actors without asking.
  */
 /* global scope */
 
@@ -923,8 +923,16 @@ async function main() {
 		ui.notifications.warn("Only the GM can run the Level 5 test agents macro.");
 		return;
 	}
+	const forced = typeof scope === "object" && scope?.replaceMission === true;
+	// What this deletes is asked first: a GC may have played on with an agent it made (M217).
+	const made = game.actors.filter((actor) => actor.getFlag(game.system.id, FLAG));
+	if (made.length && !forced && !(await foundry.applications.api.DialogV2.confirm({
+		window: { title: `Level ${LEVEL} test agents` },
+		content: `<p>This deletes the ${made.length} actors its last run made, with everything changed on them since, and builds new ones. Go on?</p>`,
+		rejectClose: false
+	}))) return;
 	// The test mission replaces the ledger's, so a mission the GC has started on is replaced only if they say so.
-	const replaceMission = (typeof scope === "object" && scope?.replaceMission === true) || !ledgerInUse(currentMission())
+	const replaceMission = forced || !ledgerInUse(currentMission())
 		|| Boolean(await foundry.applications.api.DialogV2.confirm({
 			window: { title: `Level ${LEVEL} test agents` },
 			content: `<p>The mission ledger holds another mission. Replace it with the test mission, ${MISSION.name}?`

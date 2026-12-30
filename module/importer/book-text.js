@@ -206,7 +206,7 @@ export async function bookArtPaths() {
 }
 
 /**
- * Forget a book's imported text; the rulebook's record logo and pictures go with it. The files stay in the Data
+ * Stop using a book's imported text; the rulebook's record logo and pictures go with it. The files stay in the Data
  * folder for the GC to delete.
  * @param {string} [key=RULEBOOK] The book's key.
  */

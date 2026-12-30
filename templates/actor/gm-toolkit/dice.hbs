@@ -90,6 +90,7 @@ one control tall. The die size has no name, so the sheet's form never sends it t
 						<span class="spycraft-gc-dice__stepper">
 							<span class="spycraft-gc-dice__value">{{awarded}}</span>
 							{{#if canAward}}<button type="button" class="spycraft-gc-dice__step" data-action="awardDie" data-tooltip="{{localize 'spycraft.dice.awardHint' awarded=awarded}}" aria-label="{{localize 'spycraft.dice.award'}}"><i class="fa-solid fa-gift" inert></i></button>{{/if}}
+							{{#if awarded}}<button type="button" class="spycraft-gc-dice__step" data-action="takeBackAward" data-tooltip="{{localize 'spycraft.dice.awardUndoHint'}}" aria-label="{{localize 'spycraft.dice.awardUndo'}}"><i class="fa-solid fa-rotate-left" inert></i></button>{{/if}}
 							{{#if @root.dice.bank.exemplary}}<button type="button" class="spycraft-gc-dice__step" data-action="exemplaryDie" data-tooltip="{{localize 'spycraft.dice.exemplaryHint'}}" aria-label="{{localize 'spycraft.dice.exemplary'}}"><i class="fa-solid fa-scale-balanced" inert></i></button>{{/if}}
 						</span>
 					</td>

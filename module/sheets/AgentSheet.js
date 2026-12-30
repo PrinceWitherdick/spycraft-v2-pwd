@@ -5,13 +5,15 @@ import { attackLabel, isVehicleWeapon, weaponSlots, weaponsOf } from "../actions
 import { missionKitAction } from "../actions/archetypes.js";
 import { askText, confirm, knowledgeCheck, sheetSkillTotals } from "../actions/check.js";
 import { initiativeBonus } from "../actions/initiative.js";
-import { activeCampaign, activeQualityKeys } from "../actions/campaign.js";
+import { activeCampaign, activeQualityKeys, inIntelPhase } from "../actions/campaign.js";
 import { buyFeat, mayGainLevel, rollVitality } from "../actions/campaign-play.js";
 import { liquidateAgentWealth, moveWealth, sellAsset } from "../actions/wealth.js";
 import { buyPickWithStanding } from "../actions/field-picks.js";
 import { openLedger } from "../actions/cash.js";
 import { resetAgent } from "../actions/agent-reset.js";
 import { AgentBuilder, BY_HAND_FLAG } from "../apps/AgentBuilder.js";
+import { CatalogBrowser } from "../apps/CatalogBrowser.js";
+import { openMissionPicker } from "../apps/intel-phase/mission-gear-host.js";
 import { GearPicksApp } from "../apps/GearPicksApp.js";
 import { FeatTreeApp } from "../apps/FeatTreeApp.js";
 import { RespecApp } from "../apps/RespecApp.js";
@@ -239,6 +241,7 @@ export class AgentSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(Ke
 			rollVitality: AgentSheet.#onRollVitality,
 			createItem: AgentSheet.#onCreateItem,
 			openFeatTree: AgentSheet.#onOpenFeatTree,
+			browseGear: AgentSheet.#onBrowseGear,
 			requestCheck: AgentSheet.#onRequestCheck,
 			gearCheck: AgentSheet.#onGearCheck,
 			callContact: AgentSheet.#onCallContact,
@@ -1009,6 +1012,7 @@ export class AgentSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(Ke
 			resistances: Object.entries(protection.resistances).map(([type, value]) => `${type} ${value}`).join(", "),
 			acp: signed(protection.acp),
 			hasItems: groups.some((group) => group.items.length),
+			browseLabel: inIntelPhase() ? "spycraft.loadout.choose" : "spycraft.loadout.browse",
 			groups
 		};
 	}
@@ -1649,6 +1653,14 @@ export class AgentSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(Ke
 	/** The feat trees in their own window, marked for this agent (M165). */
 	static #onOpenFeatTree() {
 		return FeatTreeApp.open({ actor: this.actor });
+	}
+
+	/**
+	 * Gear to choose from (M217): the agent's mission gear during the Intel Phase, and every list of gear to drag from
+	 * at any other time.
+	 */
+	static #onBrowseGear() {
+		return inIntelPhase() ? openMissionPicker(this.actor) : CatalogBrowser.open({ source: "gear" });
 	}
 
 	/** The picks by category, in their own window (module/apps/GearPicksApp.js), for the Classic sheet's Mission Gear. */

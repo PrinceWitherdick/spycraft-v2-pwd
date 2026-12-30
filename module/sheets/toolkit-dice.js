@@ -3,6 +3,7 @@ import {
 	adjustAgentDice,
 	adjustGcDice,
 	awardDie,
+	takeBackAward,
 	gcDice,
 	grantExemplaryDie,
 	missionThreatLevel,
@@ -215,5 +216,6 @@ export const DICE_ACTIONS = Object.freeze({
 	},
 	adjustAgentDice: forAgent((actor, target) => adjustAgentDice(actor, Number(target.dataset.change))),
 	awardDie: forAgent(awardDie),
+	takeBackAward: forAgent(takeBackAward),
 	exemplaryDie: forAgent(grantExemplaryDie)
 });

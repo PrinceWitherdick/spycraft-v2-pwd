@@ -2,6 +2,11 @@
 	<header class="spycraft-card__header">
 		<h3 class="spycraft-card__title"><i class="fa-solid fa-user-secret" inert></i> {{localize "spycraft.welcome.title" system=system}}</h3>
 	</header>
+	<h4 class="spycraft-welcome__heading">{{localize "spycraft.welcome.steps.heading"}}</h4>
+	<ol class="spycraft-welcome__steps">
+		{{#each steps}}<li>{{{localize this}}}</li>{{/each}}
+	</ol>
+	<h4 class="spycraft-welcome__heading">{{localize "spycraft.welcome.modulesHeading"}}</h4>
 	<p>{{localize "spycraft.welcome.intro"}}</p>
 	{{#each features}}
 	<section class="spycraft-welcome__feature" data-welcome-feature="{{key}}">

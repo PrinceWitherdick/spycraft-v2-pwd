@@ -1,6 +1,6 @@
 import { activeCampaign } from "../actions/campaign.js";
 import { campaignBans, mayAddToActor } from "../actions/campaign-bans.js";
-import { t } from "../i18n.js";
+import { compareText, t } from "../i18n.js";
 import { featFitsChoice } from "../rules/campaign-qualities.js";
 import { boostedFacts, prerequisitesWithBoost } from "../rules/feat-picks.js";
 import { CAMPAIGN_HOOK } from "../settings.js";
@@ -201,6 +201,8 @@ export class FeatTreeApp extends SingletonApp {
 			featTree,
 			style: this.#style,
 			styleOptions: styleOptions(),
+			findOptions: catalog.feat.map((entry) => ({ value: entry.uuid, label: entry.name, group: t(`spycraft.featTrees.${entry.system.tree}`) }))
+				.sort((a, b) => compareText(a.group, b.group) || compareText(a.label, b.label)),
 			agent: actor ? {
 				line: t("spycraft.featTree.window.agent", { name: actor.name }),
 				taken: feats ? t("spycraft.agent.taken", feats) : ""
@@ -243,6 +245,10 @@ export class FeatTreeApp extends SingletonApp {
 		});
 		// The martial arts style select (p189): the tree is drawn again with the style's feats marked, its scroll kept.
 		this.element.addEventListener("change", (event) => {
+			if (event.target.matches?.("select[data-find-feat]")) {
+				if (event.target.value) void this.#find(event.target.value);
+				return;
+			}
 			if (!event.target.matches?.("select[data-feat-style]")) return;
 			void this.markStyle(event.target.value);
 		});
@@ -313,6 +319,15 @@ export class FeatTreeApp extends SingletonApp {
 	async markStyle(key) {
 		this.#style = shownStyle(key);
 		if (this.rendered) await redrawTree(this, () => this.render(), "select[data-feat-style]");
+	}
+
+	/**
+	 * Show a feat found by name, in its tree.
+	 * @param {string} uuid
+	 */
+	async #find(uuid) {
+		await this.show({ feat: uuid });
+		await showFeatNode(this, uuid, true, () => this.render());
 	}
 
 	/** @this {FeatTreeApp} */

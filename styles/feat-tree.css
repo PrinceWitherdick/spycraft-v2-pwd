@@ -516,7 +516,7 @@ wraps in its own place, so the icon and the tag stay beside it. */
 }
 
 /* The martial arts style select (p189): no wider than the builder's own, and it gives way in a narrow window. */
-.spycraft-feat-tree-app .spycraft-feat-tree-app__intro > select {
+.spycraft-feat-tree-app .spycraft-feat-tree-app__intro > :is(select, .spycraft-combo) {
 	flex: 0 1 12rem;
 	min-width: 0;
 }

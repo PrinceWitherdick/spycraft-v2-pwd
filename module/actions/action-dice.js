@@ -587,6 +587,20 @@ export async function awardDie(actor) {
 }
 
 /**
+ * Take back an award made by mistake (M217): the die, its XP, and the GC's own die for it. GM only.
+ * @param {Actor} actor
+ */
+export async function takeBackAward(actor) {
+	const { value, awarded, perGain } = actor.system.actionDice;
+	if (!game.user.isGM || !(awarded > 0)) return;
+	await actor.update({ "system.actionDice.value": Math.max(0, value - perGain), "system.actionDice.awarded": awarded - 1 });
+	await Promise.all([
+		adjustGcDice(-GC_GAINS.award),
+		postNote(actor, t("spycraft.dice.awardUndone", { name: actor.name }), { mode: "public" })
+	]);
+}
+
+/**
  * Black and white's die for an exemplary act in keeping with the agent's
  * nature (p408): the agent gains a die, but it isn't an award, so it earns
  * no XP and gives the GC nothing. GM only.

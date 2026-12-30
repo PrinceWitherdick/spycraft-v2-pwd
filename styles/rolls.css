@@ -814,6 +814,14 @@ the border instead. */
 	font-weight: 800;
 }
 
+.spycraft-welcome-card .spycraft-welcome__steps {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+	margin: 0;
+	padding-inline-start: 1.25rem;
+}
+
 .spycraft-welcome-card .spycraft-tag {
 	border-color: var(--spycraft-warn);
 	color: var(--spycraft-warn);

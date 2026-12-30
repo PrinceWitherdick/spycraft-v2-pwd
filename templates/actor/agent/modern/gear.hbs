@@ -74,6 +74,7 @@ there's room (ModernAgentSheet#fitGearLines). --}}
 						<button type="button" data-gear-filter="all" aria-pressed="{{#if (eq kit.filter 'all')}}true{{else}}false{{/if}}">{{localize "spycraft.agent.file.gearFilters.all" count=kit.counts.all}}</button>
 					</span>
 					{{#if editable}}
+					<button type="button" class="spycraft-file-button" data-action="browseGear" data-tooltip="{{localize 'spycraft.loadout.browseHint'}}"><i class="fa-solid fa-magnifying-glass" inert></i><span>{{localize gear.browseLabel}}</span></button>
 					{{!-- A new item of a kind, as the Classic sheet's Add buttons make. --}}
 					<details class="spycraft-file-add spycraft-edit-only">
 						<summary class="spycraft-file-button"><i class="fa-solid fa-plus" inert></i><span>{{localize "spycraft.agent.file.addGear"}}</span></summary>

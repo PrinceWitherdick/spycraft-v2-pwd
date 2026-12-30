@@ -189,7 +189,12 @@
     {
       "name": "Spycraft 2.0: Game Control",
       "sorting": "m",
-      "packs": ["npcs", "organizations", "strategies", "macros", "journal"]
+      "packs": ["npcs", "organizations", "strategies", "macros"]
+    },
+    {
+      "name": "Spycraft 2.0: Guides",
+      "sorting": "m",
+      "packs": ["journal"]
     }
   ],
   "documentTypes": {

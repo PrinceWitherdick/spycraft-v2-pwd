@@ -154,6 +154,25 @@
 				"default": -1
 			},
 			"flags": {}
+		},
+		{
+			"_id": "gL0sSaRyPaGe2170",
+			"_key": "!journal.pages!nxpdY2fW3TByf0uP.gL0sSaRyPaGe2170",
+			"name": "Glossary",
+			"type": "text",
+			"title": {
+				"show": true,
+				"level": 1
+			},
+			"text": {
+				"format": 1,
+				"content": "<p>The game's own words, a line each. The pages before this one have the numbers.</p>\n<ul>\n<li><strong>Action dice</strong>: The dice each agent has every session to boost rolls, activate threats and errors, heal and more (p63). They explode: on the highest face, roll again and add.</li>\n<li><strong>Activate</strong>: Spend action dice to turn a threat into a critical success, or an opponent's error into a critical failure (p98).</li>\n<li><strong>Advantage</strong>: What the winner of a Dramatic Conflict's round takes (p365).</li>\n<li><strong>Boost</strong>: Add an action die to a roll after it's made, before its outcome is described (p63).</li>\n<li><strong>Caliber</strong>: How well equipped a mission is, from I to V. It sets the gear the agents may pick and the GC's dice. Each item has a Caliber too.</li>\n<li><strong>Career Level</strong>: An agent's total level, across all their classes.</li>\n<li><strong>Common Items</strong>: Everyday things worth little, taken in small numbers without a gear pick (p214).</li>\n<li><strong>Defense</strong>: The number an attack must reach to hit.</li>\n<li><strong>Dramatic Conflict</strong>: A contest played in rounds of its own, such as a chase, a hack or an interrogation (p365).</li>\n<li><strong>Dramatic scene</strong>: A scene with higher stakes, where the GC's dice are stronger (p400, p426).</li>\n<li><strong>Error</strong>: A failed check whose natural roll is in the error range. The opponent may activate it (p98).</li>\n<li><strong>Focus and forte</strong>: A branch of a skill the agent knows, and one they're especially good at.</li>\n<li><strong>GC</strong>: The Game Control: the person running the game.</li>\n<li><strong>Half action</strong>: Half of what a character can do in a round. A full action takes both halves (p325).</li>\n<li><strong>Initiative Count</strong>: When a character acts in the round. In Fluid Initiative it goes up and down with what they do (p326).</li>\n<li><strong>Intel Phase</strong>: The start of a mission, when the team is briefed and picks its gear (p219).</li>\n<li><strong>Interests</strong>: Things an agent knows or cares about, which help some checks (p55).</li>\n<li><strong>Lead</strong>: How far ahead the Prey is in a Dramatic Conflict, from 0 to 10 (p365).</li>\n<li><strong>Mission gear</strong>: Gear lent for the mission and handed back at its end (p224).</li>\n<li><strong>Possessions</strong>: Gear an agent owns and keeps from mission to mission.</li>\n<li><strong>Predator and Prey</strong>: The two sides of a Dramatic Conflict. The Predator drives the Lead to 0, the Prey to 10 (p365).</li>\n<li><strong>Press</strong>: At a count of 25 or more, drop 20 for an extra half action now (p326).</li>\n<li><strong>Reputation and Net Worth</strong>: What an agent gains and spends between missions: Reputation for one who works for a Faction, Net Worth for a Freelancer.</li>\n<li><strong>Request</strong>: A check to be sent more gear in the field (p221).</li>\n<li><strong>Reserve</strong>: Gear picks held back from the Intel Phase, to use in the field (p221).</li>\n<li><strong>Result cap</strong>: The highest a skill check can reach, set by the ranks in the skill (p90).</li>\n<li><strong>Special and standard characters</strong>: Special characters, the agents among them, have vitality and wounds. Standard ones make a Damage save for each hit instead (p333).</li>\n<li><strong>Stress and subdual</strong>: Damage that wears a character down rather than wounding them (p341).</li>\n<li><strong>Subplot</strong>: A personal story an agent carries, worth XP when it's played out (p55).</li>\n<li><strong>Synergy</strong>: Help from a related skill: +1 for every 5 ranks in it, to +5 (p94).</li>\n<li><strong>Threat</strong>: A successful check whose natural roll is in the threat range. The roller may activate it (p98).</li>\n<li><strong>Threat Level</strong>: How dangerous a mission is. It sets the opposition's strength and the rewards. It has nothing to do with a threat on a roll.</li>\n<li><strong>Triumph</strong>: A total of 75 or more (p99).</li>\n<li><strong>Vitality and wounds</strong>: Vitality is stamina and luck, and goes first. Wounds are real injury (p333).</li>\n</ul>"
+			},
+			"sort": 900000,
+			"ownership": {
+				"default": -1
+			},
+			"flags": {}
 		}
 	],
 	"folder": null,

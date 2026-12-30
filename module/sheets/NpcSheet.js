@@ -6,6 +6,7 @@ import {
 } from "../actions/disposition.js";
 import { campaignRecordContext } from "./campaign-context.js";
 import { combatantOf } from "../actions/initiative.js";
+import { confirm } from "../actions/check.js";
 import { importStatBlock, makeNaturalWeapon } from "../actions/npc.js";
 import { bookTable } from "../importer/book-text.js";
 import { bookBlocks, withoutTables } from "../rules/book-tables.js";
@@ -741,13 +742,19 @@ export class NpcSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(Keep
 	}
 
 	/**
-	 * An NPC has one Talent and one Specialty at most (p452–453): a new one replaces the old.
+	 * An NPC has one Talent and one Specialty at most (p452–453): a new one replaces the old, once the user says so.
 	 * @override
 	 */
 	async _onDropItem(event, item) {
 		if (this.actor.isOwner && item.parent?.uuid !== this.actor.uuid && ORIGIN_TYPES.includes(item.type)) {
-			const old = this.actor.items.filter((owned) => owned.type === item.type).map((owned) => owned.id);
-			if (old.length) await this.actor.deleteEmbeddedDocuments("Item", old);
+			const old = this.actor.items.filter((owned) => owned.type === item.type);
+			if (old.length) {
+				const names = old.map((owned) => owned.name).join(", ");
+				if (!(await confirm(t("spycraft.npc.replaceOrigin.title", { old: names }), t("spycraft.npc.replaceOrigin.text", {
+					name: this.actor.name, type: t(`TYPES.Item.${item.type}`), old: names, item: item.name
+				}), { app: this }))) return null;
+				await this.actor.deleteEmbeddedDocuments("Item", old.map((owned) => owned.id));
+			}
 		}
 		return super._onDropItem(event, item);
 	}

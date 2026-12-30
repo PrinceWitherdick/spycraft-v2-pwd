@@ -1,5 +1,8 @@
 <section class="spycraft-panel">
-	<h2 class="spycraft-heading">{{localize "spycraft.loadout.inventory"}}</h2>
+	<h2 class="spycraft-heading">
+		{{localize "spycraft.loadout.inventory"}}
+		{{#if editable}}<button type="button" class="spycraft-plain-button spycraft-icon spycraft-heading__tool" data-action="browseGear" data-tooltip="{{localize gear.browseLabel}}" aria-label="{{localize gear.browseLabel}}"><i class="fa-solid fa-magnifying-glass" inert></i></button>{{/if}}
+	</h2>
 	{{#unless gear.hasItems}}<p class="spycraft-placeholder">{{localize "spycraft.loadout.empty"}}</p>{{/unless}}
 	{{#each gear.groups}}
 	{{#if shown}}

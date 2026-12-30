@@ -1,4 +1,3 @@
-import { openBriefingPage } from "../actions/briefing.js";
 import { openCoreCommands } from "../actions/core-commands.js";
 import { ROUND_GRANTS } from "../rules/core-commands.js";
 import { askFields, chooseMany, confirm, previewCheck } from "../actions/check.js";
@@ -80,7 +79,7 @@ import { raidPending } from "../rules/conflict-scenes.js";
 import { CONFLICT_HOOK, SETTINGS, getSetting, safeSetting } from "../settings.js";
 import { documentOf as getActor } from "../actions/vehicle-feats.js";
 import { aboardOf } from "../actions/vehicles.js";
-import { SYSTEM_ID, packId, templatePath } from "../system-id.js";
+import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { followBookText } from "../importer/book-text.js";
 import { SingletonApp } from "./SingletonApp.js";
 import { handOptions, strategyCardContext, strategyTexts, strategyUuids } from "./strategy-card.js";
@@ -94,13 +93,7 @@ import { UNDO_HOOK } from "../actions/conflict/undo.js";
 import { asksClock, inTheDark, leadFollows, nextRoundDue, splitEnded } from "../rules/conflict-start.js";
 import { entersMain, historyStrip, lastStep, mainAction } from "../rules/conflict-record.js";
 import { IntelApp } from "./IntelApp.js";
-
-/** The guides' Dramatic Conflicts pages (packs/src/journal), by who reads them (M162 item 4). */
-const GUIDE_PAGES = Object.freeze({
-	player: `Compendium.${packId("journal")}.JournalEntry.jezYHHcKXV7PZmEx.JournalEntryPage.iF1Ued0AsbaKoBro`,
-	gc: `Compendium.${packId("journal")}.JournalEntry.D3NWVPNhsOHPgzOp.JournalEntryPage.GfGVDpepL4BB4ENT`
-});
-
+import { openGuide } from "./guide-pages.js";
 
 /** Conflicts whose sides' organizations matter: their Strategies or the Prey's Security ask for Ratings. */
 const ORG_TYPES = Object.freeze(["infiltration", "manhunt", "seduction"]);
@@ -1352,12 +1345,7 @@ export class ConflictTracker extends SingletonApp {
 
 	/** The guide's Dramatic Conflicts page: the GC's Guide for the GC, the Player's Guide for players (M162 item 4). */
 	static async #onHelp() {
-		const page = await fromUuid(game.user.isGM ? GUIDE_PAGES.gc : GUIDE_PAGES.player).catch(() => null);
-		if (!page) {
-			warn("spycraft.conflict.teach.guideMissing");
-			return;
-		}
-		openBriefingPage(page);
+		await openGuide("conflicts");
 	}
 
 	/**

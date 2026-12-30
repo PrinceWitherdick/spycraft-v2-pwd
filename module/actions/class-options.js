@@ -12,7 +12,7 @@ import { spentRecords } from "../rules/feat-uses.js";
 import { TIME_UNITS } from "../rules/time.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { refuse } from "./check-results.js";
-import { askText, rollSkillCheck } from "./check.js";
+import { askText, confirm, rollSkillCheck } from "./check.js";
 import { BAITED_FLAG, actorRules, epochs, refundRuleUses, registerActionPart } from "./feat-rules.js";
 import { registerAttackBar } from "./attack-bars.js";
 import { isOpponent } from "./dramatic.js";
@@ -253,7 +253,10 @@ function activateDiplomacyEnd(message, html) {
 	const state = flagState(message, DIPLOMACY_END);
 	const combat = state?.combat ? game.combats.get(state.combat) : null;
 	if (!combat || !game.user.isGM) return;
-	appendControls(html, [{ action: "end", icon: "fa-solid fa-dove", label: t("spycraft.classOptions.diplomacy.endCombat") }], "diplomacyEnd", () => combat.delete());
+	appendControls(html, [{ action: "end", icon: "fa-solid fa-dove", label: t("spycraft.classOptions.diplomacy.endCombat") }], "diplomacyEnd", async () => {
+		// Everything the fight held goes with it, as from the tracker's own End Combat.
+		if (await confirm(t("spycraft.classOptions.diplomacy.endCombat"), t("spycraft.classOptions.diplomacy.endSure"))) await combat.delete();
+	});
 }
 
 /* -------------------------------------------- */

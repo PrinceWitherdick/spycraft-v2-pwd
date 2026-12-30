@@ -1,0 +1,9 @@
+<div class="spycraft spycraft-card spycraft-welcome-card">
+	<header class="spycraft-card__header">
+		<h3 class="spycraft-card__title"><i class="fa-solid fa-user-secret" inert></i> {{localize "spycraft.welcome.player.title"}}</h3>
+	</header>
+	<ul class="spycraft-welcome__steps">
+		{{#each lines}}<li>{{{this}}}</li>{{/each}}
+	</ul>
+	<p class="spycraft-welcome__note">{{localize "spycraft.welcome.player.only"}}</p>
+</div>

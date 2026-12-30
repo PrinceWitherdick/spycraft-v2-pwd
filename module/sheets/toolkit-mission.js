@@ -7,16 +7,20 @@ import { promptEvent } from "../actions/events.js";
 import { fallSelected } from "../actions/falling.js";
 import { lowerCaliber, raiseCaliber } from "../actions/field-picks.js";
 import { endMission, newMission } from "../actions/gear.js";
+import { openHazardTool } from "../actions/hazards.js";
 import { repairStructure } from "../actions/inventions.js";
 import { moraleSelected } from "../actions/morale.js";
 import { rollSelectedPossessions } from "../actions/possessions.js";
 import { endScene, targetedActor } from "../actions/scene.js";
 import { placeDevice } from "../actions/security.js";
 import { askClearTutorial, currentRun, openTutorial, openTutorialGroup } from "../actions/tutorial.js";
+import { GroupCheckApp } from "../apps/GroupCheckApp.js";
+import { openGuide } from "../apps/guide-pages.js";
 import { IntelPhaseApp } from "../apps/IntelPhaseApp.js";
 import { MissionLedger } from "../apps/MissionLedger.js";
 import { MANUAL_TYPES, dealDamage } from "../chat/damage-card.js";
 import { startComplexTask } from "../chat/task-card.js";
+import { postWelcome } from "../chat/welcome-card.js";
 import { CALIBERS, MAX_CALIBER } from "../config.js";
 import { compareText, qualityName, t } from "../i18n.js";
 import { TERMINAL } from "../rules/combat.js";
@@ -45,7 +49,7 @@ export function toolkitMissionContext() {
 		dramatic: getSetting(SETTINGS.dramaticScene),
 		missionTools: MISSION_TOOLS.mission,
 		sceneTools: MISSION_TOOLS.scene,
-		learnTools: currentRun() ? LEARN_TOOLS.paused : LEARN_TOOLS.none,
+		learnTools: [...(currentRun() ? LEARN_TOOLS.paused : LEARN_TOOLS.none), ...HELP_TOOLS],
 		// The campaign qualities in play, the season's and the mission's (p407).
 		campaign: activeQualityKeys().map(qualityName).sort(compareText).join(", ")
 	};
@@ -127,6 +131,8 @@ const MISSION_TOOLS = Object.freeze({
 		tool("morale", "fa-person-running", "spycraft.morale.panel", "spycraft.morale.panelHint", () => moraleSelected()),
 		tool("terminal", "fa-skull-crossbones", "spycraft.combat.terminalButton", "spycraft.combat.terminalButtonHint", onTerminal),
 		tool("complexTask", "fa-list-check", "spycraft.complex.start", "spycraft.complex.startHint", () => startComplexTask()),
+		tool("groupCheck", "fa-people-group", "spycraft.group.appTitle", "spycraft.group.openHint", () => GroupCheckApp.open()),
+		tool("hazards", "fa-fire-flame-curved", "spycraft.area.toolButton", "spycraft.area.toolHint", () => openHazardTool()),
 		tool("event", "fa-bolt-lightning", "spycraft.events.button", "spycraft.events.buttonHint", () => promptEvent()),
 		tool("securityDevice", "fa-shield-halved", "spycraft.security.button", "spycraft.security.buttonHint", () => placeDevice()),
 		tool("encounter", "fa-binoculars", "spycraft.encounter.button", "spycraft.encounter.buttonHint", () => rollEncounterDistance()),
@@ -135,6 +141,12 @@ const MISSION_TOOLS = Object.freeze({
 		tool("repairStructure", "fa-trowel-bricks", "spycraft.invention.repairButton", "spycraft.invention.repairButtonHint", () => repairStructure())
 	])
 });
+
+/** Under the tutorial's: the guide, and the welcome card once more, for a GC who deleted it (M217). */
+const HELP_TOOLS = Object.freeze([
+	tool("openGuide", "fa-book-open", "spycraft.welcome.guide", "spycraft.guide.gcHint", () => openGuide("start")),
+	tool("postWelcome", "fa-user-secret", "spycraft.guide.welcome", "spycraft.guide.welcomeHint", () => postWelcome())
+]);
 
 /** The tutorial's buttons: to play it alone or with the players here, or while there's a run, to go on with it and to clear it up. */
 const LEARN_TOOLS = Object.freeze({
@@ -153,7 +165,7 @@ export const MISSION_ACTIONS = Object.freeze({
 	raiseCaliber: onRaiseCaliber,
 	// Gear already chosen stays (p223).
 	lowerCaliber: () => lowerCaliber(),
-	...Object.fromEntries([...Object.values(MISSION_TOOLS), ...Object.values(LEARN_TOOLS)].flat().map(({ action, run }) => [action, run]))
+	...Object.fromEntries([...Object.values(MISSION_TOOLS), ...Object.values(LEARN_TOOLS), HELP_TOOLS].flat().map(({ action, run }) => [action, run]))
 });
 
 /**
