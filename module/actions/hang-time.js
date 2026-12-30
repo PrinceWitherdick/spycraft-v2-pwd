@@ -450,5 +450,5 @@ export function registerHangTime() {
 	CONFIG.queries[QUERY] = answer;
 	Hooks.on("combatTurnChange", onTurn);
 	Hooks.on("renderChatMessageHTML", activateNote);
-	registerDamageControls((state, message) => missileControls(state).map((control) => ({ ...control, run: () => hitMissile(message) })));
+	registerDamageControls((state, message) => missileControls(state).map((control) => ({ ...control, run: () => hitMissile(message) })), { beforeApply: true });
 }

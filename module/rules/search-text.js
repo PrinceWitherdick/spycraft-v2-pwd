@@ -16,18 +16,17 @@ export function uniqueLabels(entries) {
 }
 
 /**
- * The entry some typed words name: the one with just that label, or else the only one whose group and label hold every
- * word. Null when none does, or several do.
+ * The entry some typed words name: the one with just that label, or else the first whose group and label hold every
+ * word, which is the one the open list marks. Null when none does.
  * @template {{group: string, label: string}} T
  * @param {T[]} entries
  * @param {string} typed
  * @returns {T|null}
  */
-export function onlyMatch(entries, typed) {
+export function firstMatch(entries, typed) {
 	const text = String(typed ?? "").trim();
-	if (!text) return null;
+	if (!text) return entries.find(({ label }) => !label) ?? null;
 	const exact = entries.find(({ label }) => label.toLocaleLowerCase() === text.toLocaleLowerCase());
 	if (exact) return exact;
-	const found = entries.filter(({ group, label }) => matchesSearch(searchIndex(group, label), text));
-	return found.length === 1 ? found[0] : null;
+	return entries.find(({ group, label }) => label && matchesSearch(searchIndex(group, label), text)) ?? null;
 }

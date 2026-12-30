@@ -1140,7 +1140,7 @@ export function registerVehicles() {
 	Hooks.on("renderChatMessageHTML", activateCrashCard);
 	registerSaveConsequence("crash", resolveCrash);
 	// A police package's seat shield between those aboard (p298; M146).
-	registerDamageControls(partitionControls);
+	registerDamageControls(partitionControls, { beforeApply: true });
 	registerSaveConsequence("bailOut", resolveBailOut);
 	// Fuel burned as the clock moves, and journeys (p227); drones' control links (p294, p297).
 	registerVehicleTravel();

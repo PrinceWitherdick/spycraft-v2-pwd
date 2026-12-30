@@ -655,8 +655,12 @@ export function changeCard(state, change) {
 			return { ...state, attack: { ...state.attack, damageMessage: change.message } };
 		case "damageGone":
 			// The GC deleted the damage card before any of it was applied: it may be rolled again (M217).
-			if (!change.message || state.attack?.damageMessage !== change.message) return null;
+			if (!change.message || state.attack?.damageMessage !== change.message || state.attack.damageUsed) return null;
 			return { ...state, attack: { ...state.attack, damageMessage: null } };
+		case "damageUsed":
+			// A damage card of this roll's was deleted after it was used, so deleting the rest doesn't give the roll back.
+			if (!state.attack?.damageMessage || state.attack.damageUsed) return null;
+			return { ...state, attack: { ...state.attack, damageUsed: true } };
 		case "triumphWitnesses":
 			if (!state.attack || !outcome.triumph || state.triumphWitnessed) return null;
 			return { ...state, triumphWitnessed: true };

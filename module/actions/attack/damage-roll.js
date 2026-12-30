@@ -1,5 +1,5 @@
 import { recordCheckChange } from "../../chat/check-card.js";
-import { postDamageCard } from "../../chat/damage-card.js";
+import { applyOnceRecorded, postDamageCard } from "../../chat/damage-card.js";
 import { t, warn } from "../../i18n.js";
 import { cardOutcome, coverHitIgnoredOf, coverHitOf } from "../../rules/check-card.js";
 import { criticalEffectDice, hitsFor, marginDamage, strafeHits, totalCover } from "../../rules/combat.js";
@@ -246,6 +246,26 @@ export async function rollDamage(message, state) {
 		volleys = [{ target: attack.target, count: Math.max(1, hitsFor({ margin, ...attack })), criticalDice, margin: outcome.success === true ? margin : null }];
 	}
 
+	const cards = await applyOnceRecorded(message.id, () => postVolleys(message, state, { volleys, formula, roll, cover: coverCard }));
+	if (!cards.length) return;
+	const attacker = fromUuidSync(state.actor);
+	const owned = attack.weapon.id ? attacker?.items.get(attack.weapon.id) : null;
+	// A shotgun that clubbed animates as the club it was (This… is my Boom Stick!, p185).
+	const weapon = owned && attack.weapon.clubbing ? clubStandIn(attacker, owned)
+		: owned && attack.weapon.shieldBash ? shieldStandIn(attacker, owned) : owned;
+	// A weapon deleted since the attack has nothing left to animate.
+	if (weapon !== undefined) animateHits(attacker, weapon, volleys.map((volley) => volley.target?.uuid).filter(Boolean), cards[0], attack);
+}
+
+/**
+ * Roll and post each volley's damage card, and record the roll on the attack card.
+ * @param {ChatMessage} message The attack card.
+ * @param {object} state
+ * @param {{volleys: object[], formula: string, roll: (formula: string, count: number) => Promise<Roll[]>, cover: object|null}} hits
+ * @returns {Promise<ChatMessage[]>} The cards posted; none when the attack card wouldn't take the roll.
+ */
+async function postVolleys(message, state, { volleys, formula, roll, cover: coverCard }) {
+	const { attack } = state;
 	const posted = [];
 	for (const volley of volleys) {
 		const damage = volley.target?.damage ?? attack.damage;
@@ -268,19 +288,13 @@ export async function rollDamage(message, state) {
 		}
 	}
 	const cards = posted.filter(Boolean);
-	if (!cards.length) return;
+	if (!cards.length) return [];
 	// The attack card may be the GM's, rolled for this player's agent; then the GM records it. If not, every card
 	// this roll posted goes, so none is left to apply twice.
 	if (!(await recordCheckChange(message, { type: "damage", message: cards[0].id }))) {
 		await Promise.all(cards.map((card) => card.delete()));
 		warn("spycraft.check.changeRefused");
-		return;
+		return [];
 	}
-	const attacker = fromUuidSync(state.actor);
-	const owned = attack.weapon.id ? attacker?.items.get(attack.weapon.id) : null;
-	// A shotgun that clubbed animates as the club it was (This… is my Boom Stick!, p185).
-	const weapon = owned && attack.weapon.clubbing ? clubStandIn(attacker, owned)
-		: owned && attack.weapon.shieldBash ? shieldStandIn(attacker, owned) : owned;
-	// A weapon deleted since the attack has nothing left to animate.
-	if (weapon !== undefined) animateHits(attacker, weapon, volleys.map((volley) => volley.target?.uuid).filter(Boolean), cards[0], attack);
+	return cards;
 }

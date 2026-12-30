@@ -5,7 +5,7 @@
  *
  * What's typed isn't saved until the field is left, as always. Chrome sends a `change` for a half-typed field as it's
  * taken off the page, which saved a "-1" on its way to being "-12", so that one is stopped. It counts a value put back
- * as the field's own, and would send no `change` for it later, so one is sent as the field is left.
+ * as the field's own, and would send no `change` for it later, so one is sent as the field is left, or on Enter.
  *
  * A text editor being typed in (the Notes tab's) can't be moved into a redrawn part. The part it's in is left as it is
  * instead, and drawn once the editor shuts.
@@ -117,6 +117,11 @@ export const KeepTypingMixin = (Base) => class extends Base {
 			this.#unsaved.delete(target);
 			if (target.matches?.("prose-mirror")) this.#drawHeld();
 		}, true);
+		// A submit saves the named field in use with the rest.
+		this.element.addEventListener("submit", () => {
+			const field = this.element.ownerDocument.activeElement;
+			if (field?.name && this.element.contains(field)) this.#unsaved.delete(field);
+		}, true);
 		this.element.addEventListener("close", ({ target }) => {
 			if (target.matches?.("prose-mirror")) this.#drawHeld();
 		}, true);
@@ -177,9 +182,14 @@ export const KeepTypingMixin = (Base) => class extends Base {
 		if (selection && (moved || next.value === value)) next.setSelectionRange(...selection);
 		if (!unsaved) return;
 		this.#unsaved.add(next);
-		// Left without another key pressed, the browser sees no change to send.
-		next.addEventListener("blur", () => {
+		// Left without another key pressed, the browser sees no change to send. On Enter it may send one of its own, or the
+		// form's submit, so this waits to see.
+		const send = () => {
 			if (next.isConnected && this.#unsaved.has(next)) next.dispatchEvent(new Event("change", { bubbles: true }));
-		}, { once: true });
+		};
+		next.addEventListener("blur", send, { once: true });
+		next.addEventListener("keydown", (event) => {
+			if (event.key === "Enter" && next.tagName === "INPUT") setTimeout(send);
+		});
 	}
 };

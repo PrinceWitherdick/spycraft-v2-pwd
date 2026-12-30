@@ -20,6 +20,7 @@ import { rollAttack } from "./attack/roll.js";
 import { SUPPRESS_QUERY, onSuppressQuery } from "./attack/lay-down-fire.js";
 import { rollDamage } from "./attack/damage-roll.js";
 import { triumphWitnesses } from "./attack/triumph.js";
+import { SYSTEM_ID } from "../system-id.js";
 export { edgeDistance, inReach, targetSituation, weaponSituation } from "./attack/situation.js";
 export { defenseAgainst, defenseFor, defenseRulesFor } from "./attack/defense.js";
 export { findLock, guidedBlind, guidedSignature, tooSmallToGuide } from "./attack/guidance.js";
@@ -45,6 +46,9 @@ export { standardDamage } from "./attack/damage.js";
  */
 const givesUpCritical = (state, actor) => forgoesCritical(state, cardOutcome(state)) && rollerDice(actor).value >= (state.threatCost ?? 1);
 
+/** The attacks with a deleted damage card that was used, on this client, by message id; their cards keep it too. */
+const USED = new Set();
+
 /**
  * The GC deleted the last damage card of an attack before any of it was applied: its attack card may roll the damage
  * again (M217). A player's own deletion doesn't, or they could roll until they liked it.
@@ -53,9 +57,18 @@ const givesUpCritical = (state, actor) => forgoesCritical(state, cardOutcome(sta
  * @param {string} userId
  */
 async function onDamageDeleted(message, options, userId) {
-	if (userId !== game.user.id || !game.user.isGM || options?.deleteAll) return;
+	if (options?.deleteAll) return;
 	const hit = damageCardState(message);
-	if (!hit?.source || hit.applied.length) return;
+	if (!hit?.source) return;
+	// A hit that landed, a blast placed or a hold taken instead was the roll's use: the card can go, but the roll stands,
+	// even if another of its cards goes unapplied later.
+	if (hit.applied.length || hit.heldInstead || message.getFlag(SYSTEM_ID, "areaPlaced") || message.getFlag(SYSTEM_ID, "splashed")) {
+		USED.add(hit.source);
+		const used = game.messages.get(hit.source);
+		if (game.user.isActiveGM && cardState(used)?.attack) await commitCheckChange(used, { type: "damageUsed" });
+		return;
+	}
+	if (userId !== game.user.id || !game.user.isGM || USED.has(hit.source)) return;
 	// Cards deleted together go one after another: wait for the rest before looking for the attack's.
 	await Promise.resolve();
 	const attack = game.messages.get(hit.source);

@@ -2,14 +2,15 @@
  * A long list you can type in (M217): a `<select data-search-select>`, such as every check of every skill, drawn as a
  * text field over the same list (module/apps/combo-field.js). Typing narrows it to the entries holding every word typed,
  * in the entry or its group's caption, so "acro jump" finds Acrobatics' Jump. The select stays under it and holds the
- * value, so a form reads it and a listener hears its `change` as before; the field shows the entry it's on, and goes back
- * to that when what's left in it names none.
+ * value, so a form reads it and a listener hears its `change` as before. Words left in the field choose the entry the list
+ * marks, the first that holds them. Words that name none put the field back on its entry and say so, and the press that
+ * left the field does nothing, so a button never acts on an entry the user meant to change.
  *
  * The list is built when the field is first used, since the Group Check window has a list for every character.
  */
 
-import { t } from "../i18n.js";
-import { onlyMatch, uniqueLabels } from "../rules/search-text.js";
+import { t, warn } from "../i18n.js";
+import { firstMatch, uniqueLabels } from "../rules/search-text.js";
 
 const SELECT = "select[data-search-select]";
 /** Numbers the lists, for their fields' aria-controls. */
@@ -60,6 +61,23 @@ function fillList(list, entries) {
 	}
 }
 
+/** Let the press under way, if there is one, do nothing: its click is stopped, unless it's on a window's title bar. */
+function dropPress() {
+	const events = ["pointerdown", "keydown"];
+	const stop = () => {
+		window.removeEventListener("click", drop, true);
+		for (const name of events) window.removeEventListener(name, stop, true);
+	};
+	const drop = (event) => {
+		stop();
+		if (event.target.closest?.(".window-header")) return;
+		event.preventDefault();
+		event.stopImmediatePropagation();
+	};
+	window.addEventListener("click", drop, true);
+	for (const name of events) window.addEventListener(name, stop, true);
+}
+
 /**
  * Draw one select as a field to type in.
  * @param {HTMLSelectElement} select
@@ -86,31 +104,55 @@ function enhance(select) {
 	const toggle = document.createElement("button");
 	Object.assign(toggle, { type: "button", className: "spycraft-combo__toggle", tabIndex: -1, innerHTML: "<i class=\"fa-solid fa-caret-down\" inert></i>" });
 	toggle.setAttribute("aria-label", t("spycraft.searchSelect.show"));
+	const focused = document.activeElement === select || (select.autofocus && document.activeElement === document.body);
 	select.replaceWith(combo);
 	select.tabIndex = -1;
 	combo.append(field, toggle, list, select);
 
 	let entries = null;
 	const read = () => (entries ??= entriesOf(select));
-	const show = () => { field.value = read().find(({ option }) => option.selected)?.label ?? ""; };
-	field.addEventListener("focus", () => {
-		if (!list.firstChild) fillList(list, read());
-		// Typing replaces the entry shown rather than adding to it.
-		field.select();
-	});
-	field.addEventListener("change", (event) => {
-		// The field has no value of its own to save: the select sends the change.
-		event.stopPropagation();
-		const found = onlyMatch(read(), field.value);
+	const held = () => read().find(({ option }) => option.selected)?.label ?? "";
+	const show = () => { field.value = held(); };
+	const settle = () => {
+		const typed = field.value.trim();
+		const found = firstMatch(read(), typed);
 		if (found && !found.option.selected) {
 			select.value = found.option.value;
 			select.dispatchEvent(new Event("change", { bubbles: true }));
 		}
 		show();
+		if (document.activeElement === field) field.select();
+		if (found || typed === field.value) return;
+		warn(typed ? "spycraft.searchSelect.none" : "spycraft.searchSelect.empty", { typed, entry: field.value });
+		dropPress();
+	};
+	field.addEventListener("focus", () => {
+		if (!list.firstChild) fillList(list, read());
+		// Typing replaces the entry shown rather than adding to it.
+		field.select();
+	});
+	// A press in the field still in use drops that selection once its click is over, so it's made again while the entry
+	// stands there whole.
+	field.addEventListener("click", () => setTimeout(() => {
+		if (field.selectionStart === field.selectionEnd && field.value === held()) field.select();
+	}));
+	field.addEventListener("change", (event) => {
+		// The field has no value of its own to save: the select sends the change.
+		event.stopPropagation();
+		settle();
+	});
+	field.addEventListener("keydown", (event) => {
+		// An open list takes Enter for the entry it marks (combo-field.js). With none open, words not chosen yet are settled
+		// first, and the form waits for another Enter.
+		if (event.key !== "Enter" || field.value === held()) return;
+		event.preventDefault();
+		event.stopPropagation();
+		settle();
 	});
 	// Its value set by the form's own code.
 	select.addEventListener("change", show);
 	show();
+	if (focused) field.focus();
 }
 
 /** Called during init: every window's marked lists, as it's drawn. */

@@ -8963,6 +8963,8 @@
     },
     "searchSelect": {
       "placeholder": "Type to search",
+      "none": "Nothing in the list matches “{typed}”, so it's back on {entry}.",
+      "empty": "Nothing was chosen from the list, so it's back on {entry}.",
       "show": "Show the list"
     },
     "intel": {

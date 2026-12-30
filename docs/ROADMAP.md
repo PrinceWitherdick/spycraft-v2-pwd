@@ -7394,6 +7394,12 @@ nobody has looked at the new markup in Foundry.
 | Getting started | The welcome card's first steps, and a player's own card; the ? in title bars (`module/apps/guide-pages.js`); a Guides pack folder; a glossary; the guides' settings pages brought up to date, with keys and quick rolls. |
 | Finding things | Browse gear, Find a feat, Group check and Hazards on the Mission page, clearer words on the edit switch, empty lists and Stop using the text. |
 
+**Reviewed after building (2026-12-30),** by a second reading of the whole change; what it found is fixed: words left in a
+searchable list choose the entry marked, or stop the press and say so; Shift-click on a request card's button; hits with a
+module's choice still open (a seat shield, a missile, Spirit Basics) never apply themselves; a damage card that was used
+in any way doesn't give its roll back; a card still offering Dead to Rights or Head Butt stays open; hits apply
+themselves only once the attack card has recorded the roll; and an award, or taking one back, counts once a double click.
+
 **Left alone:** the "Combat tab" in NPC qualities' texts is right, since the NPC file has one; the ledger's Clear already
 asks; the Intel window's fact folds still close when it redraws; and the notes' enriched text isn't cached.
 

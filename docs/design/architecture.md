@@ -7955,9 +7955,12 @@ next scene. A string-along's dice add to any left unspent.
 - **Folded cards.** `module/chat/folded-cards.js` holds which cards this browser has opened out. A group's member cards
   fold under the group card (M154), and a settled damage card under its hit report (`module/chat/hit-folds.js`).
 - **Plain hits.** `plainHit` (`module/rules/apply-hits.js`) says whether a hit has nothing left to choose. "Apply the hits"
-  and the `gcAutoApply` setting apply only those.
+  and the `gcAutoApply` setting apply only those. A module whose damage card button must come before the hit registers it
+  with `beforeApply`, which holds the hit back while it's offered. `applyOnceRecorded` keeps an attack's hits from
+  applying themselves until its card has recorded the roll.
 - **Damage and the critical.** Rolling damage settles a hit without a critical, so `forgoesCritical` names the button for
-  it. `damageGone` takes the roll back when a GC deletes the damage card before it's applied.
+  it. `damageGone` takes the roll back when a GC deletes the damage card before it's applied, and `damageUsed`
+  notes a deleted card that was used, so the roll stands.
 - **Questions to other clients.** `answerBy` gives the answering dialog a `closeAt` a little before the asker gives up, so
   nobody answers a question that's already been dropped. `onceAtATime` holds a GC's action until its first run is done.
 - **Guides.** `GUIDE_TOPICS` (`module/apps/guide-pages.js`) maps a topic to a page for a GC and for a player.

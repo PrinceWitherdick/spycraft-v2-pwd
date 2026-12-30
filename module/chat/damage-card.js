@@ -770,7 +770,7 @@ function hitFacts(message, state) {
 	return {
 		mayApply: !applyRefusal(message, state, game.user), injuryChoice: injuryOffered(state, target),
 		acidChoice: Boolean(state.acidThreat && !state.acidItems?.length), vengeance: state.vengeance > 0,
-		special: Boolean(state.cover || state.aimItem || AREA_DAMAGE.has(state.area?.kind))
+		special: Boolean(state.cover || state.aimItem || AREA_DAMAGE.has(state.area?.kind) || offeredBy(BEFORE_APPLY, state, message).length)
 	};
 }
 
@@ -810,6 +810,28 @@ export function hitSettled(message) {
  */
 export const applyPlainHit = (message) => applyOwnTarget(message, "wounds");
 
+/** The attack cards whose damage is being rolled on this client and isn't recorded yet, by message id. */
+const UNRECORDED = new Set();
+
+/**
+ * Post an attack card's damage and record it, the hits applying themselves only once it's recorded: a roll refused, since
+ * another GC rolled the same card first, takes its cards back, so none of them may have landed (M217).
+ * @param {string} attackId
+ * @param {() => Promise<ChatMessage[]>} roll Posts and records, resolving to the cards kept.
+ * @returns {Promise<ChatMessage[]>}
+ */
+export async function applyOnceRecorded(attackId, roll) {
+	UNRECORDED.add(attackId);
+	let cards;
+	try {
+		cards = await roll();
+	} finally {
+		UNRECORDED.delete(attackId);
+	}
+	for (const card of cards) applyOnRoll(card, {}, game.user.id);
+	return cards;
+}
+
 /**
  * A new damage card applies itself when the setting for whoever rolled it says so (`playersApply` "auto", `gcAutoApply`),
  * unless a choice is left. On the poster's client.
@@ -820,7 +842,7 @@ export const applyPlainHit = (message) => applyOwnTarget(message, "wounds");
 function applyOnRoll(message, _options, userId) {
 	if (userId !== game.user.id) return;
 	const state = damageState(message);
-	if (!state?.attacker) return;
+	if (!state?.attacker || UNRECORDED.has(state.source)) return;
 	if (appliesItself({ setting: playersApply(), gcAuto: safeSetting(GC_AUTO_APPLY_SETTING, false), isGM: game.user.isGM, ...hitFacts(message, state) })) applyOwnTarget(message, "wounds").catch((error) => console.error(error));
 }
 
@@ -972,12 +994,36 @@ function controlsFor(state, message) {
  */
 const CONTROL_PROVIDERS = new Set();
 
+/** Those whose button is a choice to make before the hit's applied: while one is offered, no hit applies itself (M217). */
+const BEFORE_APPLY = new Set();
+
 /**
  * Add a provider of damage card buttons.
  * @param {(state: object, message: ChatMessage) => object[]} provider
+ * @param {{beforeApply?: boolean}} [options] `beforeApply` when its button does nothing once the hit has landed.
  */
-export function registerDamageControls(provider) {
+export function registerDamageControls(provider, { beforeApply = false } = {}) {
 	CONTROL_PROVIDERS.add(provider);
+	if (beforeApply) BEFORE_APPLY.add(provider);
+}
+
+/**
+ * The buttons some providers offer this user on a card.
+ * @param {Set<Function>} providers
+ * @param {object} state
+ * @param {ChatMessage} message
+ * @returns {object[]}
+ */
+const offeredBy = (providers, state, message) => (state.heldInstead ? [] : [...providers].flatMap((provider) => provider(state, message) ?? []));
+
+/**
+ * Whether other modules still offer this user a button on a damage card.
+ * @param {ChatMessage} message
+ * @returns {boolean}
+ */
+export function moreOffered(message) {
+	const state = damageState(message);
+	return Boolean(state) && offeredBy(CONTROL_PROVIDERS, state, message).length > 0;
 }
 
 /**
@@ -1025,7 +1071,7 @@ function activateDamageCard(message, html) {
 	const controls = controlsFor(state, message);
 	if (controls.length) appendControls(html, controls, "damageAction", (button) => onAction(message, button));
 	// A hold took the damage's place (Trick Shot, p185; M90): nothing more is done with it.
-	const extra = state.heldInstead ? [] : [...CONTROL_PROVIDERS].flatMap((provider) => provider(state, message) ?? []);
+	const extra = offeredBy(CONTROL_PROVIDERS, state, message);
 	if (extra.length) {
 		appendControls(html, extra.map(({ action, icon, label }) => ({ action, icon, label })), "damageExtra",
 			(button) => extra.find((entry) => entry.action === button.dataset.damageExtra)?.run());

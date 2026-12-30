@@ -7,8 +7,16 @@
 import { UNDO_FLAG } from "../actions/hit-undo.js";
 import { t } from "../i18n.js";
 import { appendControls, flagState, flaggedMessages } from "./cards.js";
-import { damageCardState, hitSettled } from "./damage-card.js";
+import { damageCardState, hitSettled, moreOffered } from "./damage-card.js";
 import { cardOpened, setFolded, toggleFolded, unfoldCard } from "./folded-cards.js";
+
+/**
+ * Whether a damage card is done with for this user: its hit has landed, and it holds no button of theirs, such as Dead to
+ * Rights' or Head Butt's, which come after the hit.
+ * @param {ChatMessage} card
+ * @returns {boolean}
+ */
+const doneWith = (card) => hitSettled(card) && !moreOffered(card);
 
 /**
  * The damage card a report tells of, once it's settled: null for a report of several cards' hits, or one undone.
@@ -20,7 +28,7 @@ function cardOf(report) {
 	if (!state || state.undone) return null;
 	const sources = new Set(state.entries.map((entry) => String(entry.source ?? "")));
 	const card = sources.size === 1 ? game.messages.get([...sources][0]) : null;
-	return card && hitSettled(card) ? card : null;
+	return card && doneWith(card) ? card : null;
 }
 
 /**
@@ -37,7 +45,7 @@ const reportOf = (card) => flaggedMessages(UNDO_FLAG).find((report) => cardOf(re
  */
 function drawFolds(message, html) {
 	if (damageCardState(message)) {
-		if (hitSettled(message) && reportOf(message)?.isContentVisible) setFolded(html, message.id);
+		if (doneWith(message) && reportOf(message)?.isContentVisible) setFolded(html, message.id);
 		return;
 	}
 	const card = cardOf(message);

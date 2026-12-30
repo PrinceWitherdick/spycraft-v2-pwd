@@ -26,6 +26,10 @@ describe("a threat before its damage is rolled", () => {
 		expect(changeCard(rolled, { type: "damageGone", message: "m1" }).attack.damageMessage).toBeNull();
 		expect(changeCard(attack(), { type: "damageGone", message: undefined })).toBeNull();
 		expect(isPlayerChange("damageGone")).toBe(false);
+		const used = changeCard(rolled, { type: "damageUsed" });
+		expect(changeCard(used, { type: "damageGone", message: "m1" }), "one of its cards was used").toBeNull();
+		expect(changeCard(attack(), { type: "damageUsed" }), "nothing rolled").toBeNull();
+		expect(isPlayerChange("damageUsed")).toBe(false);
 	});
 });
 

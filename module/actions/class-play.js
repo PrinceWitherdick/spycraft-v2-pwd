@@ -586,7 +586,7 @@ export function registerClassPlay() {
 		}));
 	});
 	registerDamageControls(deadToRightsControls);
-	registerDamageControls(absorbControls);
+	registerDamageControls(absorbControls, { beforeApply: true });
 	registerActionPart({ field: "battleCry", posts: true, prepare: prepareBattleCry, run: runBattleCry });
 	registerActionPart({ field: "firstStrike", posts: true, prepare: prepareFirstStrike, run: runFirstStrike });
 	registerActionPart({ field: "lie", posts: true, prepare: prepareLie, run: runLie, untargeted: { prepare: prepareUntargetedLie, run: runUntargetedLie } });

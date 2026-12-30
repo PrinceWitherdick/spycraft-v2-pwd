@@ -8,6 +8,7 @@ import { addExtra, fleetingTaken, fortuneDice, gainedDice, refundFleeting } from
 import { actionDice as careerDice } from "../rules/core-tables.js";
 import { DOPPELGANGER_FLAG, isDoppelgangerCopy } from "../rules/doppelganger.js";
 import { isTutorialMade, playsTutorialAgent } from "../rules/tutorial-run.js";
+import { onceAtATime } from "../queries.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { dramaticScene } from "./dramatic.js";
@@ -568,22 +569,27 @@ export function registerSessionStart(part) {
 	SESSION_PARTS.push(part);
 }
 
+/** One award or its return at a time for each agent, so a double click counts once. */
+const oneAward = onceAtATime();
+
 /**
  * Award an agent a die (p65, p400): it goes in their pool, counts toward
  * their serial's XP, and earns the GC a die too. GM only.
  * @param {Actor} actor
  */
 export async function awardDie(actor) {
-	if (!game.user.isGM) return;
-	// A pool with a ceiling earns no awards, nor their XP or the GC's die: a personal lieutenant's 1 die (p206; M96).
-	if (Number.isFinite(actor.system.actionDice.max)) return warn("spycraft.partners.lieutenantNoDice", { name: actor.name });
-	const { value, awarded, perGain } = actor.system.actionDice;
-	// Past a d12, the die is 2 d6 (Fortune Favors the Bold, p191); the award is still one die's XP.
-	await actor.update({ "system.actionDice.value": value + perGain,"system.actionDice.awarded": awarded + 1 });
-	await Promise.all([
-		adjustGcDice(GC_GAINS.award),
-		postNote(actor, t("spycraft.dice.awarded", { name: actor.name }), { mode: "public" })
-	]);
+	return oneAward(actor.id, async () => {
+		if (!game.user.isGM) return;
+		// A pool with a ceiling earns no awards, nor their XP or the GC's die: a personal lieutenant's 1 die (p206; M96).
+		if (Number.isFinite(actor.system.actionDice.max)) return warn("spycraft.partners.lieutenantNoDice", { name: actor.name });
+		const { value, awarded, perGain } = actor.system.actionDice;
+		// Past a d12, the die is 2 d6 (Fortune Favors the Bold, p191); the award is still one die's XP.
+		await actor.update({ "system.actionDice.value": value + perGain,"system.actionDice.awarded": awarded + 1 });
+		await Promise.all([
+			adjustGcDice(GC_GAINS.award),
+			postNote(actor, t("spycraft.dice.awarded", { name: actor.name }), { mode: "public" })
+		]);
+	});
 }
 
 /**
@@ -591,13 +597,15 @@ export async function awardDie(actor) {
  * @param {Actor} actor
  */
 export async function takeBackAward(actor) {
-	const { value, awarded, perGain } = actor.system.actionDice;
-	if (!game.user.isGM || !(awarded > 0)) return;
-	await actor.update({ "system.actionDice.value": Math.max(0, value - perGain), "system.actionDice.awarded": awarded - 1 });
-	await Promise.all([
-		adjustGcDice(-GC_GAINS.award),
-		postNote(actor, t("spycraft.dice.awardUndone", { name: actor.name }), { mode: "public" })
-	]);
+	return oneAward(actor.id, async () => {
+		const { value, awarded, perGain } = actor.system.actionDice;
+		if (!game.user.isGM || !(awarded > 0)) return;
+		await actor.update({ "system.actionDice.value": Math.max(0, value - perGain), "system.actionDice.awarded": awarded - 1 });
+		await Promise.all([
+			adjustGcDice(-GC_GAINS.award),
+			postNote(actor, t("spycraft.dice.awardUndone", { name: actor.name }), { mode: "public" })
+		]);
+	});
 }
 
 /**

@@ -205,7 +205,7 @@ export const toneLine = (text, tone = null) => ({ text, good: tone === "good", b
  * handler finishes so a double click doesn't act twice.
  * @param {HTMLElement} element
  * @param {string} selector
- * @param {(button: HTMLElement) => Promise<unknown>} handler
+ * @param {(button: HTMLElement, event: MouseEvent) => Promise<unknown>} handler
  */
 export function onCardClick(element, selector, handler) {
 	element.addEventListener("click", async (event) => {
@@ -214,7 +214,7 @@ export function onCardClick(element, selector, handler) {
 		event.preventDefault();
 		button.disabled = true;
 		try {
-			await handler(button);
+			await handler(button, event);
 		} finally {
 			button.disabled = false;
 		}
