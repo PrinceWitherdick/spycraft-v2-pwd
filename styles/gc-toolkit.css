@@ -365,14 +365,16 @@ a select or a number. */
 
 /* A group's settings in sections, each under a subheading in the group heading's own serif face (core's h2 font) at
 1.2rem: a step under the group's 1.6rem, and in a face the bold sans setting names don't share, so it can't be taken for
-one. Small capitals at the names' size were. The rules run between a section's rows, not across its subheading. */
+one. Small capitals at the names' size were. The rules run between a section's rows, not across its subheading.
+The room over a subheading is its padding, not a margin: a column break throws a margin away, which stood the second
+column's first subheading 0.25rem higher than the first's. With the 0.5rem between sections it is the 0.75rem it was. */
 .spycraft .spycraft-settings__section + .spycraft-settings__section {
-	margin-top: 0.75rem;
+	margin-top: 0.5rem;
 }
 
 .spycraft .spycraft-settings__subhead {
-	margin: 0.25rem 0 0.15rem;
-	padding: 0;
+	margin: 0 0 0.15rem;
+	padding: 0.25rem 0 0;
 	border: none;
 	font-family: var(--font-h2, serif);
 	font-size: 1.2rem;
