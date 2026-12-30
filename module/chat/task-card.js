@@ -629,7 +629,8 @@ export function registerTaskAmendment(type, amendment) {
  * @returns {Promise<boolean>} Whether it was made.
  */
 export async function requestTaskAmendment(message, change) {
-	return Boolean(await askOrRun(AMEND_QUERY, onAmendQuery, { messageId: message.id, change }));
+	const answer = await askOrRun(AMEND_QUERY, onAmendQuery, { messageId: message.id, change });
+	return answer === null ? null : Boolean(answer);
 }
 
 /**

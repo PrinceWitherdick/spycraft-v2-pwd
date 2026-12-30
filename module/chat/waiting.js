@@ -248,25 +248,36 @@ function onCardChange(message) {
 /** The fight and round the GC was last asked about, so Next Round asks once a round. */
 let askedFor = "";
 
+/** The question while it's open, for its fight and round: a second Next Round waits for the same answer (M217). */
+let asking = null;
+
 /**
- * Before the GC ends a round, ask once if cards still wait (M152). Answered no, the round goes on.
+ * Before the GC ends a round, ask once if cards still wait (M152). Answered no, the round goes on. A second press, or a
+ * player's End Turn, while the question is open gets its answer, rather than ending the round under it.
  * @param {Combat} combat
  * @returns {Promise<boolean>} Whether to end the round.
  */
 export async function confirmRoundEnd(combat) {
 	const key = `${combat.id}:${combat.round}`;
-	if (!game.user.isGM || askedFor === key) return true;
+	if (!game.user.isGM) return true;
+	if (asking?.key === key) return asking.answer;
+	if (askedFor === key) return true;
 	const { total } = waitingIn(combat);
 	if (!total) return true;
 	askedFor = key;
-	const confirmed = await spycraftDialog.confirm({
+	const question = { key, answer: spycraftDialog.confirm({
 		window: { title: t("spycraft.waiting.endTitle"), icon: "fa-solid fa-hourglass-half" },
 		content: `<p>${t("spycraft.waiting.endConfirm", { count: total })}</p>`,
 		// Ending the round is the default, so a test's or macro's Next Round carries on.
 		yes: { default: true },
 		no: { default: false }
-	});
-	return Boolean(confirmed);
+	}).then(Boolean) };
+	asking = question;
+	try {
+		return await question.answer;
+	} finally {
+		if (asking === question) asking = null;
+	}
 }
 
 /** Called during init. */

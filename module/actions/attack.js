@@ -1,6 +1,9 @@
-import { registerCardAction, registerCardControls } from "../chat/check-card.js";
+import { cardState, commitCheckChange, registerCardAction, registerCardControls } from "../chat/check-card.js";
+import { damageCardState, damageCardsOf } from "../chat/damage-card.js";
 import { t } from "../i18n.js";
+import { cardOutcome, forgoesCritical } from "../rules/check-card.js";
 import { COUP_DE_GRACE } from "../rules/combat.js";
+import { rollerDice } from "./action-dice.js";
 import { addStatus } from "./conditions.js";
 import { registerSaveConsequence } from "./damage.js";
 import { registerGrapples } from "./grapple.js";
@@ -34,12 +37,41 @@ export { standardDamage } from "./attack/damage.js";
  * DC, and damage rolled from the card once it hits.
  */
 
+/**
+ * Whether rolling a card's damage now gives up a critical its roller has the dice to pay for (M217).
+ * @param {object} state
+ * @param {Actor} actor
+ * @returns {boolean}
+ */
+const givesUpCritical = (state, actor) => forgoesCritical(state, cardOutcome(state)) && rollerDice(actor).value >= (state.threatCost ?? 1);
+
+/**
+ * The GC deleted the last damage card of an attack before any of it was applied: its attack card may roll the damage
+ * again (M217). A player's own deletion doesn't, or they could roll until they liked it.
+ * @param {ChatMessage} message
+ * @param {object} options
+ * @param {string} userId
+ */
+async function onDamageDeleted(message, options, userId) {
+	if (userId !== game.user.id || !game.user.isGM || options?.deleteAll) return;
+	const hit = damageCardState(message);
+	if (!hit?.source || hit.applied.length) return;
+	// Cards deleted together go one after another: wait for the rest before looking for the attack's.
+	await Promise.resolve();
+	const attack = game.messages.get(hit.source);
+	const rolled = cardState(attack)?.attack?.damageMessage;
+	if (rolled && !damageCardsOf(attack.id).length) await commitCheckChange(attack, { type: "damageGone", message: rolled });
+}
+
 /** Called during init. */
 export function registerAttacks() {
+	Hooks.on("deleteChatMessage", (message, options, userId) => onDamageDeleted(message, options, userId).catch((error) => console.error(error)));
 	CONFIG.queries[SUPPRESS_QUERY] = onSuppressQuery;
 	registerCardAction("damage", {
 		icon: "fa-solid fa-burst",
-		label: () => t("spycraft.attack.rollDamage"),
+		// Rolled before a threat's activated, it settles the hit without a critical, so the button says so (M217).
+		label: (state, actor) => t(givesUpCritical(state, actor) ? "spycraft.attack.rollDamagePlain" : "spycraft.attack.rollDamage"),
+		data: (state, actor) => (givesUpCritical(state, actor) ? { tooltip: t("spycraft.attack.rollDamagePlainHint") } : {}),
 		run: rollDamage
 	});
 	// A forward observer adjusts an indirect attack's fire (p302).

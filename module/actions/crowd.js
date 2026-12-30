@@ -1,7 +1,9 @@
 import { cardAllows, cardState } from "../chat/check-card.js";
 import { flagState, flaggedMessages, onCardClick, postCard, renderCard } from "../chat/cards.js";
+import { appliesPlainly, applyPlainHit, damageCardState, damageCardsOf } from "../chat/damage-card.js";
+import { cardOpened, drawnCards, setFolded, toggleFolded } from "../chat/folded-cards.js";
 import { t, warn } from "../i18n.js";
-import { cardOutcome } from "../rules/check-card.js";
+import { cardOutcome, forgoesCritical } from "../rules/check-card.js";
 import { NPC_HEALTH_MODES, attacksTogether, groupCounts, groupRow, healthWord, nearestSeen, showsWord } from "../rules/crowd.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -26,9 +28,6 @@ const DOWNED_FLAG = "downed";
 
 /** Conditions that leave a standard NPC defeated: a failed Damage save's (p334). */
 const DROPPED = Object.freeze(["dead", "unconscious"]);
-
-/** On this client, the members' attack cards opened out from under their group card. */
-const OPENED = new Set();
 
 /** @returns {"none"|"word"|"bars"} */
 export function npcHealthMode() {
@@ -261,6 +260,21 @@ export function kindTokens(combatant) {
 }
 
 /**
+ * The damage cards of a group's hits that wait only on a press of Apply (M217).
+ * @param {object} state The group card's flag.
+ * @returns {ChatMessage[]}
+ */
+const plainHits = (state) => state.members.flatMap((member) => damageCardsOf(member.message)).filter(appliesPlainly);
+
+/**
+ * Apply every hit on a group card that has nothing to choose first, one after another, as each card's Apply would.
+ * @param {ChatMessage} group
+ */
+async function applyGroupHits(group) {
+	for (const card of plainHits(flagState(group, GROUP_FLAG))) await applyPlainHit(card);
+}
+
+/**
  * A group card's HTML, its rows from the members' attack cards as they stand.
  * @param {object} state The card's flag.
  * @returns {Promise<string>}
@@ -270,7 +284,7 @@ async function groupCardContent(state) {
 		const message = game.messages.get(member.message);
 		const card = cardState(message);
 		const outcome = card ? cardOutcome(card) : null;
-		const row = outcome ? groupRow(outcome, Boolean(card.attack?.damageMessage)) : { result: "open", threat: false, error: false, damaged: false };
+		const row = outcome ? groupRow(outcome, Boolean(card.attack?.damageMessage), forgoesCritical(card, outcome)) : { result: "open", threat: false, error: false, damaged: false, live: false };
 		return {
 			...member, ...row, gone: !card,
 			resultLabel: t(card ? `spycraft.squad.results.${row.result}` : "spycraft.squad.results.gone"),
@@ -283,7 +297,9 @@ async function groupCardContent(state) {
 		burst: state.burst,
 		rows,
 		summary: t("spycraft.squad.counts", counts),
-		waiting: counts.waiting
+		waiting: counts.waiting,
+		liveThreats: counts.live ? t("spycraft.squad.liveThreats", { count: counts.live }) : "",
+		toApply: plainHits(state).length
 	});
 }
 
@@ -305,33 +321,6 @@ function groupOf(state) {
 function foldMember(message, html) {
 	const state = cardState(message);
 	if (state?.crowd && groupOf(state)) setFolded(html, message.id);
-}
-
-/**
- * Mark a drawn card as a group's member, folded unless this user opened it.
- * @param {HTMLElement} element
- * @param {string} id The member card's message id.
- */
-function setFolded(element, id) {
-	element.classList.add("spycraft-group-member");
-	element.classList.toggle("spycraft-group-member--folded", !OPENED.has(id));
-}
-
-/**
- * Every place the chat log draws a card.
- * @param {string} id
- * @returns {NodeListOf<HTMLElement>}
- */
-const drawnCards = (id) => document.querySelectorAll(`.chat-message[data-message-id="${CSS.escape(id)}"]`);
-
-/**
- * Show or hide a member's card wherever the chat log draws it.
- * @param {string} id
- */
-function toggleMember(id) {
-	if (OPENED.has(id)) OPENED.delete(id);
-	else OPENED.add(id);
-	for (const element of drawnCards(id)) setFolded(element, id);
 }
 
 /**
@@ -359,24 +348,27 @@ async function activateGroupCard(message, html) {
 	if (!content) return;
 	if (message.isContentVisible) content.innerHTML = await groupCardContent(state);
 	for (const button of content.querySelectorAll("[data-crowd-member]")) {
-		button.setAttribute("aria-pressed", String(OPENED.has(button.dataset.crowdMember)));
+		button.setAttribute("aria-pressed", String(cardOpened(button.dataset.crowdMember)));
 	}
 	onCardClick(content, "[data-crowd-member]", async (button) => {
-		toggleMember(button.dataset.crowdMember);
-		button.setAttribute("aria-pressed", String(OPENED.has(button.dataset.crowdMember)));
+		toggleFolded(button.dataset.crowdMember);
+		button.setAttribute("aria-pressed", String(cardOpened(button.dataset.crowdMember)));
 	});
 	const roll = content.querySelector("[data-crowd-action=damage]");
 	const owns = state.members.some((member) => game.messages.get(member.message)?.isOwner) || game.user.isGM;
 	if (roll && !owns) roll.remove();
 	if (roll && owns) onCardClick(roll.parentElement, "[data-crowd-action=damage]", () => rollGroupDamage(game.messages.get(message.id) ?? message));
+	const apply = content.querySelector("[data-crowd-action=apply]");
+	if (apply) onCardClick(apply.parentElement, "[data-crowd-action=apply]", () => applyGroupHits(game.messages.get(message.id) ?? message));
 }
 
 /**
- * A member's card changed or went: draw its group card again.
+ * A member's card, or the damage card of its hit, came, changed or went: draw its group card again.
  * @param {ChatMessage} message
  */
 function redrawGroup(message) {
-	const group = groupOf(cardState(message));
+	const hit = damageCardState(message);
+	const group = groupOf(cardState(hit ? game.messages.get(hit.source) : message));
 	if (group) ui.chat?.updateMessage?.(group);
 }
 
@@ -437,7 +429,10 @@ export function registerCrowd() {
 		foldMember(message, html);
 		activateGroupCard(message, html).catch((error) => console.error(error));
 	});
-	Hooks.on("createChatMessage", foldOnPost);
+	Hooks.on("createChatMessage", (message) => {
+		foldOnPost(message);
+		if (damageCardState(message)) redrawGroup(message);
+	});
 	Hooks.on("updateChatMessage", redrawGroup);
 	Hooks.on("deleteChatMessage", redrawGroup);
 	Hooks.on("renderTokenHUD", addHudButton);

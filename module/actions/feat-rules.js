@@ -320,9 +320,11 @@ export function ruleWithUse(actor, key, kind = "effect") {
  */
 export async function spendFor(actor, rules, act, { refused = "spycraft.check.changeRefused" } = {}) {
 	const spent = await spendRuleUses(actor, [rules].flat());
-	if (await act()) return true;
+	const done = await act();
+	if (done) return true;
 	await refundRuleUses(actor, spent);
-	if (refused) warn(refused);
+	// Null is no GC to ask, or no answer from one, which askActiveGm has said already.
+	if (refused && done !== null) warn(refused);
 	return false;
 }
 

@@ -36,9 +36,15 @@
 	</table>
 
 	<p class="spycraft-muted">{{summary}}</p>
+	{{#if liveThreats}}<p class="spycraft-card__reason">{{liveThreats}}</p>{{/if}}
 	{{#if waiting}}
 	<div class="spycraft-card-controls">
 		<button type="button" data-crowd-action="damage"><i class="fa-solid fa-burst" inert></i> {{localize "spycraft.squad.rollHits" count=waiting}}</button>
+	</div>
+	{{/if}}
+	{{#if toApply}}
+	<div class="spycraft-card-controls">
+		<button type="button" data-crowd-action="apply" data-tooltip="{{localize 'spycraft.squad.applyHitsHint'}}"><i class="fa-solid fa-heart-crack" inert></i> {{localize "spycraft.squad.applyHits" count=toApply}}</button>
 	</div>
 	{{/if}}
 </div>

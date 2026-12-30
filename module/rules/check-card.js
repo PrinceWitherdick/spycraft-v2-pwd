@@ -441,6 +441,15 @@ export const PLAYER_CHANGES = Object.freeze([
 export const isPlayerChange = (type) => PLAYER_CHANGES.includes(type) || Boolean(cardChange(type)?.player);
 
 /**
+ * Whether rolling an attack's damage now would settle a threat its roller could still make critical (p331; M217).
+ * @param {CardState|null} state
+ * @param {ReturnType<typeof cardOutcome>} outcome
+ * @returns {boolean}
+ */
+export const forgoesCritical = (state, outcome) => Boolean(state?.attack) && Boolean(outcome.canActivateThreat) && !outcome.critical
+	&& !state.attack.damageMessage;
+
+/**
  * Whether a Flat-Footed-tagged check made in a fight should still leave its maker flat-footed: it failed, erred or
  * critically failed (p103), an error counting before the DC is known. The roll marks the card (`flatFootedTag`) when
  * it counts.
@@ -644,6 +653,10 @@ export function changeCard(state, change) {
 		case "damage":
 			if (!damageDue(state, outcome) || state.attack.damageMessage || !change.message) return null;
 			return { ...state, attack: { ...state.attack, damageMessage: change.message } };
+		case "damageGone":
+			// The GC deleted the damage card before any of it was applied: it may be rolled again (M217).
+			if (!change.message || state.attack?.damageMessage !== change.message) return null;
+			return { ...state, attack: { ...state.attack, damageMessage: null } };
 		case "triumphWitnesses":
 			if (!state.attack || !outcome.triumph || state.triumphWitnessed) return null;
 			return { ...state, triumphWitnessed: true };

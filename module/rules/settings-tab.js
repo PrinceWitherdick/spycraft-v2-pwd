@@ -69,7 +69,7 @@ export const SETTING_GROUPS = Object.freeze([
 			// Off, nothing holds a move to the round, so there's nothing for off-turn moves to be free of.
 			{ id: "movement", title: "spycraft.settingsTab.sections.movement", items: ["movementDial", { key: "offTurnMovesFree", under: "movementDial", offWhen: ["off"] }] },
 			{ id: "npcs", title: "spycraft.settingsTab.sections.npcs", items: ["npcCantActDial", "npcAmmo", "npcHealth"] },
-			{ id: "players", title: "spycraft.settingsTab.sections.players", items: ["targetReadoutDefense", "playersApply", "actionNotes", "roundHeadline"] }
+			{ id: "players", title: "spycraft.settingsTab.sections.players", items: ["targetReadoutDefense", "playersApply", "gcAutoApply", "actionNotes", "roundHeadline"] }
 		]
 	}),
 	makeGroup({

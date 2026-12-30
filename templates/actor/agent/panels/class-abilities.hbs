@@ -11,7 +11,7 @@
 		{{#each abilities}}
 		<li>
 			{{#if hasText}}
-			<details class="spycraft-ability">
+			<details class="spycraft-ability" data-keep-open="ability:{{../id}}:{{key}}">
 				<summary>
 					<span class="spycraft-ability__name">{{text}}</span>
 					{{#if chosen}}<span class="spycraft-muted"><span data-tooltip="{{localize 'spycraft.agent.chosenHint'}}">{{chosen}}</span> ·</span>{{/if}}

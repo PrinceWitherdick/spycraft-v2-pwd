@@ -158,19 +158,20 @@ export function attacksTogether(tokens) {
  * rolled, and whether its damage is rolled yet.
  * @param {{success: boolean|null, threat?: boolean, critical?: boolean, error?: boolean}} outcome cardOutcome's.
  * @param {boolean} damaged Whether its damage is rolled.
- * @returns {{result: "hit"|"miss"|"open", threat: boolean, error: boolean, damaged: boolean}}
+ * @param {boolean} [live] Whether its threat could still be made critical (forgoesCritical).
+ * @returns {{result: "hit"|"miss"|"open", threat: boolean, error: boolean, damaged: boolean, live: boolean}}
  */
-export function groupRow(outcome, damaged) {
+export function groupRow(outcome, damaged, live = false) {
 	const result = outcome.success === true ? "hit" : outcome.success === false ? "miss" : "open";
-	return { result, threat: Boolean(outcome.threat || outcome.critical), error: Boolean(outcome.error), damaged: Boolean(damaged) };
+	return { result, threat: Boolean(outcome.threat || outcome.critical), error: Boolean(outcome.error), damaged: Boolean(damaged), live: result === "hit" && !damaged && live };
 }
 
 /**
  * A group attack card's counts: hits, misses, and the hits whose damage is still to roll.
  * @param {ReturnType<typeof groupRow>[]} rows
- * @returns {{hits: number, misses: number, waiting: number}}
+ * @returns {{hits: number, misses: number, waiting: number, live: number}}
  */
 export function groupCounts(rows) {
 	const hits = rows.filter((row) => row.result === "hit");
-	return { hits: hits.length, misses: rows.filter((row) => row.result === "miss").length, waiting: hits.filter((row) => !row.damaged).length };
+	return { hits: hits.length, misses: rows.filter((row) => row.result === "miss").length, waiting: hits.filter((row) => !row.damaged).length, live: rows.filter((row) => row.live).length };
 }

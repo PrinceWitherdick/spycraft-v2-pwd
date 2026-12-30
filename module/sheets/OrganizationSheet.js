@@ -17,6 +17,7 @@ import { caliberNumeral } from "../rules/wealth.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { RailSheetMixin, enrichNotes, listFormData } from "./actor-sheets.js";
 import { EditModeMixin } from "./edit-mode.js";
+import { KeepTypingMixin } from "../apps/keep-typing.js";
 import { categoryLabel } from "./gear-labels.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -77,7 +78,7 @@ function inactiveHint(rating) {
  * Classic sheet (ClassicOrganizationSheet.js) draws the same context as the
  * book's Organization Record Worksheet.
  */
-export class OrganizationSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicationMixin(ActorSheetV2))) {
+export class OrganizationSheet extends RailSheetMixin(EditModeMixin(KeepTypingMixin(HandlebarsApplicationMixin(ActorSheetV2)))) {
 	static DEFAULT_OPTIONS = {
 		classes: [SYSTEM_ID, "spycraft", "spycraft-actor-window", "spycraft-rail-sheet", "spycraft-organization"],
 		position: { width: 680, height: 760 },

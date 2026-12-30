@@ -169,6 +169,6 @@ describe("attacking with a group (M154)", () => {
 		expect(rows.map((row) => row.result)).toEqual(["hit", "hit", "miss", "open"]);
 		expect(rows[0].threat).toBe(true);
 		expect(rows[2].error).toBe(true);
-		expect(groupCounts(rows)).toEqual({ hits: 2, misses: 1, waiting: 1 });
+		expect(groupCounts(rows)).toEqual({ hits: 2, misses: 1, waiting: 1, live: 0 });
 	});
 });

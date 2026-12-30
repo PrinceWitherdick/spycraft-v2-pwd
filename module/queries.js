@@ -1,5 +1,5 @@
 import { askerData, withAsker } from "./foundry-compat.js";
-import { warn } from "./i18n.js";
+import { t, warn } from "./i18n.js";
 import { SYSTEM_ID } from "./system-id.js";
 
 /**
@@ -19,9 +19,13 @@ export function queryUser(user, query, data, options) {
 /** How long to wait for a player's answer to a question put to them, or for the active GM's client, in ms. */
 export const ANSWER_TIMEOUT = 5 * 60_000;
 
+/** How long the GC's client may take before whoever asked is told they're waiting on it, in ms (M217). */
+const SLOW_ANSWER = 4000;
+
 /**
  * Ask the active GM to run one of the system's queries for this user. An answer that fails, or doesn't come in time,
- * is null with a warning (M149), so nothing waits on a GM's client that has hung or gone.
+ * is null with a warning (M149), so nothing waits on a GM's client that has hung or gone. One that's slow, since the GC
+ * may be asked something first, says so.
  * @param {string} query A key of CONFIG.queries.
  * @param {object} data
  * @param {string} [warning="spycraft.check.needsGM"] Shown when no GM is logged in.
@@ -35,12 +39,15 @@ export async function askActiveGm(query, data, warning = "spycraft.check.needsGM
 		warn(warning);
 		return null;
 	}
+	const slow = setTimeout(() => ui.notifications.info(t("spycraft.check.gmSlow")), SLOW_ANSWER);
 	try {
 		return await queryUser(gm, query, data, { timeout });
 	} catch (error) {
 		console.warn(error);
 		warn("spycraft.check.gmNoAnswer");
 		return null;
+	} finally {
+		clearTimeout(slow);
 	}
 }
 

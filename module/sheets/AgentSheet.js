@@ -56,6 +56,7 @@ import { dossierLists } from "./dossier-context.js";
 import { attributeTiesOn, describeGrant, describeRule, originChosenLabel } from "./grant-labels.js";
 import { membershipContext, organizationFormData } from "./membership-context.js";
 import { EditModeMixin } from "./edit-mode.js";
+import { KeepTypingMixin } from "../apps/keep-typing.js";
 import { keepDetailsOpen } from "./file-parts.js";
 import { qualityTags } from "./quality-tags.js";
 import { dialogClasses, spycraftDialog } from "../dialogs.js";
@@ -218,7 +219,7 @@ const addFocusLabel = (skill) => t(skill === "profession" ? "spycraft.agent.addP
  * shows but doesn't let the player type comes from `deriveAgent` via the
  * AgentModel.
  */
-export class AgentSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(HandlebarsApplicationMixin(ActorSheetV2)))) {
+export class AgentSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(KeepTypingMixin(HandlebarsApplicationMixin(ActorSheetV2))))) {
 	/** The edit switch shows the point buy and the skill-point spending, by CSS (`.spycraft-edit-only`). */
 	static EDIT_MODE_HINT = "spycraft.sheet.editMode";
 	static EDIT_MODE_REDRAWS = false;

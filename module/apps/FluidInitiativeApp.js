@@ -43,6 +43,7 @@ import { formatList, parseDc, signed, t, warn } from "../i18n.js";
 import { FLUID_EVENTS, PRESS_MINIMUM, delayFloor, jointActionLimit, limitFluid, regroupGain } from "../rules/initiative.js";
 import { screenWidth } from "../dialogs.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
+import { KeepTypingMixin } from "./keep-typing.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -227,7 +228,7 @@ const panelsOf = (combatant) => panelsWhere((app) => app.combatant?.id === comba
  * pending modifiers, the half actions spent, and the Initiative actions
  * (p354–363). Opened from the combat tracker; its owner and the GM may use it.
  */
-export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2) {
+export class FluidInitiativeApp extends KeepTypingMixin(HandlebarsApplicationMixin(ApplicationV2)) {
 	/**
 	 * @param {Combatant} combatant
 	 * @param {object} [options]
@@ -300,6 +301,11 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 	static follow(combatant) {
 		const existing = foundry.applications.instances.get(FOLLOW_ID);
 		if (!existing) return null;
+		// What was half typed was for the combatant before, and isn't kept for this one.
+		if (existing.combatant !== combatant) {
+			existing.element?.querySelector("input:focus")?.blur();
+			existing.#jointPicks.clear();
+		}
 		existing.combatant = combatant;
 		// The frame's title was drawn for the combatant before; no force, which would raise the window.
 		return existing.render({ window: { title: existing.title } });
@@ -411,7 +417,7 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 			exerted: combatantExerted(combatant),
 			// In a dramatic scene the GC's dice may raise an opponent's count at any time (p426).
 			gcRaise: game.user.isGM && Number.isFinite(count) && doublesInitiative(combatant) ? { die: rollerDice(combatant.actor).die } : null,
-			delayFloor: Number.isFinite(count) ? delayFloor({ count, bonus, delayed: system.delayed }) : 0,
+			delayFloor: this.#delayFloor(),
 			readied: held.readied,
 			readyAt: system.readyAt,
 			aimTarget,
@@ -510,9 +516,37 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 		}, { capture: true });
 	}
 
+	/** The characters ticked for a joint action, kept over a redraw (M217). */
+	#jointPicks = new Set();
+
+	/** Whether the joint action's list was left open. */
+	#jointOpen = false;
+
+	/** Keep the joint action's list open, and its ticks, over a redraw. */
+	#bindJoint() {
+		const joint = this.element.querySelector(".spycraft-fluid__joint");
+		if (!joint) return;
+		joint.open = this.#jointOpen;
+		joint.addEventListener("toggle", () => {
+			if (joint.isConnected) this.#jointOpen = joint.open;
+			this.#fitSoon();
+		});
+		for (const tick of joint.querySelectorAll("[name=jointMember]")) {
+			tick.checked = this.#jointPicks.has(tick.value);
+			tick.addEventListener("change", () => this.#jointPicks[tick.checked ? "add" : "delete"](tick.value));
+		}
+	}
+
+	/** @returns {number} The lowest count a Delay can go to, which the Delay field shows. */
+	#delayFloor() {
+		const { initiative: count, system, actor } = this.combatant;
+		return Number.isFinite(count) ? delayFloor({ count, bonus: initiativeBonus(actor).total, delayed: system.delayed }) : 0;
+	}
+
 	/** @override */
 	async _onRender(context, options) {
 		await super._onRender?.(context, options);
+		this.#bindJoint();
 		// The panel's actions and weapons marked data-drag may be dragged to the hotbar, as macros of their data-action
 		// (module/actions/turn.js).
 		for (const element of this.element.querySelectorAll("[data-drag]")) {
@@ -588,8 +622,8 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 	}
 
 	static async #onDelay() {
-		const to = typedNumber(this.element, "delayTo");
-		if (to !== null) await delayCombatant(this.combatant, to);
+		// Left blank, it's the count the field shows: as low as a Delay goes.
+		await delayCombatant(this.combatant, typedNumber(this.element, "delayTo") ?? this.#delayFloor());
 	}
 
 	static async #onCancelReady() {
@@ -600,13 +634,19 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 		const members = [...this.element.querySelectorAll("[name=jointMember]:checked")]
 			.map((input) => this.combatant.combat?.combatants.get(input.value)).filter(Boolean);
 		await jointAction(this.combatant, members);
+		this.#jointPicks.clear();
 	}
 
 	static async #onOther() {
 		const value = typedNumber(this.element, "otherValue");
 		const label = this.element.querySelector("[name=otherLabel]")?.value ?? "";
+		if (!value) {
+			warn("spycraft.combat.otherNeedsValue");
+			this.element.querySelector("[name=otherValue]")?.focus();
+			return;
+		}
 		// Under a source its owner may remove (M153).
-		if (value) await setFluid(this.combatant.actor, `${HAND_SOURCE}other-${foundry.utils.randomID()}`, [{ event: "other", value, label }], { combatant: this.combatant });
+		await setFluid(this.combatant.actor, `${HAND_SOURCE}other-${foundry.utils.randomID()}`, [{ event: "other", value, label }], { combatant: this.combatant });
 	}
 
 	static async #onRemove(_event, target) {

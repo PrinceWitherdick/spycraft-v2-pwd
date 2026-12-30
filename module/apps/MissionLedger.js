@@ -48,6 +48,7 @@ import { caliberNumeral } from "../rules/wealth.js";
 import { categoryOptions } from "../sheets/gear-labels.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { BUNDLE_ADD_ACTIONS } from "./bundle-actions.js";
+import { KeepTypingMixin } from "./keep-typing.js";
 import { SingletonApp } from "./SingletonApp.js";
 import { IntelPhaseApp } from "./IntelPhaseApp.js";
 import { bundleContext } from "./intel-phase/bundle-context.js";
@@ -99,7 +100,7 @@ function reviewText(caliber) {
  * the book's five steps do, keep it under 750 a scene, charge exposure as it
  * happens, and pay each agent out at the end. Drag NPCs onto it to add them.
  */
-export class MissionLedger extends SingletonApp {
+export class MissionLedger extends KeepTypingMixin(SingletonApp) {
 	static DEFAULT_OPTIONS = {
 		id: `${SYSTEM_ID}-mission-ledger`,
 		classes: ["spycraft", "spycraft-ledger"],

@@ -37,6 +37,7 @@ import { categoryLabel, categoryOptions, isWearable, kitSummary, pickSourceOptio
 import { attributeTiesOn, describeGrant, describeRule, grantChoiceOptions, grantKeyOptions, originPickContext } from "./grant-labels.js";
 import { contactContext, subplotContext } from "./dossier-context.js";
 import { EditModeMixin } from "./edit-mode.js";
+import { KeepTypingMixin } from "../apps/keep-typing.js";
 import { featTreeLabel } from "./feat-labels.js";
 import { featChoiceContext } from "./feat-pick-options.js";
 import { localizedPickParts } from "./ability-pick-labels.js";
@@ -83,7 +84,7 @@ const NEW_ENTRIES = {
  * for what changes in play or is chosen on an agent. The title bar's switch turns it into the form that edits the
  * rest: name, picture, source and description, plus a class's table and details, or a Talent's or Specialty's grants.
  */
-export class SpycraftItemSheet extends EditModeMixin(HandlebarsApplicationMixin(ItemSheetV2)) {
+export class SpycraftItemSheet extends EditModeMixin(KeepTypingMixin(HandlebarsApplicationMixin(ItemSheetV2))) {
 	static EDIT_MODE_HINT = "spycraft.item.editMode";
 
 	/** They work on a sheet that can't be edited too, such as a locked compendium's feat. */

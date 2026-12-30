@@ -403,7 +403,9 @@ export class SpycraftCombat extends foundry.documents.Combat {
 				return this;
 			}
 			// askActiveGm warns of a GC that doesn't answer itself.
-			if (await askActiveGm(ROUND_QUERY, { combat: this.id }) === false) warn("spycraft.combat.notYourRound");
+			const answer = await askActiveGm(ROUND_QUERY, { combat: this.id });
+			if (answer === false) warn("spycraft.combat.notYourRound");
+			else if (answer === "kept") warn("spycraft.combat.roundKept");
 			return this;
 		}
 		if (this.#ending) {
@@ -412,7 +414,10 @@ export class SpycraftCombat extends foundry.documents.Combat {
 		}
 		// Cards still waiting on someone: the GC is asked once a round (M152).
 		const { confirmRoundEnd } = await import("../chat/waiting.js");
+		const round = this.round;
 		if (!(await confirmRoundEnd(this))) return this;
+		// The answer is for the round asked about: one ended meanwhile, or a fight that's over, isn't ended again (M217).
+		if (!this.started || this.round !== round) return this;
 		if (this.#ending) {
 			await this.#ending;
 			return this;
@@ -866,14 +871,15 @@ export class SpycraftCombatant extends foundry.documents.Combatant {
  * turn it is may end the round, as the tracker's End Turn button is theirs.
  * @param {{combat: string}} data
  * @param {{user: User}} context
- * @returns {Promise<boolean>}
+ * @returns {Promise<boolean|"kept">} False when it isn't theirs to end; "kept" when the GC kept the round open.
  */
 async function onRoundQuery({ combat }, { user } = {}) {
 	const document = game.combats.get(combat);
 	if (!document?.started) return false;
 	if (!user || (!user.isGM && !document.combatant?.testUserPermission(user, "OWNER"))) return false;
+	const round = document.round;
 	await document.nextRound();
-	return true;
+	return document.started && document.round === round ? "kept" : true;
 }
 
 /**

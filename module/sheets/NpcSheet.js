@@ -44,6 +44,7 @@ import { RailSheetMixin, actorSheetActions, enrichNotes, healthFormData, interes
 import { typedHealthConditions } from "../actions/damage.js";
 import { bindConditionSearch, combatActions, combatContext, sheetTool } from "./combat-context.js";
 import { EditModeMixin } from "./edit-mode.js";
+import { KeepTypingMixin } from "../apps/keep-typing.js";
 import { membershipContext } from "./membership-context.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -155,7 +156,7 @@ export function npcStatBlock(actor) {
  * lays the context out in the agent file's look; the Classic sheet (ClassicNpcSheet.js) as the book's NPC/Animal
  * Record Sheet. Each declares its own parts and tabs.
  */
-export class NpcSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(HandlebarsApplicationMixin(ActorSheetV2)))) {
+export class NpcSheet extends LimitedViewMixin(RailSheetMixin(EditModeMixin(KeepTypingMixin(HandlebarsApplicationMixin(ActorSheetV2))))) {
 	static DEFAULT_OPTIONS = {
 		classes: [SYSTEM_ID, "spycraft", "spycraft-actor-window", "spycraft-rail-sheet", "spycraft-npc"],
 		position: { width: 720, height: 800 },

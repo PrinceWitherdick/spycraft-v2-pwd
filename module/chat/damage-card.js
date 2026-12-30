@@ -15,9 +15,9 @@ import { DAMAGE_KINDS, damageSaveDc, itemSaveBonus, parseDamage, sneakTaken } fr
 import { ACID_ITEMS, acidItemCount, splashDamage } from "../rules/areas.js";
 import { formulaDice } from "../rules/falling.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { appendControls, flagState, postCard, postNote, renderCard, showDice } from "./cards.js";
+import { appendControls, flagState, flaggedMessages, postCard, postNote, renderCard, showDice } from "./cards.js";
 import { wholeNumber } from "../rules/modifiers.js";
-import { AREA_DAMAGE, PLAYERS_APPLY, PLAYERS_APPLY_DEFAULT, applyHitRefusal, appliesItself, unapplied } from "../rules/apply-hits.js";
+import { AREA_DAMAGE, PLAYERS_APPLY, PLAYERS_APPLY_DEFAULT, applyHitRefusal, appliesItself, plainHit, unapplied } from "../rules/apply-hits.js";
 import { safeSetting } from "../settings.js";
 import { noteLingering, settleReport } from "../actions/hit-undo.js";
 import { saveUnits } from "../actions/gadgets.js";
@@ -44,6 +44,9 @@ export const MANUAL_TYPES = Object.freeze(Object.keys(DAMAGE_KINDS).filter((type
 
 /** World setting: whether players apply their own hits (M152; module/rules/apply-hits.js). */
 const PLAYERS_APPLY_SETTING = "playersApply";
+
+/** World setting: whether the GC's own hits land as their damage is rolled (M217). */
+const GC_AUTO_APPLY_SETTING = "gcAutoApply";
 
 /** The GC's query applying a player's hit to its card's target (M152). */
 const APPLY_QUERY = `${SYSTEM_ID}.applyHit`;
@@ -757,22 +760,68 @@ async function onApplyQuery({ messageId, critical } = {}, { user }) {
 }
 
 /**
- * A player's new damage card applies itself when the setting says so (`playersApply` "auto"), unless a choice is left.
- * On the poster's client.
+ * Whether a card's hit can be applied to its own target with nothing left to choose (module/rules/apply-hits.js plainHit).
+ * @param {ChatMessage} message
+ * @param {object} state
+ * @returns {object} plainHit's input.
+ */
+function hitFacts(message, state) {
+	const target = cardTarget(state);
+	return {
+		mayApply: !applyRefusal(message, state, game.user), injuryChoice: injuryOffered(state, target),
+		acidChoice: Boolean(state.acidThreat && !state.acidItems?.length), vengeance: state.vengeance > 0,
+		special: Boolean(state.cover || state.aimItem || AREA_DAMAGE.has(state.area?.kind))
+	};
+}
+
+/**
+ * The damage cards an attack card's hits were rolled on, oldest first.
+ * @param {string} attackId The attack card's message id.
+ * @returns {ChatMessage[]}
+ */
+export const damageCardsOf = (attackId) => flaggedMessages(FLAG).filter((message) => damageState(message)?.source === attackId);
+
+/**
+ * Whether a damage card waits only on a press of Apply: its target not hit yet, and nothing to choose first (M217).
+ * @param {ChatMessage} message
+ * @returns {boolean}
+ */
+export function appliesPlainly(message) {
+	const state = damageState(message);
+	return Boolean(state) && plainHit(hitFacts(message, state));
+}
+
+/**
+ * Whether a damage card's hit has landed on its target and nothing more is offered from it but another target: no splash
+ * or square to catch, no carried items to save against fire or acid (M217; module/chat/hit-folds.js).
+ * @param {ChatMessage} message
+ * @returns {boolean}
+ */
+export function hitSettled(message) {
+	const state = damageState(message);
+	return Boolean(state?.target && !state.heldInstead && state.applied.some((entry) => entry.uuid === state.target)
+		&& !state.square && (!state.splash || state.splashed) && !state.types.some((type) => type === "fire" || type === "acid"));
+}
+
+/**
+ * Apply a plain hit to its card's own target, as its Apply button would.
+ * @param {ChatMessage} message
+ * @returns {Promise<boolean>}
+ */
+export const applyPlainHit = (message) => applyOwnTarget(message, "wounds");
+
+/**
+ * A new damage card applies itself when the setting for whoever rolled it says so (`playersApply` "auto", `gcAutoApply`),
+ * unless a choice is left. On the poster's client.
  * @param {ChatMessage} message
  * @param {object} _options
  * @param {string} userId
  */
 function applyOnRoll(message, _options, userId) {
-	if (userId !== game.user.id || game.user.isGM || playersApply() !== "auto") return;
+	if (userId !== game.user.id) return;
 	const state = damageState(message);
 	if (!state?.attacker) return;
-	const target = cardTarget(state);
-	const ready = appliesItself({
-		setting: playersApply(), isGM: false, mayApply: !applyRefusal(message, state, game.user),
-		injuryChoice: injuryOffered(state, target), acidChoice: Boolean(state.acidThreat && !state.acidItems?.length), vengeance: state.vengeance > 0
-	});
-	if (ready) applyOwnTarget(message, "wounds").catch((error) => console.error(error));
+	if (appliesItself({ setting: playersApply(), gcAuto: safeSetting(GC_AUTO_APPLY_SETTING, false), isGM: game.user.isGM, ...hitFacts(message, state) })) applyOwnTarget(message, "wounds").catch((error) => console.error(error));
 }
 
 /**
@@ -1033,6 +1082,14 @@ export function registerDamageCard() {
 			initial: PLAYERS_APPLY_DEFAULT,
 			choices: Object.fromEntries(PLAYERS_APPLY.map((value) => [value, `spycraft.settings.playersApply.${value}`]))
 		})
+	});
+	game.settings.register(SYSTEM_ID, GC_AUTO_APPLY_SETTING, {
+		name: "spycraft.settings.gcAutoApply.name",
+		hint: "spycraft.settings.gcAutoApply.hint",
+		scope: "world",
+		config: true,
+		type: Boolean,
+		default: false
 	});
 	Hooks.on("renderChatMessageHTML", activateDamageCard);
 	Hooks.on("createChatMessage", applyOnRoll);

@@ -17,6 +17,7 @@ import { travelVehicle } from "../actions/vehicle-travel.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { actorSheetActions, enrichNotes } from "./actor-sheets.js";
 import { EditModeMixin } from "./edit-mode.js";
+import { KeepTypingMixin } from "../apps/keep-typing.js";
 import { GEAR_COLUMNS } from "./gear-columns.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -54,7 +55,7 @@ function upgradedColumn(system, key) {
  * Locked, its build reads as text; the title bar's edit switch shows the fields. What changes in play stays live. The
  * Classic sheet (ClassicVehicleSheet.js) lays the same context out in the record sheet's boxes.
  */
-export class VehicleSheet extends EditModeMixin(HandlebarsApplicationMixin(ActorSheetV2)) {
+export class VehicleSheet extends EditModeMixin(KeepTypingMixin(HandlebarsApplicationMixin(ActorSheetV2))) {
 	static DEFAULT_OPTIONS = {
 		classes: [SYSTEM_ID, "spycraft", "spycraft-actor-window", "spycraft-vehicle"],
 		position: { width: 560, height: 640 },

@@ -46,20 +46,33 @@ export function applyHitRefusal({ setting, isGM, ownsCard, ownsAttacker, ownsTar
 }
 
 /**
- * Whether a player's damage card applies itself as it's rolled (`playersApply` "auto"): the player's own hit on a bound
- * target they may apply, when there's no choice left to make first (a critical that could buy an injury, acid's
- * carried items, Gun-Fu's vengeance). A boost is a choice too, but one the setting gives up: the hit lands as rolled.
+ * Whether a damage card applies itself as it's rolled: a player's own hit (`playersApply` "auto"), or the GC's
+ * (`gcAutoApply`, M217), on a bound target they may apply it to, when it's a plain hit (plainHit). A boost is a choice
+ * too, but one the setting gives up: the hit lands as rolled.
  * @param {object} input
- * @param {string} input.setting
+ * @param {string} input.setting `playersApply`.
+ * @param {boolean} [input.gcAuto] `gcAutoApply`.
  * @param {boolean} input.isGM
+ * @param {boolean} input.mayApply applyHitRefusal gave null.
+ * @returns {boolean}
+ */
+export function appliesItself({ setting, gcAuto = false, isGM, ...hit }) {
+	return (isGM ? gcAuto : setting === "auto") && plainHit(hit);
+}
+
+/**
+ * Whether a hit can be applied with nothing left to choose or work out first: no area, cover or carried item in the way,
+ * no critical that could buy an injury, no acid's carried items to pick, no vengeance of Gun-Fu's.
+ * @param {object} input
  * @param {boolean} input.mayApply applyHitRefusal gave null.
  * @param {boolean} [input.injuryChoice] The critical could buy a critical injury instead of wounds (p331).
  * @param {boolean} [input.acidChoice] Acid on a threat may pick carried items first (p335).
  * @param {boolean} [input.vengeance] Gun-Fu's vengeance may take the damage's place (p86).
+ * @param {boolean} [input.special] It's an area's, must get through cover, or is aimed at a carried item.
  * @returns {boolean}
  */
-export function appliesItself({ setting, isGM, mayApply, injuryChoice = false, acidChoice = false, vengeance = false }) {
-	return setting === "auto" && !isGM && mayApply && !injuryChoice && !acidChoice && !vengeance;
+export function plainHit({ mayApply, injuryChoice = false, acidChoice = false, vengeance = false, special = false }) {
+	return Boolean(mayApply && !injuryChoice && !acidChoice && !vengeance && !special);
 }
 
 /* -------------------------------------------- */

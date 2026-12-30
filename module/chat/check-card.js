@@ -753,7 +753,9 @@ export function cardAllows(message, state, type) {
  */
 export async function recordCheckChange(message, change) {
 	if (message.isOwner) return commitCheckChange(message, change);
-	return Boolean(await askActiveGm(CHANGE_QUERY, { messageId: message.id, change }));
+	const answer = await askActiveGm(CHANGE_QUERY, { messageId: message.id, change });
+	// Null, with no GC to ask, has been warned of (askActiveGm).
+	return answer === null ? null : Boolean(answer);
 }
 
 /**
@@ -1121,7 +1123,7 @@ function controlsFor(state, actor, seesCard) {
 	return [...actions.flatMap((action) => {
 		const control = controls[action] ?? EXTRA_ACTIONS.get(action);
 		if (control?.shown && !control.shown(state, actor)) return [];
-		return control ? [{ action, icon: control.icon, label: control.label(state, actor) }] : [];
+		return control ? [{ action, icon: control.icon, label: control.label(state, actor), data: control.data?.(state, actor) ?? {} }] : [];
 	}), ...activators, ...reserved];
 }
 
